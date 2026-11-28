@@ -98,6 +98,21 @@ func run(ctx) -> void:
 	var biggest: float = 0.0
 	for d in steps: biggest = maxf(biggest, absf(d))
 	ctx.check("a zoom punch eases in: no frame moves the fov by more than 1.5 degrees (%s)" % [steps], biggest <= 1.5)
+	# Web flicker regression (tech-artist 2026-11-28): the shake is a smooth wobble starting at rest, not a new random
+	# offset each frame (that jumped up to 2x the strength, 0.4-0.57 here, per frame).
+	rig.shake(0.2, 0.6)
+	var last := Vector2(rig._camera.h_offset, rig._camera.v_offset)
+	var jump := 0.0
+	var reach := 0.0
+	for i in 30:
+		rig._process(1.0 / 60.0)
+		var now := Vector2(rig._camera.h_offset, rig._camera.v_offset)
+		jump = maxf(jump, now.distance_to(last))
+		reach = maxf(reach, now.length())
+		last = now
+	ctx.check("a shake moves smoothly: at most %.3f per 60 fps frame (strength 0.2)" % jump, jump <= 0.2 and reach >= 0.05)
+	rig._process(1.0)
+	ctx.check("and the smooth shake ends at rest", rig._camera.h_offset == 0.0 and rig._camera.v_offset == 0.0)
 	ctx.check("and still reaches most of its size (%.2f)" % (rig._fov - rig._camera.fov + 0.0), rig._fov - (rig._camera.fov) >= 0.0 and steps.reduce(func(a, x): return a + maxf(x, 0.0), 0.0) >= 5.0)
 
 	for node in [player, rig, manual, zone, second]:

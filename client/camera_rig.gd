@@ -70,6 +70,9 @@ var _camera: Camera3D
 var _shake_strength := 0.0
 var _shake_left := 0.0
 var _shake_total := 0.001
+const SHAKE_HZ := 5.0  ## how fast the shake wobbles (a smooth curve, sampled by whatever frame rate the device has)
+var _shake_clock := 0.0
+var _shake_phase := Vector2.ZERO
 var _pull_point := Vector3.ZERO
 var _pull_weight := 0.0
 const PUNCH_RISE := 0.07  ## seconds a zoom punch takes to reach its size
@@ -180,6 +183,9 @@ func set_view_environment(environment: Environment) -> void:
 ## to fade out. A stronger shake replaces a weaker one that is still running.
 func shake(strength: float, seconds: float) -> void:
 	if strength >= _shake_strength * (_shake_left / _shake_total):
+		if _shake_left <= 0.0:
+			_shake_clock = 0.0
+			_shake_phase = Vector2(1.0 if randf() < 0.5 else -1.0, 1.0 if randf() < 0.5 else -1.0)  # (direction; starts at rest)
 		_shake_strength = strength
 		_shake_left = seconds
 		_shake_total = maxf(seconds, 0.001)
@@ -197,8 +203,16 @@ func _apply_shake(delta: float) -> void:
 	_shake_left = maxf(0.0, _shake_left - delta)
 	var fade := _shake_left / _shake_total
 	var amount := _shake_strength * fade
-	_camera.h_offset = randf_range(-amount, amount)
-	_camera.v_offset = randf_range(-amount, amount)
+	# A smooth wobble (two sines per axis, SHAKE_HZ), not a new random offset every frame: white-noise jumps of the
+	# whole picture each rendered frame read as flicker on phones / the web (tech-artist 2026-11-28). Same strength.
+	_shake_clock += delta
+	if amount <= 0.0:
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0
+	else:
+		var w := TAU * SHAKE_HZ * _shake_clock
+		_camera.h_offset = amount * _shake_phase.x * (0.65 * sin(w) + 0.35 * sin(w * 1.43))
+		_camera.v_offset = amount * _shake_phase.y * (0.65 * sin(w * 1.17) + 0.35 * sin(w * 0.71))
 	var left := delta
 	if _fov_kick_target > 0.0:  # rising: the rest of this frame's time (if any) already decays
 		var rate := _fov_kick_target / PUNCH_RISE

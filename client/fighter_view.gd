@@ -247,9 +247,8 @@ func _process(delta: float) -> void:
 		position = display_position(_sim_prev, _sim_now, Engine.get_physics_interpolation_fraction())
 	_flash = maxf(0.0, _flash - delta)
 	_flash_rest = maxf(0.0, _flash_rest - delta)
-	if _model_flash_on and _flash <= 0.0 and _model != null:
-		_model.tint(Color(0, 0, 0, 0))
-		_model_flash_on = false
+	if _model_flash_on and _model != null:
+		_show_model_flash()  # (eases the hit flash every frame and clears it when the time runs out)
 	_body.scale = _body.scale.lerp(Vector3.ONE, minf(1.0, 14.0 * delta))
 	if _model != null:
 		_model.apply_pose(delta)
@@ -828,13 +827,26 @@ func _show_model_state(body: SimBody, fighter: Fighter, data: CombatData) -> voi
 	_show_model_flash()
 
 
-## The only whole-body colour on a character model: the hit flash, on for FLASH_SECONDS, then cleared.
+## The only whole-body colour on a character model: the hit flash, for FLASH_SECONDS, then cleared. Its strength
+## follows a soft rise-and-fall over that time (flash_strength), not a hard on/off step: a whole body snapping white
+## for one frame on every hit read as flicker on phones (tech-artist 2026-11-28). Same peak, same length.
 func _show_model_flash() -> void:
 	var on := _flash > 0.0
-	if on == _model_flash_on:
+	if not on and not _model_flash_on:
 		return
 	_model_flash_on = on
-	_model.tint(FLASH_TINT if on else Color(0, 0, 0, 0))
+	var tint := FLASH_TINT
+	tint.a *= flash_strength(_flash)
+	_model.tint(tint if on else Color(0, 0, 0, 0))
+
+
+## 0..1 strength of the model hit flash with `left` seconds of it to go (FLASH_SECONDS at the hit): a quick ramp
+## up over the first third, then down. Never 1 for only a single 60 fps frame at the start.
+static func flash_strength(left: float) -> float:
+	if left <= 0.0:
+		return 0.0
+	var t := clampf(1.0 - left / FLASH_SECONDS, 0.0, 1.0)  # 0 at the hit .. 1 at the end
+	return clampf(t / 0.35, 0.35, 1.0) if t < 0.35 else clampf((1.0 - t) / 0.65, 0.0, 1.0)
 
 
 ## An ultimate with an imported skill pack (data/combat/ultimates.json): the pack's own character

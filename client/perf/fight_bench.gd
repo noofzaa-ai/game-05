@@ -74,6 +74,7 @@ func run() -> void:
 	_shots = _arg("shots", "")
 	var had_config := FileAccess.file_exists(Options.PATH)
 	if _arg("device", "") == "phone": Options.force_device("phone")
+	if _arg("penalty", "") != "": Options.scale_penalty_override = int(_arg("penalty", "-1"))  # 0 = render at render_scale like Safari/Metal
 	Options.set_value("render_scale", float(_arg("scale", "0.75")))
 	Options.set_value("antialiasing", int(_arg("aa", "2")))
 	Options.set_value("shadows", _arg("shadows", "0") == "1")
@@ -156,6 +157,10 @@ func run() -> void:
 		if audio != null: audio.cue_played.connect(func(cue): if str(cue).begins_with("hit") or str(cue).begins_with("swing"): hits[0] += 1)
 		if _args().has("--nomodelflash"):
 			for v in stage.get("_views").values(): v.set("_flash_rest", 1.0e9)
+		if _args().has("--noeffects"): stage.get("_effects").visible = false  # (client/effects.gd layers)
+		if _args().has("--nomonstervfx"): stage.get("_monster_vfx").visible = false  # (baked bundles)
+		if _args().has("--nohold") and MV.current != null:
+			for key in MV.current.triggers: MV.current.triggers[key]["hold_frames"] = 0
 
 		for i in frames:
 			await process_frame
@@ -165,6 +170,7 @@ func run() -> void:
 			var cam := root.get_viewport().get_camera_3d()
 			if _args().has("--nomodelflash"):
 				for v in stage.get("_views").values(): v.set("_flash_rest", 1.0e9)
+			if _args().has("--noshake") and stage.get("_rig") != null: stage.get("_rig").set("_shake_strength", 0.0)
 			if hits[0] > 0 or nf != last_fired or IF.hold_left() > 0 or hf > 0.02 or (imp != null and imp.wave_active()) or (cam != null and cam.fov < 39.9):
 				var now = JavaScriptBridge.eval("performance.now()", true) if OS.has_feature("web") else Time.get_ticks_msec()
 				print("FX t=%.1f fired=%d hold=%d wave=%s hud=%.2f fov=%.1f hits=%d" % [float(now), nf - last_fired, IF.hold_left(), imp != null and imp.wave_active(), hf, cam.fov if cam else 0.0, hits[0]])

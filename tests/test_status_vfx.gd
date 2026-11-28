@@ -76,6 +76,15 @@ func _check_no_body_tint(ctx, data) -> void:
 	view.show_state(body, fighter, data)
 	ctx.check("the immune ring goes away shortly after immunity ends", view.status_looks()["guard"] == "")
 
+	# Web/phone flicker regression (tech-artist 2026-11-28): the hit flash eases in and out, never a hard one-frame step.
+	var curve: Array = []
+	var t := FighterView.FLASH_SECONDS
+	while t > 0.0:
+		curve.append(FighterView.flash_strength(t))
+		t -= 1.0 / 60.0
+	var step := 0.0
+	for i in range(1, curve.size()): step = maxf(step, absf(curve[i] - curve[i - 1]))
+	ctx.check("the hit flash eases (first frame %.2f, biggest step %.2f, peak %.2f)" % [curve[0], step, curve.max()], curve[0] < 0.6 and step <= 0.65 and curve.max() >= 0.85 and FighterView.flash_strength(0.0) == 0.0)
 	view.flash()
 	view.show_state(body, fighter, data)
 	var during := _flash_of(view).w
