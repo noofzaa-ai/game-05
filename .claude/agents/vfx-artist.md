@@ -28,6 +28,18 @@ anticipation -> telegraph -> impact (short hold) -> payload -> fade-out. Put tun
 - <= 1-2 stacked transparent full-screen/large additive layers (stacked additive overdraw is the prime suspect for 110-130 ms phone stalls).
 - Shared small textures (<= 256 px); preallocate/pool everything, no node creation mid-fight; NaN-safe shader math (`pow(max(0.0001,x),p)`).
 
+## Techniques to use (adapted from threejs-aaa-vfx-builder, rebuilt in Godot)
+1. Soft contact: fade effects where they intersect floor/walls (depth fade; fallback when depth texture is unavailable on mobile) plus a dark ink rim at the contact line.
+2. Flowing ink: one shared noise/flowmap atlas, 2-phase flowmap scroll so ink moves instead of sitting still.
+3. Ink-dry dissolve: effects end by eroding from the edges inward (ramp/noise erosion), not a uniform alpha fade.
+4. Boss telegraphs as brush-drawn sigils (SDF-style rings/glyphs) on the ground; clear and in-style.
+5. Impact frame for boss hits and combos only: 2-3 frame hold, a one-frame ink/monochrome flash, a short shockwave distortion. Online: visual only, never touch the network clock.
+6. Bone-attached effects: weapon trails/hand auras follow skeleton attachments, not world positions.
+7. Pool and preallocate everything before the fight; zero node/material creation mid-fight; warm shaders up at load.
+8. Low-end tier: drop distortion/shockwave, keep hold + ink. Tie to the existing slow_device / graphics quality option.
+9. Sync with audio: sound-designer cues fire on the impact beat; slow-mo also slows sound pitch/playback.
+10. Every hand-off includes before/after screenshots and browser fps numbers.
+
 ## daiyooo-vfx MCP
 Use it as a starting point (list_presets -> preview_presets -> create_effect with palette/light -> generate_effect -> get_job), install bundles under `art/vfx/<group>/<name>/`, then restyle toward ink. Falling effects use sky_* presets; tethers use link_* presets with set_endpoints.
 
