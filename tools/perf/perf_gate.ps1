@@ -9,7 +9,7 @@ if (-not $godot) { $godot = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\P
 $failed = 0
 foreach ($journey in @("goblin_waves", "mummy_waves", "orc_waves")) {
     foreach ($p in @(@("--size=1920x987", "--scale=0.75", "--aa=2", "--style=on"), @("--device=phone", "--size=932x430", "--scale=0.5", "--aa=0", "--style=on", "--cap=0"))) {
-        $out = & $godot --path $root --rendering-driver opengl3 "res://client/perf/fight_bench.tscn" -- "--journey=$journey" "--frames=120" "--gate" @p 2>&1 | Select-String "^GATE"
+        $out = & $godot --path $root --rendering-driver opengl3 "res://client/perf/fight_bench.tscn" -- "--journey=$journey" "--frames=600" "--gate" @p 2>&1 | Select-String "^GATE"
         Write-Host $out
         if (-not $out -or "$out" -notmatch "GATE PASS") { $failed++ }
     }

@@ -10,6 +10,7 @@ extends Node
 ## "COST <toggle> frame_ms=.. fps=.. draw_ms=.. process_ms=.. dc=.. prims=.. (delta vs base)".
 ## --live measures the running fight (no freeze) instead of toggles. Removes user://graphics.cfg afterwards when
 ## it did not exist before.
+const LagCost := preload("res://client/lag_cost.gd")
 const Options := preload("res://client/graphics_options.gd")
 const DrawStyle := preload("res://client/draw_style/draw_style.gd")
 
@@ -96,8 +97,13 @@ func run() -> void:
 		print("COST cannot start ", journey)
 		quit(1)
 		return
-	await _frames(240)
-	var stage: Node = get_tree().current_scene
+	var stage: Node = null
+	for i in 3000:  # count ticks from when the stage is shown: the load time differs run to run
+		await process_frame
+		stage = get_tree().current_scene
+		if stage != null and stage.get("_scene_presented") == true: break
+	await _ticks(240)
+	stage = get_tree().current_scene
 	var sim = gs.session._sim
 	# Skip to the boss wave: remove the field's monsters until no wave is queued.
 	var guard := 0
@@ -108,17 +114,19 @@ func run() -> void:
 			if f.team == "enemy" and f.is_alive():
 				f.hp = 0.0
 				f.state = f.State.DEAD
-		await _frames(40)
+		await _ticks(40)
 	for id in sim.fighters:  # keep the squad alive for the measurement
 		if sim.fighters[id].team != "enemy": sim.fighters[id].stats["HP"] = 1.0e7; sim.fighters[id].hp = 1.0e7
-	await _frames(420)  # the boss wave walks in and the fight starts (VFX, numbers, statuses)
+	await _ticks(420)  # the boss wave walks in and the fight starts (VFX, numbers, statuses)
 	var alive := 0
-	for id in sim.fighters: if sim.fighters[id].is_alive(): alive += 1
+	var hp_sum := 0.0
+	for id in sim.fighters:
+		if sim.fighters[id].is_alive(): alive += 1
+		if sim.fighters[id].team == "enemy": hp_sum += sim.fighters[id].hp
+	print("COST state frame=%s enemy_hp=%.1f" % [sim.get("frame"), hp_sum])
 	print("COST setup journey=%s size=%s scale=%s aa=%s style=%s device=%s alive=%d views=%d" % [journey, size, Options.value("render_scale"), Options.value("antialiasing"), DrawStyle.mode(), Options.device_class(), alive, stage.get("_views").size()])
 	print("COST applied adapter=%s penalty=%s vp_scale=%.2f msaa=%d ssaa=%d screen_pass=%s" % [Options.web_renderer(), Options.scale_penalty(), root.scaling_3d_scale, root.msaa_3d, root.screen_space_aa, _nodes(func(n): return n.name == "InkScreenPass" and n.visible).size()])
-	if _args().has("--gate"):
-		stage.set_physics_process(false)
-		await _frames(30)
+	if _args().has("--gate"):  # live: the fight keeps running so the window covers the VFX peaks, not one frozen frame
 		var ok := await _gate(journey, frames)
 		if not had_config: DirAccess.remove_absolute(ProjectSettings.globalize_path(Options.PATH))
 		quit(0 if ok else 1)
@@ -233,6 +241,9 @@ func _toggles(stage: Node, frames: int) -> void:
 func _measure(tag: String, frames: int, base: Dictionary = {}, count: int = -1) -> Dictionary:
 	var times: Array[float] = []
 	var dc := 0.0
+	var dc_peak := 0.0
+	var vfx_peak := -1
+	var dc_at_vfx_peak := 0.0
 	var prims := 0.0
 	_acc_draw = 0.0
 	_acc_proc = 0.0
@@ -244,7 +255,12 @@ func _measure(tag: String, frames: int, base: Dictionary = {}, count: int = -1) 
 		if times[-1] > 25.0 and _args().has("--hitches"):
 			print("COST hitch %s frame=%d ms=%.1f draw_ms=%.1f nodes=%d" % [tag, i, times[-1], (now - _t_pre) / 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 		last = now
-		dc += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		var frame_dc := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		dc += frame_dc
+		dc_peak = maxf(dc_peak, frame_dc)
+		if _sample_vfx:
+			var live: int = LagCost.vfx_live
+			if live > vfx_peak: vfx_peak = live; dc_at_vfx_peak = frame_dc
 		prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 	var n := float(frames)
 	var mean := 0.0
@@ -252,11 +268,11 @@ func _measure(tag: String, frames: int, base: Dictionary = {}, count: int = -1) 
 	mean /= n
 	times.sort()
 	var over50 := times.filter(func(t): return t > 50.0).size()
-	var r := {"ms": mean, "p95": times[int(n * 0.95)], "max": times[-1], "over50": over50, "draw": _acc_draw / n, "proc": _acc_proc / n, "dc": dc / n, "prims": prims / n}
+	var r := {"ms": mean, "p95": times[int(n * 0.95)], "max": times[-1], "over50": over50, "draw": _acc_draw / n, "proc": _acc_proc / n, "dc": dc / n, "dc_peak": dc_peak, "vfx_peak": vfx_peak, "dc_at_vfx_peak": dc_at_vfx_peak, "prims": prims / n}
 	var delta := ""
 	if not base.is_empty():
 		delta = " | d_ms=%+.2f d_draw=%+.2f d_dc=%+d d_prims=%+dk" % [r.ms - base.ms, r.draw - base.draw, roundi(r.dc - base.dc), roundi((r.prims - base.prims) / 1000.0)]
-	print("COST %s%s frame_ms=%.2f fps=%.0f p95=%.2f max=%.1f over50=%d draw_ms=%.2f process_ms=%.2f dc=%d prims=%dk%s" % [tag, "" if count < 0 else "[%d]" % count, r.ms, 1000.0 / r.ms, r.p95, r.max, r.over50, r.draw, r.proc, roundi(r.dc), roundi(r.prims / 1000.0), delta])
+	print("COST %s%s frame_ms=%.2f fps=%.0f p95=%.2f max=%.1f over50=%d draw_ms=%.2f process_ms=%.2f dc=%d dc_peak=%d prims=%dk%s" % [tag, "" if count < 0 else "[%d]" % count, r.ms, 1000.0 / r.ms, r.p95, r.max, r.over50, r.draw, r.proc, roundi(r.dc), roundi(r.dc_peak), roundi(r.prims / 1000.0), delta])
 	return r
 
 
@@ -267,8 +283,17 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png(_shots.path_join(name + ".png"))
 
 
+var _sample_vfx := false
+
+
 func _frames(n: int) -> void:
 	for i in n: await process_frame
+
+
+## Setup waits count physics ticks (the sim's fixed step), not rendered frames: with vsync off the render rate
+## changes how far the fight got, which made the gate's frozen frame (and its draw calls) differ run to run.
+func _ticks(n: int) -> void:
+	for i in n: await get_tree().physics_frame
 
 
 ## The cost of an empty 3D frame: hide every mesh, then remove one more thing at a time (cumulative).
@@ -322,11 +347,13 @@ func _gate(journey: String, frames: int) -> bool:
 	var budgets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/perf/budgets.json"))
 	var profile := "phone" if Options.device_class() == "phone" else "desktop"
 	var row: Dictionary = budgets["zones"].get(journey, {}).get(profile, {})
+	_sample_vfx = true
 	var r := await _measure("gate", frames)
+	_sample_vfx = false
 	var cpu := float(r.proc)
 	var fails := []
 	if r.dc > float(row.get("draw_calls", 1e9)): fails.append("draw_calls %d > %d" % [r.dc, row.draw_calls])
 	if r.prims > float(row.get("primitives", 1e12)): fails.append("primitives %d > %d" % [r.prims, row.primitives])
 	if cpu > float(budgets["frame_cpu_ms"][profile]): fails.append("process_ms %.2f > %.2f" % [cpu, budgets["frame_cpu_ms"][profile]])
-	print("GATE %s %s %s dc=%d prims=%d process_ms=%.2f %s" % ["PASS" if fails.is_empty() else "FAIL", journey, profile, r.dc, r.prims, cpu, ", ".join(fails)])
+	print("GATE %s %s %s dc_mean=%d dc_peak=%d vfx_peak=%d dc_at_vfx_peak=%d fps=%.0f p95=%.2f prims=%d process_ms=%.2f %s" % ["PASS" if fails.is_empty() else "FAIL", journey, profile, r.dc, r.dc_peak, r.vfx_peak, r.dc_at_vfx_peak, 1000.0 / r.ms, r.p95, r.prims, cpu, ", ".join(fails)])
 	return fails.is_empty()

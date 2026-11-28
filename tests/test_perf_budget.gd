@@ -22,6 +22,17 @@ func run(ctx) -> void:
 		ctx.check("%s has desktop and phone budget rows" % journey, row.has("desktop") and row.has("phone") and int(row["phone"].get("draw_calls", 0)) > 0)
 	_monster_vfx(ctx, budgets)
 	_scale_penalty(ctx)
+	_bench_shape(ctx)
+
+
+## The gate must be repeatable: setup waits count physics ticks from when the stage is shown (not rendered frames,
+## which change with fps), the fight runs live during the window, and the line reports the peak draws and the
+## draws at the most live effects next to the mean (tech-artist 2026-11-28).
+func _bench_shape(ctx) -> void:
+	var src := FileAccess.get_file_as_string("res://client/perf/fight_bench.gd")
+	ctx.check("fight_bench waits physics ticks for setup", src.contains("await _ticks(240)") and src.contains("await _ticks(420)") and src.contains("get_tree().physics_frame"))
+	ctx.check("fight_bench reports dc_peak / vfx_peak / dc_at_vfx_peak", src.contains("dc_peak=%d vfx_peak=%d dc_at_vfx_peak=%d"))
+	ctx.check("perf gate window is 600 frames", FileAccess.get_file_as_string("res://tools/perf/perf_gate.ps1").contains("--frames=600"))
 
 
 ## Draws a bundle can issue at its busiest: every visible particle draws one phase mesh at a time (the slimmed
