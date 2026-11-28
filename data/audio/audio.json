@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers dip the music). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; pitch_from raises the pitch with a numeric fact. {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
+	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers and boss heavy hits / combos dip the music briefly). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; a rule may also have \"music\": id (+ music_fade s) to switch the scene music (boss layer on a boss's first attack/hit, back to stage when it dies or the team wipes); pitch_from raises the pitch with a numeric fact. {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
 	"defaults": {
 		"bus": "SFX",
 		"volume_db": 0.0,
@@ -679,7 +679,7 @@
 			"cooldown_ms": 200,
 			"priority": 10
 		},
-		"combo_sting": {"files": ["res://audio/sfx/combo_sting.ogg"], "max_voices": 1, "cooldown_ms": 250, "priority": 9, "positional": false, "volume_db": -3.0},
+		"combo_sting": {"files": ["res://audio/sfx/combo_sting.ogg"], "pitch": [0.97, 1.04], "max_voices": 1, "cooldown_ms": 250, "priority": 9, "positional": false, "volume_db": -2.0, "duck_music_db": -7.0, "duck_seconds": 1.3},
 		"ultimate_cast": {
 			"files": [
 				"res://audio/sfx/ultimate_cast.ogg"
@@ -985,6 +985,12 @@
 			"duck_seconds": 6.5
 		}
 	,
+"orc_axe_hit": {"files": ["res://audio/sfx/orc_axe_hit_1.ogg", "res://audio/sfx/orc_axe_hit_2.ogg", "res://audio/sfx/orc_axe_hit_3.ogg"], "pitch": [0.93, 1.06], "max_voices": 3, "cooldown_ms": 50, "priority": 6},
+"boss_heavy_hit": {"files": ["res://audio/sfx/orc_axe_hit_1.ogg", "res://audio/sfx/orc_axe_hit_2.ogg", "res://audio/sfx/orc_axe_hit_3.ogg"], "pitch": [0.8, 0.88], "volume_db": 1.0, "max_voices": 2, "cooldown_ms": 120, "priority": 8, "positional": false, "duck_music_db": -6.0, "duck_seconds": 1.4},
+"boss_slam": {"files": ["res://audio/sfx/boss_slam.ogg"], "pitch": [0.96, 1.03], "max_voices": 1, "cooldown_ms": 300, "priority": 9, "positional": false, "duck_music_db": -9.0, "duck_seconds": 2.0},
+"boss_windup": {"files": ["res://audio/sfx/boss_windup.ogg"], "pitch": [0.97, 1.03], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
+"boss_shield": {"files": ["res://audio/sfx/boss_shield.ogg"], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
+"warlock_roar": {"files": ["res://audio/sfx/warlock_roar.ogg"], "pitch": [0.98, 1.02], "max_voices": 1, "cooldown_ms": 45000, "priority": 9, "positional": false, "duck_music_db": -8.0, "duck_seconds": 2.2},
 "swing_bow_light": {"files": ["res://audio/sfx/swing_dagger_light_1.ogg", "res://audio/sfx/swing_dagger_light_2.ogg"], "max_voices": 3, "cooldown_ms": 40, "priority": 4},
 "swing_bow_heavy": {"files": ["res://audio/sfx/swing_dagger_heavy.ogg"], "max_voices": 2, "cooldown_ms": 60, "priority": 5},
 "skill_cast_bow": {"files": ["res://audio/sfx/skill_cast_dagger.ogg"], "max_voices": 1, "cooldown_ms": 100, "priority": 8},
@@ -993,6 +999,10 @@
 },
 	"events": {
 		"attack_started": [
+			{"when": {"enemy_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "boss", "music_fade": 1.2},
+			{"when": {"enemy_type": "orc_warlock"}, "play": ["warlock_roar"]},
+			{"when": {"enemy_type": "orc_warlock", "kind": ["skyfall", "cataclysm"]}, "play": ["boss_windup"], "stop": true},
+			{"when": {"enemy_type": "orc_warlock", "kind": "bulwark"}, "play": ["boss_shield"], "stop": true},
 			{
 				"when": {
 					"enemy": true,
@@ -1111,6 +1121,11 @@
 			}
 		],
 		"hit": [
+			{"when": {"enemy_type": "orc_warlock", "kind": ["skyfall", "cataclysm"]}, "play": ["boss_slam"]},
+			{"when": {"enemy_type": "orc_warlock", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
+			{"when": {"enemy_type": "orc_grunt"}, "play": ["orc_axe_hit"]},
+			{"when": {"enemy_type": "orc_warlock", "heavy_hit": false}, "play": ["orc_axe_hit"]},
+			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{
 				"when": {
 					"crit": true
@@ -1248,6 +1263,7 @@
 			}
 		],
 		"killed": [
+			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "stage", "music_fade": 2.5},
 			{
 				"when": {
 					"to_local": true
@@ -1647,7 +1663,7 @@
 		"downed": [{"play": ["player_down"]}],
 		"revived": [{"play": ["get_up"]}],
 		"eliminated": [{"play": ["body_fall"]}],
-		"team_wiped": [{"play": ["stinger_defeat"]}],
+		"team_wiped": [{"play": ["stinger_defeat"], "music": "stage", "music_fade": 2.0}],
 		"bag_lost": [
 			{
 				"when": {
@@ -1700,6 +1716,10 @@
 		"stage": {
 			"file": "res://audio/music/stage_ink_trail.ogg",
 			"volume_db": -4.0
+		},
+		"boss": {
+			"file": "res://audio/music/boss_war_drums.ogg",
+			"volume_db": -5.0
 		}
 	},
 	"ambience": {

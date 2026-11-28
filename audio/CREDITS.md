@@ -22,3 +22,14 @@ Regenerate everything:
     python tools/audio/fetch_vsco2.py   # once
     python tools/audio/make_music.py
     python tools/audio/make_ambience.py
+
+## Orc zone boss fight + combo sting (2026-11-28)
+
+| File | How it was made | Source | Licence | Author |
+|---|---|---|---|---|
+| `audio/sfx/orc_axe_hit_1..3.ogg` (whoosh + metal clang + thump + rumble) | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
+| `audio/sfx/boss_slam.ogg`, `boss_windup.ogg`, `boss_shield.ogg`, `warlock_roar.ogg` | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
+| `audio/sfx/combo_sting.ogg` (replaced: impact + rising fifth chime + sparkle) | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
+| `audio/music/boss_war_drums.ogg` (27 s loop, D minor, 140 bpm war drums + saw brass) | Synthesized, `tools/audio/make_boss.py` (no samples) | synthesized | Our own work | zorx team |
+
+No external or downloaded files were added.

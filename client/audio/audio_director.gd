@@ -141,7 +141,18 @@ func handle_events(events: Array, sim = null, local_id: int = 1) -> void:
 		var facts := AudioRules.facts(event, sim, local_id)
 		for entry in AudioRules.pick(rules[str(event["type"])], facts):
 			play(entry["cue"], facts.get("position"), 1.0 + float(entry["pitch"]), AudioRules.friend_gain_db(facts))
+		_rule_music(rules[str(event["type"])], facts)
 	_footsteps(sim, local_id)
+
+
+## A rule may also switch the music ("music": id, e.g. the boss layer when the boss shows up, back to
+## "stage" when it dies) with "music_fade" seconds. Only when the scene's music is playing at all.
+func _rule_music(rules: Array, facts_of: Dictionary) -> void:
+	for rule in rules:
+		if rule is Dictionary and rule.has("music") and AudioRules.matches(rule.get("when", {}), facts_of):
+			if not _music_id.is_empty() and data.get("music", {}).has(str(rule["music"])):
+				play_music(str(rule["music"]), float(rule.get("music_fade", -1.0)))
+			return
 
 
 ## Footsteps of the local player, timed by how fast it moves (there is no footstep event).

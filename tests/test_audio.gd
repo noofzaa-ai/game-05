@@ -30,6 +30,7 @@ func run(ctx) -> void:
 	_test_buses(ctx)
 	_test_rules(ctx, data, combat)
 	_test_validation(ctx)
+	_test_boss_rules(ctx, data)
 	var audio: Node = ctx.root.get_node_or_null("Audio")
 	ctx.check("the Audio autoload exists", audio != null)
 	if audio == null:
@@ -271,3 +272,32 @@ static func _names(picked: Array) -> Array:
 	for entry in picked:
 		out.append(entry["cue"])
 	return out
+
+
+## Orc zone boss: boss moves get their own layered sounds, a boss switches the music to the boss
+## layer and its death brings the stage music back; the combo sting ducks the music.
+func _test_boss_rules(ctx, data: Dictionary) -> void:
+	var events: Dictionary = data["events"]
+	var base := {"enemy": true, "local": false, "to_local": false, "enemy_type": "orc_warlock", "target_type": "", "weapon": "orc_warlock"}
+	var slam := base.duplicate()
+	slam.merge({"type": "hit", "kind": "skyfall", "heavy_hit": true, "crit": false, "killed": false})
+	var cues := AudioRules.pick(events["hit"], slam).map(func(e): return e["cue"])
+	ctx.check("the warlock's skyfall hit plays the boss slam %s" % [cues], cues.has("boss_slam"))
+	var start := base.duplicate()
+	start.merge({"type": "attack_started", "kind": "bulwark"})
+	cues = AudioRules.pick(events["attack_started"], start).map(func(e): return e["cue"])
+	ctx.check("the bulwark plays the shield bash %s" % [cues], cues.has("boss_shield"))
+	var music := ""
+	for rule in events["attack_started"]:
+		if rule.has("music") and AudioRules.matches(rule.get("when", {}), start):
+			music = str(rule["music"])
+			break
+	ctx.check("a boss attacking switches to the boss music layer", music == "boss" and data["music"].has("boss"))
+	var died := {"type": "killed", "target_type": "orc_warlock", "to_local": false}
+	music = ""
+	for rule in events["killed"]:
+		if rule.has("music") and AudioRules.matches(rule.get("when", {}), died):
+			music = str(rule["music"])
+			break
+	ctx.check("the boss dying brings the stage music back", music == "stage")
+	ctx.check("the combo sting ducks the music", float(data["cues"]["combo_sting"].get("duck_music_db", 0.0)) < 0.0)

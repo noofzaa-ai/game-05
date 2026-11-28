@@ -9,7 +9,8 @@ extends RefCounted
 ##   enemy (actor is a monster), target_enemy (target is a monster),
 ##   weapon (actor's move set: fists/blade/dagger/spear/hammer or a monster style),
 ##   kind (the move without its weapon prefix: light_1, heavy, special, ultimate, slam, bite, ...),
-##   position (Vector3 or null: where it happened, for distance)
+##   position (Vector3 or null: where it happened, for distance),
+##   enemy_type / target_type (the monster id from the combat data, "" for players)
 ## and, per event type, the event's own numbers and flags (crit, launched, armored, power, combo,
 ## attacker_combo, damage, effect, gold ...) plus:
 ##   hit: heavy_hit (big enough for the heavy body), killed (the target died from it)
@@ -46,6 +47,8 @@ static func facts(event: Dictionary, sim = null, local_id: int = 1) -> Dictionar
 	out["enemy"] = is_enemy(sim, actor)
 	out["ally"] = sim != null and sim.fighters.has(actor) and sim.fighters[actor].team == "player" and actor != local_id
 	out["target_enemy"] = is_enemy(sim, target)
+	out["enemy_type"] = type_of(sim, actor)
+	out["target_type"] = type_of(sim, target)
 	out["weapon"] = style_of(sim, actor)
 	out["kind"] = move_kind(str(event.get("move", "")), str(out["weapon"]))
 	out["position"] = position_of(event, sim, actor if type != "killed" else target)
@@ -137,6 +140,12 @@ static func is_enemy(sim, id: int) -> bool:
 	if sim == null or id < 0 or not sim.fighters.has(id):
 		return false
 	return not str(sim.fighters[id].enemy_type).is_empty()
+
+
+static func type_of(sim, id: int) -> String:
+	if sim == null or id < 0 or not sim.fighters.has(id):
+		return ""
+	return str(sim.fighters[id].enemy_type)
 
 
 static func style_of(sim, id: int) -> String:
