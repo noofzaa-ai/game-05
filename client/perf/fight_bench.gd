@@ -150,6 +150,12 @@ func run() -> void:
 		var last_fired := 0
 		if _args().has("--noimpact") and MV.current != null: MV.current.triggers.clear()
 		if _args().has("--noflash") and hud != null: hud._flash.visible = false
+		var audio = root.get_node_or_null("Audio")
+		if audio != null: audio.muted_until_input = _args().has("--mute")  # (web: sound on as after a click, unless muted)
+		var hits := [0]
+		if audio != null: audio.cue_played.connect(func(cue): if str(cue).begins_with("hit") or str(cue).begins_with("swing"): hits[0] += 1)
+		if _args().has("--nomodelflash"):
+			for v in stage.get("_views").values(): v.set("_flash_rest", 1.0e9)
 
 		for i in frames:
 			await process_frame
@@ -157,9 +163,12 @@ func run() -> void:
 			var nf: int = imp.fired.size() if imp != null and is_instance_valid(imp) else 0
 			var hf: float = hud._flash.color.a if hud != null else 0.0
 			var cam := root.get_viewport().get_camera_3d()
-			if nf != last_fired or IF.hold_left() > 0 or hf > 0.02 or (imp != null and imp.wave_active()) or (cam != null and cam.fov < 39.9):
+			if _args().has("--nomodelflash"):
+				for v in stage.get("_views").values(): v.set("_flash_rest", 1.0e9)
+			if hits[0] > 0 or nf != last_fired or IF.hold_left() > 0 or hf > 0.02 or (imp != null and imp.wave_active()) or (cam != null and cam.fov < 39.9):
 				var now = JavaScriptBridge.eval("performance.now()", true) if OS.has_feature("web") else Time.get_ticks_msec()
-				print("FX t=%.1f fired=%d hold=%d wave=%s hud=%.2f fov=%.1f" % [float(now), nf - last_fired, IF.hold_left(), imp != null and imp.wave_active(), hf, cam.fov if cam else 0.0])
+				print("FX t=%.1f fired=%d hold=%d wave=%s hud=%.2f fov=%.1f hits=%d" % [float(now), nf - last_fired, IF.hold_left(), imp != null and imp.wave_active(), hf, cam.fov if cam else 0.0, hits[0]])
+				hits[0] = 0
 			last_fired = nf
 	elif _args().has("--live"):
 		for i in 6: await _measure("live_%d" % i, frames)

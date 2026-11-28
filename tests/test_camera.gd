@@ -87,6 +87,18 @@ func run(ctx) -> void:
 	ctx.check("a zoom punch narrows the field of view", rig._camera.fov < rig._fov)
 	rig._process(0.5)
 	ctx.check("and eases back out", absf(rig._camera.fov - rig._fov) < 0.001)
+	# Web flicker regression (tech-artist 2026-11-28): the punch eases in, never a one-frame zoom of the whole picture.
+	var before: float = rig._camera.fov
+	var steps: Array = []
+	rig.punch(6.0)
+	for i in 12:
+		rig._process(1.0 / 60.0)
+		steps.append(snappedf(before - rig._camera.fov, 0.01))
+		before = rig._camera.fov
+	var biggest: float = 0.0
+	for d in steps: biggest = maxf(biggest, absf(d))
+	ctx.check("a zoom punch eases in: no frame moves the fov by more than 1.5 degrees (%s)" % [steps], biggest <= 1.5)
+	ctx.check("and still reaches most of its size (%.2f)" % (rig._fov - rig._camera.fov + 0.0), rig._fov - (rig._camera.fov) >= 0.0 and steps.reduce(func(a, x): return a + maxf(x, 0.0), 0.0) >= 5.0)
 
 	for node in [player, rig, manual, zone, second]:
 		node.queue_free()

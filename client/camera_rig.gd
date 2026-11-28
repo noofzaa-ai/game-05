@@ -72,6 +72,8 @@ var _shake_left := 0.0
 var _shake_total := 0.001
 var _pull_point := Vector3.ZERO
 var _pull_weight := 0.0
+const PUNCH_RISE := 0.07  ## seconds a zoom punch takes to reach its size
+var _fov_kick_target := 0.0
 var _fov_kick := 0.0  ## degrees the field of view is pinched by a heavy hit (decays quickly)
 var _overrides: Array[Dictionary] = []
 var _x := 0.0
@@ -184,8 +186,11 @@ func shake(strength: float, seconds: float) -> void:
 
 
 ## A quick zoom-in "punch" (degrees of field of view) that eases back out: used on heavy hits.
+## Pinches the field of view by `fov_degrees`. It eases in over PUNCH_RISE (a few frames) instead of snapping in one:
+## a one-frame zoom of the whole picture on each heavy hit / combo read as screen flicker on the web (tech-artist
+## 2026-11-28). The size is unchanged; it then decays as before.
 func punch(fov_degrees: float) -> void:
-	_fov_kick = maxf(_fov_kick, fov_degrees)
+	_fov_kick_target = maxf(_fov_kick_target, fov_degrees)
 
 
 func _apply_shake(delta: float) -> void:
@@ -194,7 +199,18 @@ func _apply_shake(delta: float) -> void:
 	var amount := _shake_strength * fade
 	_camera.h_offset = randf_range(-amount, amount)
 	_camera.v_offset = randf_range(-amount, amount)
-	_fov_kick = move_toward(_fov_kick, 0.0, delta * 40.0)
+	var left := delta
+	if _fov_kick_target > 0.0:  # rising: the rest of this frame's time (if any) already decays
+		var rate := _fov_kick_target / PUNCH_RISE
+		var need := maxf(0.0, _fov_kick_target - _fov_kick) / rate
+		if left < need:
+			_fov_kick += left * rate
+			left = 0.0
+		else:
+			_fov_kick = _fov_kick_target
+			_fov_kick_target = 0.0
+			left -= need
+	_fov_kick = move_toward(_fov_kick, 0.0, left * 40.0)
 	_camera.fov = _fov - _fov_kick
 
 
