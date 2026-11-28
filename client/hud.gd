@@ -88,6 +88,11 @@ var _combo_damage: Label
 var _combo_timer: ColorRect
 var _banner: Label
 var _flash: ColorRect
+const FLASH_RISE := 0.06  ## seconds a screen flash takes to reach its peak (several frames, not one)
+const FLASH_GAP := 0.5  ## seconds before another screen flash may start
+const FLASH_MAX := 0.3  ## strongest full-screen tint
+var _flash_peak := 0.0
+var _flash_clock := 99.0
 var _help: Label
 var _help_plate: ColorRect
 var _help_wanted := true
@@ -164,7 +169,12 @@ func _process(delta: float) -> void:
 	_combo_box.modulate.a = _combo_alpha
 	var pulse := 0.65 + 0.35 * sin(_clock * 8.0)
 	_gauge["fill"].color = InkUi.ULT.lerp(InkUi.HUD_TEXT, 0.5 * pulse) if _gauge["full"] else InkUi.ULT
-	_flash.color.a = move_toward(_flash.color.a, 0.0, delta * 2.5)
+	_flash_clock += delta
+	if _flash_peak > 0.0:  # ramp in over FLASH_RISE, never a one-frame pop (tech-artist 2026-11-28: web flicker)
+		_flash.color.a = move_toward(_flash.color.a, _flash_peak, delta * _flash_peak / FLASH_RISE)
+		if _flash.color.a >= _flash_peak - 0.0001: _flash_peak = 0.0
+	else:
+		_flash.color.a = move_toward(_flash.color.a, 0.0, delta * 2.5)
 	for line in _loot_feed.get_children():
 		var left: float = line.get_meta("left") - delta
 		line.set_meta("left", left)
@@ -369,8 +379,17 @@ func flash_stamina() -> void:
 	_warning_left = 0.7
 
 
+## A full-screen tint: rises over FLASH_RISE then fades on its own in _process, peak capped at FLASH_MAX. A flash
+## within FLASH_GAP of the last one is dropped. Before (tech-artist 2026-11-28) every call set the full alpha in ONE
+## frame; the impact frames / boss blows / combos added 2026-11-28 fire it often, and on the web each read as flicker.
 func flash(color: Color, _seconds: float) -> void:
-	_flash.color = color  # fades out on its own in _process
+	var peak := minf(color.a, FLASH_MAX)
+	if _flash_clock < FLASH_GAP:
+		return
+	_flash_clock = 0.0
+	_flash.color = Color(color.r, color.g, color.b, _flash.color.a)
+	_flash_peak = peak
+
 
 
 ## A black brush stroke with the skill's name in it, popping in and fading. It sits at the top

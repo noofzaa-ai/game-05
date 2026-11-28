@@ -92,6 +92,10 @@ func run() -> void:
 		deck["cards"][id]["progress"] = {"level": 25, "xp": 0}
 	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
 	for z in ["goblin_base", "pyramid", "orc_camp"]: gs.profile.unlocks["boss_" + z] = true
+	var PackFetcher = load("res://client/pack_fetcher.gd")
+	for i in 6000:  # web: the battle packs (maps, monsters, vfx) download in the background; wait for them
+		if PackFetcher.battle_ready(get_tree()): break
+		await process_frame
 	seed(7)
 	if not gs.start_journey(journey, 7):
 		print("COST cannot start ", journey)
@@ -139,6 +143,24 @@ func run() -> void:
 		stage.set_physics_process(false)
 		await _frames(30)
 		await _floor(frames)
+	elif _args().has("--fxlog"):  # flicker hunt (tech-artist 2026-11-28): log screen-level effects per frame with the page clock
+		var MV = load("res://client/monster_vfx.gd")
+		var IF = load("res://client/vfx/impact_frame.gd")
+		var hud = stage.get("_hud")
+		var last_fired := 0
+		if _args().has("--noimpact") and MV.current != null: MV.current.triggers.clear()
+		if _args().has("--noflash") and hud != null: hud._flash.visible = false
+
+		for i in frames:
+			await process_frame
+			var imp = MV.current
+			var nf: int = imp.fired.size() if imp != null and is_instance_valid(imp) else 0
+			var hf: float = hud._flash.color.a if hud != null else 0.0
+			var cam := root.get_viewport().get_camera_3d()
+			if nf != last_fired or IF.hold_left() > 0 or hf > 0.02 or (imp != null and imp.wave_active()) or (cam != null and cam.fov < 39.9):
+				var now = JavaScriptBridge.eval("performance.now()", true) if OS.has_feature("web") else Time.get_ticks_msec()
+				print("FX t=%.1f fired=%d hold=%d wave=%s hud=%.2f fov=%.1f" % [float(now), nf - last_fired, IF.hold_left(), imp != null and imp.wave_active(), hf, cam.fov if cam else 0.0])
+			last_fired = nf
 	elif _args().has("--live"):
 		for i in 6: await _measure("live_%d" % i, frames)
 	else:

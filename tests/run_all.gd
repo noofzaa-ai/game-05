@@ -122,6 +122,7 @@ const TEST_FILES := [
 	"res://tests/test_vfx_violence.gd",
 	"res://tests/test_vfx_tiers.gd",
 	"res://tests/test_vfx_orc_boss.gd",
+	"res://tests/test_screen_flash_ramp.gd",
 	"res://tests/test_fight_vfx_anchor.gd",
 	"res://tests/test_high_wizard.gd",
 	"res://tests/test_boss_tempo.gd",
