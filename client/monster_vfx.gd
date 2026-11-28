@@ -328,8 +328,36 @@ static func thinned(root: Node, cap: int) -> Array:
 	return hidden
 
 
+## Phone / slow device: the bundle emitter groups kept there (data "phone_layers"; [] = every group).
+func phone_layers_of(vfx: String) -> Array:
+	if not preload("res://client/vfx/violence.gd").phone():
+		return []
+	for key in spec:
+		if str(spec[key].get("vfx", "")) == vfx and spec[key].get("phone_layers") is Array:
+			return spec[key]["phone_layers"]
+	return []
+
+
+## The particle / layer nodes of a bundle outside `keep` (emitter group = node name without its trailing number).
+static func dropped_layers(root: Node, keep: Array) -> Array:
+	var out: Array = []
+	if keep.is_empty():
+		return out
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var node: Node = mi.get_parent()
+		var name := str(node.name)
+		var cut := name.rfind(" ")
+		var group := name.substr(0, cut) if cut > 0 and name.substr(cut + 1).is_valid_int() else name
+		if group.begins_with("effect_"): group = group.substr(7)
+		if not keep.has(group) and not out.has(node) and node != root:
+			out.append(node)
+	return out
+
+
 func _slim(vfx: String, inst: Node3D) -> void:
 	var hidden := thinned(inst, particle_cap())
+	for node in dropped_layers(inst, phone_layers_of(vfx)):
+		if not hidden.has(node): hidden.append(node)
 	for node in hidden:
 		(node as Node3D).visible = false  # (its phase meshes keep their own visible keys; the parent hides them all)
 	for mi in inst.find_children("*", "GeometryInstance3D", true, false):

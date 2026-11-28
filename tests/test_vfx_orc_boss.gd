@@ -66,7 +66,7 @@ func run(ctx) -> void:
 	tree.root.add_child(low)
 	low.prepare(); low.step(0.016); low.step(0.016)
 	low.fire("combo", Vector3.ZERO)
-	ctx.check("impact low-end: hold + flash, no shockwave", ImpactFrame.held() and low._flash.visible and not low.wave_active())
+	ctx.check("impact low-end (phone trim): hold only, no ink flash, no shockwave", ImpactFrame.held() and not low._flash.visible and not low.wave_active())
 	low.queue_free()
 	ImpactFrame.reset()
 	var calm = ImpactFrame.new()
@@ -105,3 +105,43 @@ func run(ctx) -> void:
 	mv.queue_free()
 	MonsterVfx.current = null
 	ImpactFrame.reset()
+	_phone_trim(ctx, lib, spec)
+
+
+## Phone-only draw-call trim (vfx-artist 2026-11-28): sigil telegraph = one ground decal, Warlock bundles keep their core
+## emitter groups, one large additive glow at once; desktop plays everything.
+func _phone_trim(ctx, lib, spec: Dictionary) -> void:
+	var v = ViolentVfx.new()
+	v.load_data(Violence.DATA_PATH)
+	ctx.check("phone trim: glow_phone is 1", int(v.budget.get("glow_phone", 0)) == 1)
+	v.free()
+	var cat: Array = lib.layers("windup/orc_warlock_cataclysm")
+	var drawn_phone := cat.filter(func(l): return str(l["type"]) in ["sprite", "ground", "burst", "trail"] and bool(l.get("phone", true)))
+	ctx.check("phone trim: sigil wind-up is one ground decal on phone", drawn_phone.size() == 1 and str(drawn_phone[0]["mode"]) == "sigil")
+	ctx.check("phone trim: desktop keeps the brush layers", cat.filter(func(l): return str(l["type"]) == "sprite").size() >= 2)
+	ctx.check("phone trim: impact flash off on low end", ImpactFrame.load_cfg().get("flash_low_end", true) == false)
+	var saved := Violence.override_phone
+	for key in spec:
+		var vfx := str(spec[key].get("vfx", ""))
+		if not vfx.begins_with("orc_warlock/"):
+			continue
+		var keep: Array = spec[key].get("phone_layers", [])
+		ctx.check("phone trim: %s lists phone_layers" % vfx, not keep.is_empty())
+		var path := MonsterVfx.scene_path(vfx)
+		if path == "":
+			continue
+		var inst: Node = load(path).instantiate()
+		var dropped := MonsterVfx.dropped_layers(inst, keep)
+		var kept_groups := {}
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			if not dropped.has(mi.get_parent()):
+				kept_groups[str(mi.get_parent().name).rsplit(" ", true, 1)[0].trim_prefix("effect_")] = true
+		ctx.check("phone trim: %s drops secondary groups, keeps core %s" % [vfx, kept_groups.keys()], not dropped.is_empty() and not kept_groups.is_empty() and kept_groups.keys().all(func(g): return keep.has(g)))
+		inst.free()
+		var mv = MonsterVfx.new()
+		Violence.override_phone = 0
+		ctx.check("phone trim: desktop %s keeps every group" % vfx, mv.phone_layers_of(vfx).is_empty())
+		Violence.override_phone = 1
+		ctx.check("phone trim: phone %s uses phone_layers" % vfx, mv.phone_layers_of(vfx) == keep)
+		mv.free()
+	Violence.override_phone = saved

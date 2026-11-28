@@ -1,7 +1,7 @@
 extends SceneTree
 ## Orc boss VFX shots (vfx-artist 2026-11-28): plays the Orc Warlock's cataclysm wind-up + blow (vfx.json layers, the
 ## violent boss look and the daiyooo bundle) on a plain floor under the battle camera angle and saves frames.
-##   godot --path . --script res://tools/perf/orc_boss_vfx_shots.gd -- --shots=<dir> --tag=<before|after>
+##   godot --path . --script res://tools/perf/orc_boss_vfx_shots.gd -- --shots=<dir> --tag=<before|after> [--phone]
 ## Run windowed (not --headless). Display only; no fight is simulated.
 
 var shots := "user://orc_boss"
@@ -16,6 +16,7 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="): shots = a.substr(8)
 		elif a.begins_with("--tag="): tag = a.substr(6)
+		elif a == "--phone": preload("res://client/vfx/violence.gd").override_phone = 1  # (the phone / low-end trims)
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	root.size = Vector2i(1280, 720)
 	var world := Node3D.new()

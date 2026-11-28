@@ -5,7 +5,8 @@ extends CanvasLayer
 ## Visual only: Engine.time_scale and the sim / network clock are never touched (the hold only stops the effect ages in
 ## client/effects.gd and the bundle players in client/monster_vfx.gd for those frames).
 ## Reduced motion (client/vfx/violence.gd): no hold, no shockwave, the flash at reduced_flash. Low-end tier (a phone or a
-## slow device, Violence.phone()): no shockwave (it reads the screen), hold + ink flash stay.
+## slow device, Violence.phone()): no shockwave (it reads the screen); the ink flash too when data flash_low_end is false
+## (vfx-artist 2026-11-28 phone draw-call trim), the hold stays.
 ## Tunables: data/combat/vfx.json "impact_frame". Everything is built in prepare() while the stage loads and drawn once
 ## (warm), so nothing is created during the fight.
 
@@ -94,7 +95,7 @@ func fire(key: String, at: Vector3) -> bool:
 	fm.set_shader_parameter("ink_color", Color.html(str(flash.get("ink", "#100d16"))))
 	fm.set_shader_parameter("paper_color", Color.html(str(flash.get("paper", "#f2e6d0"))))
 	_flash_frames = clampi(int(flash.get("frames", 1)), 1, 2)
-	_flash.visible = true
+	_flash.visible = not low_end or bool(cfg.get("flash_low_end", true))  # (phone trim: hold only, no ink flash)
 	if not low_end and not calm and bool(p.get("shockwave", true)):
 		_start_wave(at, p)
 	fired.append(key)

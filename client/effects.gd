@@ -82,7 +82,10 @@ func play(key: String, ctx: Dictionary) -> bool:
 	if library == null or not library.has(key):
 		return false
 	var glow_keep := int(ctx.get("glow_keep", 99))  # (large additive layers allowed this play: client/vfx/violent_vfx.gd)
+	var phone := Violence.phone()
 	for layer in library.layers(key):
+		if phone and not bool(layer.get("phone", true)):
+			continue  # (desktop-only layer: the boss sigil plays as its single ground decal on phones)
 		if is_large_glow(layer):
 			if glow_keep <= 0:
 				continue
