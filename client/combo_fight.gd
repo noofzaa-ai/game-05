@@ -19,6 +19,8 @@ var fighter_ids: Callable  ## () -> Array of ids to show icons for
 var fighter_of: Callable  ## (id) -> Fighter
 var run_tally: Dictionary = {}  ## where count / damage go (GameState.run_loot); tests pass their own
 var reduced_motion := false
+## false when client/combo_moment.gd draws the centre banner instead (one combo text on screen, not two).
+var show_popup := true
 ## Fight text rules (data/ui/fight_text.json): per-fighter lanes, merge, screen budget, the top combo lane.
 var rules = Rules.new()
 var is_ours: Callable  ## (id) -> bool, our squad (status icons go on its card instead of over the head)
@@ -52,7 +54,7 @@ func on_combo(event: Dictionary, at: Vector2 = Vector2.INF) -> void:
 	# One combo popup at a time, in the top-centre lane (never over the fighter): a newer one replaces it.
 	rules.push(int(event.get("target", -1)), "combo", ComboUi.popup_text(event))
 	rules.top["states"] = (event.get("states", []) as Array).duplicate()
-	_popups = [{"id": int(event.get("target", -1)), "states": rules.top["states"], "text": rules.top["text"], "age": 0.0, "at": at}]
+	if show_popup: _popups = [{"id": int(event.get("target", -1)), "states": rules.top["states"], "text": rules.top["text"], "age": 0.0, "at": at}]
 	run_tally["combo_count"] = int(run_tally.get("combo_count", 0)) + 1
 	run_tally["combo_damage"] = float(run_tally.get("combo_damage", 0.0)) + float(event.get("damage", event.get("bonus_damage", 0.0)))
 

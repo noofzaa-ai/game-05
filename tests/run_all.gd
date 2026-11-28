@@ -55,6 +55,7 @@ const TEST_FILES := [
 	"res://tests/test_class_skills.gd",
 	"res://tests/test_class_combos.gd",
 	"res://tests/test_combo_ui.gd",
+	"res://tests/test_combo_moment.gd",
 	"res://tests/test_fight_text.gd",
 	"res://tests/test_fight_hud_layout.gd",
 	"res://tests/test_card_pin_ui.gd",

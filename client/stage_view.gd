@@ -90,6 +90,7 @@ var _class_vfx  ## client/skills/class_skill_vfx.gd: the 16 class skill effects 
 var _monster_vfx  ## client/monster_vfx.gd: baked monster move effects (data/combat/monster_vfx.json)
 var _hud: CanvasLayer
 var _combo_fight: CanvasLayer  ## client/combo_fight.gd
+var _combo_moment: CanvasLayer  ## client/combo_moment.gd: the combo beat (slow-mo, camera, tether, banner)
 var _event_trigger: Node
 var _party_hud
 var _party_camera
@@ -817,6 +818,15 @@ func _build_effects_and_hud() -> void:
 	_combo_fight.card_rect = func(id): return _squad_panel.card_rect(id) if _squad_panel != null else null
 	_fight_rules = _combo_fight.rules
 	add_child(_combo_fight)
+	_combo_moment = preload("res://client/combo_moment.gd").new()  # Boss 2026-11-28: make the combo moment obvious
+	_combo_moment.local_session = not _session.has_method("is_remote")  # online: no slow-mo (the server owns time)
+	_combo_moment.rig = _rig
+	_combo_moment.position_of = func(id): return _views[id].position if _views.has(id) else null
+	_combo_moment.is_ours = _is_our_team
+	_combo_fight.show_popup = false  # the moment's centre banner replaces the small top popup
+	var look: Dictionary = _combo_moment.numbers_look()
+	_combat_numbers.combo_color = look["color"]; _combat_numbers.combo_scale = look["scale"]
+	add_child(_combo_moment)
 	_perf = PerfOverlay.new()
 	add_child(_perf)
 
@@ -906,6 +916,7 @@ func _camera_text() -> String:
 func _handle_events() -> void:
 	var skill_impact := {"tier": 0, "crit": false}  # strongest skill blow this frame that involves us
 	for event in _session.events:
+		if _combo_moment != null: _combo_moment.on_event(event)
 		if _combo_fight != null and event.get("type") in ["hit", "skill_hit", "skill_dot", "dot"] and _is_our_team(int(event.get("attacker", event.get("source", -1)))):
 			_combo_fight.on_team_damage(float(event.get("damage", 0.0)))
 		if event.get("type") == "party_ping":
@@ -1271,7 +1282,7 @@ func _spawn_damage_number(at: Vector3, damage: int, crit: bool, blocked: bool, i
 	# Clean fight screen (data/ui/fight_text.json numbers): crits, combo payoffs and big hits only.
 	if _fight_rules != null and not _fight_rules.shows_number(damage, max_hp, crit and not blocked, combo):
 		return
-	_combat_numbers.show_amount(at, damage, 3 if incoming else (1 if (crit or combo) and not blocked else 0))
+	_combat_numbers.show_amount(at, damage, 3 if incoming else (_combat_numbers.COMBO if combo else (1 if crit and not blocked else 0)))
 
 
 ## Observe actual HP increases (including server snapshots); do not invent healing or change HP.

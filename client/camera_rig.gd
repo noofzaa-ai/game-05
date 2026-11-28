@@ -70,6 +70,8 @@ var _camera: Camera3D
 var _shake_strength := 0.0
 var _shake_left := 0.0
 var _shake_total := 0.001
+var _pull_point := Vector3.ZERO
+var _pull_weight := 0.0
 var _fov_kick := 0.0  ## degrees the field of view is pinched by a heavy hit (decays quickly)
 var _overrides: Array[Dictionary] = []
 var _x := 0.0
@@ -127,7 +129,14 @@ func _process(delta: float) -> void:
 
 ## The point the camera follows (the player's feet, kept inside the stage's camera limits).
 func follow_point() -> Vector3:
-	return Vector3(_x, 0.0, _z)
+	return Vector3(_x, 0.0, _z).lerp(Vector3(_pull_point.x, 0.0, _pull_point.z), _pull_weight)
+
+
+## A short visual pull of the aim toward `point` (0..1 weight; 0 = off). The combo moment (client/combo_moment.gd)
+## eases it in and out; it never changes the followed target or the player's chosen angle.
+func focus_pull(point: Vector3, weight: float) -> void:
+	_pull_point = point
+	_pull_weight = clampf(weight, 0.0, 1.0)
 
 
 ## Where the camera actually is and aims right now (before shake): {"position", "look", "fov"}.

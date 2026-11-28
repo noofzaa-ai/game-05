@@ -679,6 +679,7 @@
 			"cooldown_ms": 200,
 			"priority": 10
 		},
+		"combo_sting": {"files": ["res://audio/sfx/combo_sting.ogg"], "max_voices": 1, "cooldown_ms": 250, "priority": 9, "positional": false, "volume_db": -3.0},
 		"ultimate_cast": {
 			"files": [
 				"res://audio/sfx/ultimate_cast.ogg"
@@ -1424,6 +1425,7 @@
 				]
 			}
 		],
+		"combo": [{"play": ["combo_sting"]}],
 		"ultimate_cast": [
 			{
 				"play": [
