@@ -1,6 +1,13 @@
 # ความคืบหน้าโปรเจกต์ zorx
 
-อัปเดตล่าสุด: 2026-11-28 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
+อัปเดตล่าสุด: 2026-11-29 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
+
+## ▶ ล่าสุด (2026-11-28/29) — staging web `e7511614344a` (HEAD 480c44fc, ยังไม่ push ตั้งแต่ da03b382)
+- ขึ้นแล้ว: combo moment (slow-mo ออฟไลน์, กล้อง, เส้นหมึก, ป้าย, ตัวเลขม่วง), orc boss VFX (ink-dry dissolve, sigil, impact hold; full-screen ink flash ปิดแล้ว), phone VFX trim, HUD flash ramp, camera punch ease, camera shake แบบโยกนุ่ม + hit tint ค่อยๆ (แก้จอกระพริบบนมือถือ/Safari; Chrome ไม่เคยเป็น)
+- เสียง: ElevenLabs ผ่าน 11router (`$ELEVENLABS_ROUTER_TOKEN`, สคริปต์ tools/audio/elevenlabs_*.py) แทนเกือบทั้งหมด; เพลง stage/hub/boss ยังเป็นของเดิม (music API 402 บัญชีฟรี); งบเสียง 10 MB (Boss); ไลเซนส์เชิงพาณิชย์ยังไม่ยืนยัน (Boss: เรื่องเครดิตไม่ใช่หน้าที่เรา)
+- ทีมใหม่ `.claude/agents/vfx-artist.md` (ink style, 5 จังหวะ, งบมือถือ, daiyooo-vfx)
+- รอ Boss: ลอง iPhone ว่ายังกระพริบไหม (ถ้ายัง → ปรับ ink screen pass เฉพาะ Safari ต้องขออนุมัติ), ฟังเสียงใหม่, งบ draw call desktop (ออร์ค ~276 > 260), slow-mo ออนไลน์ (A แนะนำคงออฟไลน์), push branch
+- ค้าง: modulo by zero `client/stage_view.gd:651` (profile ฮีโร่ตัวเดียว), ตัวเลขดาเมจทับป้ายคอมโบบนจอแนวนอน, perf bench ยังแกว่ง ±50 draw calls
 
 ## ▶ เริ่มตรงนี้ (2026-11-28) — งานล่าสุดอยู่ที่ `C:\Users\wanwi\orca\workspaces\game05\game-05` branch `fix/autopilot-checkpoint` (pushed `eedf9b2d`), staging web build `b7aeb9e18b67`
 - ห้ามใช้ worktree `game05/game05` (a4e7c4a เก่า) และ main ล้าหลัง; รายละเอียดทุก deploy อยู่บนสุดของ `AI_SYNC.md` หัวข้อ 6
