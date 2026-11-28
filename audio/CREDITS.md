@@ -27,9 +27,9 @@ Regenerate everything:
 
 | File | How it was made | Source | Licence | Author |
 |---|---|---|---|---|
-| `audio/sfx/orc_axe_hit_1..3.ogg` (whoosh + metal clang + thump + rumble) | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
-| `audio/sfx/boss_slam.ogg`, `boss_windup.ogg`, `boss_shield.ogg`, `warlock_roar.ogg` | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
-| `audio/sfx/combo_sting.ogg` (replaced: impact + rising fifth chime + sparkle) | Synthesized, `tools/audio/make_boss.py` | synthesized | Our own work | zorx team |
+| `audio/sfx/orc_axe_hit_1..3.ogg` | ElevenLabs sound generation via team proxy 11router, 2026-11-28 (`tools/audio/elevenlabs_orc_boss.py`; synthesized originals kept in `tools/audio/make_boss.py`) | generated | ElevenLabs generated (paid plan, commercial use) | zorx team |
+| `audio/sfx/boss_slam.ogg`, `boss_windup.ogg`, `boss_shield.ogg`, `warlock_roar.ogg` | ElevenLabs sound generation via team proxy 11router, 2026-11-28 (`tools/audio/elevenlabs_orc_boss.py`; synthesized originals kept in `tools/audio/make_boss.py`) | generated | ElevenLabs generated (paid plan, commercial use) | zorx team |
+| `audio/sfx/combo_sting.ogg` | ElevenLabs sound generation via team proxy 11router, 2026-11-28 (`tools/audio/elevenlabs_orc_boss.py`; synthesized originals kept in `tools/audio/make_boss.py`) | generated | ElevenLabs generated (paid plan, commercial use) | zorx team |
 | `audio/music/boss_war_drums.ogg` (27 s loop, D minor, 140 bpm war drums + saw brass) | Synthesized, `tools/audio/make_boss.py` (no samples) | synthesized | Our own work | zorx team |
 
-No external or downloaded files were added.
+Apart from the ElevenLabs-generated orc boss SFX above, no external or downloaded files were added.
