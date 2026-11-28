@@ -61,6 +61,7 @@
 - เว็บ dev: `pipeline/build_web.py` บน Windows, เล่นผ่าน Tailscale Serve `https://wp.taild7b145.ts.net/play.html` (tailnet เท่านั้น)
 
 ## 6. บันทึก sync (ใหม่สุดอยู่บน, บรรทัดละครั้งที่ push)
+- 2026-11-28 | PO | fix/autopilot-checkpoint | staging web back to 2011b52e3906 (latest audio+VFX+HUD flash ramp) after Boss A/B: flicker is phone Safari only, predates audio; Chrome fine
 - 2026-11-28 tech-artist (no deploy): per-hit web flicker: camera zoom punch (camera_rig.punch: heavy hits, skill impacts, ultimates, combos) now eases in over 0.07 s instead of a one-frame FOV snap; Chrome WebGL2 goblin fight: fov snaps 22-25 -> 3, local brightness pops 15-26 -> 3-17; audio A/B (mute, old hit oggs) changed frame pacing only, not the pops. tests/test_camera.gd check; fight_bench --fxlog --mute/--nomodelflash.
 - 2026-11-28 | PO | fix/autopilot-checkpoint | staging web ROLLBACK to 4e05982b10a1 (combo moment, before orc audio/VFX) for Boss flicker A/B; undo: set image game-test=wiyazard:30500/zorx-web@sha256:b701bbd576573aa3a2b9631620e8c15ca461124bf118420c7cf5a00b1d95420a
 - 2026-11-28 tech-artist (no deploy): web fight flicker fix: client/hud.gd screen flash ramps in over 0.06 s (cap 0.3 alpha, min 0.5 s between flashes) instead of a one-frame full-alpha pop; Chrome WebGL2 A/B on the 76d0 build: one-frame spikes coincide with the HUD flash (flash hidden = 0 spikes), not the impact hold/ripple. tests/test_screen_flash_ramp.gd; fight_bench waits for battle packs + --fxlog; tools/perf/fight_flicker_probe.gd.
