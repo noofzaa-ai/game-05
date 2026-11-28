@@ -127,6 +127,9 @@ func on_combo(event: Dictionary) -> void:
 		if rig != null and rig.has_method("punch"):
 			rig.punch(float(_section("camera").get("fov_punch", 6.0)))
 	_start_slow()
+	var impact = preload("res://client/monster_vfx.gd").current  # (impact frame: visual only, never the clock)
+	if impact != null and is_instance_valid(impact) and pb is Vector3:
+		impact.fire("combo", pb)
 
 
 ## One banner at a time: the same skill again within merge_seconds counts up ("x2"); another waits (queue_max).

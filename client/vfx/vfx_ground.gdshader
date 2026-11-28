@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 
 #include "res://client/vfx/vfx_common.gdshaderinc"
 
-uniform int mode = 0;  // 0 ring, 1 crack, 2 stain, 3 glyph
+uniform int mode = 0;  // 0 ring, 1 crack, 2 stain, 3 glyph, 4 sigil (boss telegraph)
 uniform vec4 color : source_color = vec4(0.9, 0.8, 0.6, 1.0);
 uniform vec4 ink_color : source_color = vec4(0.06, 0.05, 0.08, 1.0);
 uniform float ink = 0.5;
@@ -14,6 +14,8 @@ uniform float seed = 0.0;
 uniform float opacity = 1.0;
 uniform float drawn = 0.0;  // 1 = ink-wash look (client/vfx/ink_vfx.gd, graphics setting drawn_style)
 uniform float spin = 0.0;
+uniform float dissolve = 0.0;  // ink-dry dissolve 0..1 (client/effects.gd layer "dry"; 0 = off)
+uniform float dissolve_edge = 0.08;
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -56,6 +58,25 @@ void fragment() {
 		m *= step(smoothstep(0.4, 1.0, progress) * 1.1, dry + 0.08);
 		alpha = m * 0.85;
 		rgb = mix(color.rgb, ink_color.rgb, ink);
+	} else if (mode == 4) {  // boss telegraph (technique 4): a brush-drawn sigil. An outer brush ring drawn on as the
+		// wind-up runs (a stroke sweeping round, ends dry-broken), an inner ring, `spikes`-less rune spokes and a fill that
+		// creeps from the centre to the rim, landing exactly at release (progress 1). SDF math only, no texture.
+		float t = clamp(progress, 0.0, 1.0);
+		float n = vfx_noise(vec2(a * 3.0 + seed, r * 5.0));
+		float sweep = fract((a + spin) / 6.2831853 + 0.5);  // 0..1 round the circle, the stroke's head turns with spin
+		float drawn_on = step(sweep, min(1.0, t * 1.6));
+		float w_out = 0.05 + 0.03 * n;  // a brush stroke: uneven width
+		float ring_out = smoothstep(w_out, w_out * 0.35, abs(r - 0.9 + (n - 0.5) * 0.03)) * drawn_on;
+		float ring_in = smoothstep(0.022, 0.006, abs(r - 0.62 + (n - 0.5) * 0.02)) * smoothstep(0.15, 0.45, t);
+		float k = 6.0;  // rune spokes between the rings
+		float spoke_a = abs(fract((a - spin * 0.5) / 6.2831853 * k) - 0.5) * 2.0;
+		float spokes = smoothstep(0.1, 0.03, spoke_a * r) * step(0.62, r) * step(r, 0.9) * smoothstep(0.3, 0.6, t);
+		float fill = smoothstep(t + 0.02, t - 0.04, r) * (0.22 + 0.12 * n);  // the danger fill flows outward
+		float m = max(max(ring_out, ring_in), max(spokes, fill));
+		float hot = smoothstep(0.75, 1.0, t);  // the last beat flares: release is now
+		alpha = m * (0.75 + 0.25 * hot);
+		rgb = mix(ink_color.rgb, color.rgb, clamp(max(fill * 3.0, hot) + (1.0 - ink), 0.0, 1.0));
+		rgb = mix(rgb, color.rgb, max(ring_out, ring_in) * (1.0 - ink * 0.6));
 	} else {  // rest glyph: two circles and turning tick marks
 		float rings = max(smoothstep(0.035, 0.0, abs(r - 0.86)), smoothstep(0.025, 0.0, abs(r - 0.7)));
 		float ticks = step(0.72, r) * step(r, 0.84) * smoothstep(0.12, 0.0, abs(fract((a + spin) / 6.2831853 * 12.0) - 0.5) * 2.0 - 0.75);
@@ -65,6 +86,9 @@ void fragment() {
 		rgb = mix(color.rgb, vec3(1.0), rings * 0.4);
 	}
 	float a_out = clamp(alpha * opacity * color.a, 0.0, 1.0);
+	vec2 dried = vfx_dry(a_out, UV, UV * 6.0 + seed, dissolve, dissolve_edge);
+	a_out *= dried.x;
+	rgb = mix(rgb, ink_color.rgb, dried.y * 0.7);
 	if (drawn > 0.5) {
 		vec4 o = vfx_ink(rgb, a_out, UV, UV * 9.0 + seed, ink_color.rgb);
 		rgb = o.rgb;

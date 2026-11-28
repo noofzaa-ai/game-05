@@ -60,3 +60,21 @@ vec4 vfx_ink(vec3 rgb, float alpha, vec2 uv, vec2 grain_p, vec3 ink_rgb) {
 	col = mix(col, pen, rim * 0.9);
 	return vec4(col, cover * max(glaze, rim * 0.85));
 }
+
+// Ink-dry dissolve (vfx-artist 2026-11-28, technique 3): an effect ends by drying from its edges inward instead of a
+// uniform alpha fade. dry 0 = untouched, 1 = gone. The keep field is high in the middle and where the shape is dense
+// (alpha), broken by paper noise, so thin edges and outer parts go first. Returns (keep 0..1, rim 0..1): multiply the
+// alpha by keep; darken toward the pen colour by rim (a thin damp ink edge at the drying front). ~12 ALU, NaN-safe.
+vec2 vfx_dry(float alpha, vec2 uv, vec2 grain_p, float dry, float edge) {
+	if (dry <= 0.0) {
+		return vec2(1.0, 0.0);
+	}
+	float r = clamp(length(uv * 2.0 - 1.0), 0.0, 1.0);
+	float n = vfx_noise(grain_p) * 0.7 + vfx_noise(grain_p * 2.7 + 3.1) * 0.3;
+	float f = clamp(alpha, 0.0, 1.0) * 0.35 + (1.0 - r) * 0.35 + n * 0.3;
+	float e = max(edge, 0.001);
+	float t = dry * (1.0 + e) - e * 0.5;
+	float keep = smoothstep(t, t + e, f);
+	float rim = keep * (1.0 - smoothstep(t + e, t + e * 2.5, f));
+	return vec2(keep, rim);
+}

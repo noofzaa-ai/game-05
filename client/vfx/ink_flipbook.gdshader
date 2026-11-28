@@ -15,6 +15,8 @@ uniform vec4 ink_color : source_color = vec4(0.10, 0.08, 0.07, 1.0);
 uniform float grain_seed = 0.0;
 uniform float grain_scale = 9.0;  // grain cells across the sprite
 uniform bool billboard = false;  // turn the quad to the camera (projectile glows; daiyooo meshes are placed by their clip)
+uniform float dissolve = 0.0;  // ink-dry dissolve 0..1 (client/monster_vfx.gd, per pooled boss instance; 0 = off)
+uniform float dissolve_edge = 0.08;
 
 void vertex() {
 	if (billboard) {
@@ -27,6 +29,9 @@ void fragment() {
 	vec2 uv = UV * uv_scale.xy + uv_offset.xy;
 	vec4 t = texture(albedo_tex, uv) * tint;
 	vec4 o = vfx_ink(t.rgb, t.a, UV, UV * grain_scale + grain_seed, ink_color.rgb);
+	vec2 d = vfx_dry(t.a, UV, UV * 5.0 + grain_seed, dissolve, dissolve_edge);
+	o.a *= d.x;
+	o.rgb = mix(o.rgb, ink_color.rgb, d.y * 0.7);
 	if (o.a <= 0.004) {
 		discard;
 	}

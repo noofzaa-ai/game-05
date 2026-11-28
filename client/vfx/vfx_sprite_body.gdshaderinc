@@ -11,6 +11,8 @@ uniform float opacity = 1.0;
 uniform float drawn = 0.0;  // 1 = ink-wash look (client/vfx/ink_vfx.gd, graphics setting drawn_style)
 uniform float spikes = 10.0;
 uniform float spin = 0.0;  // radians, turned by the CPU over time
+uniform float dissolve = 0.0;  // ink-dry dissolve 0..1 (client/effects.gd layer "dry"; 0 = off)
+uniform float dissolve_edge = 0.08;
 uniform float pull = 0.0;  // meters drawn toward the camera, so a spark at a hit point is not hidden inside the body it hit
 
 void vertex() {
@@ -144,6 +146,9 @@ void fragment() {
 		rgb = mix(rgb, vec3(1.0), taper * 0.4);
 	}
 	float a_out = clamp(alpha * opacity * color.a, 0.0, 1.0);
+	vec2 dried = vfx_dry(a_out, UV, UV * 5.0 + seed, dissolve, dissolve_edge);
+	a_out *= dried.x;
+	rgb = mix(rgb, ink_color.rgb, dried.y * 0.7);
 	if (drawn > 0.5) {
 		vec4 o = vfx_ink(rgb, a_out, UV, UV * 7.0 + seed, ink_color.rgb);
 		rgb = o.rgb;

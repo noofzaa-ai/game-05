@@ -26,6 +26,7 @@ const POOL_LIMIT := 48  ## spare nodes kept per layer type
 ## Sprites and bursts at a body (the hit point, the chest) are drawn this many meters toward the
 ## camera so the body they burst from does not hide them. Ground-level ones (anchor feet) are not.
 const CAMERA_PULL := 0.8
+const ImpactFrame := preload("res://client/vfx/impact_frame.gd")
 
 ## Set by the stage so hits can shake the screen and punch the zoom.
 var rig: Node
@@ -80,9 +81,23 @@ func play(key: String, ctx: Dictionary) -> bool:
 	if not preload("res://client/graphics_options.gd").enabled("combat_vfx"): return false
 	if library == null or not library.has(key):
 		return false
+	var glow_keep := int(ctx.get("glow_keep", 99))  # (large additive layers allowed this play: client/vfx/violent_vfx.gd)
 	for layer in library.layers(key):
+		if is_large_glow(layer):
+			if glow_keep <= 0:
+				continue
+			glow_keep -= 1
 		_play_layer(layer, ctx, false)
 	return true
+
+
+## A large additive (glow) sprite layer: the stacked-overdraw kind (a big light that adds on top of the others).
+static func is_large_glow(layer: Dictionary) -> bool:
+	if str(layer.get("type")) != "sprite" or not bool(layer.get("glow", false)):
+		return false
+	var raw = layer.get("size", 1.0)
+	var big := float(raw[1]) if raw is Array and (raw as Array).size() > 1 else float(raw)
+	return big >= 2.0 or float(layer.get("height", 0.0)) >= 2.0
 
 
 ## Plays every action once at `hidden` (a spot under the floor) so the renderer compiles the effect
@@ -125,10 +140,11 @@ func _process(delta: float) -> void:
 		for fx in _live: _release(fx)
 		_live.clear()
 		return
+	var held := ImpactFrame.held()  # (an impact frame: every effect holds its pose 2-3 frames, client/vfx/impact_frame.gd)
 	var i := _live.size() - 1
 	while i >= 0:
 		var fx: Dictionary = _live[i]
-		fx["age"] += delta
+		fx["age"] += 0.0 if held else delta
 		if fx["age"] >= 0.0:
 			if not fx["shown"]:
 				_start(fx)
@@ -295,6 +311,9 @@ func _ghosts(layer: Dictionary, ctx: Dictionary, delay: float, instant: bool) ->
 func _add(node: MeshInstance3D, layer: Dictionary, delay: float, extra: Dictionary) -> void:
 	var fx := {"node": node, "type": node.get_meta("vfx_type"), "age": -delay, "seconds": maxf(float(layer.get("seconds", 0.3)), 0.01), "shown": false}
 	fx.merge(extra)
+	var dry := dry_of(layer)
+	if dry.x < 1.0:
+		fx["dry"] = dry
 	node.visible = false
 	(node.material_override as ShaderMaterial).set_shader_parameter("progress", 0.0)
 	_live.append(fx)
@@ -315,6 +334,9 @@ func _animate(fx: Dictionary, p: float) -> void:
 	var node: MeshInstance3D = fx["node"]
 	var mat: ShaderMaterial = node.material_override
 	mat.set_shader_parameter("progress", p)
+	if fx.has("dry"):
+		var dry: Vector2 = fx["dry"]
+		mat.set_shader_parameter("dissolve", dissolve_at(p, dry.x))
 	if fx.has("size"):
 		var size: Vector2 = fx["size"]
 		var s := lerpf(size.x, size.y, 1.0 - pow(1.0 - p, 3.0))
@@ -376,6 +398,28 @@ func _common_uniforms(mat: ShaderMaterial, layer: Dictionary, ctx: Dictionary, d
 	mat.set_shader_parameter("opacity", float(layer.get("opacity", 1.0)))
 	mat.set_shader_parameter("seed", randf() * 10.0)
 	mat.set_shader_parameter("spin", 0.0)
+	var dry := dry_of(layer)
+	mat.set_shader_parameter("dissolve", 0.0)  # (pooled nodes are shared by layers: no dissolve unless this layer asks)
+	mat.set_shader_parameter("dissolve_edge", dry.y)
+
+
+## A layer's ink-dry ending (technique 3, data "dry": [from, edge]): from = the part of its life (0..1) where it starts
+## to dry from the edges inward, edge = how soft the drying front is. (1, 0.08) = no dissolve (sprite / ground only).
+static func dry_of(layer: Dictionary) -> Vector2:
+	var raw = layer.get("dry")
+	if raw is Array and (raw as Array).size() >= 1:
+		return Vector2(clampf(float(raw[0]), 0.0, 1.0), float(raw[1]) if (raw as Array).size() > 1 else 0.08)
+	if raw is float or raw is int:
+		return Vector2(clampf(float(raw), 0.0, 1.0), 0.08)
+	return Vector2(1.0, 0.08)
+
+
+## The dissolve uniform at life `p` for a layer that dries from `from`: 0 before, eased to 1 at the end.
+static func dissolve_at(p: float, from: float) -> float:
+	if p <= from or from >= 1.0:
+		return 0.0
+	var t := clampf((p - from) / (1.0 - from), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 
 func _size(layer: Dictionary, strength: float) -> Vector2:

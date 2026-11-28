@@ -125,6 +125,25 @@ func budget_drop(layers: Array, phone: bool, scale: float) -> Array:
 	return drop
 
 
+## Large additive light layers (glow cores, stars, beams) this blow may draw: stacked additive overdraw is the prime
+## suspect of the 110-130 ms phone stalls in the orc boss fight (vfx-artist 2026-11-28), so the ones alive at once are
+## capped (data "budget".glow / glow_phone). Books the kept ones for their life.
+func glow_keep(layers: Array, phone: bool) -> int:
+	var want := 0
+	var longest := 0.0
+	for layer in layers:
+		if Effects.is_large_glow(layer):
+			want += 1
+			longest = maxf(longest, float(layer.get("seconds", 0.0)) + float(layer.get("delay", 0.0)))
+	if want == 0:
+		return 0
+	var cap := int(budget.get("glow_phone" if phone else "glow", 99))
+	var keep := clampi(cap - alive_particles("glow"), 0, want)
+	if keep > 0:
+		_alive_fx.append(["glow", keep, longest])
+	return keep
+
+
 func handle_events(events: Array) -> void:
 	for event in events:
 		var type := str(event.get("type", ""))
@@ -208,8 +227,9 @@ func play(key: String, pos: Vector3, facing: Vector2) -> String:
 	if flash:
 		_flash_clock = 0.0
 	var drop := budget_drop(effects.library.layers(action), action.ends_with("_phone"), float(spec["scale"]))
+	var keep := glow_keep(effects.library.layers(action), action.ends_with("_phone"))
 	var ctx: Dictionary = Effects.context(feet + Vector3(0.0, 0.6, 0.0), feet, facing, spec["color"],
-		{"violent": true, "flash": flash, "scale": float(spec["scale"]), "colors": map_colors, "drop": drop})
+		{"violent": true, "flash": flash, "scale": float(spec["scale"]), "colors": map_colors, "drop": drop, "glow_keep": keep})
 	effects.play(action, ctx)
 	played.append(key)
 	if played.size() > 64:

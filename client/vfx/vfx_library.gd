@@ -12,7 +12,7 @@ const SUPPORTED_VERSION := 1
 const LAYER_TYPES: Array[String] = ["trail", "sprite", "ground", "burst", "ghosts", "shake", "punch", "flash"]
 const TRAIL_SHAPES: Array[String] = ["arc", "thrust", "ring"]
 const SPRITE_MODES: Array[String] = ["glow", "star", "splat", "ring", "beam", "swirl", "ghost", "cross", "bolt", "flame"]  ## index = shader mode
-const GROUND_MODES: Array[String] = ["ring", "crack", "stain", "glyph"]  ## index = shader mode
+const GROUND_MODES: Array[String] = ["ring", "crack", "stain", "glyph", "sigil"]  ## index = shader mode
 const BURST_STYLES: Array[String] = ["streak", "puff", "mote", "chunk", "smoke"]  ## index = shader style
 ## Violent skill looks (client/vfx/violence.gd): "violent/<skill>/<level>" and its "_phone" twin.
 const VIOLENT_PREFIX := "violent/"

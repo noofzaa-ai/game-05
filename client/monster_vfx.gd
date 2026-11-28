@@ -12,6 +12,8 @@ const ROOT := "res://art/vfx/monster/"
 const ClassSkillVfx := preload("res://client/skills/class_skill_vfx.gd")
 const GraphicsOptions := preload("res://client/graphics_options.gd")
 const InkVfx := preload("res://client/vfx/ink_vfx.gd")
+const ImpactFrame := preload("res://client/vfx/impact_frame.gd")
+const Effects := preload("res://client/effects.gd")
 
 var session  ## the stage's session (bodies, fighters, events)
 var views: Dictionary = {}  ## fighter id -> fighter_view (shared with stage_view)
@@ -24,6 +26,12 @@ var _live: Array = []  ## {node, vfx, age, length, follow}
 ## The violent light-and-scatter looks of every race ultimate, class skill and big monster move (client/vfx/violent_vfx.gd,
 ## Boss 2026-11-19). It reads the same sim events as this node; made only when "violence".level is not "current".
 var violent: Node
+## The impact frame of the big boss blows and combos (client/vfx/impact_frame.gd; vfx-artist 2026-11-28). Built here so
+## it exists before the first blow; combos reach it through `current`.
+var impact: CanvasLayer
+static var current: CanvasLayer
+var _dry: Dictionary = {}  ## vfx -> Vector2(from, edge): bundles that end in an ink-dry dissolve (own material copies)
+var _held := false
 
 
 func _init() -> void:
@@ -31,6 +39,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	impact = ImpactFrame.new()
+	add_child(impact)
+	current = impact
 	if preload("res://client/vfx/violence.gd").level() == "current":
 		return
 	violent = preload("res://client/vfx/violent_vfx.gd").new()
@@ -42,6 +53,12 @@ func _ready() -> void:
 			if sibling.get_script() == preload("res://client/effects.gd"):
 				violent.effects = sibling
 	add_child(violent)
+
+
+func _exit_tree() -> void:
+	if current == impact:
+		current = null
+	ImpactFrame.reset()
 
 
 static func load_spec() -> Dictionary:
@@ -81,7 +98,13 @@ func vfx_for_types(types: Array, combat_data) -> Array:
 
 ## Builds one instance of each bundle and draws it a moment at `hidden` (under the floor) so its materials compile now.
 func prewarm(vfx_ids: Array, hidden: Vector3) -> void:
+	if impact != null:
+		impact.prepare()  # (the flash / shockwave shaders compile now)
 	for vfx in vfx_ids:
+		for extra in preallocate_of(str(vfx)):  # spare instances so a fight never builds one (technique 7)
+			var spare := _make(str(vfx))
+			if spare != null:
+				_pool[str(vfx)] = _pool.get(str(vfx), []) + [spare]
 		var inst := _make(str(vfx))
 		if inst == null:
 			continue
@@ -113,6 +136,8 @@ func handle_events(events: Array) -> void:
 			"attack_started", "attack_active":
 				var entry: Dictionary = spec.get(str(event["type"]) + "/" + str(event.get("move", "")), {})
 				var player := int(event.get("player", -1))
+				if str(event["type"]) == "attack_active" and impact != null and session != null and session.bodies.has(player):
+					impact.fire("monster/" + str(event.get("move", "")), _position_of(player) + _facing(player) * 1.2)
 				if not entry.is_empty() and session != null and session.bodies.has(player):
 					var facing := _facing(player)
 					var at := _position_of(player) + facing * float(entry.get("ahead", 0.0))
@@ -151,12 +176,24 @@ func _play(entry: Dictionary, at: Vector3, size: float, follow: int, dir: Vector
 	_start(inst, vfx, seek, at, size, speed, dir)
 	_live.append({"node": inst, "vfx": vfx, "age": seek, "length": _clip_length(inst), "follow": follow, "speed": speed,
 		"ahead": float(entry.get("ahead", 0.0))})
+	_set_dissolve(inst, vfx, 0.0)
 
 
 func _process(delta: float) -> void:
+	var hold := ImpactFrame.held()
+	if hold != _held:  # an impact frame: the bundles hold their pose for its 2-3 frames (visual only)
+		_held = hold
+		for fx in _live:
+			var p := _player_of(fx["node"])
+			if p != null: p.speed_scale = 0.0 if hold else float(fx.get("speed", 1.0))
 	for i in range(_live.size() - 1, -1, -1):
 		var fx: Dictionary = _live[i]
+		if hold:
+			continue
 		fx["age"] = float(fx["age"]) + delta * float(fx.get("speed", 1.0))
+		if _dry.has(fx["vfx"]):
+			var d: Vector2 = _dry[fx["vfx"]]
+			_set_dissolve(fx["node"], str(fx["vfx"]), Effects.dissolve_at(float(fx["age"]) / maxf(0.01, float(fx["length"])), d.x))
 		var node: Node3D = fx["node"]
 		var done := float(fx["age"]) >= float(fx["length"])
 		var follow := int(fx["follow"])
@@ -206,7 +243,52 @@ func _make(vfx: String) -> Node3D:
 	add_child(inst)
 	_slim(vfx, inst)
 	InkVfx.apply(inst)
+	_own_materials(vfx, inst)
 	return inst
+
+
+## Spare instances kept per bundle (data "preallocate", default 1).
+func preallocate_of(vfx: String) -> int:
+	for key in spec:
+		if str(spec[key].get("vfx", "")) == vfx:
+			return clampi(int(spec[key].get("preallocate", 1)), 1, 4)
+	return 1
+
+
+## Bundles with "dry" in the data get their own copies of the shared ink materials (built at load, while pooling) so
+## each playing instance can dry from its edges at its own time. The copies keep the shader: nothing new compiles.
+func _own_materials(vfx: String, inst: Node3D) -> void:
+	var dry := Vector2(1.0, 0.08)
+	for key in spec:
+		if str(spec[key].get("vfx", "")) == vfx and spec[key].has("dry"):
+			dry = Effects.dry_of(spec[key])
+	if dry.x >= 1.0:
+		return
+	_dry[vfx] = dry
+	var copies := {}
+	var mats: Array = []
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for surface in m.mesh.get_surface_count():
+			var src := m.get_active_material(surface) as ShaderMaterial
+			if src == null:
+				continue
+			if not copies.has(src):
+				var copy := src.duplicate() as ShaderMaterial
+				copy.set_shader_parameter("dissolve_edge", dry.y)
+				copies[src] = copy
+				mats.append(copy)
+			m.set_surface_override_material(surface, copies[src])
+	inst.set_meta("dry_mats", mats)
+
+
+func _set_dissolve(inst: Node3D, vfx: String, value: float) -> void:
+	if not _dry.has(vfx) or not inst.has_meta("dry_mats"):
+		return
+	for mat in inst.get_meta("dry_mats"):
+		(mat as ShaderMaterial).set_shader_parameter("dissolve", value)
 
 
 ## Particles kept per emitter group ("cat_rocks 1".."cat_rocks 40" is one group): a daiyooo bundle draws every particle
