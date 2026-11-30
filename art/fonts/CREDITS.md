@@ -27,3 +27,4 @@ Regenerate the subset WOFF2 files:
     PATH="$HOME/Library/Python/3.10/bin:$PATH" python3 tools/fonts/subset_fonts.py
 
 - Changa One Italic — Eduardo Tunni / Google Fonts, SIL Open Font License1.1. Used for compact floating loot labels; license ChangaOne-OFL.txt. Existing Sarabun supplies Thai glyph fallback.
+- Charm Bold — Cadson Demak / The Charm Project, Google Fonts (google/fonts ofl/charm), SIL Open Font License 1.1 (`Charm-OFL.txt`). Subset WOFF2 (Thai block + Latin + UI punctuation, 40 KB). Used only by the popup/name-plate look options A/B (`data/ui/popup_style.json`, ux-ui 2026-11-30 study); not loaded while the style is `current`.

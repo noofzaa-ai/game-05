@@ -1,0 +1,54 @@
+{
+	"version": 1,
+	"_doc": "Fight pop-up + name-plate look (ux-ui 2026-11-30, Boss: 'the ultimate/combo pop-up text does not fit the game', then 'the name plates do not fit either'). Read by client/ink_popups.gd (display only, never changes combat). style = which look is live: 'current' (the shipped look: leather/parchment ult banner, purple combo banner on a flat band, plain-serif names, rectangle enemy bars) or one of the options below. ONE key flips the whole family: ult callout on the squad card, the HUD skill/wave/treasure banner, STAGE CLEAR, the combo banner + COMBO xN counter + combo damage colour, the squad-card class names, the boss name and the floating enemy bars. Screenshots: tools/ui/popup_shots.gd (env ZORX_POPUP_STYLE or --style= overrides this key for a run). Colours are hex; sizes are logical px at the 1280x720 base (scaled like the rest of the fight HUD).",
+	"style": "current",
+	"options": {
+		"A": {
+			"name": "Brush stroke",
+			"_doc": "Sumi brush calligraphy stamped on one dry ink stroke, no box. Combo = a wet ink splash. Names in the brush face; enemy bars become short brush strokes.",
+			"font": "brush",
+			"text": "F6EBD0",
+			"outline": "120C08",
+			"ink": "17100A",
+			"ult": {"plate": "stroke", "ink_alpha": 0.9, "accent": "race", "accent_alpha": 0.95, "tag_color": "race", "name_px": 34, "tag_px": 15},
+			"banner": {"plate": "stroke", "ink_alpha": 0.86, "accent": "C8913F", "accent_alpha": 0.8, "name_px": 44},
+			"combo": {"plate": "splash", "ink_alpha": 0.9, "tag_px": 20, "name_px": 42, "icon_disc": "ink", "y_fraction": 0.24, "accent": "B18CFF"},
+			"counter": {"plate": "stroke", "ink_alpha": 0.8, "color": "F6EBD0"},
+			"numbers_color": "C9A7FF",
+			"names": {"font": "brush", "scale": 1.12},
+			"enemy_bar": {"look": "brush"}
+		},
+		"B": {
+			"name": "Seal stamp",
+			"_doc": "A vermilion hanko seal slams down (race letter / class icon carved in it) next to the name brushed on a pale wash. Wave = seal with the number. Enemy bars: a thin ink line; elites/bosses carry a small seal.",
+			"font": "brush",
+			"text": "1E140C",
+			"outline": "F3E7CC",
+			"ink": "17100A",
+			"seal": "C8402A",
+			"wash": "F1E4C4",
+			"ult": {"plate": "seal", "wash_alpha": 0.92, "accent": "race", "tag_color": "seal", "name_px": 32, "tag_px": 14},
+			"banner": {"plate": "seal", "wash_alpha": 0.9, "name_px": 42},
+			"combo": {"plate": "seal", "wash_alpha": 0.92, "tag_px": 20, "name_px": 40, "icon_disc": "seal", "y_fraction": 0.24},
+			"counter": {"plate": "wash", "wash_alpha": 0.85, "color": "1E140C"},
+			"numbers_color": "FF8A6A",
+			"names": {"font": "brush", "scale": 1.12},
+			"enemy_bar": {"look": "seal"}
+		},
+		"C": {
+			"name": "Scroll strip",
+			"_doc": "Minimal: dark ink text on the hub's own carved parchment ribbon (art/ui/hub_carved title/hint ribbons), a race-colour tab. Matches the My Cards hub 1:1. Enemy bars sit in a small parchment slip.",
+			"font": "display",
+			"text": "2A1A0E",
+			"outline": "F3E7CC",
+			"ink": "17100A",
+			"ult": {"plate": "ribbon", "accent": "race", "tag_color": "race_dark", "name_px": 30, "tag_px": 14},
+			"banner": {"plate": "ribbon", "name_px": 38},
+			"combo": {"plate": "ribbon", "tag_px": 18, "name_px": 36, "icon_disc": "ink", "y_fraction": 0.24},
+			"counter": {"plate": "hint", "color": "2A1A0E"},
+			"numbers_color": "B18CFF",
+			"names": {"font": "display", "scale": 1.0},
+			"enemy_bar": {"look": "scroll"}
+		}
+	}
+}

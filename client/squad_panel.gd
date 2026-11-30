@@ -16,6 +16,7 @@ const Fighter := preload("res://logic/fighter.gd")
 const RaceBadge := preload("res://client/race_badge.gd")
 const RacePassives := preload("res://logic/race_passives.gd")
 const TreeEffects := preload("res://logic/skill_tree_effects.gd")
+const InkPopups := preload("res://client/ink_popups.gd")  ## pop-up look options (data/ui/popup_style.json)
 const CALLOUT_SECONDS := 1.3  ## how long a skill's name stays above its fighter's card
 const CALLOUT_HEIGHT := CardTokens.SQUAD_HUD_CALLOUT_H
 const CALLOUT_WHITEN := 0.55  ## how far a skill's colour is lifted toward cream (readable on the leather pill)
@@ -210,6 +211,7 @@ func ultimate_callout(id: int, text: String, race: String) -> void:
 	name_label.size = Vector2(text_w, tall * 0.68)
 	CardTokens.hub_fit(name_label, text, CardTokens.FONT_SQUAD_HUD_ULT_CALLOUT, text_w, plate.lerp(CardTokens.HUB_CREAM, CardTokens.SQUAD_HUD_ULT_NAME_LIFT), 1.0, CardTokens.OUTLINE_HUB)
 	_place_banner(card)
+	_ink_callout(card, text, race)
 	banner.visible = true
 	banner.modulate.a = 1.0
 	banner.scale = Vector2.ONE if reduced_motion else Vector2(CardTokens.SQUAD_HUD_ULT_POP, CardTokens.SQUAD_HUD_ULT_POP)
@@ -224,6 +226,32 @@ func ultimate_callout(id: int, text: String, race: String) -> void:
 	tween.tween_property(banner, "modulate:a", 0.0, 0.25)
 	tween.tween_callback(banner.hide)
 	card["ult_tween"] = tween
+
+
+## Popup-style options (data/ui/popup_style.json, not "current"): the leather banner's look is swapped for the
+## option's ink drawing (client/ink_popups.gd); the labels stay (tests read them) but are hidden.
+func _ink_callout(card: Dictionary, text: String, race: String) -> void:
+	var banner: Panel = card["ult_banner"]
+	var ink = card.get("ult_ink")
+	if not InkPopups.on():
+		if ink != null:
+			ink.visible = false
+		return
+	if ink == null:
+		ink = preload("res://client/ink_popup_node.gd").new()
+		banner.add_child(ink)
+		card["ult_ink"] = ink
+	CardTokens.panel(banner, StyleBoxEmpty.new())
+	for part in ["ult_badge", "ult_tag", "ult_name"]:
+		card[part].visible = false
+	ink.visible = true
+	ink.key = "ult"
+	ink.position = Vector2.ZERO
+	ink.size = banner.size
+	ink.height = banner.size.y
+	ink.max_width = banner.size.x
+	ink.parts = {"name": text, "tag": CardTokens.t("ult_tag"), "seal": CardTokens.race_letter(race), "race_color": CardTokens.race_plate(race)}
+	ink.queue_redraw()
 
 
 ## True while fighter `id`'s ultimate banner shows (tests).
@@ -490,6 +518,7 @@ func _place() -> void:
 		name_label.position = Vector2(inner, 2.0)
 		name_label.size = Vector2(paper.size.x - inner * 2.0, (paper.size.y - CardTokens.SQUAD_HUD_STA_ROOM * factor) * 0.5 - 2.0)
 		CardTokens.hub_fit(name_label, name_label.text, CardTokens.FONT_SQUAD_HUD_NAME, name_label.size.x, CardTokens.HUB_INK, 1.0)
+		InkPopups.style_name(name_label, name_label.size.x, CardTokens.FONT_SQUAD_HUD_NAME, CardTokens.HUB_INK)
 		var bar_width := paper.size.x - inner * 2.0
 		card["bar_width"] = bar_width
 		var bar_h := CardTokens.SQUAD_HUD_BAR_H

@@ -656,6 +656,10 @@ func _build_warning_sign() -> void:
 ## player's clean HUD red, and a notch mark on the left cap (so the goblin bar never reads by colour
 ## alone). Empty bar_style = the old plain red bar.
 func _build_health_bar() -> void:
+	var look: String = preload("res://client/ink_popups.gd").bar_look()
+	if not look.is_empty():
+		_build_ink_bar(look)
+		return
 	var style := bar_style
 	var fill_color: Color = style.get("fill", Color(0.95, 0.2, 0.25))
 	var back_color: Color = style.get("back", Color(0.05, 0.05, 0.08, 0.85))
@@ -697,6 +701,75 @@ func _build_health_bar() -> void:
 			_bar_fill_material = material
 		_bar_root.add_child(bar)
 	_build_bar_mark(mark, outline_color, frame_color)
+
+
+## A popup_style option's enemy bar (data/ui/popup_style.json enemy_bar.look; ux-ui 2026-11-30 study): "brush" = a dry
+## ink stroke under a brush-stroke fill, "seal" = a thin ink line with a small vermilion seal on elites/bosses, "scroll"
+## = the fill on a small parchment slip. The fill colours still come from data/ui/enemy_bars.json (low-HP pulse kept);
+## the tier still shows as a shape (elite/boss: longer stroke + seal) so meaning never rests on colour.
+func _build_ink_bar(look: String) -> void:
+	var style := bar_style
+	var fill_color: Color = style.get("fill", Color(0.95, 0.2, 0.25))
+	_bar_colors = {"fill": fill_color, "fill_low": style.get("fill_low", fill_color), "flash": style.get("low_flash", fill_color)}
+	var tier := str(style.get("frame_shape", "crude"))  # crude = grunt, studded = elite, chief = boss
+	var big := tier != "crude" and tier != "plain"
+	var width := BAR_WIDTH * (1.25 if tier == "chief" else (1.1 if big else 1.0))
+	var brush: Texture2D = load("res://art/ui/ink_popups/bar_brush.png")
+	var ink := Color(0.09, 0.06, 0.04, 0.92)
+	_bar_root = Node3D.new()
+	_bar_root.position = Vector3(0.0, SimBody.HEIGHT + 0.4, 0.0)
+	add_child(_bar_root)
+	var back_tex: Texture2D = brush
+	var back_size := Vector2(width + 0.22, 0.30)
+	var back_col := ink
+	var fill_h := 0.15
+	if look == "seal":
+		back_size = Vector2(width + 0.1, 0.12)
+		fill_h = 0.08
+		back_tex = null
+	elif look == "scroll":
+		back_tex = load("res://art/ui/hub_carved/hint_ribbon.png")
+		back_size = Vector2(width + 0.34, 0.27)
+		back_col = Color(1, 1, 1, 1)
+		fill_h = 0.11
+	var back := MeshInstance3D.new()
+	var bq := QuadMesh.new()
+	bq.size = back_size
+	back.mesh = bq
+	back.material_override = _bar_material(back_col, 1)
+	if back_tex != null:
+		back.material_override.albedo_texture = back_tex
+		back.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_bar_root.add_child(back)
+	if look == "scroll":  # a dark groove on the slip, under the fill
+		var groove := MeshInstance3D.new()
+		var gq := QuadMesh.new()
+		gq.size = Vector2(width, fill_h + 0.03)
+		groove.mesh = gq
+		groove.material_override = _bar_material(Color(0.16, 0.1, 0.06, 1.0), 1)
+		groove.material_override.render_priority = 1
+		_bar_root.add_child(groove)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(width, fill_h)
+	quad.center_offset = Vector3(width * 0.5, 0.0, 0.0)
+	var material := _bar_material(fill_color, 2)  # a solid fill: a textured one would hide how much HP is left
+	_bar_fill = MeshInstance3D.new()
+	_bar_fill.mesh = quad
+	_bar_fill.material_override = material
+	_bar_fill.position.x = -width * 0.5
+	_bar_fill_material = material
+	_bar_root.add_child(_bar_fill)
+	if big and look != "scroll" or (look == "scroll" and tier == "chief"):
+		var seal := MeshInstance3D.new()
+		var sq := QuadMesh.new()
+		sq.size = Vector2(0.3, 0.3) * (1.2 if tier == "chief" else 1.0)
+		seal.mesh = sq
+		seal.material_override = _bar_material(Color(0.78, 0.25, 0.16, 1.0), 3)
+		seal.material_override.albedo_texture = load("res://art/ui/ink_popups/seal.png")
+		seal.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		seal.position = Vector3(-width * 0.5 - 0.2, 0.0, 0.0)
+		seal.rotation.z = 0.15
+		_bar_root.add_child(seal)
 
 
 ## Turns the whole floating bar to the camera as one piece (fill, frame and cap keep their layout at any camera yaw).

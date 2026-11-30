@@ -21,6 +21,7 @@ const InputReader := preload("res://client/input_reader.gd")
 const CardTokens := preload("res://client/card_tokens.gd")
 const HubLook := preload("res://client/hub_look.gd")
 const CarvedLook := preload("res://client/carved_look.gd")
+const InkPopups := preload("res://client/ink_popups.gd")  ## pop-up look options (data/ui/popup_style.json)
 
 ## Every word the HUD shows, so it can be translated in one place.
 const TEXT := {
@@ -397,6 +398,7 @@ func flash(color: Color, _seconds: float) -> void:
 ## player, who is in the middle of the screen.
 func show_skill_banner(text: String) -> void:
 	_skill_label.text = text
+	_ink_banner(text)
 	_skill_banner.visible = true
 	_skill_banner.modulate.a = 0.0
 	_skill_banner.pivot_offset = BANNER_SIZE * 0.5
@@ -449,6 +451,53 @@ func set_prompt(text: String) -> void:
 
 func set_banner(text: String) -> void:
 	_banner.text = text
+	if InkPopups.on():
+		if _clear_ink == null:
+			_clear_ink = preload("res://client/ink_popup_node.gd").new()
+			_root.add_child(_clear_ink)
+		_banner.self_modulate.a = 0.0  # (the label keeps its text for tests; the option draws it)
+		_clear_ink.visible = not text.is_empty()
+		if _clear_ink.visible and str(_clear_ink.parts.get("name", "")) != text:
+			_clear_ink.key = "banner"
+			_clear_ink.position = _banner.position
+			_clear_ink.size = _banner.size
+			_clear_ink.height = 96.0
+			_clear_ink.max_width = _banner.size.x
+			_clear_ink.parts = {"name": text, "s": 1.35}
+			_clear_ink.queue_redraw()
+
+
+var _clear_ink: Control  ## STAGE CLEAR in the option look (only with a popup_style option)
+var _skill_ink: Control  ## the skill/wave banner in the option look (only with a popup_style option)
+
+
+## Popup-style option on: the brush/leather plate of the skill banner is hidden and the option draws it. A wave
+## banner ("Wave 3" / "BOSS WAVE") puts its number (or "!") in the seal.
+func _ink_banner(text: String) -> void:
+	if not InkPopups.on():
+		if _skill_ink != null:
+			_skill_ink.visible = false
+		return
+	if _skill_ink == null:
+		_skill_ink = preload("res://client/ink_popup_node.gd").new()
+		_skill_banner.add_child(_skill_ink)
+	for child in _skill_banner.get_children():
+		if child != _skill_ink and child is CanvasItem:
+			(child as CanvasItem).visible = false
+	_skill_ink.visible = true
+	_skill_ink.key = "banner"
+	_skill_ink.position = Vector2.ZERO
+	_skill_ink.size = BANNER_SIZE
+	_skill_ink.height = BANNER_SIZE.y * 0.62
+	_skill_ink.max_width = BANNER_SIZE.x
+	var mark := ""
+	var digits := text.to_int()
+	if text.begins_with("Wave ") and digits > 0:
+		mark = str(digits)
+	elif text.to_upper().begins_with("BOSS"):
+		mark = "!"
+	_skill_ink.parts = {"name": text, "seal": mark}
+	_skill_ink.queue_redraw()
 
 
 func set_help(text: String) -> void:
@@ -636,7 +685,7 @@ func _apply_leather_look() -> void:
 		CardTokens.style_text(_trip, CardTokens.FONT_HUD_TRIP, CardTokens.HUB_INK, 1.0, 0, "medium")
 		CardTokens.style_text(_skill_label, CardTokens.FONT_HUD_BANNER, CardTokens.HUB_INK, 1.0, 0, "display")
 		CardTokens.style_text(_boss_name, CardTokens.FONT_HUD_BOSS, CardTokens.HUB_INK, 1.0, 0, "display")
-	_leather_banner.visible = true
+	_leather_banner.visible = not InkPopups.on()
 	for child in _skill_banner.get_children():
 		if child is Polygon2D or child is Line2D:
 			child.visible = false
@@ -833,6 +882,7 @@ func set_boss(boss_name: String, ratio: float) -> void:
 	if not on:
 		return
 	_boss_name.text = TEXT["boss"] % [boss_name, int(ceilf(ratio * 100.0))]
+	InkPopups.style_name(_boss_name, maxf(_boss_name.size.x, BOSS_BAR_WIDTH), CardTokens.FONT_HUD_BOSS, CardTokens.HUB_INK)
 	_boss["label"].visible = false  # (the name line says it all)
 	var trail: float = maxf(ratio, _boss.get("shown_trail", ratio) - 0.004)
 	_boss["shown_trail"] = trail

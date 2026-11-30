@@ -6,6 +6,7 @@ extends CanvasLayer
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const ComboUi := preload("res://client/combo_ui.gd")
+const InkPopups := preload("res://client/ink_popups.gd")
 
 const MAX_ICONS := 3
 const Rules := preload("res://client/fight_text_rules.gd")
@@ -143,7 +144,12 @@ func _paint() -> void:
 	if counter() >= 2:
 		var label := "%s x%d" % [ComboUi.t("combo"), _counter]
 		var box := counter_rect(screen, label)
-		_text(Vector2(box.position.x, box.end.y), label, int(box.size.y), Color("FFD166"), clampf((COUNTER_SECONDS - _counter_age) * 2.0, 0.0, 1.0))
+		var fade := clampf((COUNTER_SECONDS - _counter_age) * 2.0, 0.0, 1.0)
+		if InkPopups.on():  # popup_style option: the counter in the option look (data/ui/popup_style.json counter)
+			InkPopups.paint(_draw, "counter", box.get_center(), box.size.x * 1.6, box.size.y * 1.3,
+				{"name": label, "alpha": fade, "s": box.size.y / maxf(float(InkPopups.section("counter").get("name_px", 32)), 1.0)})
+		else:
+			_text(Vector2(box.position.x, box.end.y), label, int(box.size.y), Color("FFD166"), fade)
 
 
 ## Where the combo counter line ("COMBO x3") sits: right side, below every top keep-out rect on the right (the trip

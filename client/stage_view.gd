@@ -1105,6 +1105,8 @@ func _update_popup_keep_out() -> void:
 		keep.append_array(_hud.keep_out_rects())
 	if _squad_panel != null:
 		keep.append_array(_squad_panel.keep_out_rects())
+	if _combo_moment != null and _combo_moment.keep_out_rect().has_area():
+		keep.append(_combo_moment.keep_out_rect())
 	_combat_numbers.keep_out = keep
 	_loot_popups.keep_out = keep
 	if _combo_fight != null:

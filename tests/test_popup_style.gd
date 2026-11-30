@@ -1,0 +1,50 @@
+extends RefCounted
+## Popup/name-plate look options (client/ink_popups.gd, data/ui/popup_style.json, ux-ui 2026-11-30 study): the shipped
+## default stays "current", each option's art loads, the one key flips every surface, and paint() draws inside a sane rect.
+const InkPopups := preload("res://client/ink_popups.gd")
+const SquadPanel := preload("res://client/squad_panel.gd")
+const Hud := preload("res://client/hud.gd")
+
+
+func run(ctx) -> void:
+	InkPopups.override_style = ""
+	var data := InkPopups.data()
+	ctx.check("popup style: data loads with options A/B/C", data.get("options", {}).has_all(["A", "B", "C"]))
+	ctx.check("popup style: the shipped default is the current look", str(data.get("style", "")) == "current")
+	ctx.check("popup style: current = no option, no enemy-bar change", not InkPopups.on() and InkPopups.bar_look() == "")
+	InkPopups.override_style = "nope"
+	ctx.check("popup style: an unknown key falls back to current", InkPopups.style() == "current")
+	for key in ["brush_stroke", "bar_brush", "ink_splash", "seal"]:
+		ctx.check("popup style: art %s loads" % key, InkPopups.tex(key) != null)
+	ctx.check("popup style: the brush face has Thai glyphs", InkPopups.font("brush") != null and InkPopups.font("brush").has_char(0x0E01))
+	var canvas := Control.new()
+	ctx.root.add_child(canvas)
+	for opt in ["A", "B", "C"]:
+		InkPopups.override_style = opt
+		ctx.check("popup style %s: switched on, enemy bar look set" % opt, InkPopups.on() and InkPopups.bar_look() != "")
+		var holder := Control.new()
+		holder.size = Vector2(1280, 720)
+		canvas.add_child(holder)
+		var panel = SquadPanel.new()
+		holder.add_child(panel)
+		await ctx.process_frame
+		panel._order = [1]
+		panel.classes = {1: "greatsword"}
+		panel._rebuild()
+		panel.ultimate_callout(1, "Ragnarok Whirl", "viking")
+		var card: Dictionary = panel._cards[1]
+		ctx.check("popup style %s: ult callout draws the option node, labels kept for tests" % opt, panel.ultimate_banner_shown(1) and card.has("ult_ink") and card["ult_ink"].visible and card["ult_name"].text == "Ragnarok Whirl")
+		var hud: CanvasLayer = Hud.new()
+		holder.add_child(hud)
+		await ctx.process_frame
+		hud.show_skill_banner("Wave 3")
+		ctx.check("popup style %s: wave banner puts the number in its parts" % opt, hud._skill_label.text == "Wave 3" and hud._skill_ink != null and str(hud._skill_ink.parts.get("seal", "")) == "3")
+		hud.set_banner("STAGE CLEAR")
+		ctx.check("popup style %s: STAGE CLEAR drawn by the option" % opt, hud._clear_ink != null and hud._clear_ink.visible)
+		await ctx.process_frame
+		var cover: Rect2 = hud._skill_ink.cover
+		ctx.check("popup style %s: banner cover is a real rect near its box (%s)" % [opt, cover], cover.has_area() and cover.size.x < 900.0 and cover.size.y < 300.0)
+		holder.queue_free()
+		await ctx.process_frame
+	InkPopups.override_style = ""
+	canvas.queue_free()

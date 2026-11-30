@@ -12,6 +12,7 @@ extends CanvasLayer
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const ComboUi := preload("res://client/combo_ui.gd")
+const InkPopups := preload("res://client/ink_popups.gd")  ## pop-up look options (data/ui/popup_style.json)
 const PATH := "res://data/ui/combo_moment.json"
 
 var data: Dictionary = {}
@@ -151,6 +152,15 @@ func _push_banner(b: Dictionary) -> void:
 		_queue.pop_front()
 
 
+var _cover := Rect2()  ## where the option-look banner was drawn (screen px)
+
+
+## The combo banner's screen rect while it shows, for the damage-number keep-out (the known landscape-phone overlap).
+## Only the popup_style options report it; "current" keeps its old behaviour (Rect2() = nothing).
+func keep_out_rect() -> Rect2:
+	return _cover.grow(6.0) if InkPopups.on() and not _banner.is_empty() else Rect2()
+
+
 func banner() -> Dictionary:
 	return _banner
 
@@ -178,7 +188,10 @@ func slowing() -> bool:
 ## Damage-number look for a combo payoff: {"kind", "color", "scale"} (client/combat_numbers.gd).
 func numbers_look() -> Dictionary:
 	var n := _section("numbers")
-	return {"kind": int(n.get("kind", 4)), "color": Color(str(n.get("color", "B18CFF"))), "scale": float(n.get("scale", 0.95))}
+	var colour := Color(str(n.get("color", "B18CFF")))
+	if InkPopups.on():
+		colour = InkPopups.col("numbers_color", colour)
+	return {"kind": int(n.get("kind", 4)), "color": colour, "scale": float(n.get("scale", 0.95))}
 
 
 # ------------------------------------------------------------------ time
@@ -289,6 +302,9 @@ func _paint() -> void:
 	var icons_w := classes.size() * ip + maxf(0, classes.size() - 1) * ip * 0.35
 	var total := icons_w + ip * 0.4 + tw
 	var centre := Vector2(screen.x * 0.5, screen.y * float(cfg.get("y_fraction", 0.3)))
+	if InkPopups.on():
+		_paint_ink(screen, fs, ip, a, pop, classes)
+		return
 	_draw.draw_set_transform(centre, 0.0, Vector2.ONE * pop)
 	# Ink brush band behind the banner (two offset dark strokes), no box: reads on any ground.
 	var ink := Color(str(_section("tether").get("ink", "1A120C")))
@@ -309,6 +325,24 @@ func _paint() -> void:
 			x += ip * 0.35
 	x += ip * 0.4
 	_text(Vector2(x, fs * 0.36), text, fs, Color(accent.lerp(Color.WHITE, 0.45), a), a)
+	_draw.draw_set_transform(Vector2.ZERO)
+
+
+## The banner in a popup_style option look (client/ink_popups.gd): the combo word as the small tag, the combo name big,
+## the class icons (or seals) in front. Placed by the option's combo.y_fraction.
+func _paint_ink(screen: Vector2, fs: int, ip: float, a: float, pop: float, classes: Array) -> void:
+	var sec := InkPopups.section("combo")
+	var centre := Vector2(screen.x * 0.5, screen.y * float(sec.get("y_fraction", 0.26)))
+	var icons: Array = []
+	for c in classes:
+		icons.append(_icon(str(c)))
+	var word: Array = data.get("text", {}).get("combo", ["คอมโบ", "COMBO"])
+	var name := str(_banner["name"]).capitalize() if InkPopups.str_key("font") == "brush" else str(_banner["name"])
+	if int(_banner["count"]) > 1:
+		name += "  x%d" % int(_banner["count"])
+	_draw.draw_set_transform(centre * (1.0 - pop), 0.0, Vector2.ONE * pop)
+	_cover = InkPopups.paint(_draw, "combo", centre, screen.x * 0.8, ip * 1.15, {"name": name, "tag": str(word[0 if CardTokens.language == "th" else 1]),
+		"icons": icons, "alpha": a, "s": float(fs) / maxf(float(sec.get("name_px", 40)), 1.0), "race_color": numbers_look()["color"]})
 	_draw.draw_set_transform(Vector2.ZERO)
 
 
