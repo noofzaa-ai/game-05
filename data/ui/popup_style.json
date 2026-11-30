@@ -20,7 +20,8 @@
 			"wipe_seconds": 0.22,
 			"_wipe": "Brush wipe-in: the stroke paints in left to right over wipe_seconds, the words fade in behind it. None with reduced motion.",
 			"loot": {"plate": "stroke", "ink_alpha": 0.78},
-			"trip": {"plate": "stroke", "ink_alpha": 0.82, "text": "F6EBD0"}
+			"trip": {"plate": "stroke", "ink_alpha": 0.82, "text": "F6EBD0"},
+			"battle_ui": {"_doc": "Boss 2026-11-30 (staging 0df47c06ef45): the battle screen's Lag Report button (client/network_status.gd), the squad room's Next card button + synergy line (client/online/squad_room_hud.gd), the hero name tags (client/ink_name_tag.gd) and the fighters' floating words (client/combo_fight.gd lanes) in the same dry-ink family. Readable face (Sarabun) for all of them; buttons never under 44 px tall. quiet = the Lag Report: smaller, dimmer at rest, full on hover/press.", "text": "F6EBD0", "ink_alpha": 0.86, "button_px": 20, "line_px": 19, "quiet_px": 15, "quiet_alpha": 0.62, "quiet_text_alpha": 0.82, "lane_face": "medium"}
 		},
 		"B": {
 			"name": "Seal stamp",

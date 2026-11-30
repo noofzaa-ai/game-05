@@ -183,7 +183,7 @@ func _paint_lane(id: int, p: Vector2, s: float, phone: bool, r: float) -> void:
 	var lane: Array = rules.lanes.get(id, [])
 	if lane.is_empty():
 		return
-	var font := CardTokens.display_font()
+	var font := _lane_font()
 	var fs := maxi(int((24.0 if not phone else 30.0) * s), CardTokens.FONT_MIN)
 	var screen := _draw.get_viewport_rect().size
 	var y := p.y - r * 5.0
@@ -197,7 +197,11 @@ func _paint_lane(id: int, p: Vector2, s: float, phone: bool, r: float) -> void:
 		box.position += preload("res://client/combat_numbers.gd").avoid(box, keep_out, screen)
 		var col: Color = line["color"]
 		col.a = a
-		_text(Vector2(box.position.x, box.position.y + fs), text, fs, col, a)
+		if _lane_font() != CardTokens.display_font():  # popup_style A: a small dry ink stroke behind the word
+			var stroke: Texture2D = InkPopups.tex("bar_brush")
+			if stroke != null:
+				_draw.draw_texture_rect(stroke, Rect2(box.position - Vector2(fs * 0.5, fs * 0.08), Vector2(w + fs * 1.3, fs * 1.3)), false, Color(InkPopups.col("ink"), 0.72 * a))
+		_text(Vector2(box.position.x, box.position.y + fs), text, fs, col, a, _lane_font())
 		y -= fs * 1.15
 
 
@@ -237,8 +241,15 @@ func _status_icon(c: Vector2, r: float, effect_id: String) -> void:
 		_draw.draw_string(font, c + Vector2(-gw.x * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.1, 0.07, 0.05) if light else Color.WHITE)
 
 
-func _text(at: Vector2, text: String, fs: int, col: Color, a: float = 1.0) -> void:
-	var font := CardTokens.display_font()
+## The floating words' face: the readable medium face on an ink stroke with a popup_style battle_ui block, else display.
+func _lane_font() -> Font:
+	if InkPopups.on() and str(InkPopups.section("battle_ui").get("lane_face", "")) == "medium":
+		return CardTokens.medium_font()
+	return CardTokens.display_font()
+
+
+func _text(at: Vector2, text: String, fs: int, col: Color, a: float = 1.0, face: Font = null) -> void:
+	var font := face if face != null else CardTokens.display_font()
 	if font == null:
 		return
 	_draw.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, fs / 5), Color(0.1, 0.07, 0.05, a))

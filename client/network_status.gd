@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Room application round-trip latency (not ICMP), visible on desktop and phones.
 const Ink := preload("res://client/ink_ui.gd")
+const InkBattle := preload("res://client/ink_battle_ui.gd")  ## battle buttons in the popup look (data/ui/popup_style.json)
 var session
 var hud
 var _label: Label
@@ -27,6 +28,8 @@ func _ready() -> void:
 	_lag_button.custom_minimum_size = Vector2(100, 28)
 	_lag_button.pressed.connect(_send_lag_report)
 	add_child(_lag_button)
+	if InkBattle.button(_lag_button, true):  # popup_style A: a quiet ink stroke (Boss 2026-11-30), still 44 px tall
+		_lag_button.custom_minimum_size.x = 132.0
 	_graphics_button = Button.new()
 	_graphics_button.text = "กราฟิก"
 	_graphics_button.theme = Ink.make_theme(Ink.FONT_NOTE)
@@ -46,6 +49,8 @@ func _fit() -> void:
 	_lag_button.position = hud.lag_report_position() if hud != null else Vector2(16, 88)
 	if hud != null and hud.auto_battle:  # the old ultimate gauge is hidden in the auto-battler: top-left corner (free; the right side holds the trip line and Next card)
 		_lag_button.position = Vector2(8.0, 8.0)
+		if hud.get("compact") and hud.has_method("trip_bottom"):  # phone: the trip line holds the top left; sit under it
+			_lag_button.position = Vector2(8.0, hud.trip_bottom() + 6.0)
 	_graphics_button.position = _lag_button.position + Vector2(maxf(100.0, _lag_button.size.x) + 8.0, 0)
 	_label.size = Vector2(260, 28)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

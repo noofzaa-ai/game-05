@@ -276,7 +276,9 @@ func _physics_frame(_delta: float) -> void:
 			var f = _session.fighters[id]
 			var status: Label3D = _views[id].get_node("PartyStatus")
 			status.text = "%s  %.0f / %.0f" % [_session.player_name(id) if _session.has_method("player_name") else "P%d" % id, f.hp, f.max_hp()]
-			if _squad_room(): status.modulate = Color.WHITE if _session.owner_of(id) == _local_player_id else FRIEND_PLATE
+			if _squad_room():
+				if status.has_method("set_friend"): status.set_friend(_session.owner_of(id) != _local_player_id)
+				else: status.modulate = Color.WHITE if _session.owner_of(id) == _local_player_id else FRIEND_PLATE
 			if f.state == Fighter.State.DOWNED: status.text = "P%d DOWN %.1fs\nRevive %d%%" % [id, f.bleedout_left / 60.0, 100 * f.revive_progress / int(_combat_data.coop.revive_ticks)]
 			elif f.eliminated: status.text = "P%d OUT" % id
 	work_started=_work_mark("fighter_visuals",work_started)
@@ -524,6 +526,10 @@ func _add_fighter_view(id: int, enemy_type: String, is_boss: bool) -> void:
 	add_child(view)
 	_views[id] = view
 	if is_player and party_status_shown(_session.is_coop(), _is_auto_fight()):
+		var inked: Label3D = preload("res://client/ink_battle_ui.gd").name_tag()  # popup_style A (Boss 2026-11-30)
+		if inked != null:
+			view.add_child(inked)
+	if is_player and party_status_shown(_session.is_coop(), _is_auto_fight()) and not view.has_node("PartyStatus"):
 		var status := Label3D.new()
 		status.name = "PartyStatus"
 		status.position.y = 2.1

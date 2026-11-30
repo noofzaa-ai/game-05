@@ -1134,6 +1134,12 @@ func network_readout_position(width: float) -> Vector2:
 	return Vector2(maxf(8.0, bounds.end.x - width), bounds.end.y + 6.0)
 
 
+## The bottom of the trip line's plate (the Lag Report sits under it on a phone).
+func trip_bottom() -> float:
+	var box: Control = _leather_trip if _leather_trip != null and _leather_trip.visible else _trip
+	return box.get_global_rect().end.y
+
+
 func lag_report_position() -> Vector2:
 	var bounds: Rect2 = _gauge["back"].get_global_rect()
 	return Vector2(bounds.end.x + 8.0, bounds.get_center().y - 14.0)

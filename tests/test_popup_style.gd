@@ -55,5 +55,19 @@ func run(ctx) -> void:
 		ctx.check("popup style %s: banner cover is a real rect near its box (%s)" % [opt, cover], cover.has_area() and cover.size.x < 900.0 and cover.size.y < 300.0)
 		holder.queue_free()
 		await ctx.process_frame
+	# Battle buttons + name tags (Boss 2026-11-30): ink stroke, readable face, >= 44 px tap height; off with "current".
+	InkPopups.override_style = ""
+	var InkBattle = preload("res://client/ink_battle_ui.gd")
+	var lag := Button.new()
+	lag.custom_minimum_size = Vector2(100, 28)
+	canvas.add_child(lag)
+	ctx.check("battle ui A: the Lag Report gets the quiet ink stroke and a >= 44 px tap height", InkBattle.button(lag, true) and lag.get_node_or_null("InkStroke") != null and lag.custom_minimum_size.y >= InkBattle.MIN_TAP)
+	var tag3d: Label3D = InkBattle.name_tag()
+	ctx.check("battle ui A: the hero name tag is the ink tag in the readable face", tag3d != null and tag3d.has_method("set_friend") and tag3d.font != null and tag3d.font.resource_path.ends_with("Sarabun-SemiBold.woff2"))
+	if tag3d != null: tag3d.free()
+	InkPopups.override_style = "current"
+	var plain := Button.new()
+	ctx.check("battle ui current: buttons and tags keep the old look", not InkBattle.button(plain) and InkBattle.name_tag() == null)
+	plain.free()
 	InkPopups.override_style = ""
 	canvas.queue_free()
