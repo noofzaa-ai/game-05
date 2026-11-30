@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers and boss heavy hits / combos dip the music briefly). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; a rule may also have \"music\": id (+ music_fade s) to switch the scene music (boss layer on a boss's first attack/hit, back to stage when it dies or the team wipes); pitch_from raises the pitch with a numeric fact. {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
+	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers and boss heavy hits / combos dip the music briefly). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; a rule may also have \"music\": id (+ music_fade s) to switch the scene music (boss layer on a boss's first attack/hit, back to stage when it dies or the team wipes); pitch_from raises the pitch with a numeric fact (not used on hits: combo-stepped hit pitch sounded like notes, Boss 2026-11-30). {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
 	"defaults": {
 		"bus": "SFX",
 		"volume_db": 0.0,
@@ -116,140 +116,100 @@
 			"priority": 2
 		},
 		"swing_fists_light": {
-			"files": [
-				"res://audio/sfx/swing_fists_light_1.ogg",
-				"res://audio/sfx/swing_fists_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_fists_light_1.ogg", "res://audio/sfx/swing_fists_light_2.ogg", "res://audio/sfx/swing_fists_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_fists_heavy": {
-			"files": [
-				"res://audio/sfx/swing_fists_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_fists_heavy_1.ogg", "res://audio/sfx/swing_fists_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_blade_light": {
-			"files": [
-				"res://audio/sfx/swing_blade_light_1.ogg",
-				"res://audio/sfx/swing_blade_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_blade_light_1.ogg", "res://audio/sfx/swing_blade_light_2.ogg", "res://audio/sfx/swing_blade_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_greatsword_light": {
-			"files": [
-				"res://audio/sfx/swing_blade_light_1.ogg",
-				"res://audio/sfx/swing_blade_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_greatsword_light_1.ogg", "res://audio/sfx/swing_greatsword_light_2.ogg", "res://audio/sfx/swing_greatsword_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_longbow_light": {
-			"files": [
-				"res://audio/sfx/swing_blade_light_1.ogg",
-				"res://audio/sfx/swing_blade_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_bow_light_1.ogg", "res://audio/sfx/swing_bow_light_2.ogg", "res://audio/sfx/swing_bow_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_magic_light": {
-			"files": [
-				"res://audio/sfx/swing_blade_light_1.ogg",
-				"res://audio/sfx/swing_blade_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_magic_light_1.ogg", "res://audio/sfx/swing_magic_light_2.ogg", "res://audio/sfx/swing_magic_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_blade_heavy": {
-			"files": [
-				"res://audio/sfx/swing_blade_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_blade_heavy_1.ogg", "res://audio/sfx/swing_blade_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_greatsword_heavy": {
-			"files": [
-				"res://audio/sfx/swing_blade_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_greatsword_heavy_1.ogg", "res://audio/sfx/swing_greatsword_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_longbow_heavy": {
-			"files": [
-				"res://audio/sfx/swing_blade_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_bow_heavy_1.ogg", "res://audio/sfx/swing_bow_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_magic_heavy": {
-			"files": [
-				"res://audio/sfx/swing_blade_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_magic_heavy_1.ogg", "res://audio/sfx/swing_magic_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_dagger_light": {
-			"files": [
-				"res://audio/sfx/swing_dagger_light_1.ogg",
-				"res://audio/sfx/swing_dagger_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_dagger_light_1.ogg", "res://audio/sfx/swing_dagger_light_2.ogg", "res://audio/sfx/swing_dagger_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_dagger_heavy": {
-			"files": [
-				"res://audio/sfx/swing_dagger_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_dagger_heavy_1.ogg", "res://audio/sfx/swing_dagger_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_spear_light": {
-			"files": [
-				"res://audio/sfx/swing_spear_light_1.ogg",
-				"res://audio/sfx/swing_spear_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_spear_light_1.ogg", "res://audio/sfx/swing_spear_light_2.ogg", "res://audio/sfx/swing_spear_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_spear_heavy": {
-			"files": [
-				"res://audio/sfx/swing_spear_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_spear_heavy_1.ogg", "res://audio/sfx/swing_spear_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_hammer_light": {
-			"files": [
-				"res://audio/sfx/swing_hammer_light_1.ogg",
-				"res://audio/sfx/swing_hammer_light_2.ogg"
-			],
+			"files": ["res://audio/sfx/swing_hammer_light_1.ogg", "res://audio/sfx/swing_hammer_light_2.ogg", "res://audio/sfx/swing_hammer_light_3.ogg"],
 			"max_voices": 3,
 			"cooldown_ms": 40,
-			"priority": 4
+			"priority": 5
 		},
 		"swing_hammer_heavy": {
-			"files": [
-				"res://audio/sfx/swing_hammer_heavy.ogg"
-			],
+			"files": ["res://audio/sfx/swing_hammer_heavy_1.ogg", "res://audio/sfx/swing_hammer_heavy_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
-			"priority": 5
+			"priority": 6
 		},
 		"swing_monster": {
 			"files": [
@@ -321,6 +281,7 @@
 				"res://audio/sfx/hit_light_2.ogg",
 				"res://audio/sfx/hit_light_3.ogg"
 			],
+			"pitch": [0.92, 1.06],
 			"max_voices": 4,
 			"cooldown_ms": 25,
 			"priority": 7
@@ -331,6 +292,7 @@
 				"res://audio/sfx/hit_heavy_2.ogg",
 				"res://audio/sfx/hit_heavy_3.ogg"
 			],
+			"pitch": [0.92, 1.06],
 			"max_voices": 3,
 			"cooldown_ms": 35,
 			"priority": 8
@@ -384,6 +346,13 @@
 			"cooldown_ms": 60,
 			"priority": 3
 		},
+		"hit_blade_light": {"files": ["res://audio/sfx/hit_blade_light_1.ogg", "res://audio/sfx/hit_blade_light_2.ogg", "res://audio/sfx/hit_blade_light_3.ogg"], "pitch": [0.92, 1.06], "max_voices": 4, "cooldown_ms": 25, "priority": 7},
+		"hit_blade_heavy": {"files": ["res://audio/sfx/hit_blade_heavy_1.ogg", "res://audio/sfx/hit_blade_heavy_2.ogg"], "pitch": [0.92, 1.06], "max_voices": 3, "cooldown_ms": 35, "priority": 8},
+		"hit_pierce_light": {"files": ["res://audio/sfx/hit_pierce_light_1.ogg", "res://audio/sfx/hit_pierce_light_2.ogg"], "pitch": [0.92, 1.06], "max_voices": 4, "cooldown_ms": 25, "priority": 7},
+		"hit_pierce_heavy": {"files": ["res://audio/sfx/hit_pierce_heavy.ogg"], "pitch": [0.92, 1.06], "max_voices": 3, "cooldown_ms": 35, "priority": 8},
+		"hit_blunt_light": {"files": ["res://audio/sfx/hit_blunt_light_1.ogg", "res://audio/sfx/hit_blunt_light_2.ogg"], "pitch": [0.92, 1.06], "max_voices": 4, "cooldown_ms": 25, "priority": 7},
+		"hit_blunt_heavy": {"files": ["res://audio/sfx/hit_blunt_heavy_1.ogg", "res://audio/sfx/hit_blunt_heavy_2.ogg"], "pitch": [0.92, 1.06], "max_voices": 3, "cooldown_ms": 35, "priority": 8},
+		"arrow_whoosh": {"files": ["res://audio/sfx/arrow_whoosh_1.ogg", "res://audio/sfx/arrow_whoosh_2.ogg"], "volume_db": -2.0, "max_voices": 3, "cooldown_ms": 40, "priority": 4},
 		"stagger": {
 			"files": [
 				"res://audio/sfx/hit_crush.ogg"
@@ -991,8 +960,8 @@
 "boss_windup": {"files": ["res://audio/sfx/boss_windup.ogg"], "pitch": [0.97, 1.03], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
 "boss_shield": {"files": ["res://audio/sfx/boss_shield.ogg"], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
 "warlock_roar": {"files": ["res://audio/sfx/warlock_roar.ogg"], "pitch": [0.98, 1.02], "max_voices": 1, "cooldown_ms": 45000, "priority": 9, "positional": false, "duck_music_db": -8.0, "duck_seconds": 2.2},
-"swing_bow_light": {"files": ["res://audio/sfx/swing_dagger_light_1.ogg", "res://audio/sfx/swing_dagger_light_2.ogg"], "max_voices": 3, "cooldown_ms": 40, "priority": 4},
-"swing_bow_heavy": {"files": ["res://audio/sfx/swing_dagger_heavy.ogg"], "max_voices": 2, "cooldown_ms": 60, "priority": 5},
+"swing_bow_light": {"files": ["res://audio/sfx/swing_bow_light_1.ogg", "res://audio/sfx/swing_bow_light_2.ogg", "res://audio/sfx/swing_bow_light_3.ogg"], "max_voices": 3, "cooldown_ms": 40, "priority": 5},
+"swing_bow_heavy": {"files": ["res://audio/sfx/swing_bow_heavy_1.ogg", "res://audio/sfx/swing_bow_heavy_2.ogg"], "max_voices": 2, "cooldown_ms": 60, "priority": 6},
 "skill_cast_bow": {"files": ["res://audio/sfx/skill_cast_dagger.ogg"], "max_voices": 1, "cooldown_ms": 100, "priority": 8},
 "skill_impact_bow": {"files": ["res://audio/sfx/skill_impact_dagger.ogg"], "max_voices": 2, "cooldown_ms": 60, "priority": 8},
 "ultimate_bow": {"files": ["res://audio/sfx/ultimate_dagger.ogg"], "max_voices": 1, "cooldown_ms": 200, "priority": 10}
@@ -1134,64 +1103,16 @@
 					"hit_crit"
 				]
 			},
-			{
-				"when": {
-					"heavy_hit": true
-				},
-				"play": [
-					"hit_heavy"
-				],
-				"pitch_from": {
-					"fact": "attacker_combo",
-					"per": 0.01,
-					"max": 0.08
-				}
-			},
-			{
-				"when": {
-					"heavy_hit": false
-				},
-				"play": [
-					"hit_light"
-				],
-				"pitch_from": {
-					"fact": "attacker_combo",
-					"per": 0.01,
-					"max": 0.08
-				}
-			},
-			{
-				"when": {
-					"weapon": [
-						"blade",
-						"dagger"
-					]
-				},
-				"play": [
-					"hit_slice"
-				]
-			},
-			{
-				"when": {
-					"weapon": "spear"
-				},
-				"play": [
-					"hit_pierce"
-				]
-			},
-			{
-				"when": {
-					"weapon": [
-						"hammer",
-						"fists"
-					],
-					"heavy_hit": true,
-					"enemy": false
-				},
-				"play": [
-					"hit_crush"
-				]
-			},
+			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "dagger"], "heavy_hit": true}, "play": ["hit_blade_heavy"]},
+			{"when": {"enemy": false, "weapon": ["spear", "longbow", "bow"], "heavy_hit": true}, "play": ["hit_pierce_heavy"]},
+			{"when": {"enemy": false, "weapon": ["hammer", "fists"], "heavy_hit": true}, "play": ["hit_blunt_heavy"]},
+			{"when": {"enemy": true, "heavy_hit": true}, "play": ["hit_heavy"]},
+			{"when": {"enemy": false, "weapon": ["magic", ""], "heavy_hit": true}, "play": ["hit_heavy"]},
+			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "dagger"], "heavy_hit": false}, "play": ["hit_blade_light"]},
+			{"when": {"enemy": false, "weapon": ["spear", "longbow", "bow"], "heavy_hit": false}, "play": ["hit_pierce_light"]},
+			{"when": {"enemy": false, "weapon": ["hammer", "fists"], "heavy_hit": false}, "play": ["hit_blunt_light"]},
+			{"when": {"enemy": true, "heavy_hit": false}, "play": ["hit_light"]},
+			{"when": {"enemy": false, "weapon": ["magic", ""], "heavy_hit": false}, "play": ["hit_light"]},
 			{
 				"when": {
 					"kind": "special",
@@ -1236,7 +1157,7 @@
 				]
 			}
 		],
-		"projectile_fired": [{"when": {"look": ["arrow", "jade_arrow"]}, "play": ["swing_dagger_light"], "stop": true}, {"when": {"look": "bolt"}, "play": ["skill_cast_dagger"], "stop": true}, {"play": ["swing_monster"]}],
+		"projectile_fired": [{"when": {"look": ["arrow", "jade_arrow"]}, "play": ["arrow_whoosh"], "stop": true}, {"when": {"look": "bolt"}, "play": ["skill_cast_dagger"], "stop": true}, {"play": ["swing_monster"]}],
 		"projectile_ended": [{"when": {"reason": "wall"}, "play": ["hit_pierce"]}],
 		"area_placed": [{"play": ["skill_cast_spear"]}],
 		"area_detonated": [{"play": ["skill_impact_hammer"]}],

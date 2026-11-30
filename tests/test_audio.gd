@@ -107,13 +107,31 @@ func _test_rules(ctx, data: Dictionary, combat) -> void:
 		"armored": false, "move": "blade_light_1", "pos": Vector3.ZERO, "attacker_combo": 3}, sim, 1)
 	ctx.check("hit facts: weapon, kind, local, target is a monster", hit["weapon"] == "blade" and hit["kind"] == "light_1" and hit["local"] and hit["target_enemy"] and not hit["enemy"])
 	var cues := _names(AudioRules.pick(events["hit"], hit))
-	ctx.check("a blade crit plays crit + light body + slice + monster hurt %s" % [cues], cues == ["hit_crit", "hit_light", "hit_slice", "enemy_hurt"])
+	ctx.check("a blade crit plays crit + layered blade hit + monster hurt %s" % [cues], cues == ["hit_crit", "hit_blade_light", "enemy_hurt"])
 	var pitched := AudioRules.pick(events["hit"], hit)
-	ctx.check("combo hits rise slightly in pitch", pitched[1]["pitch"] > 0.0 and pitched[1]["pitch"] <= 0.08)
+	ctx.check("combo hits do not step up in pitch (they sounded like notes)", pitched[1]["pitch"] == 0.0)
+	var stepped := []
+	for rule in events["hit"]:
+		for cue in rule.get("play", []):
+			if str(cue).begins_with("hit_") and rule.has("pitch_from"):
+				stepped.append(cue)
+	ctx.check("no hit rule raises pitch with a fact %s" % [stepped], stepped.is_empty())
+	for weapon in ["blade", "greatsword", "dagger", "spear", "hammer", "fists", "longbow", "magic"]:
+		for kind in ["light", "heavy"]:
+			var cue_name := "swing_%s_%s" % [weapon, kind]
+			var files: Array = data["cues"].get(cue_name, {}).get("files", [])
+			var ok := not files.is_empty()
+			for file in files:
+				ok = ok and ResourceLoader.exists(str(file))
+			ctx.check("%s points at existing files" % cue_name, ok)
+	for weapon in ["greatsword", "longbow", "magic", "dagger", "spear", "hammer", "fists"]:
+		ctx.check("swing_%s_light has its own whoosh, not the sword's" % weapon, data["cues"]["swing_%s_light" % weapon]["files"] != data["cues"]["swing_blade_light"]["files"])
+	var hit_pitch: Array = data["cues"]["hit_blade_light"].get("pitch", [])
+	ctx.check("blade hits keep a small random pitch jitter", hit_pitch.size() == 2 and float(hit_pitch[0]) < 1.0 and float(hit_pitch[1]) > 1.0 and float(hit_pitch[1]) - float(hit_pitch[0]) <= 0.2)
 	hit["power"] = 2.4
 	hit["heavy_hit"] = true
 	hit["crit"] = false
-	ctx.check("a strong hit plays the heavy body", "hit_heavy" in _names(AudioRules.pick(events["hit"], hit)) and not "hit_light" in _names(AudioRules.pick(events["hit"], hit)))
+	ctx.check("a strong blade hit plays the heavy blade layers", "hit_blade_heavy" in _names(AudioRules.pick(events["hit"], hit)) and not "hit_blade_light" in _names(AudioRules.pick(events["hit"], hit)))
 
 	var swing := AudioRules.facts({"type": "attack_active", "player": 1, "move": "blade_heavy"}, sim, 1)
 	ctx.check("a heavy blade swing plays its heavy whoosh", _names(AudioRules.pick(events["attack_active"], swing)) == ["swing_blade_heavy"])
@@ -166,8 +184,7 @@ func _test_fight(ctx, audio: Node, combat) -> void:
 		sim.tick()
 		audio.handle_events(sim.events, sim, 1)
 	ctx.check("a headless fight plays blade swings %s" % [_played.slice(0, 8)], "swing_blade_light" in _played)
-	ctx.check("and hits", "hit_light" in _played or "hit_heavy" in _played)
-	ctx.check("and the blade's slice layer", "hit_slice" in _played)
+	ctx.check("and the blade's layered steel + body hits", "hit_blade_light" in _played or "hit_blade_heavy" in _played)
 	await ctx.process_frame
 
 

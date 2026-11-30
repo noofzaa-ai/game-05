@@ -7,7 +7,7 @@ const PATH := "res://data/audio/audio.json"
 const BUSES := ["Master", "Music", "SFX", "UI", "Ambience"]
 ## Move sets "{weapon}" in a cue name can become (the weapons of data/combat/weapons.json and the
 ## monster styles of data/combat/combat.json). Used only to check that every expanded cue exists.
-const DEFAULT_WEAPONS := ["fists", "blade", "dagger", "spear", "hammer", "bow"]
+const DEFAULT_WEAPONS := ["fists", "blade", "greatsword", "longbow", "magic", "dagger", "spear", "hammer", "bow"]
 
 
 static func load_default() -> Dictionary:
