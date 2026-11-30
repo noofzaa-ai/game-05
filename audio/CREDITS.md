@@ -54,3 +54,9 @@ Still NOT ElevenLabs: `audio/music/stage_ink_trail.ogg`, `hub_ember_waltz.ogg` (
 | File | How it was made | Source | Licence | Author |
 |---|---|---|---|---|
 | `audio/sfx/hit_blade_light_1..3`, `hit_blade_heavy_1..2`, `hit_crit_1..2`, `hit_pierce_light_1..2`, `hit_pierce_heavy`, `hit_blunt_light_1..2`, `hit_blunt_heavy_1..2`, `swing_blade_*`, `swing_greatsword_*`, `swing_fists_*` | Whole-event ElevenLabs sound generations via team proxy 11router (prompt_influence 0.35), measured and tonal takes rejected, then low-body reinforcement + baked small-room reverb, Ogg q0.6 (`tools/audio/elevenlabs_melee_cinematic.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
+
+## Earth / explosion family (2026-11-30)
+
+| File | How it was made | Source | Licence | Author |
+|---|---|---|---|---|
+| `audio/sfx/ground_crack_1..3`, `earth_slam_1..2`, `earth_boom_1..2`, `meteor_fall`, `meteor_fall_short`, `meteor_impact_1..2`, `magic_nova_1..2`, `debris_1..3` (.ogg) | Whole-event ElevenLabs sound generations via team proxy 11router (prompt_influence 0.35, 5-7 takes each), measured (sub share, decay, tonal peak) and picked, then sub-body reinforcement, a rubble tail from an unused debris take, baked outdoor room, Ogg q0.6 (`tools/audio/elevenlabs_earth.py`). Replace `boss_slam`, `ultimate_boom`, `skill_impact_hammer`, `ultimate_hammer` | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |

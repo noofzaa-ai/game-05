@@ -633,17 +633,13 @@
 			"priority": 8
 		},
 		"skill_impact_hammer": {
-			"files": [
-				"res://audio/sfx/skill_impact_hammer.ogg"
-			],
+			"files": ["res://audio/sfx/earth_slam_1.ogg", "res://audio/sfx/earth_slam_2.ogg"],
 			"max_voices": 2,
 			"cooldown_ms": 60,
 			"priority": 8
 		},
 		"ultimate_hammer": {
-			"files": [
-				"res://audio/sfx/ultimate_hammer.ogg"
-			],
+			"files": ["res://audio/sfx/earth_boom_1.ogg", "res://audio/sfx/earth_boom_2.ogg"],
 			"max_voices": 1,
 			"cooldown_ms": 200,
 			"priority": 10
@@ -657,14 +653,7 @@
 			"cooldown_ms": 200,
 			"priority": 10
 		},
-		"ultimate_boom": {
-			"files": [
-				"res://audio/sfx/ultimate_boom.ogg"
-			],
-			"max_voices": 1,
-			"cooldown_ms": 250,
-			"priority": 10
-		},
+		"ultimate_boom": {"files": ["res://audio/sfx/earth_boom_1.ogg", "res://audio/sfx/earth_boom_2.ogg"], "pitch": [0.95, 1.02], "max_voices": 1, "cooldown_ms": 300, "priority": 10, "duck_music_db": -6.0, "duck_seconds": 1.8},
 		"gold": {
 			"files": [
 				"res://audio/sfx/gold_1.ogg",
@@ -956,7 +945,21 @@
 	,
 "orc_axe_hit": {"files": ["res://audio/sfx/orc_axe_hit_1.ogg", "res://audio/sfx/orc_axe_hit_2.ogg", "res://audio/sfx/orc_axe_hit_3.ogg"], "pitch": [0.93, 1.06], "max_voices": 3, "cooldown_ms": 50, "priority": 6},
 "boss_heavy_hit": {"files": ["res://audio/sfx/orc_axe_hit_1.ogg", "res://audio/sfx/orc_axe_hit_2.ogg", "res://audio/sfx/orc_axe_hit_3.ogg"], "pitch": [0.8, 0.88], "volume_db": 1.0, "max_voices": 2, "cooldown_ms": 120, "priority": 8, "positional": false, "duck_music_db": -6.0, "duck_seconds": 1.4},
-"boss_slam": {"files": ["res://audio/sfx/boss_slam.ogg"], "pitch": [0.96, 1.03], "max_voices": 1, "cooldown_ms": 300, "priority": 9, "positional": false, "duck_music_db": -9.0, "duck_seconds": 2.0},
+"boss_slam": {"_comment": "Warlock cataclysm: the biggest earth eruption, pitched down a touch.", "files": ["res://audio/sfx/earth_boom_1.ogg", "res://audio/sfx/earth_boom_2.ogg"], "pitch": [0.88, 0.94], "volume_db": 1.0, "max_voices": 1, "cooldown_ms": 300, "priority": 10, "positional": false, "duck_music_db": -9.0, "duck_seconds": 2.2},
+"boss_skyfall": {"files": ["res://audio/sfx/meteor_impact_1.ogg", "res://audio/sfx/meteor_impact_2.ogg"], "pitch": [0.86, 0.92], "volume_db": 1.0, "max_voices": 1, "cooldown_ms": 300, "priority": 10, "positional": false, "duck_music_db": -8.0, "duck_seconds": 2.0},
+"boss_skyfall_fall": {"_comment": "0.33 s falling rush ending on the skyfall's active tick (startup 20 ticks).", "files": ["res://audio/sfx/meteor_fall_short.ogg"], "pitch": [0.98, 1.02], "max_voices": 1, "cooldown_ms": 300, "priority": 8, "positional": false},
+"boss_nova": {"files": ["res://audio/sfx/magic_nova_1.ogg", "res://audio/sfx/magic_nova_2.ogg"], "pitch": [0.78, 0.84], "volume_db": 1.0, "max_voices": 1, "cooldown_ms": 300, "priority": 9, "positional": false, "duck_music_db": -6.0, "duck_seconds": 1.6},
+"earth_slam": {"files": ["res://audio/sfx/earth_slam_1.ogg", "res://audio/sfx/earth_slam_2.ogg"], "pitch": [0.96, 1.04], "max_voices": 2, "cooldown_ms": 150, "priority": 9, "duck_music_db": -3.0, "duck_seconds": 1.0},
+"earth_slam_big": {"files": ["res://audio/sfx/earth_slam_1.ogg", "res://audio/sfx/earth_slam_2.ogg"], "pitch": [0.88, 0.93], "volume_db": 1.0, "max_voices": 1, "cooldown_ms": 200, "priority": 9, "duck_music_db": -4.0, "duck_seconds": 1.2},
+"ground_crack": {"files": ["res://audio/sfx/ground_crack_1.ogg", "res://audio/sfx/ground_crack_2.ogg", "res://audio/sfx/ground_crack_3.ogg"], "pitch": [0.94, 1.06], "max_voices": 2, "cooldown_ms": 120, "priority": 7},
+"ground_crack_layer": {"_comment": "The crack under a slam: quieter so the slam's boom leads.", "files": ["res://audio/sfx/ground_crack_1.ogg", "res://audio/sfx/ground_crack_2.ogg", "res://audio/sfx/ground_crack_3.ogg"], "pitch": [0.94, 1.04], "volume_db": -4.0, "max_voices": 2, "cooldown_ms": 120, "priority": 6},
+"meteor_fall": {"_comment": "Starfall telegraph: the rush peaks ~0.8 s in, on the impact (delay 0.8 s).", "files": ["res://audio/sfx/meteor_fall.ogg"], "pitch": [1.0, 1.0], "volume_jitter_db": 0.5, "max_voices": 2, "cooldown_ms": 150, "priority": 7},
+"meteor_impact": {"files": ["res://audio/sfx/meteor_impact_1.ogg", "res://audio/sfx/meteor_impact_2.ogg"], "pitch": [0.96, 1.04], "max_voices": 2, "cooldown_ms": 150, "priority": 9, "duck_music_db": -3.0, "duck_seconds": 1.0},
+"magic_nova": {"files": ["res://audio/sfx/magic_nova_1.ogg", "res://audio/sfx/magic_nova_2.ogg"], "pitch": [0.96, 1.04], "max_voices": 2, "cooldown_ms": 150, "priority": 8},
+"ult_nova": {"_comment": "Aura / support ultimates (violent preset ult_aura): a big force wave, no rock.", "files": ["res://audio/sfx/magic_nova_1.ogg", "res://audio/sfx/magic_nova_2.ogg"], "pitch": [0.84, 0.9], "volume_db": 1.0, "max_voices": 1, "cooldown_ms": 300, "priority": 10, "duck_music_db": -5.0, "duck_seconds": 1.5},
+"orb_burst": {"files": ["res://audio/sfx/magic_nova_1.ogg", "res://audio/sfx/magic_nova_2.ogg"], "pitch": [1.14, 1.24], "volume_db": -3.0, "max_voices": 2, "cooldown_ms": 120, "priority": 6},
+"hex_burst": {"files": ["res://audio/sfx/magic_nova_1.ogg", "res://audio/sfx/magic_nova_2.ogg"], "pitch": [1.08, 1.16], "volume_db": -4.0, "max_voices": 2, "cooldown_ms": 150, "priority": 6},
+"debris": {"_comment": "Rubble scatter under the violent VFX rock chunks (data/combat/vfx.json violence: skill / shot presets and ultimate bursts). Quiet, rate-limited (2 voices, 180 ms), low priority so a busy fight never stacks it into noise.", "files": ["res://audio/sfx/debris_1.ogg", "res://audio/sfx/debris_2.ogg", "res://audio/sfx/debris_3.ogg"], "pitch": [0.92, 1.08], "volume_db": -3.0, "volume_jitter_db": 2.0, "max_voices": 2, "cooldown_ms": 180, "priority": 3},
 "boss_windup": {"files": ["res://audio/sfx/boss_windup.ogg"], "pitch": [0.97, 1.03], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
 "boss_shield": {"files": ["res://audio/sfx/boss_shield.ogg"], "max_voices": 1, "cooldown_ms": 300, "priority": 8},
 "warlock_roar": {"files": ["res://audio/sfx/warlock_roar.ogg"], "pitch": [0.98, 1.02], "max_voices": 1, "cooldown_ms": 45000, "priority": 9, "positional": false, "duck_music_db": -8.0, "duck_seconds": 2.2},
@@ -970,7 +973,8 @@
 		"attack_started": [
 			{"when": {"enemy_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{"when": {"enemy_type": "orc_warlock"}, "play": ["warlock_roar"]},
-			{"when": {"enemy_type": "orc_warlock", "kind": ["skyfall", "cataclysm"]}, "play": ["boss_windup"], "stop": true},
+			{"when": {"enemy_type": "orc_warlock", "kind": "skyfall"}, "play": ["boss_windup", "boss_skyfall_fall"], "stop": true},
+			{"when": {"enemy_type": "orc_warlock", "kind": "cataclysm"}, "play": ["boss_windup"], "stop": true},
 			{"when": {"enemy_type": "orc_warlock", "kind": "bulwark"}, "play": ["boss_shield"], "stop": true},
 			{
 				"when": {
@@ -1029,6 +1033,11 @@
 			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "fists"]}, "play": ["swing_{weapon}_light"], "stop": true}
 		],
 		"attack_active": [
+			{"_comment": "Ground / blast sounds play when the move lands (attack_active, the tick the violent VFX bursts), whether or not it hits anyone; the hit rules only add the body hits (Boss 2026-11-30: ground cracking / explosion sounds were bad).", "when": {"enemy_type": "orc_warlock", "kind": "skyfall"}, "play": ["boss_skyfall"]},
+			{"when": {"enemy_type": "orc_warlock", "kind": "cataclysm"}, "play": ["boss_slam"]},
+			{"when": {"vfx_key": ["monster/mummy_boss_nova", "monster/mummy_hw_sandstorm"]}, "play": ["boss_nova", "debris"]},
+			{"when": {"enemy": true, "kind": ["slam", "bash"]}, "play": ["ground_crack"]},
+			{"when": {"vfx_preset": ["skill", "shot"], "vfx_on": "active"}, "play": ["debris"]},
 			{
 				"when": {
 					"enemy": true,
@@ -1094,7 +1103,6 @@
 			}
 		],
 		"hit": [
-			{"when": {"enemy_type": "orc_warlock", "kind": ["skyfall", "cataclysm"]}, "play": ["boss_slam"]},
 			{"when": {"enemy_type": "orc_warlock", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
 			{"when": {"enemy_type": "orc_grunt"}, "play": ["orc_axe_hit"]},
 			{"when": {"enemy_type": "orc_warlock", "heavy_hit": false}, "play": ["orc_axe_hit"]},
@@ -1162,9 +1170,21 @@
 			}
 		],
 		"projectile_fired": [{"when": {"look": ["arrow", "jade_arrow"]}, "play": ["arrow_whoosh"], "stop": true}, {"when": {"look": "bolt"}, "play": ["skill_cast_dagger"], "stop": true}, {"play": ["swing_monster"]}],
-		"projectile_ended": [{"when": {"reason": "wall"}, "play": ["hit_pierce"]}],
+		"projectile_ended": [{"when": {"vfx_preset": "shot", "vfx_on": "shot", "reason": ["hit", "blocked", "wall", "spent"]}, "play": ["debris"]}, {"when": {"reason": "wall"}, "play": ["hit_pierce"]}],
 		"area_placed": [{"play": ["skill_cast_spear"]}],
-		"area_detonated": [{"play": ["skill_impact_hammer"]}],
+		"area_detonated": [{"when": {"vfx_key": "monster/hw_star"}, "play": ["meteor_impact"], "stop": true}, {"when": {"vfx_key": "monster/hw_curse"}, "play": ["boss_nova"], "stop": true}, {"play": ["hex_burst"]}],
+		"class_skill_release": [
+			{"_comment": "Class skills: the ground / blast sound on the release (or at the burst for impact skills), keyed like the violent VFX. The per-victim skill_impact_{weapon} still plays from skill_hit (audio_director.gd).", "when": {"skill": "breaker_slam", "index": 0}, "play": ["earth_slam", "ground_crack_layer"], "stop": true},
+			{"when": {"skill": "crater_leap", "index": 0}, "play": ["earth_slam_big", "ground_crack_layer"], "stop": true},
+			{"when": {"skill": "repulse_nova", "index": 0}, "play": ["magic_nova"], "stop": true},
+			{"when": {"vfx_preset": ["skill", "shot"], "vfx_on": "release", "index": 0}, "play": ["debris"]}
+		],
+		"class_skill_telegraph": [{"when": {"skill": "starfall"}, "play": ["meteor_fall"]}],
+		"class_skill_impact": [
+			{"when": {"skill": "starfall"}, "play": ["meteor_impact"], "stop": true},
+			{"when": {"skill": "arcane_orb"}, "play": ["orb_burst"], "stop": true},
+			{"play": ["ground_crack"]}
+		],
 		"blinked": [{"play": ["dodge"]}],
 		"blocked": [
 			{
@@ -1346,6 +1366,7 @@
 			}
 		],
 		"race_burst": [
+			{"when": {"ultimate": true}, "play": ["debris"], "stop": true},
 			{
 				"play": [
 					"guard_break"
@@ -1375,6 +1396,7 @@
 			}
 		],
 		"race_ult_resolved": [
+			{"_comment": "Follows the ultimate's violent VFX preset: ult (rock chunks, light pillar) = earth eruption, ult_aura (motes, no rock) = force wave.", "when": {"vfx_preset": "ult_aura"}, "play": ["ult_nova"], "stop": true},
 			{
 				"play": [
 					"ultimate_boom"

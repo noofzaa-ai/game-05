@@ -16,7 +16,13 @@ extends RefCounted
 ##   hit: heavy_hit (big enough for the heavy body), killed (the target died from it)
 ##   effect_*: effect_kind ("buff" / "debuff")
 ##   loot: item_count, material_count, best_tier
+##   vfx_key / vfx_preset / vfx_on: the violent-VFX entry this event shows (data/combat/vfx.json "violence".skills;
+##     "" when none), so ground / debris sounds follow the same events as the rock-chunk VFX
+##   race_ult_resolved: ult_vfx (the caster's ultimate vfx key, e.g. "race_ult/viking_greatsword")
 ## EXTENDING: a new fact is one more line in facts(); then rules in the data can use it.
+
+const VFX_PATH := "res://data/combat/vfx.json"
+static var _violent_skills = null  ## data/combat/vfx.json "violence".skills, read once
 
 ## A hit at least this strong (move power) plays the heavy hit body instead of the light one.
 const HEAVY_HIT_POWER := 1.6
@@ -52,6 +58,13 @@ static func facts(event: Dictionary, sim = null, local_id: int = 1) -> Dictionar
 	out["weapon"] = style_of(sim, actor)
 	out["kind"] = move_kind(str(event.get("move", "")), str(out["weapon"]))
 	out["position"] = position_of(event, sim, actor if type != "killed" else target)
+	if type == "race_ult_resolved":
+		out["ult_vfx"] = ult_vfx_of(sim, actor)
+	var vfx_key := violent_key(event, str(out.get("ult_vfx", "")))
+	var spec: Dictionary = violent_skills().get(vfx_key, {})
+	out["vfx_key"] = vfx_key if not spec.is_empty() else ""
+	out["vfx_preset"] = str(spec.get("preset", ""))
+	out["vfx_on"] = str(spec.get("on", "release")) if not spec.is_empty() else ""
 
 	match type:
 		"hit":
@@ -134,6 +147,41 @@ static func move_kind(move_id: String, style: String) -> String:
 		return move_id.substr(style.length() + 1)
 	var cut := move_id.find("_")
 	return move_id.substr(cut + 1) if cut >= 0 else move_id
+
+
+## The violent-VFX key an event plays (client/vfx/violent_vfx.gd uses the same keys), or "".
+static func violent_key(event: Dictionary, ult_vfx: String = "") -> String:
+	match str(event.get("type", "")):
+		"class_skill_release", "class_skill_impact", "class_skill_telegraph":
+			return "class_skill/" + str(event.get("skill", ""))
+		"attack_active", "attack_started":
+			return "monster/" + str(event.get("move", ""))
+		"area_detonated":
+			return "monster/" + str(event.get("kind", ""))
+		"projectile_ended":
+			return "monster/" + str(event.get("projectile", ""))
+		"race_ult_resolved":
+			return ult_vfx
+	return ""
+
+
+static func violent_skills() -> Dictionary:
+	if _violent_skills == null:
+		_violent_skills = {}
+		var text := FileAccess.get_file_as_string(VFX_PATH)
+		var parsed = JSON.parse_string(text) if not text.is_empty() else null
+		if parsed is Dictionary and parsed.get("violence") is Dictionary and parsed["violence"].get("skills") is Dictionary:
+			_violent_skills = parsed["violence"]["skills"]
+	return _violent_skills
+
+
+static func ult_vfx_of(sim, id: int) -> String:
+	if sim == null or id < 0 or not sim.fighters.has(id):
+		return ""
+	var state = sim.fighters[id].get("race_state")
+	if not (state is Dictionary) or not (state.get("ultimate") is Dictionary):
+		return ""
+	return str(state["ultimate"].get("vfx", ""))
 
 
 static func is_enemy(sim, id: int) -> bool:

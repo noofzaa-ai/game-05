@@ -11,7 +11,7 @@ const SimInput := preload("res://logic/sim_input.gd")
 const SimWorld := preload("res://logic/sim_world.gd")
 
 ## Simulation events that are deliberately silent (something else already sounds for them).
-const SILENT_EVENTS := ["effect_ended", "card_pinned", "card_unpinned", "class_skill_end"]  ## pin tap sound is a UI click (client), not a sim sound
+const SILENT_EVENTS := ["effect_ended", "card_pinned", "card_unpinned", "class_skill_end", "bag_saved"]  ## pin tap sound is a UI click (client), not a sim sound; bag_saved comes with the player's death (killed plays player_down + the defeat stinger)
 ## The whole shipped audio folder must stay under this (web download size).
 const AUDIO_BUDGET_BYTES := 10 * 1024 * 1024
 
@@ -303,9 +303,20 @@ func _test_boss_rules(ctx, data: Dictionary) -> void:
 	var events: Dictionary = data["events"]
 	var base := {"enemy": true, "local": false, "to_local": false, "enemy_type": "orc_warlock", "target_type": "", "weapon": "orc_warlock"}
 	var slam := base.duplicate()
-	slam.merge({"type": "hit", "kind": "skyfall", "heavy_hit": true, "crit": false, "killed": false})
-	var cues := AudioRules.pick(events["hit"], slam).map(func(e): return e["cue"])
-	ctx.check("the warlock's skyfall hit plays the boss slam %s" % [cues], cues.has("boss_slam"))
+	slam.merge({"type": "attack_active", "kind": "skyfall", "vfx_key": "monster/orc_warlock_skyfall", "vfx_preset": "boss", "vfx_on": "active"})
+	var cues := AudioRules.pick(events["attack_active"], slam).map(func(e): return e["cue"])
+	ctx.check("the warlock's skyfall lands with the meteor impact even when it hits no one %s" % [cues], cues.has("boss_skyfall"))
+	slam["kind"] = "cataclysm"
+	cues = AudioRules.pick(events["attack_active"], slam).map(func(e): return e["cue"])
+	ctx.check("the warlock's cataclysm lands with the big earth boom %s" % [cues], cues.has("boss_slam"))
+	var struck := base.duplicate()
+	struck.merge({"type": "hit", "kind": "skyfall", "heavy_hit": true, "crit": false, "killed": false})
+	cues = AudioRules.pick(events["hit"], struck).map(func(e): return e["cue"])
+	ctx.check("each victim of the skyfall gets a body hit, not another boom %s" % [cues], not cues.has("boss_slam") and not cues.has("boss_skyfall") and cues.has("boss_heavy_hit"))
+	var started := base.duplicate()
+	started.merge({"type": "attack_started", "kind": "skyfall"})
+	cues = AudioRules.pick(events["attack_started"], started).map(func(e): return e["cue"])
+	ctx.check("the skyfall wind-up plays the falling rush %s" % [cues], cues.has("boss_windup") and cues.has("boss_skyfall_fall"))
 	var start := base.duplicate()
 	start.merge({"type": "attack_started", "kind": "bulwark"})
 	cues = AudioRules.pick(events["attack_started"], start).map(func(e): return e["cue"])
@@ -324,3 +335,50 @@ func _test_boss_rules(ctx, data: Dictionary) -> void:
 			break
 	ctx.check("the boss dying brings the stage music back", music == "stage")
 	ctx.check("the combo sting ducks the music", float(data["cues"]["combo_sting"].get("duck_music_db", 0.0)) < 0.0)
+	_test_earth_rules(ctx, data)
+
+
+## Ground cracks / eruptions / meteors / novas (Boss 2026-11-30): each family has its own cue, the ground sound
+## plays once per blow (not per victim), and the debris under the violent VFX chunks is rate-limited.
+func _test_earth_rules(ctx, data: Dictionary) -> void:
+	var events: Dictionary = data["events"]
+	var cues_of := func(type: String, event: Dictionary) -> Array:
+		event["type"] = type
+		var f := AudioRules.facts(event, null, 1)
+		return AudioRules.pick(events.get(type, []), f).map(func(e): return e["cue"])
+	var got: Array = cues_of.call("class_skill_release", {"player": 1, "skill": "breaker_slam", "index": 0})
+	ctx.check("Breaker Slam lands with an earth slam + ground crack %s" % [got], got == ["earth_slam", "ground_crack_layer"])
+	got = cues_of.call("class_skill_release", {"player": 1, "skill": "crater_leap", "index": 0})
+	ctx.check("Crater Leap lands with the big earth slam %s" % [got], got.has("earth_slam_big"))
+	got = cues_of.call("class_skill_release", {"player": 1, "skill": "repulse_nova", "index": 0})
+	ctx.check("Repulse Nova is a force wave, not rock %s" % [got], got == ["magic_nova"])
+	got = cues_of.call("class_skill_release", {"player": 1, "skill": "reaping_arc", "index": 0})
+	ctx.check("a violent class skill without its own ground sound gets debris %s" % [got], got == ["debris"])
+	got = cues_of.call("class_skill_release", {"player": 1, "skill": "reaping_arc", "index": 1})
+	ctx.check("only the first release of a skill plays its ground sound", got.is_empty())
+	got = cues_of.call("class_skill_telegraph", {"player": 1, "skill": "starfall"})
+	ctx.check("Starfall's telegraph plays the meteor falling %s" % [got], got == ["meteor_fall"])
+	got = cues_of.call("class_skill_impact", {"player": 1, "skill": "starfall"})
+	ctx.check("Starfall's impact is a meteor impact %s" % [got], got == ["meteor_impact"])
+	got = cues_of.call("area_detonated", {"player": 2, "kind": "hw_star"})
+	ctx.check("the High Wizard's star marks land as meteors %s" % [got], got == ["meteor_impact"])
+	got = cues_of.call("area_detonated", {"player": 2, "kind": "goblin_hex"})
+	ctx.check("a hex circle is a small magic burst, not the hammer smash %s" % [got], got == ["hex_burst"])
+	got = cues_of.call("attack_active", {"player": 2, "move": "mummy_boss_nova"})
+	ctx.check("the Pharaoh's nova is a boss force wave with debris %s" % [got], got.has("boss_nova") and got.has("debris"))
+	got = cues_of.call("projectile_ended", {"player": 2, "projectile": "pharaoh_sand_crescent", "reason": "hit"})
+	ctx.check("a violent shot's end scatters debris %s" % [got], got == ["debris"])
+	got = cues_of.call("projectile_ended", {"player": 2, "projectile": "pharaoh_sand_crescent", "reason": "gone"})
+	ctx.check("a shot that just vanished is silent", got.is_empty())
+	var ult := AudioRules.facts({"type": "race_ult_resolved", "player": 1}, null, 1)
+	ult["vfx_preset"] = "ult_aura"
+	ctx.check("an aura ultimate resolves with the force wave", _names(AudioRules.pick(events["race_ult_resolved"], ult)) == ["ult_nova"])
+	ult["vfx_preset"] = "ult"
+	ctx.check("a strike ultimate resolves with the earth eruption", _names(AudioRules.pick(events["race_ult_resolved"], ult)) == ["ultimate_boom"])
+	ctx.check("vfx facts follow data/combat/vfx.json", AudioRules.facts({"type": "class_skill_release", "skill": "breaker_slam"}, null, 1)["vfx_preset"] == "skill")
+	var debris: Dictionary = data["cues"]["debris"]
+	ctx.check("debris never stacks into noise (<= 2 voices, >= 150 ms cooldown, low priority)",
+		int(debris.get("max_voices", 9)) <= 2 and int(debris.get("cooldown_ms", 0)) >= 150 and int(debris.get("priority", 9)) <= 4)
+	for name in ["boss_slam", "ultimate_boom", "earth_slam", "meteor_impact"]:
+		var stream = load(str(data["cues"][name]["files"][0]))
+		ctx.check("%s is a full ground impact with a tail (%.2f s)" % [name, stream.get_length() if stream else 0.0], stream is AudioStream and stream.get_length() >= 1.2 and stream.get_length() <= 2.2)
