@@ -1,0 +1,28 @@
+{
+	"_comment": "Build system rules (docs/adr/0002-build-system.md, logic/build/). Phase 0 placeholders: every number is a placeholder until the build lab and the Boss's play. damage: the typed pipeline constants (logic/build/damage.gd). skills: rune/skill rules and hard caps (logic/build/skill_build.gd).",
+	"damage": {
+		"_comment": "base_crit_chance in %, base_crit_damage in % of the hit (150 = x1.5). defense_constant = today's combat.json value. Resist capped at resist_max, penetration can push it down to resist_min. max_taken_reduction = the most any damage_taken mods may reduce a hit (0.75 = 75%).",
+		"base_crit_chance": 5,
+		"base_crit_damage": 150,
+		"crit_chance_max": 100,
+		"defense_constant": 100,
+		"resist_max": 75,
+		"resist_min": -50,
+		"max_taken_reduction": 0.75,
+		"min_damage": 1
+	},
+	"skills": {
+		"_comment": "cooldown_floor_s = shortest cooldown after runes (s); cooldown_floor_mul = the strongest single cooldown_mul a rune may apply. chain_falloff = less damage per chain jump. triggered_more = the more-multiplier on triggered casts (-0.2 = 20% less). Caps are rules, not tuning (design v2 8.1).",
+		"max_runes_per_skill": 3,
+		"cooldown_floor_s": 1.0,
+		"cooldown_floor_mul": 0.4,
+		"chain_falloff": 0.15,
+		"triggered_more": -0.2,
+		"min_trigger_interval_s": 1.0,
+		"ticks_per_second": 60,
+		"caps": {
+			"hits_per_cast": 24,
+			"projectiles_per_cast": 12
+		}
+	}
+}

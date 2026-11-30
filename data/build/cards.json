@@ -1,0 +1,9 @@
+{
+	"_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id.",
+	"cards": {
+		"gravestroke": {"name": "Gravestroke", "start": "start_might", "default_weapon": "greatsword", "default_outfit": "greatsword"},
+		"inkwright": {"name": "Inkwright", "start": "start_arcana", "default_weapon": "magic", "default_outfit": "magic"},
+		"vowkeeper": {"name": "Vowkeeper", "start": "start_spirit", "default_weapon": "blade", "default_outfit": "sword_shield"},
+		"swiftquill": {"name": "Swiftquill", "start": "start_grace", "default_weapon": "longbow", "default_outfit": "longbow"}
+	}
+}

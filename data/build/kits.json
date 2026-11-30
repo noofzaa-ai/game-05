@@ -1,0 +1,9 @@
+{
+	"_comment": "Weapon family (data/items/catalog.json weapon_type) -> kit tags. A kit only decides animations, basic moves and which skills' `requires` are met (design v2 1.2-1.4). Any card may hold any family.",
+	"families": {
+		"blade": ["melee", "shield"],
+		"greatsword": ["melee", "two_hand"],
+		"longbow": ["bow"],
+		"magic": ["focus"]
+	}
+}

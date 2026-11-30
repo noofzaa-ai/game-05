@@ -1,0 +1,41 @@
+{
+	"_comment": "Phase 0 TEST runes (one per category plus one extra Shape) to exercise the rune order Shape -> Element -> Power/Tempo -> Affliction -> Ward -> Trigger (logic/build/skill_build.gd). needs_any / needs_all / needs_none read the skill's tags AFTER earlier runes. ops = structural changes (logic/build/vocab.gd OPS, each allowed only in some categories); mods = the modifier language (vocab.gd STATS). ink 1-3. Numbers are placeholders.",
+	"runes": {
+		"split_shot": {
+			"name": "Split Shot", "category": "shape", "ink": 2, "needs_any": ["projectile"],
+			"ops": [{"op": "add_projectiles", "value": 2}],
+			"mods": [{"stat": "damage", "kind": "more", "value": -0.25}]
+		},
+		"burst_tip": {
+			"name": "Burst Tip", "category": "shape", "ink": 2, "needs_any": ["projectile", "hitscan"],
+			"ops": [{"op": "add_tags", "tags": ["area"]}],
+			"mods": [{"stat": "damage", "kind": "more", "value": -0.1}]
+		},
+		"ember_ink": {
+			"name": "Ember Ink", "category": "element", "ink": 1, "needs_any": ["damaging"],
+			"mods": [{"stat": "convert", "to": "fire", "value": 1.0}]
+		},
+		"steady_hand": {
+			"name": "Steady Hand", "category": "power", "ink": 2, "needs_any": ["damaging"],
+			"ops": [{"op": "cannot_crit"}],
+			"mods": [{"stat": "damage", "kind": "more", "value": 0.3}]
+		},
+		"echo": {
+			"name": "Echo", "category": "tempo", "ink": 2, "needs_any": ["damaging"], "needs_none": ["triggered"],
+			"ops": [{"op": "repeat", "count": 1, "value": 0.6}, {"op": "cooldown_mul", "value": 1.3}]
+		},
+		"kindle": {
+			"name": "Kindle", "category": "affliction", "ink": 1, "needs_any": ["damaging"],
+			"ops": [{"op": "ailment", "type": "burn", "chance": 100, "value": 0.4}]
+		},
+		"ink_leech": {
+			"name": "Ink Leech", "category": "ward", "ink": 1, "needs_any": ["damaging"],
+			"ops": [{"op": "leech", "value": 0.03}],
+			"mods": [{"stat": "damage", "kind": "more", "value": -0.1}]
+		},
+		"spark_on_crit": {
+			"name": "Spark on Crit", "category": "trigger", "ink": 2, "needs_none": ["movement"],
+			"ops": [{"op": "trigger", "event": "crit"}]
+		}
+	}
+}

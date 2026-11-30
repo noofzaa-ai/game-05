@@ -4,6 +4,9 @@
 
 # Web export output
 build/
+# ...but the build-system source folders are code/data, not export output (docs/adr/0002-build-system.md)
+!logic/build/
+!data/build/
 
 # Local tool state (session logs, locks)
 .claude/autoharness/

@@ -1,0 +1,47 @@
+{
+	"_comment": "Phase 0 TEST skills (not content: Phase 1 designs the real pool fresh, Boss 2026-11-30). One skill per delivery plus a bow skill, to exercise logic/build/. power = fraction of ATK; split = base damage types (must add up to 1); damage-type tags and `damaging` are derived, never authored. requires: none | weapon | melee | two_hand | shield | bow | focus (kit tags from kits.json). cooldown in s. Numbers are placeholders.",
+	"skills": {
+		"sweeping_cut": {
+			"name": "Sweeping Cut", "requires": "melee", "cooldown": 8,
+			"tags": ["attack", "melee", "area", "heavy"],
+			"delivery": {"type": "melee_arc", "range": 3, "arc_deg": 180},
+			"payload": {"power": 2.2, "split": {"physical": 1.0}}
+		},
+		"ember_bolt": {
+			"name": "Ember Bolt", "requires": "none", "cooldown": 4,
+			"tags": ["spell", "projectile", "single"],
+			"delivery": {"type": "projectile", "range": 12, "speed": 14},
+			"payload": {"power": 1.8, "split": {"fire": 1.0}, "ailments": [{"type": "burn", "chance": 20, "value": 0.3}]}
+		},
+		"piercing_arrow": {
+			"name": "Piercing Arrow", "requires": "bow", "cooldown": 6,
+			"tags": ["attack", "projectile"],
+			"delivery": {"type": "projectile", "range": 14, "speed": 24, "pierce": 1},
+			"payload": {"power": 2.5, "split": {"physical": 1.0}}
+		},
+		"storm_burst": {
+			"name": "Storm Burst", "requires": "none", "cooldown": 9,
+			"tags": ["spell", "area", "nova"],
+			"delivery": {"type": "area", "radius": 3},
+			"payload": {"power": 1.5, "split": {"physical": 0.5, "storm": 0.5}}
+		},
+		"hail_field": {
+			"name": "Hail Field", "requires": "none", "cooldown": 12,
+			"tags": ["spell", "area", "ground", "zone", "duration"],
+			"delivery": {"type": "ground_zone", "radius": 3, "range": 9, "duration": 4, "pulse": 0.5},
+			"payload": {"power": 0.6, "split": {"frost": 1.0}}
+		},
+		"war_shout": {
+			"name": "War Shout", "requires": "none", "cooldown": 15,
+			"tags": ["warcry", "self", "buff", "duration"],
+			"delivery": {"type": "self_buff", "duration": 6},
+			"buff": {"mods": [{"stat": "damage", "kind": "increased", "value": 0.2}]}
+		},
+		"mending_word": {
+			"name": "Mending Word", "requires": "none", "cooldown": 10,
+			"tags": ["spell", "ally", "heal", "buff"],
+			"delivery": {"type": "ally_buff", "range": 9, "duration": 3},
+			"buff": {"heal": 0.15}
+		}
+	}
+}
