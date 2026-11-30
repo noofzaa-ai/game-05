@@ -8,7 +8,7 @@ extends Node
 ## removed in the sim) until the BOSS wave is on the field, lets it fight for a few seconds, then freezes the
 ## simulation (animations, VFX and HUD keep running) and measures the same frame with each feature on and off:
 ## "COST <toggle> frame_ms=.. fps=.. draw_ms=.. process_ms=.. dc=.. prims=.. (delta vs base)".
-## --live measures the running fight (no freeze) instead of toggles. Removes user://graphics.cfg afterwards when
+## --live measures the running fight (no freeze) instead of toggles. --flicker counts one-frame pixel pops (drawn-style flicker, see _flicker). Removes user://graphics.cfg afterwards when
 ## it did not exist before.
 const LagCost := preload("res://client/lag_cost.gd")
 const Options := preload("res://client/graphics_options.gd")
@@ -176,6 +176,8 @@ func run() -> void:
 				print("FX t=%.1f fired=%d hold=%d wave=%s hud=%.2f fov=%.1f hits=%d" % [float(now), nf - last_fired, IF.hold_left(), imp != null and imp.wave_active(), hf, cam.fov if cam else 0.0, hits[0]])
 				hits[0] = 0
 			last_fired = nf
+	elif _args().has("--flicker"):
+		await _flicker(stage, frames)
 	elif _args().has("--live"):
 		for i in 6: await _measure("live_%d" % i, frames)
 	else:
@@ -394,3 +396,150 @@ func _gate(journey: String, frames: int) -> bool:
 	if cpu > float(budgets["frame_cpu_ms"][profile]): fails.append("process_ms %.2f > %.2f" % [cpu, budgets["frame_cpu_ms"][profile]])
 	print("GATE %s %s %s dc_mean=%d dc_peak=%d vfx_peak=%d dc_at_vfx_peak=%d fps=%.0f p95=%.2f prims=%d process_ms=%.2f %s" % ["PASS" if fails.is_empty() else "FAIL", journey, profile, r.dc, r.dc_peak, r.vfx_peak, r.dc_at_vfx_peak, 1000.0 / r.ms, r.p95, r.prims, cpu, ", ".join(fails)])
 	return fails.is_empty()
+
+
+## Drawn-style flicker meter (tech-artist 2026-11-30, Boss: "flickers on every hit with Drawn style On"). The fight
+## keeps running; every rendered frame is read back, shrunk to FLICK_W px wide (nearest: a band or line flip stays a
+## hard change) and compared with its two neighbours. A pixel "pops" when it differs from the frame before AND the
+## frame after by more than FLICK_POP luma while those two agree (within FLICK_SAME): a one-frame flash, not motion.
+## A "pop frame" has more than FLICK_AREA of its pixels popping. Prints per-frame FLICK rows for the worst frames and
+## "FLICKER pop_frames=.. pop_px_mean=.. mean_luma_delta=.. ..." for the run. --shots=<dir> keeps the 3 full frames of
+## the worst pops as PNG strips. Switches: --noshake (no camera wobble), --style=on|lite|off.
+const FLICK_W := 240
+const FLICK_POP := 0.10
+const FLICK_SAME := 0.04
+const FLICK_AREA := 0.01
+
+
+func _luma_small(img: Image, w: int, h: int) -> PackedFloat32Array:
+	var small := img.duplicate() as Image
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(w, h, Image.INTERPOLATE_NEAREST)
+	var data := small.get_data()
+	var out := PackedFloat32Array()
+	out.resize(w * h)
+	for i in w * h:
+		out[i] = (data[i * 3] * 0.2126 + data[i * 3 + 1] * 0.7152 + data[i * 3 + 2] * 0.0722) / 255.0
+	return out
+
+
+func _flicker(stage: Node, frames: int) -> void:
+	var rig = stage.get("_rig")
+	var no_shake := _args().has("--noshake")
+	# --freeze: the fight stops (animations and VFX too: Engine.time_scale 0 is not used, the sim and every effect node
+	# pause) and only the camera moves, by the game's own hit shake every 20 frames (--shake=<m>, default 0.05): what
+	# remains is the screen pass's own temporal (in)stability.
+	var freeze := _args().has("--freeze")
+	var forced_shake := float(_arg("shake", "0.05"))
+	var pan := float(_arg("pan", "0"))
+	if pan > 0.0 and rig != null: rig.process_mode = Node.PROCESS_MODE_DISABLED
+	if freeze:
+		stage.set_physics_process(false)
+		for n in stage.get_children():
+			if n != rig and n.name != "DrawStyleScreen": n.process_mode = Node.PROCESS_MODE_DISABLED
+		await _frames(10)
+	# A/B switches for the hunt: --ink=name:value,name:value sets screen-pass uniforms; --steadylights stops the fire
+	# lights' flicker tweens (stage_props.gd ART_LIGHTS); --novfx hides the effect layers.
+	for pair in _arg("ink", "").split(",", false):
+		for q in _nodes(func(x): return x.name == "InkScreenPass"):
+			(q.material_override as ShaderMaterial).set_shader_parameter(pair.get_slice(":", 0), float(pair.get_slice(":", 1)))
+	if _args().has("--steadylights"):
+		for l in _nodes(func(x): return x is OmniLight3D):
+			for t in l.get_tree().get_processed_tweens(): t.kill()
+	if _args().has("--lockcam") and rig != null:
+		rig.process_mode = Node.PROCESS_MODE_DISABLED  # the camera stays put while the fight runs
+	if _args().has("--novfx"):
+		stage.get("_effects").visible = false
+		if stage.get("_monster_vfx") != null: stage.get("_monster_vfx").visible = false
+	if _arg("lookab", "") != "":  # --lookab=<dir>: the same frozen frame with each --look<N>=uniforms set, then exit
+		stage.set_physics_process(false)
+		for n in stage.get_children(): n.process_mode = Node.PROCESS_MODE_DISABLED
+		await _frames(10)
+		DirAccess.make_dir_recursive_absolute(_arg("lookab", ""))
+		for k in 4:
+			var spec := _arg("look%d" % k, "-")
+			if spec == "-": continue
+			for pair in spec.split(",", false):
+				for q in _nodes(func(x): return x.name == "InkScreenPass"):
+					(q.material_override as ShaderMaterial).set_shader_parameter(pair.get_slice(":", 0), float(pair.get_slice(":", 1)))
+			await _frames(4)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(_arg("lookab", "").path_join("look%d.png" % k))
+		return
+	var vp_size := root.get_texture().get_size()
+	var w := mini(int(_arg("flickw", str(FLICK_W))), vp_size.x)
+	var h := int(round(FLICK_W * float(vp_size.y) / float(vp_size.x)))
+	var lumas: Array = []  # last 3 small luma frames
+	var fulls: Array = []  # last 3 full images (only with --shots)
+	var shakes: Array = []
+	var pop_frames := 0
+	var pop_sum := 0.0
+	var delta_sum := 0.0
+	var shake_frames := 0
+	var pop_while_shake := 0
+	var worst: Array = []  # [pop share, frame]
+	var times: Array[float] = []
+	var last := Time.get_ticks_usec()
+	for f in frames:
+		if no_shake and rig != null: rig.set("_shake_strength", 0.0)
+		if freeze and rig != null and f % 20 == 0 and not no_shake: rig.shake(forced_shake, 0.3)
+		if pan > 0.0 and rig != null:  # --pan=<m per frame>: the auto framing's glide, back and forth, same every run
+			var cam: Camera3D = rig.get("_camera")
+			cam.global_position += cam.global_transform.basis.x * pan * (1.0 if (f / 60) % 2 == 0 else -1.0)
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		var img := root.get_texture().get_image()
+		if f == 0 and _arg("still", "") != "": img.save_png(_arg("still", ""))  # (--still=<png>: the first frame, for look A/B)
+		last = Time.get_ticks_usec()  # (the readback is not part of the game's frame time)
+		lumas.append(_luma_small(img, w, h))
+		if not _shots.is_empty(): fulls.append(img)
+		var shake := 0.0
+		if rig != null:
+			var cam: Camera3D = rig.get("_camera")
+			shake = Vector2(cam.h_offset, cam.v_offset).length()
+			if _args().has("--camlog"):
+				var cp := cam.global_position
+				print("CAM f=%d ms=%.1f pos=%.4f,%.4f,%.4f fov=%.3f h=%.4f v=%.4f" % [f, times[-1], cp.x, cp.y, cp.z, cam.fov, cam.h_offset, cam.v_offset])
+		shakes.append(shake)
+		if lumas.size() > 3:
+			lumas.pop_front(); shakes.pop_front()
+			if not fulls.is_empty(): fulls.pop_front()
+		if lumas.size() == 3:
+			var a: PackedFloat32Array = lumas[0]
+			var b: PackedFloat32Array = lumas[1]
+			var c: PackedFloat32Array = lumas[2]
+			var pops := 0
+			var d := 0.0
+			for i in a.size():
+				var ab := absf(b[i] - a[i])
+				d += ab
+				if ab > FLICK_POP and absf(b[i] - c[i]) > FLICK_POP and absf(c[i] - a[i]) < FLICK_SAME: pops += 1
+			var share := float(pops) / float(a.size())
+			pop_sum += share
+			delta_sum += d / float(a.size())
+			var shaking: bool = shakes[1] > 0.0005
+			if shaking: shake_frames += 1
+			if share > FLICK_AREA:
+				pop_frames += 1
+				if shaking: pop_while_shake += 1
+			worst.append([share, f - 1])
+			if share > FLICK_AREA and not _shots.is_empty() and fulls.size() == 3:
+				var ok := worst.filter(func(x): return x[0] > share).size() < 6  # keep only the worst few on disk
+				if ok:
+					DirAccess.make_dir_recursive_absolute(_shots)
+					var strip := Image.create(fulls[0].get_width() * 3, fulls[0].get_height(), false, Image.FORMAT_RGB8)
+					for k in 3:
+						var fk: Image = fulls[k].duplicate()
+						fk.convert(Image.FORMAT_RGB8)
+						strip.blit_rect(fk, Rect2i(Vector2i.ZERO, fk.get_size()), Vector2i(fk.get_width() * k, 0))
+					strip.save_png(_shots.path_join("pop_f%04d_%03d.png" % [f - 1, int(share * 1000.0)]))
+			if _args().has("--camlog"): print("POP f=%d share=%.4f" % [f - 1, share])
+			if share > FLICK_AREA * 3.0: print("FLICK f=%d pop=%.3f shake=%.3f" % [f - 1, share, shakes[1]])
+		await process_frame
+	var n := float(maxi(1, frames - 2))
+	var mean_ms := 0.0
+	for t in times: mean_ms += t
+	mean_ms /= maxf(1.0, float(times.size()))
+	worst.sort_custom(func(x, y): return x[0] > y[0])
+	print("FLICKER freeze=%s style=%s screen_pass=%s noshake=%s frames=%d pop_frames=%d pop_frames_shaking=%d shake_frames=%d pop_px_mean=%.5f mean_luma_delta=%.5f worst=%.3f@%d fps=%.0f" % [freeze, DrawStyle.mode(), _nodes(func(x): return x.name == "InkScreenPass" and x.visible).size() > 0, no_shake, frames, pop_frames, pop_while_shake, shake_frames, pop_sum / n, delta_sum / n, worst[0][0] if not worst.is_empty() else 0.0, worst[0][1] if not worst.is_empty() else -1, 1000.0 / maxf(mean_ms, 0.001)])

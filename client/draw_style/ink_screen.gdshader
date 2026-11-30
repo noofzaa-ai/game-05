@@ -5,7 +5,8 @@ shader_type spatial;
 // clean. Target: GL Compatibility (WebGL2). Uses the screen and depth textures (both work in Compatibility:
 // Godot copies them once after the opaque pass). Cost: 5 depth + 3 colour samples and some ALU noise per pixel.
 // - ink lines where the depth jumps (silhouettes) or bends (creases), width varied by world-anchored noise;
-// - the colour posterized into flat value bands (keeping its hue);
+// - the colour posterized into flat value bands (keeping its hue); the band is picked from a 3 px neighbourhood with a
+//   soft step (band_blur_px, band_soft) so it is stable from frame to frame (2026-11-30 flicker fix);
 // - pen hatching in the dark bands, anchored to world position so it does not swim;
 // - paper grain and a watercolour wash, slight desaturation and warmth.
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -26,6 +27,14 @@ group_uniforms;
 group_uniforms tone;
 uniform float bands = 3.0;            // value bands (2-4)
 uniform float band_mix = 0.65;        // 0 = smooth original lighting, 1 = fully flat bands
+// Half width of the step between two bands, in band units (0 = a hard step, 0.5 = no flat part). A hard step turns a
+// tiny frame-to-frame change (sub-pixel camera motion, texture shimmer, a fire light) into a jump of a whole band:
+// textured ground sits on band edges everywhere, so whole areas sparkled every frame the camera moved (the "flicker
+// on every hit" with Drawn style On, tech-artist 2026-11-30, docs/tech/draw_style.md).
+uniform float band_soft = 0.15;
+// The band is chosen from the brightness averaged over about this many pixels (4 bilinear taps), not from the pixel
+// alone (4 taps of the screen copy round the pixel): the texture grain keeps its detail, but cannot flip the band.
+uniform float band_blur_px = 3.0;
 uniform float saturation = 0.8;
 uniform vec3 warmth = vec3(1.04, 1.0, 0.9);
 group_uniforms;
@@ -70,7 +79,7 @@ void vertex() {
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
 	vec3 centre_view = view_position(SCREEN_UV, INV_PROJECTION_MATRIX);
-	float d = -centre_view.z;
+	float d = max(-centre_view.z, 0.0);  // (a cleared/far depth can give inf or a negative w on some GPUs: no NaN pops)
 	vec3 world = (INV_VIEW_MATRIX * vec4(centre_view, 1.0)).xyz;
 
 	// Line width wobbles along the world (thicker and thinner strokes like a brush).
@@ -99,9 +108,18 @@ void fragment() {
 
 	// Flat value bands: quantize the brightness, keep the hue.
 	float value = max(max(colour.r, colour.g), colour.b);
-	float stepped = (floor(value * bands + 0.5) / bands);
-	stepped = mix(value, max(stepped, 0.04), band_mix);
-	colour *= stepped / max(value, 0.001);
+	float chooser = value;
+	if (band_blur_px > 0.0) {
+		vec2 b = px * band_blur_px * 0.5;
+		vec3 s4 = texture(screen_tex, SCREEN_UV + vec2(b.x, b.y)).rgb + texture(screen_tex, SCREEN_UV + vec2(-b.x, b.y)).rgb
+			+ texture(screen_tex, SCREEN_UV + vec2(b.x, -b.y)).rgb + texture(screen_tex, SCREEN_UV - b).rgb;
+		chooser = max(max(s4.r, s4.g), s4.b) * 0.25;
+	}
+	float x = chooser * bands;
+	float k = floor(x);
+	float stepped = (k + smoothstep(0.5 - band_soft, 0.5 + band_soft + 0.0001, x - k)) / bands;
+	stepped = mix(chooser, max(stepped, 0.04), band_mix);
+	colour *= stepped / max(chooser, 0.001);
 
 	// Pen hatching in the dark: strokes fixed to the world so they stay put while the camera moves.
 	vec2 plane = world.xz + vec2(world.y * 0.7, -world.y * 0.7);
@@ -122,5 +140,6 @@ void fragment() {
 	colour = mix(vec3(luma), colour, saturation) * warmth;
 	colour = mix(colour, colour * paper_tint + paper_tint * 0.05, paper_mix);
 
-	ALBEDO = mix(colour, ink_color.rgb, line * line_strength);
+	colour = clamp(colour, vec3(0.0), vec3(4.0));  // (NaN/inf from any term above never reaches the screen as a white/black pop)
+	ALBEDO = mix(colour, ink_color.rgb, clamp(line, 0.0, 1.0) * line_strength);
 }

@@ -100,6 +100,19 @@ func run(ctx) -> void:
 	for path in ["res://client/characters/card_ink_hull.gdshader", "res://client/draw_style/ink_world.gdshader", "res://client/draw_style/ink_screen.gdshader", "res://client/draw_style/ink_outline_brush.gdshader"]:
 		var shader := load(path) as Shader
 		ctx.check("%s loads with its uniforms" % path.get_file(), shader != null and not shader.get_shader_uniform_list().is_empty())
+	# Flicker fix (tech-artist 2026-11-30, Boss: Drawn style On flickered on every hit): the screen pass picks the value
+	# band from a small neighbourhood with a soft step, so a pixel nudged a little between two frames (camera glide,
+	# texture shimmer, a fire light) cannot jump a whole band. The defaults must keep it on.
+	var screen_shader := load("res://client/draw_style/ink_screen.gdshader") as Shader
+	var code := screen_shader.code
+	var soft := _uniform_default(code, "band_soft")
+	var blur := _uniform_default(code, "band_blur_px")
+	ctx.check("ink screen pass: soft band step and neighbourhood band choice are on by default (%.2f, %.1f px)" % [soft, blur], soft >= 0.1 and blur >= 2.0)
+	ctx.check("ink screen pass clamps its output (no NaN/inf single-frame pops)", code.contains("colour = clamp(colour") and code.contains("max(-centre_view.z, 0.0)"))
+	# The same band math in GDScript: a 0.02 nudge on a band edge moves the soft band far less than a hard step does.
+	var hard_jump := absf(_band(0.5 / 3.0 + 0.01, 3.0, 0.0) - _band(0.5 / 3.0 - 0.01, 3.0, 0.0))
+	var soft_jump := absf(_band(0.5 / 3.0 + 0.01, 3.0, 0.15) - _band(0.5 / 3.0 - 0.01, 3.0, 0.15))
+	ctx.check("a soft band edge moves %.3f for a 0.02 nudge (a hard step jumps %.3f)" % [soft_jump, hard_jump], soft_jump < hard_jump * 0.5)
 
 	# The painted watercolour set (data/ui/draw_style.json): every texture it names exists and is VRAM-compressed
 	# (web size), and every mummy map points at its painted floor GLB.
@@ -162,3 +175,17 @@ func _slow_device_checks(ctx) -> void:
 		file.close()
 	DrawStyle._decided = false
 	DrawStyle.slow_device = false
+
+
+## ink_screen.gdshader's band step (k + smoothstep(0.5 - soft, 0.5 + soft, x - k)) / bands, for the checks above.
+static func _band(value: float, bands: float, soft: float) -> float:
+	var x := value * bands
+	var k := floorf(x)
+	return (k + smoothstep(0.5 - soft, 0.5 + soft + 0.0001, x - k)) / bands
+
+
+## The default of `uniform float <name> = <value>;` in shader code (-1 when absent; the headless renderer has no defaults).
+static func _uniform_default(code: String, name: String) -> float:
+	var regex := RegEx.create_from_string("uniform[ ]+float[ ]+" + name + "[ ]*=[ ]*([0-9.]+)")
+	var found := regex.search(code)
+	return float(found.get_string(1)) if found != null else -1.0
