@@ -48,3 +48,9 @@ Apart from the ElevenLabs-generated sounds listed in this file, no external or d
 | `audio/music/stinger_stage_clear`, `stinger_defeat` (sound-generation endpoint; music API is paid-plan only) | ElevenLabs sound generation via team proxy 11router, 2026-11-28 (`tools/audio/elevenlabs_all.py`; synthesized originals in `tools/audio/make_sfx.py` / `make_ambience.py` / `make_music.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
 
 Still NOT ElevenLabs: `audio/music/stage_ink_trail.ogg`, `hub_ember_waltz.ogg` (VSCO 2 CC0 render, `make_music.py`) and `boss_war_drums.ogg` (synthesized, `make_boss.py`): the proxy's `/v1/music` returns 402 paid_plan_required.
+
+## Cinematic melee round 2 (2026-11-30)
+
+| File | How it was made | Source | Licence | Author |
+|---|---|---|---|---|
+| `audio/sfx/hit_blade_light_1..3`, `hit_blade_heavy_1..2`, `hit_crit_1..2`, `hit_pierce_light_1..2`, `hit_pierce_heavy`, `hit_blunt_light_1..2`, `hit_blunt_heavy_1..2`, `swing_blade_*`, `swing_greatsword_*`, `swing_fists_*` | Whole-event ElevenLabs sound generations via team proxy 11router (prompt_influence 0.35), measured and tonal takes rejected, then low-body reinforcement + baked small-room reverb, Ogg q0.6 (`tools/audio/elevenlabs_melee_cinematic.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |

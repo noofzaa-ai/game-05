@@ -1024,7 +1024,9 @@
 					"ultimate_cast"
 				],
 				"stop": true
-			}
+			},
+			{"_comment": "Melee whooshes start with the move (attack_started), not on the hit tick: the files are shaped so the whoosh peaks at contact (light startup 4 ticks = 67 ms, heavy 12 ticks = 200 ms), so swing + hit read as one 'shhh-THWACK' (Boss 2026-11-30).", "when": {"enemy": false, "weapon": ["blade", "greatsword", "fists"], "kind": ["heavy", "air_heavy", "run_heavy"]}, "play": ["swing_{weapon}_heavy"], "stop": true},
+			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "fists"]}, "play": ["swing_{weapon}_light"], "stop": true}
 		],
 		"attack_active": [
 			{
@@ -1069,6 +1071,8 @@
 				],
 				"stop": true
 			},
+			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "fists"], "kind": "special"}, "play": ["swing_{weapon}_heavy"], "stop": true},
+			{"when": {"enemy": false, "weapon": ["blade", "greatsword", "fists"]}, "play": [], "stop": true},
 			{
 				"when": {
 					"kind": [

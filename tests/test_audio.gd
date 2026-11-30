@@ -133,10 +133,16 @@ func _test_rules(ctx, data: Dictionary, combat) -> void:
 	hit["crit"] = false
 	ctx.check("a strong blade hit plays the heavy blade layers", "hit_blade_heavy" in _names(AudioRules.pick(events["hit"], hit)) and not "hit_blade_light" in _names(AudioRules.pick(events["hit"], hit)))
 
-	var swing := AudioRules.facts({"type": "attack_active", "player": 1, "move": "blade_heavy"}, sim, 1)
-	ctx.check("a heavy blade swing plays its heavy whoosh", _names(AudioRules.pick(events["attack_active"], swing)) == ["swing_blade_heavy"])
+	# Melee whooshes start with the move (attack_started) and peak at contact, so swing + hit are one motion;
+	# attack_active must not play them a second time (Boss 2026-11-30 "no depth, ping/pak").
+	var swing := AudioRules.facts({"type": "attack_started", "player": 1, "move": "blade_heavy"}, sim, 1)
+	ctx.check("a heavy blade swing plays its heavy whoosh when the move starts", _names(AudioRules.pick(events["attack_started"], swing)) == ["swing_blade_heavy"])
+	swing = AudioRules.facts({"type": "attack_started", "player": 1, "move": "blade_light_2"}, sim, 1)
+	ctx.check("a light blade swing plays its light whoosh when the move starts", _names(AudioRules.pick(events["attack_started"], swing)) == ["swing_blade_light"])
 	swing = AudioRules.facts({"type": "attack_active", "player": 1, "move": "blade_light_2"}, sim, 1)
-	ctx.check("a light blade swing plays its light whoosh", _names(AudioRules.pick(events["attack_active"], swing)) == ["swing_blade_light"])
+	ctx.check("the blade whoosh is not played again on the active frames", _names(AudioRules.pick(events["attack_active"], swing)).is_empty())
+	swing = AudioRules.facts({"type": "attack_active", "player": 1, "move": "blade_special"}, sim, 1)
+	ctx.check("a blade skill still whooshes on its active frames (its start plays the cast)", _names(AudioRules.pick(events["attack_active"], swing)) == ["swing_blade_heavy"])
 	swing = AudioRules.facts({"type": "attack_started", "player": 1, "move": "blade_special"}, sim, 1)
 	ctx.check("a blade skill plays its cast sound", _names(AudioRules.pick(events["attack_started"], swing)) == ["skill_cast_blade"])
 	var grunt := AudioRules.facts({"type": "attack_active", "player": 2, "move": "fists_light_1"}, sim, 1)

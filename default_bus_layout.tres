@@ -16,7 +16,7 @@ sidechain = &"SFX"
 resource_name = "Glue"
 threshold = -14.0
 ratio = 3.0
-attack_us = 2000.0
+attack_us = 15000.0
 release_ms = 140.0
 
 [resource]
