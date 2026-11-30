@@ -707,7 +707,11 @@ func _build_health_bar() -> void:
 ## ink stroke under a brush-stroke fill, "seal" = a thin ink line with a small vermilion seal on elites/bosses, "scroll"
 ## = the fill on a small parchment slip. The fill colours still come from data/ui/enemy_bars.json (low-HP pulse kept);
 ## the tier still shows as a shape (elite/boss: longer stroke + seal) so meaning never rests on colour.
+var _bar_ref_distance := 0.0  ## > 0: camera distance at which the bar has its full size (popup_style enemy_bar.ref_distance)
+
+
 func _build_ink_bar(look: String) -> void:
+	_bar_ref_distance = float(preload("res://client/ink_popups.gd").section("enemy_bar").get("ref_distance", 0.0))
 	var style := bar_style
 	var fill_color: Color = style.get("fill", Color(0.95, 0.2, 0.25))
 	_bar_colors = {"fill": fill_color, "fill_low": style.get("fill_low", fill_color), "flash": style.get("low_flash", fill_color)}
@@ -741,6 +745,7 @@ func _build_ink_bar(look: String) -> void:
 		back.material_override.albedo_texture = back_tex
 		back.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_bar_root.add_child(back)
+	_bar_frame = back  # (the ink body is this look's frame)
 	if look == "scroll":  # a dark groove on the slip, under the fill
 		var groove := MeshInstance3D.new()
 		var gq := QuadMesh.new()
@@ -752,7 +757,10 @@ func _build_ink_bar(look: String) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(width, fill_h)
 	quad.center_offset = Vector3(width * 0.5, 0.0, 0.0)
-	var material := _bar_material(fill_color, 2)  # a solid fill: a textured one would hide how much HP is left
+	var material := _bar_material(fill_color, 2)
+	if look == "brush":  # the Boss-approved crop (2026-11-30): a brush-shaped fill over the dark dry-brush body
+		material.albedo_texture = brush
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_bar_fill = MeshInstance3D.new()
 	_bar_fill.mesh = quad
 	_bar_fill.material_override = material
@@ -779,6 +787,11 @@ func _face_camera() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		_bar_root.global_basis = camera.global_basis
+		if _bar_ref_distance > 0.0:
+			# popup_style A (Boss 2026-11-30 approved the overview bar): it keeps that on-screen size when the camera closes
+			# in (it was a world-sized slab at the closest zoom). Never bigger than the overview size.
+			var distance := camera.global_position.distance_to(_bar_root.global_position)
+			_bar_root.global_basis = camera.global_basis.scaled(Vector3.ONE * clampf(distance / _bar_ref_distance, 0.15, 1.0))
 
 
 ## One unshaded, depth-free material for a bar part (it faces the camera through its root). `priority` orders back/frame/fill.

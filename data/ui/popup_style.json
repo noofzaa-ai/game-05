@@ -1,7 +1,7 @@
 {
 	"version": 1,
-	"_doc": "Fight pop-up + name-plate look (ux-ui 2026-11-30, Boss: 'the ultimate/combo pop-up text does not fit the game', then 'the name plates do not fit either'). Read by client/ink_popups.gd (display only, never changes combat). style = which look is live: 'current' (the shipped look: leather/parchment ult banner, purple combo banner on a flat band, plain-serif names, rectangle enemy bars) or one of the options below. ONE key flips the whole family: ult callout on the squad card, the HUD skill/wave/treasure banner, STAGE CLEAR, the combo banner + COMBO xN counter + combo damage colour, the squad-card class names, the boss name and the floating enemy bars. Screenshots: tools/ui/popup_shots.gd (env ZORX_POPUP_STYLE or --style= overrides this key for a run). Colours are hex; sizes are logical px at the 1280x720 base (scaled like the rest of the fight HUD).",
-	"style": "current",
+	"_doc": "Fight pop-up + name-plate look (ux-ui 2026-11-30, Boss: 'the ultimate/combo pop-up text does not fit the game', then 'the name plates do not fit either'). Read by client/ink_popups.gd (display only, never changes combat). style = which look is live: 'current' (the shipped look: leather/parchment ult banner, purple combo banner on a flat band, plain-serif names, rectangle enemy bars) or one of the options below. Boss picked A 2026-11-30 (shipped default); current/B/C stay switchable. ONE key flips the whole family: ult callout on the squad card, the HUD skill/wave/treasure banner, STAGE CLEAR, the combo banner + COMBO xN counter + combo damage colour, the squad-card class names, the boss name and the floating enemy bars. Screenshots: tools/ui/popup_shots.gd (env ZORX_POPUP_STYLE or --style= overrides this key for a run). Colours are hex; sizes are logical px at the 1280x720 base (scaled like the rest of the fight HUD).",
+	"style": "A",
 	"options": {
 		"A": {
 			"name": "Brush stroke",
@@ -15,8 +15,12 @@
 			"combo": {"plate": "splash", "ink_alpha": 0.9, "tag_px": 20, "name_px": 42, "icon_disc": "ink", "y_fraction": 0.24, "accent": "B18CFF"},
 			"counter": {"plate": "stroke", "ink_alpha": 0.8, "color": "F6EBD0"},
 			"numbers_color": "C9A7FF",
-			"names": {"font": "brush", "scale": 1.12},
-			"enemy_bar": {"look": "brush"}
+			"_names": "No names block: card class names and the boss name keep the normal readable face (PO default 2026-11-30: brush only for headline words).",
+			"enemy_bar": {"look": "brush", "ref_distance": 21.6, "_doc": "Boss 2026-11-30 crop = this bar at the overview camera: dark dry-brush body, streaks off to the right, fill from the left. ref_distance = camera distance (m, the arena overview |offset|) at which it has its full world size; closer than that it shrinks so its screen size stays (it was a world-sized slab at the closest zoom); never bigger. Elites x1.1 + seal, bosses x1.25 + seal."},
+			"wipe_seconds": 0.22,
+			"_wipe": "Brush wipe-in: the stroke paints in left to right over wipe_seconds, the words fade in behind it. None with reduced motion.",
+			"loot": {"plate": "stroke", "ink_alpha": 0.78},
+			"trip": {"plate": "stroke", "ink_alpha": 0.82, "text": "F6EBD0"}
 		},
 		"B": {
 			"name": "Seal stamp",

@@ -250,8 +250,8 @@ func _ink_callout(card: Dictionary, text: String, race: String) -> void:
 	ink.size = banner.size
 	ink.height = banner.size.y
 	ink.max_width = banner.size.x
-	ink.parts = {"name": text, "tag": CardTokens.t("ult_tag"), "seal": CardTokens.race_letter(race), "race_color": CardTokens.race_plate(race)}
-	ink.queue_redraw()
+	ink.reduced_motion = reduced_motion
+	ink.show_parts({"name": text, "tag": CardTokens.t("ult_tag"), "seal": CardTokens.race_letter(race), "race_color": CardTokens.race_plate(race)})
 
 
 ## True while fighter `id`'s ultimate banner shows (tests).

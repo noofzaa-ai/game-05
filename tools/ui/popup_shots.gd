@@ -92,6 +92,25 @@ func run() -> void:
 	await _wait(0.2)
 	await _shot(shots, tag + "_6_stage_clear")
 	hud.set_banner("")
+	# 8 Thai: the longest ultimate names on the cards + a Thai skill banner + a Thai combo (CardTokens.language = th)
+	CardTokens.language = "th"
+	hud.add_loot("+1 ดาบใหญ่บุปผาทองคำแห่งรุ่งอรุณ Lv 15", Color(1, 0.77, 0.3))
+	var thai := [["วังวนแร็กนาร็อก", "viking"], ["ห่าศรเพชฌฆาต", "viking"], ["เอกภาวะอาคม", "runeborn"]]
+	for i in mini(ids.size(), 3):
+		panel.ultimate_callout(int(ids[i]), thai[i][0], thai[i][1])
+	moment.on_event({"type": "combo", "attacker": int(ids[1]), "target": enemy, "skill": "starfall", "states": ["cluster"]})
+	if enemy >= 0:
+		numbers.show_amount(session.bodies[enemy].position, 742, numbers.COMBO)
+	await _wait(0.3)
+	await _shot(shots, tag + "_8_thai")
+	await _wait(1.6)
+	hud.show_skill_banner("ศรเมล็ดพิทักษ์แห่งป่าลึก")
+	await _wait(0.08)
+	await _shot(shots, tag + "_9_wipe_mid")
+	await _wait(0.4)
+	await _shot(shots, tag + "_9_thai_banner")
+	CardTokens.language = "en"
+	await _wait(1.4)
 	# 7 name plates up close: enemy bars, squad card names, the boss name line
 	hud.set_boss("Goblin Chief", 0.62)
 	var rig = stage.get("_rig")

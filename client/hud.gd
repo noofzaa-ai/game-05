@@ -212,7 +212,15 @@ func add_loot(text: String, color: Color, icon: Texture2D = null) -> void:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(picture)
 	line.set_meta("left", LOOT_SECONDS)
-	if InkUi.FRAME_STYLE == "engraved":  # a dark plate behind the line: readable on light and busy ground
+	if InkPopups.on() and not InkPopups.section("loot").is_empty():  # popup_style A: a dry ink stroke, not the glass plate
+		var stroke: Texture2D = InkPopups.tex("bar_brush")
+		var ink_alpha := float(InkPopups.section("loot").get("ink_alpha", 0.78))
+		line.draw.connect(func() -> void:
+			var from := label.position.x + label.size.x - label.get_minimum_size().x - 26.0
+			var r := Rect2(line.size.x + 8.0, -4.0, -(line.size.x + 8.0 - from), line.size.y + 8.0)  # (mirrored: streaks trail left)
+			line.draw_texture_rect(stroke, r, false, Color(InkPopups.col("ink"), ink_alpha)))
+		line.sort_children.connect(line.queue_redraw)
+	elif InkUi.FRAME_STYLE == "engraved":  # a dark plate behind the line: readable on light and busy ground
 		var plate := InkUi.hud_plate_style()
 		line.draw.connect(func() -> void:
 			var from := label.position.x - 10.0
@@ -402,7 +410,7 @@ func show_skill_banner(text: String) -> void:
 	_skill_banner.visible = true
 	_skill_banner.modulate.a = 0.0
 	_skill_banner.pivot_offset = BANNER_SIZE * 0.5
-	_skill_banner.scale = Vector2(1.3, 1.3)
+	_skill_banner.scale = Vector2.ONE if InkPopups.on() else Vector2(1.3, 1.3)  # (the option wipes in instead of popping)
 	if _skill_tween != null:
 		_skill_tween.kill()
 	_skill_tween = create_tween()
@@ -463,10 +471,11 @@ func set_banner(text: String) -> void:
 			_clear_ink.size = _banner.size
 			_clear_ink.height = 96.0
 			_clear_ink.max_width = _banner.size.x
-			_clear_ink.parts = {"name": text, "s": 1.35}
-			_clear_ink.queue_redraw()
+			_clear_ink.reduced_motion = reduced_motion
+			_clear_ink.show_parts({"name": text, "s": 1.35})
 
 
+var reduced_motion := false  ## accessibility: the option banners skip their brush wipe-in (set by the stage)
 var _clear_ink: Control  ## STAGE CLEAR in the option look (only with a popup_style option)
 var _skill_ink: Control  ## the skill/wave banner in the option look (only with a popup_style option)
 
@@ -496,8 +505,8 @@ func _ink_banner(text: String) -> void:
 		mark = str(digits)
 	elif text.to_upper().begins_with("BOSS"):
 		mark = "!"
-	_skill_ink.parts = {"name": text, "seal": mark}
-	_skill_ink.queue_redraw()
+	_skill_ink.reduced_motion = reduced_motion
+	_skill_ink.show_parts({"name": text, "seal": mark})
 
 
 func set_help(text: String) -> void:
@@ -719,11 +728,42 @@ func _place_leather() -> void:
 		_trip.position.x = right - _trip.size.x
 		_leather_trip.size = Vector2(text_w + pad.x * 2.0, CardTokens.HUD_TRIP_H)
 		_leather_trip.position = Vector2(_trip.position.x + _trip.size.x - text_w - pad.x, _trip.position.y + (_trip.size.y - CardTokens.HUD_TRIP_H) * 0.5)
+	_ink_trip()
 	var bar: Control = _boss["back"]
 	var top := _boss_name.position.y
 	var p := CardTokens.HUD_BOSS_PLATE_PAD
 	_leather_boss.position = Vector2(bar.position.x - p.x, top - p.y)
 	_leather_boss.size = Vector2(bar.size.x + p.x * 2.0, bar.position.y + bar.size.y - top + p.y * 2.0)
+
+
+var _trip_stroke: TextureRect  ## popup_style A: the dry ink stroke behind the trip line (the leather plate goes clear)
+
+
+## popup_style option with a trip block: the trip line's leather plate is kept for layout and keep-out but drawn clear,
+## a dry ink stroke sits behind cream text instead. Without one, the leather plate shows as before.
+func _ink_trip() -> void:
+	var sec := InkPopups.section("trip") if InkPopups.on() else {}
+	if sec.is_empty():
+		if _trip_stroke != null:
+			_trip_stroke.visible = false
+			_leather_trip.modulate.a = 1.0
+		return
+	if _trip_stroke == null:
+		_trip_stroke = TextureRect.new()
+		_trip_stroke.texture = InkPopups.tex("bar_brush")
+		_trip_stroke.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_trip_stroke.stretch_mode = TextureRect.STRETCH_SCALE
+		_trip_stroke.flip_h = true  # streaks trail to the left, the loaded end at the screen edge
+		_trip_stroke.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_trip_stroke)
+		_root.move_child(_trip_stroke, _trip.get_index())
+		CardTokens.style_text(_trip, CardTokens.FONT_HUD_TRIP, InkPopups.hex(sec.get("text"), CardTokens.HUB_CREAM), 1.0, CardTokens.OUTLINE_HUB, "medium", CardTokens.HUB_OUTLINE)
+	_leather_trip.modulate.a = 0.0
+	_trip_stroke.visible = _leather_trip.visible
+	_trip_stroke.self_modulate = Color(InkPopups.col("ink"), float(sec.get("ink_alpha", 0.82)))
+	var r := _leather_trip.get_rect()
+	_trip_stroke.position = r.position - Vector2(r.size.x * 0.12, r.size.y * 0.12)
+	_trip_stroke.size = r.size + Vector2(r.size.x * 0.12 + 6.0, r.size.y * 0.24)
 
 
 ## A carved wood plate with a parchment inside (`rim` px of leather), never taking clicks.

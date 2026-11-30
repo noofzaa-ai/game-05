@@ -340,9 +340,11 @@ func _paint_ink(screen: Vector2, fs: int, ip: float, a: float, pop: float, class
 	var name := str(_banner["name"]).capitalize() if InkPopups.str_key("font") == "brush" else str(_banner["name"])
 	if int(_banner["count"]) > 1:
 		name += "  x%d" % int(_banner["count"])
+	if InkPopups.wipe_seconds() > 0.0:
+		pop = 1.0  # (the option's wipe-in replaces the scale pop)
 	_draw.draw_set_transform(centre * (1.0 - pop), 0.0, Vector2.ONE * pop)
 	_cover = InkPopups.paint(_draw, "combo", centre, screen.x * 0.8, ip * 1.15, {"name": name, "tag": str(word[0 if CardTokens.language == "th" else 1]),
-		"icons": icons, "alpha": a, "s": float(fs) / maxf(float(sec.get("name_px", 40)), 1.0), "race_color": numbers_look()["color"]})
+		"icons": icons, "alpha": a, "wipe": 1.0 if reduced_motion or InkPopups.wipe_seconds() <= 0.0 else clampf(float(_banner["age"]) / InkPopups.wipe_seconds(), 0.0, 1.0), "s": float(fs) / maxf(float(sec.get("name_px", 40)), 1.0), "race_color": numbers_look()["color"]})
 	_draw.draw_set_transform(Vector2.ZERO)
 
 

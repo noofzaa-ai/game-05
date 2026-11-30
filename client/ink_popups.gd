@@ -136,7 +136,10 @@ static func _seal(ci: CanvasItem, centre: Vector2, edge: float, tint: Color, tex
 static func paint(ci: CanvasItem, key: String, centre: Vector2, max_w: float, h: float, parts: Dictionary) -> Rect2:
 	var sec := section(key)
 	var plate := str(sec.get("plate", "stroke"))
+	var wipe := clampf(float(parts.get("wipe", 1.0)), 0.0, 1.0)  # brush wipe-in progress (1 = done / reduced motion)
 	var a := float(parts.get("alpha", 1.0))
+	var a_plate := a
+	a *= clampf((wipe - 0.35) / 0.65, 0.0, 1.0) if wipe < 1.0 else 1.0
 	var s := float(parts.get("s", 1.0))
 	var f := font()
 	var ink := col("ink")
@@ -167,14 +170,15 @@ static func paint(ci: CanvasItem, key: String, centre: Vector2, max_w: float, h:
 	match plate:
 		"stroke":
 			var r := Rect2(cover.position - Vector2(h * 0.15, h * 0.12), cover.size + Vector2(h * 0.3, h * 0.24))
-			ci.draw_texture_rect(tex("brush_stroke"), r, false, Color(ink, float(sec.get("ink_alpha", 0.88)) * a))
+			_wiped(ci, tex("brush_stroke"), r, wipe, Color(ink, float(sec.get("ink_alpha", 0.88)) * a_plate))
 			if sec.has("accent"):
 				var under := Rect2(x0 + lead - h * 0.05, centre.y + px * 0.42, nw + h * 0.25, maxf(4.0, h * 0.13))
 				ci.draw_texture_rect(tex("bar_brush"), under, false, Color(acc, float(sec.get("accent_alpha", 0.9)) * a))
 			cover = r
 		"splash":
 			var r := Rect2(cover.get_center() - Vector2(cover.size.x * 0.68, h * 1.05), Vector2(cover.size.x * 1.36, h * 2.1))
-			ci.draw_texture_rect(tex("ink_splash"), r, false, Color(ink, float(sec.get("ink_alpha", 0.9)) * a))
+			var grow := lerpf(0.55, 1.0, ease(wipe, 0.4))  # the splash lands: grows out from its centre
+			ci.draw_texture_rect(tex("ink_splash"), Rect2(r.get_center() - r.size * grow * 0.5, r.size * grow), false, Color(ink, float(sec.get("ink_alpha", 0.9)) * a_plate))
 			cover = r.grow_individual(-r.size.x * 0.08, -r.size.y * 0.2, -r.size.x * 0.08, -r.size.y * 0.2)
 		"seal":
 			var strip := Rect2(x0 + lead - h * 0.45, centre.y - h * 0.42, nw + h * 1.05, h * 0.84)
@@ -248,7 +252,7 @@ static func paint(ci: CanvasItem, key: String, centre: Vector2, max_w: float, h:
 
 ## Styles a squad-card / boss name label in the option's name face (size scaled by names.scale). No-op for "current".
 static func style_name(label: Label, width: float, base_px: int, colour: Color) -> void:
-	if not on():
+	if not on() or section("names").is_empty():  # no names block = the normal readable face stays (option A)
 		return
 	var n := section("names")
 	var f := font(str(n.get("font", "display")))
@@ -269,3 +273,16 @@ static func _ink_on(c: Color) -> Color:
 
 static func str_key(key: String) -> String:
 	return str(opt().get(key, ""))
+
+
+## Draws `t` into `r` cut at `wipe` (0..1) of its width, left to right: the brush paints in.
+static func _wiped(ci: CanvasItem, t: Texture2D, r: Rect2, wipe: float, tint: Color) -> void:
+	if t == null or wipe <= 0.0:
+		return
+	var w := ease(wipe, 0.5)
+	ci.draw_texture_rect_region(t, Rect2(r.position, Vector2(r.size.x * w, r.size.y)), Rect2(0, 0, t.get_width() * w, t.get_height()), tint)
+
+
+## Seconds of the brush wipe-in for this option (0 = none).
+static func wipe_seconds() -> float:
+	return float(opt().get("wipe_seconds", 0.0)) if on() else 0.0

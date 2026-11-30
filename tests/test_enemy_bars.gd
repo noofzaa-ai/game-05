@@ -101,7 +101,8 @@ func run(ctx) -> void:
 		var fill_left: Vector3 = to_camera * (view._bar_fill.global_transform * Vector3(0.0, 0.0, 0.0))
 		var root_centre: Vector3 = to_camera * view._bar_root.global_position
 		var frame_centre: Vector3 = to_camera * view._bar_frame.global_position
-		worst = maxf(worst, absf((fill_left.x - root_centre.x) + FighterView.BAR_WIDTH * 0.5))
+		var k: float = view._bar_root.global_basis.get_scale().x  # (popup_style A keeps the bar's screen size: uniform scale)
+		worst = maxf(worst, absf((fill_left.x - root_centre.x) + FighterView.BAR_WIDTH * 0.5 * k))
 		worst = maxf(worst, absf(fill_left.y - root_centre.y))
 		worst = maxf(worst, (frame_centre - root_centre).length())
 	ctx.check("the floating bar keeps fill and frame aligned at every camera yaw (worst error %.4f m)" % worst, worst < 0.001)

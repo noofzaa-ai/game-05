@@ -10,8 +10,12 @@ func run(ctx) -> void:
 	InkPopups.override_style = ""
 	var data := InkPopups.data()
 	ctx.check("popup style: data loads with options A/B/C", data.get("options", {}).has_all(["A", "B", "C"]))
-	ctx.check("popup style: the shipped default is the current look", str(data.get("style", "")) == "current")
-	ctx.check("popup style: current = no option, no enemy-bar change", not InkPopups.on() and InkPopups.bar_look() == "")
+	ctx.check("popup style: the shipped default is A, brush stroke (Boss 2026-11-30)", str(data.get("style", "")) == "A" and InkPopups.style() == "A")
+	ctx.check("popup style A: enemy bar is the approved brush bar, kept to its overview size", InkPopups.bar_look() == "brush" and float(InkPopups.section("enemy_bar").get("ref_distance", 0.0)) > 0.0)
+	ctx.check("popup style A: card/boss names keep the readable face (no names block)", InkPopups.section("names").is_empty())
+	ctx.check("popup style A: brush wipe-in is short", InkPopups.wipe_seconds() > 0.0 and InkPopups.wipe_seconds() <= 0.35)
+	InkPopups.override_style = "current"
+	ctx.check("popup style: current = no option, no enemy-bar change", not InkPopups.on() and InkPopups.bar_look() == "" and InkPopups.wipe_seconds() == 0.0)
 	InkPopups.override_style = "nope"
 	ctx.check("popup style: an unknown key falls back to current", InkPopups.style() == "current")
 	for key in ["brush_stroke", "bar_brush", "ink_splash", "seal"]:
@@ -37,7 +41,12 @@ func run(ctx) -> void:
 		var hud: CanvasLayer = Hud.new()
 		holder.add_child(hud)
 		await ctx.process_frame
+		hud.reduced_motion = opt != "A"
 		hud.show_skill_banner("Wave 3")
+		if opt == "A":
+			ctx.check("popup style A: a banner wipes in (starts unpainted)", hud._skill_ink._wipe < 1.0)
+		else:
+			ctx.check("popup style %s: reduced motion = no wipe-in" % opt, hud._skill_ink._wipe == 1.0)
 		ctx.check("popup style %s: wave banner puts the number in its parts" % opt, hud._skill_label.text == "Wave 3" and hud._skill_ink != null and str(hud._skill_ink.parts.get("seal", "")) == "3")
 		hud.set_banner("STAGE CLEAR")
 		ctx.check("popup style %s: STAGE CLEAR drawn by the option" % opt, hud._clear_ink != null and hud._clear_ink.visible)
