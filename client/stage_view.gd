@@ -502,7 +502,7 @@ func _add_fighter_view(id: int, enemy_type: String, is_boss: bool) -> void:
 	view.set_script(load("res://client/fighter_view.gd"))
 	var is_player: bool = _session.fighters[id].team == "player"
 	view.ink_outline = _ink_style
-	view.hero_ink = is_player and DrawStyle.hero_ink()  # heroes keep the cards' ink look (drawn_style on/lite)
+	view.hero_ink = is_player and DrawStyle.hero_ink()  # heroes keep the cards' ink look (drawn_style lite)
 	view.base_color = PLAYER_COLOR if is_player else _combat_data.enemies[enemy_type]["color"]
 	_fighter_colors[id] = view.base_color
 	if is_player:

@@ -12,12 +12,12 @@ extends RefCounted
 ## renders at most PHONE_DEFAULTS.frame_cap (30) frames a second (Engine.max_fps, applied by client/graphics_runtime.gd). The fight's
 ## rules do not depend on it: physics and netfox tick at their own fixed 60 Hz and catch up (2 ticks per 30 fps frame).
 const PATH := "user://graphics.cfg"
-const PRESET_VERSION := 4  ## 4: only the player's choices count as fixed (CHOSEN_KEY); older files are migrated
+const PRESET_VERSION := 5  ## 4: only the player's choices count as fixed (CHOSEN_KEY); 5: drawn_style "on" removed (LEGACY_DRAWN)
 const CHOSEN_KEY := "chosen"  ## [graphics] chosen = the option ids the player picked (the rest follow the device)
 const SCALES := [0.5, 0.75, 1.0]
 const DESKTOP_DEFAULTS := {"ultimate_vfx": true, "combat_vfx": true, "ultimate_camera": true,
 	"outline": true, "metal_glint": true, "shadows": true, "decorative_lights": true, "fog": true, "glow": true,
-	"render_scale": 0.5, "antialiasing": 2, "drawn_style": "on", "frame_cap": 0}
+	"render_scale": 0.5, "antialiasing": 2, "drawn_style": "lite", "frame_cap": 0}
 const PHONE_DEFAULTS := {"shadows": false, "antialiasing": 0, "drawn_style": "lite", "frame_cap": 30}  ## over DESKTOP_DEFAULTS
 const FRAME_CAPS := [30, 0]  ## frames per second; 0 = unlimited (the display's own rate)
 const SLOW_OFF := {"shadows": false, "antialiasing": 0}  ## a slow device, for the options the player did not pick
@@ -32,10 +32,12 @@ static var _chosen: Array = []  ## option ids the player picked (survive a devic
 static var _slow := false  ## set by draw_style.gd begin_battle (the slow-device verdict for this battle)
 static var device_override := ""  ## "phone" / "desktop" for tests and tools; native `-- --device=phone|desktop`
 static var _device := ""
-## Drawn (ink-and-wash) battle look, client/draw_style/draw_style.gd (Boss 2026-11-13 picked ink_c):
-## "on" = materials + screen pass (screen pass only at render scale 0.5 and not on a slow device), "lite" = materials
-## only, "off" = the old look.
-const DRAWN_STYLES := ["off", "lite", "on"]
+## Drawn (ink-and-wash) battle look, client/draw_style/draw_style.gd: "lite" = stage ink materials + model ink
+## outlines (the top look), "off" = the old look. Boss 2026-11-30 removed "on" (the full-screen ink pass flickered):
+## a saved "on" (or a prototype id) loads as "lite" (LEGACY_DRAWN), still as the player's choice when it was one.
+const DRAWN_STYLES := ["off", "lite"]
+const LEGACY_DRAWN := {"on": "lite", "ink_c": "lite", "ink_b": "lite", "ink_a": "lite"}
+const OLD_DESKTOP_DRAWN := "on"  ## the desktop default before version 5 (pre-4 files: equal to it = never picked)
 
 static func enabled(key: String) -> bool:
 	return bool(effective(key))
@@ -86,6 +88,7 @@ static func set_enabled(key: String, on: bool) -> void:
 ## The player's choice (graphics panel, tools): remembered as chosen, so a device default never replaces it.
 static func set_value(key: String, new_value: Variant) -> void:
 	_load_once()
+	new_value = _migrated(key, new_value)  # (tools still pass --style=on: it means lite)
 	if not _valid(key, new_value): return
 	_values[key] = new_value
 	if not _chosen.has(key): _chosen.append(key)
@@ -215,16 +218,19 @@ static func _load_once() -> void:
 	if preset_version >= 4:
 		var chosen: Variant = config.get_value("graphics", CHOSEN_KEY, [])
 		for id in (chosen if chosen is Array else []):
-			var saved: Variant = config.get_value("graphics", str(id), null)
+			var saved: Variant = _migrated(str(id), config.get_value("graphics", str(id), null))
 			if _valid(str(id), saved):
 				_values[str(id)] = saved
 				_chosen.append(str(id))
+		if preset_version < PRESET_VERSION: _save()  # (rewrite a migrated file once)
 		return
 	# Before version 4 every value was written whenever any one changed: a value that differs from the old (desktop)
 	# default was the player's choice, a value equal to it is treated as never picked (it follows the device).
 	for id in _values:
-		var saved: Variant = config.get_value("graphics", id, null)
-		if _valid(id, saved) and saved != DESKTOP_DEFAULTS[id]:
+		var raw: Variant = config.get_value("graphics", id, null)
+		var saved: Variant = _migrated(id, raw)
+		var old_default: Variant = OLD_DESKTOP_DRAWN if id == "drawn_style" else DESKTOP_DEFAULTS[id]
+		if _valid(id, saved) and raw != old_default:
 			_values[id] = saved
 			_chosen.append(id)
 	# Preserve the selected tier while migrating its approved resolution percentage.
@@ -236,3 +242,8 @@ static func _load_once() -> void:
 			elif is_equal_approx(saved_scale, 1.0): _values["render_scale"] = 1.0
 		if not is_equal_approx(float(_values["render_scale"]), 0.5): _chosen.append("render_scale")
 	_save()
+
+## A saved value from an older build: drawn_style "on" (removed 2026-11-30) and the prototype ids load as "lite".
+static func _migrated(key: String, saved: Variant) -> Variant:
+	if key == "drawn_style" and saved is String and LEGACY_DRAWN.has(saved): return LEGACY_DRAWN[saved]
+	return saved

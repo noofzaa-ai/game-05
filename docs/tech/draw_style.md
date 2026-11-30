@@ -3,7 +3,18 @@
 Boss 2026-11-13: the battles should feel like watching a cartoon. Boss played the three prototypes on a phone and
 picked **ink_c, now the default** (materials + screen pass).
 
-## Switch
+## "On" removed (Boss 2026-11-30)
+
+The full-screen ink pass (`ink_screen.gdshader`, the "On" / ink_c / ink_b looks) still flickered on staging
+431ac94858d9 after the soft-band fix (commit 7d60f6cf, see the flicker section below). Boss: "remove that line system;
+Lite already has lines". The pass is gone: no screen quad is built, the shader file is deleted, `drawn_style` takes only
+`lite` / `off`, and **Lite (stage ink materials + model ink outlines/hulls) is the default on every device**. The panel
+shows Drawn style **On** (= lite) / **Off**. A saved `on` (or `ink_a/b/c`) loads as `lite` (graphics.cfg preset
+version 5; a player who had picked On keeps a picked Lite, so a phone keeps the hero hulls they asked for); URL /
+command line `?style=on|ink_c|ink_b` also mean lite. Phone auto default and the slow-device cut (no hero hulls) are
+unchanged. The tables below about On / ink_b / ink_c are history.
+
+## Switch (history: before 2026-11-30)
 
 | Where | How |
 |---|---|

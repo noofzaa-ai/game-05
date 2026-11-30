@@ -70,15 +70,14 @@ func _defaults(ctx) -> void:
 	ctx.check("phone: MSAA off by default", int(Options.effective("antialiasing")) == 0)
 	ctx.check("phone: drawn style lite by default", str(Options.value("drawn_style")) == "lite" and DrawStyle.mode() == "lite")
 	ctx.check("phone: render scale stays 0.5", is_equal_approx(float(Options.value("render_scale")), 0.5))
-	ctx.check("phone: no screen pass", not DrawStyle.screen_allowed())
 	DrawStyle._decided = true
 	DrawStyle.slow_device = false
 	ctx.check("phone auto lite: no hero ink hulls (the lightest existing look)", not DrawStyle.hero_ink())
 	ctx.check("phone: the other options keep the desktop defaults", Options.enabled("outline") and Options.enabled("fog") and Options.enabled("glow") and Options.enabled("combat_vfx"))
 	ctx.check("phone: preset name", Options.preset_name() == "phone")
 	_fresh("desktop")
-	ctx.check("desktop: shadow on, MSAA 2x, drawn style on (unchanged)", Options.enabled("shadows") and int(Options.effective("antialiasing")) == 2 and str(Options.value("drawn_style")) == "on")
-	ctx.check("desktop: screen pass and hero ink as before", DrawStyle.screen_allowed() and DrawStyle.hero_ink())
+	ctx.check("desktop: shadow on, MSAA 2x, drawn style lite (On removed 2026-11-30)", Options.enabled("shadows") and int(Options.effective("antialiasing")) == 2 and str(Options.value("drawn_style")) == "lite")
+	ctx.check("desktop: hero ink hulls kept (the auto phone rule does not apply)", DrawStyle.hero_ink())
 	ctx.check("desktop: preset name", Options.preset_name() == "desktop")
 
 
@@ -97,7 +96,7 @@ func _choice_wins(ctx) -> void:
 	Options.force_device("desktop")
 	ctx.check("the same file on a desktop keeps the player's picks", Options.enabled("shadows") and str(Options.value("drawn_style")) == "lite")
 	Options.clear_choice("drawn_style")
-	ctx.check("clearing a choice returns to the device default", str(Options.value("drawn_style")) == "on" and not Options.is_chosen("drawn_style"))
+	ctx.check("clearing a choice returns to the device default", str(Options.value("drawn_style")) == "lite" and not Options.is_chosen("drawn_style"))
 
 
 func _slow_mode(ctx) -> void:
@@ -113,7 +112,7 @@ func _slow_mode(ctx) -> void:
 	DrawStyle.begin_battle()
 	ctx.check("slow device: shadows off", DrawStyle.slow_device and not Options.enabled("shadows"))
 	ctx.check("slow device: MSAA off", int(Options.effective("antialiasing")) == 0)
-	ctx.check("slow device: no screen pass, no hero ink (as before)", not DrawStyle.screen_allowed() and not DrawStyle.hero_ink())
+	ctx.check("slow device: no hero ink (as before)", not DrawStyle.hero_ink())
 	ctx.check("slow device: the runtime is told (revision bumped)", Options.revision != rev)
 	ctx.check("slow device: the saved values are untouched", Options.value("shadows") == true and int(Options.value("antialiasing")) == 2)
 	ctx.check("slow device: preset name", Options.preset_name() == "slow")
@@ -128,6 +127,7 @@ func _migration(ctx) -> void:
 	# A version-3 file wrote every value: values equal to the old default are not the player's choice.
 	var config := ConfigFile.new()
 	for id in Options.DESKTOP_DEFAULTS: config.set_value("graphics", id, Options.DESKTOP_DEFAULTS[id])
+	config.set_value("graphics", "drawn_style", "on")  # (the desktop default before 2026-11-30)
 	config.set_value("graphics", "fog", false)
 	config.set_value("graphics", "preset_version", 3)
 	config.save(Options.PATH)
@@ -136,7 +136,34 @@ func _migration(ctx) -> void:
 	ctx.check("old file on a phone: a changed value stays the player's", not Options.enabled("fog") and Options.is_chosen("fog") and not Options.is_chosen("shadows"))
 	var saved := ConfigFile.new()
 	saved.load(Options.PATH)
-	ctx.check("old file is rewritten as version 4", int(saved.get_value("graphics", "preset_version", 0)) == Options.PRESET_VERSION)
+	ctx.check("old file is rewritten as the current version", int(saved.get_value("graphics", "preset_version", 0)) == Options.PRESET_VERSION)
+	ctx.check("old file: the untouched old default \"on\" is not a choice and is saved as lite", not Options.is_chosen("drawn_style") and str(saved.get_value("graphics", "drawn_style", "")) == "lite")
+	# Boss 2026-11-30 removed drawn style "On": a version-4 file where the player PICKED On loads as their pick of Lite
+	# (full Lite with hero hulls, even on a phone); never an invalid value, never Off.
+	for device in ["desktop", "phone"]:
+		var v4 := ConfigFile.new()
+		v4.set_value("graphics", "drawn_style", "on")
+		v4.set_value("graphics", "shadows", false)
+		v4.set_value("graphics", Options.CHOSEN_KEY, ["drawn_style", "shadows"])
+		v4.set_value("graphics", "preset_version", 4)
+		v4.save(Options.PATH)
+		Options.force_device(device)
+		DrawStyle._decided = true
+		DrawStyle.slow_device = false
+		ctx.check("%s: a saved pick of On loads as the player's Lite (hero ink kept)" % device, str(Options.value("drawn_style")) == "lite" and Options.is_chosen("drawn_style") and DrawStyle.mode() == "lite" and DrawStyle.hero_ink())
+		ctx.check("%s: the other picks survive the migration" % device, Options.is_chosen("shadows") and not Options.enabled("shadows"))
+		var rewritten := ConfigFile.new()
+		rewritten.load(Options.PATH)
+		ctx.check("%s: the file is rewritten with lite at the current version" % device, str(rewritten.get_value("graphics", "drawn_style", "")) == "lite" and int(rewritten.get_value("graphics", "preset_version", 0)) == Options.PRESET_VERSION)
+	for old in ["ink_c", "ink_b"]:
+		var proto := ConfigFile.new()
+		proto.set_value("graphics", "drawn_style", old)
+		proto.set_value("graphics", Options.CHOSEN_KEY, ["drawn_style"])
+		proto.set_value("graphics", "preset_version", 4)
+		proto.save(Options.PATH)
+		Options.force_device("desktop")
+		ctx.check("a saved prototype id %s loads as lite" % old, str(Options.value("drawn_style")) == "lite" and Options.is_chosen("drawn_style"))
+	DrawStyle._decided = false
 
 
 func _report(ctx) -> void:

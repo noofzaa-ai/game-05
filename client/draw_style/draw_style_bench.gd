@@ -217,11 +217,7 @@ func _live(game_state, style: String, seconds: float) -> void:
 	for t in times:
 		total += t
 		over50 += 1 if t > 50.0 else 0
-	var screen := "-"
-	var scene = get_tree().current_scene
-	if scene != null:
-		var driver = scene.find_child("DrawStyleScreen", false, false)
-		screen = "none" if driver == null else str(driver.get("_screen").visible)
+	var screen := "none"  # (the full-screen ink pass was removed, Boss 2026-11-30)
 	print("DRAWSTYLE %s live fps=%.1f frame_ms=%.2f p50=%.2f p95=%.2f p99=%.2f over50=%d frames=%d vfx_peak=%d vfx_frames=%d screen_pass=%s" % [
 		style if style != "" else "default", 1000.0 * n / total, total / n, sorted[int(n * 0.5)], sorted[int(n * 0.95)],
 		sorted[int(n * 0.99)], over50, n, vfx_peak, vfx_frames, screen])

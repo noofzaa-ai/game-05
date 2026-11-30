@@ -85,7 +85,7 @@ func _scale_penalty(ctx) -> void:
 	DrawStyle._override = ""
 	DrawStyle._decided = true
 	DrawStyle.slow_device = false
-	ctx.check("full-size path: the drawn style keeps its screen pass (Boss: the ink look stays on)", DrawStyle.screen_allowed())
+	ctx.check("full-size path: the drawn look stays on (Boss: the ink look stays; lite since 2026-11-30)", DrawStyle.mode() != "off" and DrawStyle.hero_ink())
 	Options.scale_penalty_override = 0
 	ctx.check("elsewhere the panel scale is applied as before", is_equal_approx(float(Options.effective("render_scale")), float(Options.value("render_scale"))))
 	Options.scale_penalty_override = -1

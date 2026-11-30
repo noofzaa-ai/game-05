@@ -2,7 +2,7 @@ extends SceneTree
 ## Settings panel shots over the hub (client/graphics_panel.gd). Run windowed:
 ##   godot --path . --script res://tools/shots/settings_ui_shots.gd
 ## ZORX_SIZE=WxH (default 1920x1080), ZORX_SHOT=path prefix (default build/settings_ui/<W>x<H>),
-## ZORX_LANG=th|en (default en), ZORX_CHANGE=1 also shoots after switching Drawn style to Lite.
+## ZORX_LANG=th|en (default en), ZORX_CHANGE=1 also shoots after switching Drawn style from Off to On (lite).
 ## The player's saved graphics settings are put back at the end.
 const Options := preload("res://client/graphics_options.gd")
 
@@ -46,7 +46,7 @@ func run():
 	screen._layout()
 	for i in 20:
 		await process_frame
-	Options.set_value("drawn_style", "on")
+	Options.set_value("drawn_style", "off")
 	var panel = load("res://client/graphics_panel.gd").new()
 	screen.add_child(panel)
 	await _shot(prefix + ".png")

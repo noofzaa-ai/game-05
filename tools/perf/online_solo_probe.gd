@@ -65,7 +65,7 @@ func run() -> void:
 		if s != null and s.get("_scene_presented") == true:
 			break
 	var stage = current_scene
-	print("PROBE stage ", stage.name if stage else "none", " after ", Time.get_ticks_msec() - t0, " ms; slow_device=", DrawStyle.slow_device, " screen=", DrawStyle.screen_allowed(), " map=", stage.get("_map_id") if stage else "")
+	print("PROBE stage ", stage.name if stage else "none", " after ", Time.get_ticks_msec() - t0, " ms; slow_device=", DrawStyle.slow_device, " style=", DrawStyle.mode(), " map=", stage.get("_map_id") if stage else "")
 	for i in 240: await process_frame  # first wave closes in
 	var marks: Dictionary = stage.get_script().get("perf_marks")
 	if OS.get_cmdline_user_args().has("--census"):

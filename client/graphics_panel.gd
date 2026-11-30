@@ -17,7 +17,9 @@ const CarvedLook := preload("res://client/carved_look.gd")
 const QUALITY := [["render_scale", "gfx_render_scale", [0.5, 0.75, 1.0], ["gfx_scale_normal", "gfx_scale_high", "gfx_scale_ultra"]],
 	["antialiasing", "gfx_aa", [0, 2, 4], ["gfx_off", "gfx_aa_2", "gfx_aa_4"]],
 	["frame_cap", "gfx_frame_cap", [30, 0], ["gfx_fps_30", "gfx_fps_60"]]]
-const DRAWN := [["drawn_style", "gfx_drawn_style", ["on", "lite", "off"], ["gfx_drawn_on", "gfx_drawn_lite", "gfx_off"]]]
+## Drawn style: On (the "lite" look: stage ink materials + model ink outlines) / Off. Boss 2026-11-30 removed the
+## full-screen ink pass that the old "On" added; its value is gone and the remaining drawn look is shown as On.
+const DRAWN := [["drawn_style", "gfx_drawn_style", ["lite", "off"], ["gfx_on", "gfx_off"]]]
 const SCENE := [["shadows", "gfx_shadows"], ["decorative_lights", "gfx_lights"], ["fog", "gfx_fog"], ["glow", "gfx_glow"]]
 const LANGUAGE := [["language", "lang_row", ["en", "th"], ["lang_en", "lang_th"]]]  ## client/language_options.gd
 const EFFECTS := [["outline", "gfx_outline"], ["metal_glint", "gfx_metal"], ["ultimate_vfx", "gfx_ult_vfx"], ["combat_vfx", "gfx_combat_vfx"], ["ultimate_camera", "gfx_ult_camera"]]
