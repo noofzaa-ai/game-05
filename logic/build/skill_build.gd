@@ -5,6 +5,11 @@ extends RefCounted
 ## (ties: category order in Vocab.RUNE_CATEGORIES, then rune id), re-resolving the skill's tags after every rune so a
 ## later rune's needs see what an earlier one added (a Shape rune that adds `area`, an Element rune that makes it `fire`).
 ## plan_strikes() lists the strike instances of one cast (projectiles x chain x repeats), cut at the hits-per-cast cap.
+## strike_hits() turns one strike into its PART hits (Boss 2026-12-01): a skill with a weapon part (Edge Cast, Fletched
+## Spell rune: op weapon_part) strikes twice per strike: the weapon part (physical: ATK/PEN vs DEF, tags attack + kit
+## delivery, neutral, no ailments) then the main part (the skill's own set: a spell stays magic: MATK/MPEN vs MDEF).
+## Each part is a separate damage.gd hit with its own crit roll; parts share one strike slot (the hit cap counts
+## strikes). Hybrid stat_as nodes (ATK counts as MATK) are how a spellblade scales the spell part.
 ## Triggered casts: `trigger_allowed()` refuses an event raised by a triggered cast, so trigger chains cannot form.
 ## Pure rules: no nodes, no client, no GameState.
 
@@ -34,6 +39,7 @@ static func compile(skill_id: String, def: Dictionary, runes: Array, rune_defs: 
 		"on_cast": {},
 		"trigger": {},
 		"manual": true,
+		"weapon_part": {},
 	}
 	if s["payload"].has("ailments"):
 		s["payload"]["ailments"] = (s["payload"]["ailments"] as Array).duplicate(true)
@@ -65,6 +71,9 @@ static func compile(skill_id: String, def: Dictionary, runes: Array, rune_defs: 
 			errors.append("%s: rune %s %s" % [label, rune_id, why])
 			continue
 		for op in r.get("ops", []):
+			if str(op.get("op", "")) == "weapon_part" and not kit.has(str(op.get("kit", ""))):
+				errors.append("%s: rune %s needs a %s weapon" % [label, rune_id, op.get("kit", "")])
+				continue
 			var err := _apply_op(s, op, rules)
 			if err != "":
 				errors.append("%s: rune %s %s" % [label, rune_id, err])
@@ -180,6 +189,8 @@ static func _apply_op(s: Dictionary, op: Dictionary, rules: Dictionary) -> Strin
 		"trigger":
 			s["trigger"] = {"event": str(op["event"])}
 			s["manual"] = false
+		"weapon_part":
+			s["weapon_part"] = {"power": float(op["power"]), "kit": str(op["kit"])}
 		_:
 			return "has unknown op %s" % op["op"]
 	return ""
@@ -220,6 +231,33 @@ static func strike_hit(s: Dictionary, strike: Dictionary, triggered: bool, rules
 		"cannot_crit": s["cannot_crit"],
 		"ailments": s["payload"]["ailments"],
 	}
+
+
+## The part hits of one strike in Vocab.PART_ORDER (weapon, main) = the resolve order AND the RNG draw order: per
+## part one crit draw, then that part's ailment draws (damage.gd). Each hit carries `part` and an explicit `set`.
+## Weapon part: power = weapon_part.power x strike mul, neutral split, tags attack + melee (melee kit) or projectile
+## (bow kit) + triggered, the skill's rune mods (more/less apply to both parts), no ailments (those ride the spell).
+static func strike_hits(s: Dictionary, strike: Dictionary, triggered: bool, rules: Dictionary) -> Array:
+	var main := strike_hit(s, strike, triggered, rules)
+	main["part"] = "main"
+	main["set"] = "magic" if (main["tags"] as Array).has(Vocab.SETS["magic"]["tag"]) else ("physical" if (main["tags"] as Array).has(Vocab.SETS["physical"]["tag"]) else str(rules.get("default_set", "physical")))
+	var wp: Dictionary = s.get("weapon_part", {})
+	if wp.is_empty():
+		return [main]
+	var tags: Array = [Vocab.SETS["physical"]["tag"], "melee" if str(wp["kit"]) == "melee" else "projectile"]
+	if triggered:
+		tags.append("triggered")
+	var weapon := {
+		"part": "weapon",
+		"set": "physical",
+		"power": float(wp["power"]) * float(strike.get("mul", 1.0)),
+		"split": {Vocab.NEUTRAL: 1.0},
+		"tags": tags,
+		"mods": main["mods"].duplicate(),
+		"cannot_crit": s["cannot_crit"],
+		"ailments": [],
+	}
+	return [weapon, main]
 
 
 ## May `s` fire from `event` ({type, triggered: bool, tick}) given the tick it last fired (-1 = never)?

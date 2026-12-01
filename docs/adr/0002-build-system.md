@@ -101,7 +101,10 @@ Phase 3 delete old modules, online build validation, wire bump.
 Replaces the Phase 0 mitigation/crit steps (DEF/(DEF+k), resist cap 75 / floor -50, damage-taken cap). Full spec,
 stat lists, item and monster tables: `docs/design/skill_system/stats_items_monsters.md`.
 - **Two axes.** Set: physical (ATK, PEN vs DEF) for `attack` hits, magic (MATK, MPEN vs MDEF) for `spell` hits;
-  untagged -> `default_set`; both tags -> `dual_set` (`higher`: the set with more non-crit damage vs this target).
+  untagged -> `default_set`. **One set per hit, never "the better one"** (Boss 2026-12-01, `dual_set` removed): a
+  skill with a weapon part (Edge Cast / Fletched Spell rune, op `weapon_part`) is two hits per strike, the weapon
+  part physical and the spell part magic, each resolved on its own with its own crit draw (draw order per strike:
+  weapon crit, spell crit, spell ailments). Spellblades scale the spell part through `stat_as` nodes.
   Element: neutral / fire / frost / storm / blight, the list is data (`rules.damage.types`, first = neutral);
   physical is NOT an element. Conversion runs forward along the element list.
 - **Order:** base (set ATK x power x split) -> convert -> gain_as -> increased/more -> crit roll (5 + crit_rate -
@@ -113,5 +116,7 @@ stat lists, item and monster tables: `docs/design/skill_system/stats_items_monst
 - A applies to the whole hit; elements never touch DEF/MDEF. No final bonus% / final reduction%.
 - Ailment chance = chance + status_chance - status_resist (all + per ailment); immune 0. RNG draw count unchanged.
 - Hybrid: `stat_as` mods (ATK->MATK, PEN->MPEN ...) computed from pre-share values (no chains).
+- Crit and PEN are separate paths (Boss 2026-12-01): `crit_rate` is uncapped as a stat, only the final chance
+  clamps 0..100, so a focused crit build beats boss `crit_guard`; monsters crit players with the same formula.
 - `Damage.expected()` gives the RNG-free average for tools/tests; `Loadout.cast()` now takes a stat block.
 

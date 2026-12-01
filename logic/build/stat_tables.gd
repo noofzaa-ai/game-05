@@ -20,7 +20,10 @@ const STAT_SETS: Array[String] = ["physical", "magic", "both"]
 const SLOTS: Array[String] = ["weapon", "necklace", "earring", "bracelet", "back", "ring", "shirt", "pants", "armband", "shoes", "offhand"]
 const PROFILE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard", "damage_reduction", "status_resist"]
 const ADD_STATS: Array[String] = ["crit_resist", "crit_guard", "damage_reduction", "status_resist"]
-const MODIFIER_KEYS: Array[String] = ["mul_def", "mul_mdef", "add_crit_resist", "add_crit_guard", "add_damage_reduction", "add_status_resist"]
+const MODIFIER_KEYS: Array[String] = ["mul_def", "mul_mdef", "add_crit_resist", "add_crit_guard", "add_damage_reduction", "add_status_resist",
+	"add_attack_crit_rate", "add_attack_crit_damage"]
+## A monster's attacking stats against players (bands.<id>.attack); crit_rate / crit_damage take the add_attack_* modifiers.
+const MONSTER_ATTACK: Array[String] = ["pen", "mpen", "crit_rate", "crit_damage"]
 const FAVOURS: Array[String] = ["pen", "crit", "magic", "hybrid", "none"]
 const RANKS: Array[String] = ["normal", "elite", "boss"]
 
@@ -146,11 +149,27 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 		errors.append("item_stats.slots must be an object")
 	var budget = d.get("budget")
 	if budget is Dictionary:
-		_keys(budget, ["offense_mains", "offense_subs", "crit_mains", "crit_subs", "hybrid_share", "hybrid_detour_more", "tank_mains", "tank_subs", "light_mains", "light_subs"], "item_stats.budget", errors, true)
+		_keys(budget, ["offense_mains", "offense_subs", "crit_mains", "crit_subs", "path_points", "hybrid_share", "hybrid_detour_more", "tank_lines", "light_lines"], "item_stats.budget", errors, true)
 		for key in ["crit_mains", "crit_subs"]:
 			for st in budget.get(key, {}):
 				if not ["crit_rate", "crit_damage"].has(st):
 					errors.append("item_stats.budget.%s: %s is not a crit stat" % [key, st])
+		var pp = budget.get("path_points", {})
+		if pp is Dictionary:
+			_keys(pp, ["pen", "crit_rate"], "item_stats.budget.path_points", errors, true)
+			for st in ["pen", "crit_rate"]:
+				if not pp.get(st) is Array or pp[st].size() != n:
+					errors.append("item_stats.budget.path_points.%s must list one value per band (%d)" % [st, n])
+		else:
+			errors.append("item_stats.budget.path_points must be an object")
+		for key in ["tank_lines", "light_lines"]:
+			var lines = budget.get(key, {})
+			if not lines is Dictionary:
+				errors.append("item_stats.budget.%s must be an object" % key)
+				continue
+			for st in lines:
+				if not stats.has(st) or str(stats[st].get("group", "")) != "defense":
+					errors.append("item_stats.budget.%s: %s is not a defence stat" % [key, st])
 		var cm := 0
 		for st in budget.get("crit_mains", {}):
 			cm += int(budget["crit_mains"][st])
@@ -277,6 +296,20 @@ static func profile(d: Dictionary, id: String, types: Array = Vocab.DAMAGE_TYPES
 		tags.append(str(mon["rank"]))
 	out["tags"] = tags
 	out["band"] = str(fam["band"])
+	return out
+
+
+## The attacker block of monster `id` against players: band attack + family/rank/monster add_attack_* (never < 0).
+## crit_damage is on top of the rules base (like gear). Same formula as players (damage.gd resolve()).
+static func monster_attack(d: Dictionary, id: String) -> Dictionary:
+	var mon: Dictionary = d["monsters"][id]
+	var fam: Dictionary = d["families"][mon["family"]]
+	var rank: Dictionary = d["ranks"][mon["rank"]]
+	var atk: Dictionary = d["bands"][fam["band"]]["attack"]
+	var out := {}
+	for st in MONSTER_ATTACK:
+		var key: String = "add_attack_" + st
+		out[st] = maxf(0.0, float(atk[st]) + float(fam.get(key, 0.0)) + float(rank.get(key, 0.0)) + float(mon.get(key, 0.0)))
 	return out
 
 

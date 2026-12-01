@@ -18,17 +18,24 @@ static func builds(items: Dictionary, band: int) -> Dictionary:
 	var bud: Dictionary = items["budget"]
 	var m := int(bud["offense_mains"])
 	var s := int(bud["offense_subs"])
+	var pts_pen := float(bud["path_points"]["pen"][band])
+	var pts_cr := float(bud["path_points"]["crit_rate"][band])
 	var phys_weapon := {"atk": {"main": 1}, "pen": {"implicit": 1}}
 	var pen := Tables.gear_stats(items, band, _merge(phys_weapon, {"pen": {"main": m, "sub": s}}))
+	pen["pen"] = float(pen["pen"]) + pts_pen
 	var crit_lines := phys_weapon.duplicate(true)
 	for st in bud["crit_mains"]:
 		crit_lines[st] = {"main": int(bud["crit_mains"][st]), "sub": int(bud["crit_subs"].get(st, 0))}
 	var crit := Tables.gear_stats(items, band, crit_lines)
+	crit["crit_rate"] = float(crit["crit_rate"]) + pts_cr
 	var half_m := m / 2
 	var half_s := s / 2
 	var mixed := Tables.gear_stats(items, band, _merge(phys_weapon, {"pen": {"main": half_m, "sub": half_s},
 		"crit_rate": {"main": m - half_m - 1, "sub": s - half_s - 2}, "crit_damage": {"main": 1, "sub": 2}}))
+	mixed["pen"] = float(mixed["pen"]) + pts_pen * 0.5
+	mixed["crit_rate"] = float(mixed["crit_rate"]) + pts_cr * 0.5
 	var magic := Tables.gear_stats(items, band, {"matk": {"main": 1}, "mpen": {"implicit": 1, "main": m, "sub": s}})
+	magic["mpen"] = float(magic["mpen"]) + pts_pen
 	var share := float(bud["hybrid_share"])
 	var hybrid := pen.duplicate()
 	hybrid["mods"] = [
@@ -43,6 +50,25 @@ static func builds(items: Dictionary, band: int) -> Dictionary:
 		"magic": {"stats": magic, "spell_share": 1.0},
 		"hybrid": {"stats": hybrid, "spell_share": 0.5},
 	}
+
+
+## Crit-path diagnostics at band index `band` (Boss 2026-12-01: the crit path is all-or-nothing):
+##   crit_dmg_only  every crit line spent on crit_damage, no crit_rate (only the base 5%): crit damage is dead weight
+##   crit_half_rate the crit build with half its crit_rate lines moved to crit_damage (chance well under 100%)
+static func crit_variants(items: Dictionary, band: int) -> Dictionary:
+	var bud: Dictionary = items["budget"]
+	var m := int(bud["offense_mains"])
+	var s := int(bud["offense_subs"])
+	var phys_weapon := {"atk": {"main": 1}, "pen": {"implicit": 1}}
+	var only := Tables.gear_stats(items, band, _merge(phys_weapon, {"crit_damage": {"main": m, "sub": s}}))
+	var cm: Dictionary = bud["crit_mains"]
+	var cs: Dictionary = bud["crit_subs"]
+	var rm := int(cm["crit_rate"]) / 2
+	var rs := int(cs["crit_rate"]) / 2
+	var half := Tables.gear_stats(items, band, _merge(phys_weapon, {"crit_rate": {"main": int(cm["crit_rate"]) - rm, "sub": int(cs["crit_rate"]) - rs},
+		"crit_damage": {"main": int(cm["crit_damage"]) + rm, "sub": int(cs["crit_damage"]) + rs}}))
+	half["crit_rate"] = float(half["crit_rate"]) + float(bud["path_points"]["crit_rate"][band])
+	return {"crit_dmg_only": {"stats": only, "spell_share": 0.0}, "crit_half_rate": {"stats": half, "spell_share": 0.0}}
 
 
 ## Expected damage per hit of a build (power 1, neutral element) on a target, mixing attacks and spells.
@@ -103,7 +129,14 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 			var st: Dictionary = bs[n]["stats"]
 			stats[n] = {"pen": st.get("pen", 0.0), "mpen": st.get("mpen", 0.0), "crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)),
 				"crit_damage": float(rules.get("base_crit_damage", 150.0)) + float(st.get("crit_damage", 0.0))}
+		var pen_avg := expected(bs["pen"], avg, rules)
+		var variants := {}
+		var cv := crit_variants(items, i)
+		for n in cv:
+			variants[n] = {"ratio": expected(cv[n], avg, rules) / pen_avg, "chance": _chance(cv[n]["stats"], avg, rules)}
 		out["bands"].append({"band": band_ids[i], "avg": _ratios(bs, func(b): return expected(b, avg, rules)), "stats": stats,
+			"crit_chance": {"crit": _chance(bs["crit"]["stats"], avg, rules), "mixed": _chance(bs["mixed"]["stats"], avg, rules), "pen": _chance(bs["pen"]["stats"], avg, rules)},
+			"boss_guard": float(avg["crit_guard"]), "variants": variants,
 			"a_pen": float(Damage.expected({"power": 1.0, "tags": ["attack"]}, bs["pen"]["stats"], avg, rules)["expected"]) / float(bs["pen"]["stats"]["atk"])})
 		out["defense"].append(_defense(items, monsters, rules, i, band_ids[i]))
 	for id in monsters["monsters"]:
@@ -113,7 +146,10 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 		var prof := Tables.profile(monsters, str(id))
 		var bs: Dictionary = by_band[prof["band"]]
 		var r := _ratios(bs, func(b): return expected(b, prof, rules))
-		out["bosses"][id] = {"band": prof["band"], "favours": str(mon.get("favours", "none")), "ratios": r, "winner": _winner(r)}
+		out["bosses"][id] = {"band": prof["band"], "favours": str(mon.get("favours", "none")), "ratios": r, "winner": _winner(r),
+			"crit_guard": float(prof["crit_guard"]), "crit_resist": float(prof["crit_resist"]),
+			"crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(bs["crit"]["stats"]["crit_rate"]),
+			"crit_chance": _chance(bs["crit"]["stats"], prof, rules)}
 	for id in monsters.get("pairs", {}):
 		if str(id).begins_with("_"):
 			continue
@@ -126,16 +162,55 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 	return out
 
 
-## Monsters attack players with the same formula: the band's monster attack block vs a player wearing tank_mains /
-## tank_subs DEF lines (a defence-focused hero) and light_mains / light_subs (a damage hero). Pair A of a non-crit
-## monster hit, physical; MDEF is symmetric.
+## Monsters attack players with the same formula, crits included (Boss 2026-12-01: monsters CAN crit). For every
+## band: the band boss's attack block and a normal monster's (Tables.monster_attack), against a tank
+## (budget.tank_lines: DEF + crit_resist + crit_guard) and a damage hero (budget.light_lines: a little DEF).
+## Expected pair A x B of a physical monster hit (crit chance x crit A + the rest x PEN A); 1.0 = unmitigated.
 static func _defense(items: Dictionary, monsters: Dictionary, rules: Dictionary, i: int, band_id: String) -> Dictionary:
 	var bud: Dictionary = items["budget"]
-	var mon_pen := float(monsters["bands"][band_id]["attack"]["pen"])
-	var tank := float(bud["tank_mains"]) * Tables.value(items, "def", "main", i) + float(bud["tank_subs"]) * Tables.value(items, "def", "sub", i)
-	var light := float(bud["light_mains"]) * Tables.value(items, "def", "main", i) + float(bud["light_subs"]) * Tables.value(items, "def", "sub", i)
-	return {"band": band_id, "monster_pen": mon_pen, "tank_def": tank, "light_def": light,
-		"tank_a": Damage.pen_multiplier(mon_pen, tank, rules), "light_a": Damage.pen_multiplier(mon_pen, light, rules)}
+	var tank := _player_def(items, i, bud["tank_lines"])
+	var light := _player_def(items, i, bud["light_lines"])
+	var boss_id := ""
+	var normal_id := ""
+	for id in monsters["monsters"]:
+		var mon: Dictionary = monsters["monsters"][id]
+		if str(monsters["families"][mon["family"]]["band"]) != band_id:
+			continue
+		if boss_id == "" and str(mon["rank"]) == "boss":
+			boss_id = str(id)
+		if normal_id == "" and str(mon["rank"]) == "normal":
+			normal_id = str(id)
+	var out := {"band": band_id, "tank": tank, "light": light}
+	for who in [["boss", boss_id], ["normal", normal_id]]:
+		if who[1] == "":
+			continue
+		var atk := Tables.monster_attack(monsters, who[1])
+		var a := {"atk": 1.0, "pen": atk["pen"], "crit_rate": atk["crit_rate"], "crit_damage": atk["crit_damage"]}
+		out[who[0]] = {"id": who[1], "attack": atk,
+			"tank_a": _intake(a, tank, rules), "light_a": _intake(a, light, rules),
+			"tank_chance": _chance(a, tank, rules), "light_chance": _chance(a, light, rules),
+			"tank_a_nocrit": Damage.pen_multiplier(float(atk["pen"]), float(tank["def"]), rules),
+			"light_a_nocrit": Damage.pen_multiplier(float(atk["pen"]), float(light["def"]), rules)}
+	return out
+
+
+static func _player_def(items: Dictionary, i: int, lines: Dictionary) -> Dictionary:
+	var out := {"def": 0.0, "mdef": 0.0, "crit_resist": 0.0, "crit_guard": 0.0, "damage_reduction": 0.0}
+	for st in lines:
+		for kind in lines[st]:
+			out[st] = float(out.get(st, 0.0)) + float(lines[st][kind]) * Tables.value(items, str(st), str(kind), i)
+	return out
+
+
+## Expected pair A of one physical hit (power 1, ATK 1, no B) of `a` on `target`: B is left out (player DR = 0 here).
+static func _intake(a: Dictionary, target: Dictionary, rules: Dictionary) -> float:
+	return float(Damage.expected({"power": 1.0, "tags": ["attack"]}, a, target, rules)["expected"])
+
+
+## The final crit chance % of attacker stats `st` on `target` (clamped 0..crit_rate_max).
+static func _chance(st: Dictionary, target: Dictionary, rules: Dictionary) -> float:
+	return clampf(float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)) - float(target.get("crit_guard", 0.0)),
+		0.0, float(rules.get("crit_rate_max", 100.0)))
 
 
 static func _ratios(bs: Dictionary, f: Callable) -> Dictionary:

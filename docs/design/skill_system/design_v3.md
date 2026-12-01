@@ -168,7 +168,8 @@ These bands become test locks (§9). If a cross build falls below its band, rais
 - **Confluence notables ~6 PP** (normal notable 3-4) and active only with ≥ 8 points in both axes.
 - **Hybrid keystones net +2 to +3 PP** (axis keystones net 0 to +2) because their price is partly paid in travel.
 - **Dual-tag scaling:** skills that resolve to tags of two axes (Edge Cast spells, Searing Edge, Painted Arrow shots) are
-  scaled by both axes' nodes, so each payoff point counts twice for them.
+  scaled by both axes' nodes, so each payoff point counts twice for them. Their weapon part and spell part still use
+  separate stat sets (physical / magic, damage model v2).
 - **Crossed Brushes** (centre, 11 away from every card) strengthens the second axis.
 - **No skip items:** Seals cannot create edges or allocate unconnected nodes (§3.6). Insight points add points, never
   paths. Single-hero bonus points (§8.2) are more points, not shorter paths.
@@ -551,8 +552,9 @@ Phase 0 is built on these; ADR: `docs/adr/0002-build-system.md` (the ADR number 
   increased/more, then pairs that subtract first and floor at 0.2: **A** PEN vs DEF (or MPEN vs MDEF), knee at
   d = 1.5, or on a crit crit_damage vs crit_resist ignoring DEF/MDEF, one cap x8 for both paths; **B** damage_bonus vs
   damage_reduction; **C** element_bonus vs element_resist (after element_pen) per element; + flat (not x A).
-- **Physical vs magic sets:** attacks use ATK/PEN vs DEF, spells MATK/MPEN vs MDEF; crit works for both. Attack+spell
-  hits take the better set against the target (data rule). Monsters have DEF and MDEF; some bosses wall one set.
+- **Physical vs magic sets:** attacks use ATK/PEN vs DEF, spells MATK/MPEN vs MDEF; crit works for both. One set per hit:
+  a spellblade skill (Edge Cast, Fletched Spell) is two parts, the weapon impact physical and the released spell magic,
+  each mitigated and crit-rolled on its own (Boss 2026-12-01; never "the better set"). Monsters have DEF and MDEF; some bosses wall one set.
 - **Elements:** neutral (no element), fire, frost, storm, blight. Physical is not an element; a neutral attack is a
   plain physical hit, a neutral spell pure magic. Element runes convert neutral into an element.
 - **Hybrid** (sword/dagger holders who want magic, spellblades): tree/rune `stat_as` mods ("ATK also counts as MATK",

@@ -17,17 +17,31 @@ Two separate axes on every hit (player or monster, the same formula both ways):
 | **Set** | physical (ATK, PEN vs DEF) / magic (MATK, MPEN vs MDEF) | base damage and pair A |
 | **Element** | neutral (none), fire, frost, storm, blight (data list `rules.damage.types`) | pair C, ailments, tags |
 
-Set by tags: `attack` -> physical, `spell` -> magic, neither -> `default_set` (physical), **both** -> `dual_set`
-(`higher`: whichever set's ATK x A(non-crit) is larger against *this* target; deterministic, no RNG). Why `higher`:
-a hit with both tags only exists because the player paid for it (Edge Cast style rune, hybrid node), so it should
-reward them on every target; it is one comparison, no averaging, and the data can pin it to `physical`/`magic`.
+Set: **one set per hit, never "the better one"** (Boss 2026-12-01). The hit's explicit part set if it has one, else
+`spell` -> magic (a spell stays magic even when a node makes it also count as `attack` for modifiers), else `attack`
+-> physical, else `default_set` (physical). A **spellblade skill is several hits**: a weapon-delivery rune (op
+`weapon_part`) gives the spell a weapon part, and each strike resolves its parts in a fixed order:
+
+| Part | Set | Element | Crit | Ailments |
+|---|---|---|---|---|
+| 1 weapon (blade swing / arrow) | physical: ATK x part power, PEN vs DEF | neutral | own roll | none |
+| 2 main (the released spell) | magic: MATK x skill power, MPEN vs MDEF | the spell's split | own roll | the spell's |
+
+RNG draw order per strike: weapon crit, spell crit, then the spell's ailment draws (each part draws its crit even when
+it cannot crit). Rune mods (more/less) apply to both parts. A spellblade scales the spell part from ATK only through
+hybrid `stat_as` nodes ("ATK counts as MATK X%"). Runes: **Edge Cast** (shape, needs spell + projectile/hitscan, melee
+kit, weapon part 0.6 x ATK, +melee tag, 25% more), **Fletched Spell** (shape, needs spell + projectile, bow kit, arrow
+part 0.5 x ATK, 15% less). Tested: an Edge Cast Ember Bolt (ATK = MATK = 100, no PEN) on DEF 300 / MDEF 0 deals
+blade 15 + spell 225; on DEF 0 / MDEF 300 blade 75 + spell 45.
 A fire sword hit is physical fire; a fireball is magic fire; a neutral attack is a plain physical hit and a neutral
 spell is pure magic (replaces the "ink element" idea).
 
 Order (fixed):
 1. Base per element portion: set ATK x power x split; conversion (forward only: neutral -> fire -> frost -> storm ->
    blight), gain-as-extra, increased/more by tags (unchanged from Phase 0).
-2. **Crit roll** (one `randf()`, always drawn): chance = 5 + crit_rate - target crit_guard, clamped 0..100.
+2. **Crit roll** (one `randf()`, always drawn): chance = 5 + crit_rate - target crit_guard; only the RESULT is clamped
+   0..100. crit_rate itself is uncapped, so a crit build can carry 117-164 crit_rate and still crit 100% of the time
+   against a boss with 10-50 crit_guard.
 3. **Pairs** - attacker stat minus target stat FIRST, then a multiplier; every pair floored at `pair_floor` 0.2
    (at most 80% reduction):
    - **A (penetrate)**, whole hit. Non-crit: d = (PEN - DEF)/100; d < 1.5 -> d + 1, else 2d - 0.5 (continuous at the
@@ -58,8 +72,9 @@ Sheet check (tested): PEN 1000 vs DEF 371, cap off -> A = 12.08; crit damage 671
 
 Removed v1 words: `crit_chance` (-> `crit_rate`), `defense` (-> `def`/`mdef`), `resist`/`penetration` (-> `element_resist`/`element_pen`), `damage_taken` (-> `damage_reduction`), physical as a damage type (-> `neutral`).
 
-Monsters attack players with the same formula: monster PEN/MPEN vs player DEF/MDEF, monster crit (0 for now) vs
-player crit_resist/crit_guard, B vs player damage_reduction. Player defence stats are therefore the same list.
+Monsters attack players with the same formula: monster PEN/MPEN vs player DEF/MDEF, **monster crit_rate - player
+crit_guard = monster crit chance, monster crit_damage (+150 base) - player crit_resist = crit A**, B vs player
+damage_reduction. Player defence stats are therefore the same list.
 
 ## 3. Items (`data/build/item_stats.json`)
 
@@ -71,8 +86,8 @@ orc_camp (20), band4 elder_tree (30, not built). Values = epic mid roll; a roll 
 |---|---|---|---|
 | ATK / MATK | 20 / 34 / 50 / 68 | 4 / 6.5 / 9.5 / 13 | weapon main (physical family -> ATK, focus -> MATK) |
 | PEN / MPEN | 26 / 35 / 45 / 56 | 6.5 / 8.5 / 11 / 14 | weapon implicit 35 / 75 / 125 / 180 |
-| crit_rate % | 16 | 6 | flat across bands: ~100% needs 3 mains + 6 subs |
-| crit_damage % | 45 / 50 / 56 / 62 | 11 / 12.5 / 14 / 15.5 | grows with bands like PEN |
+| crit_rate % | 22 / 24 / 27 / 30 | 6 / 7 / 7.5 / 8.5 | grows with bands: boss crit_guard grows too |
+| crit_damage % | 38 / 41 / 45 / 48 | 9.5 / 10.3 / 11.3 / 12 | grows with bands like PEN |
 | damage_bonus % | 6 / 8 / 10 / 12 | 1.5 / 2 / 2.5 / 3 | |
 | flat_damage | 8 / 14 / 22 / 32 | 2 / 3.5 / 5.5 / 8 | not x A: best for many small hits |
 | element_bonus / element_pen % | 12-24 / 10-22 | 3-6 / 2.5-5.5 | per element |
@@ -95,9 +110,28 @@ Slots (main stat choices; every slot rolls substats from the whole list minus it
 
 So gear choice matters: a jewellery slot is PEN *or* MPEN *or* crit, never all; a weapon commits to a set.
 
-Targets met (measured, section 5): a focused PEN build ends at PEN 269 / 387 / 527 / 684, i.e. above the band's
-boss DEF 100 / 220 / 360 / 520 (A 2.4-2.7 on the average boss); a crit build reaches 89% crit rate only with 3 crit
-mains + 6 crit subs (a PEN build sits at 5%).
+**Path points** (tree nodes + one Power rune along a committed path, per band; `budget.path_points`): the same points
+buy PEN +12 / 16 / 20 / 24 (MPEN on the magic path) or crit_rate +10 / 12 / 15 / 18; a half-and-half build gets half
+of each. The Phase 0 tree has one source (Keen Eye +3 crit_rate); Phase 1 tree/runes must provide the rest.
+
+**Crit sources per band vs boss crit_guard** (focused crit build = 3 crit_rate mains + 6 subs + path points + base 5):
+
+| Band | Mains 3 x | Subs 6 x | Path | Total crit_rate | Avg boss guard | Band boss guard | Chance on every boss |
+|---|---|---|---|---|---|---|---|
+| band1 | 66 | 36 | 10 | **117** | 10 | 10 (Goblin Chief) | 100% |
+| band2 | 72 | 42 | 12 | **131** | 20 | 20 (Pharaoh / Wizard) | 100% |
+| band3 | 81 | 45 | 15 | **146** | 30 | 0 (Orc Warlock) | 100% |
+| band4 | 90 | 51 | 18 | **164** | 40 | 50 (Grove Warden) | 100% |
+
+Margin over 100 + guard on the average boss: 7 / 11 / 16 / 24 (Grove Warden: 14). A crit player may swap about one
+crit_rate sub for crit_damage and keep 100%, not more. A PEN build sits at the base 5% (0% after guard).
+
+**Crit is all-or-nothing (Boss 2026-12-01, intended):** crit_damage only pays on crits, and a crit build only matches a
+PEN build when it crits on (nearly) every hit, because its non-crit hits have almost no PEN (weapon implicit only) and
+DEF crushes them. Measured on the average boss: every crit line in crit_damage, no crit_rate (0% after guard) =
+**x0.06-0.11** of pure PEN (dead); half the crit_rate lines moved to crit_damage (~67% chance) = **x0.83-0.88**; the
+full crit build (100%) = x1.00. So crit_damage items are worthless without crit_rate, and half-and-half PEN/crit
+(66-68% chance, half PEN) lands at x0.40-0.59.
 
 **Refine / enhance / sets mapped to the new stats:** enhancement +8%/level keeps scaling the main stat (now ATK/MATK,
 PEN/MPEN, DEF/MDEF, crit...); refine keeps its +1.3%/level but applies to the item's DEF/MDEF and ATK/MATK lines only
@@ -127,54 +161,80 @@ Profile = band average x family x rank x monster override (def/mdef multiply; cr
 damage_reduction, status_resist add). Ranks: normal (x0.6 DEF/MDEF, -10 crit_resist, -5 guard, -5 DR, -10 status),
 elite (x0.85), boss (x1.0, +10 status_resist).
 
-Band average boss: DEF=MDEF 100 / 220 / 360 / 520, crit_resist 10 / 20 / 30 / 40, crit_guard 5 / 10 / 15 / 20,
-damage_reduction 5 / 10 / 10 / 15. Monster attack PEN/MPEN 20 / 30 / 40 / 50, crit 0.
+Band average boss: DEF=MDEF 100 / 220 / 360 / 520, crit_resist 10 / 20 / 30 / 40, **crit_guard 10 / 20 / 30 / 40**
+(rises band to band, so later bands need more crit_rate), damage_reduction 5 / 10 / 10 / 15. Ranks: normal -10 guard,
+elite -5, boss 0.
+
+**Monster attack** (band boss; `bands.<id>.attack`; ranks lower crit with `add_attack_crit_rate/_crit_damage`):
+
+| Band | PEN / MPEN | Boss crit_rate / crit_damage (+150) | Elite | Normal |
+|---|---|---|---|---|
+| band1 | 20 | 10 / +20 | 5 / +10 | 0 / +0 |
+| band2 | 30 | 15 / +30 | 10 / +20 | 5 / +10 |
+| band3 | 40 | 20 / +40 | 15 / +30 | 10 / +20 |
+| band4 | 50 | 25 / +50 | 20 / +40 | 15 / +30 |
 
 | Boss | DEF | MDEF | crit_resist | crit_guard | DR % | status_resist | Elements | Favours |
 |---|---|---|---|---|---|---|---|---|
-| Goblin Chief (band1) | 100 | 100 | 10 | 5 | 5 | 20 | - | none (the average boss) |
-| Mummy Pharaoh (band2) | 297 | 143 | 20 | 10 | 10 | 25 | fire -25, frost +20, blight +30 | magic (physical wall) |
-| Mummy High Wizard (band2) | 143 | 297 | 20 | 10 | 10 | 25 | same | PEN (magic wall) |
+| Goblin Chief (band1) | 100 | 100 | 10 | 10 | 5 | 20 | - | none (the average boss) |
+| Mummy Pharaoh (band2) | 297 | 143 | 20 | 20 | 10 | 25 | fire -25, frost +20, blight +30 | magic (physical wall) |
+| Mummy High Wizard (band2) | 143 | 297 | 20 | 20 | 10 | 25 | same | PEN (magic wall) |
 | Pyramid pair (fought together) | | | | | | | | hybrid |
 | Orc Warlock (band3) | 468 | 468 | 0 | 0 | 10 | 30 | blight +20, storm -15 | crit (armour, no weak-point cover) |
-| Grove Warden (band4) | 468 | 468 | 60 | 30 | 15 | 35 | fire -20, frost +15, blight +40 | PEN / MPEN (crit-proof bark) |
+| Grove Warden (band4) | 468 | 468 | 60 | 50 | 15 | 35 | fire -20, frost +15, blight +40 | PEN / MPEN (crit-proof bark) |
 
 Families: goblin even; mummy fire-weak with opposite-wall bosses; orc high DEF and MDEF but no crit cover; grove
 lower DEF/MDEF but very crit-proof. Normals and elites vary by role (mages high MDEF, knights high DEF).
 
 ## 5. Balance check (`tools/balance/build_balance.gd`, locked by `tests/test_build_balance.gd`)
 
-Same slot budget for every build: weapon (main + implicit) + 6 offence mains + 12 offence subs, epic mid rolls.
-pen = 6 PEN mains + 12 PEN subs; crit = 3+3 crit_rate/crit_damage mains, 6+6 subs; mixed = half and half;
-magic = the pen build on a focus (MATK/MPEN); hybrid = the pen build + the tree's hybrid keystone (ATK and PEN also
-count 100% as MATK/MPEN) paying the detour as 10% less damage, casting half attacks, half spells.
-Expected damage per hit (no RNG), ratio to pure PEN:
+Same slot budget for every build: weapon (main + implicit) + 6 offence mains + 12 offence subs, epic mid rolls, +
+path points. pen = 6 PEN mains + 12 PEN subs + PEN points; crit = 3+3 crit_rate/crit_damage mains, 6+6 subs + crit
+points; mixed = half and half (half of each path's points); magic = the pen build on a focus (MATK/MPEN); hybrid = the
+pen build + the tree's hybrid keystone (ATK and PEN also count 100% as MATK/MPEN) paying the detour as 10% less damage,
+half attacks, half spells (each hit its own set, as in the per-part model). Expected damage per hit (no RNG), ratio
+to pure PEN (re-run 2026-12-01 after the crit rework):
 
-| Target | crit | mixed | magic | hybrid |
+| Target | crit (chance) | mixed | magic | hybrid |
 |---|---|---|---|---|
-| band1 average | 1.01 | 0.63 | 1.00 | 0.90 |
-| band2 average | 1.00 | 0.56 | 1.00 | 0.90 |
-| band3 average | 0.99 | 0.46 | 1.00 | 0.90 |
-| band4 average | 0.99 | 0.34 | 1.00 | 0.90 |
-| Goblin Chief | 1.01 | 0.63 | 1.00 | 0.90 |
-| Mummy Pharaoh | 1.50 | 0.64 | **2.31** | 1.49 |
-| Mummy High Wizard | 0.66 | 0.45 | 0.43 | 0.65 (PEN wins) |
-| Pyramid pair (kill both) | 1.08 | 0.57 | 1.00 | **1.49** |
-| Orc Warlock | **2.27** | 0.95 | 1.00 | 0.90 |
-| Grove Warden | 0.59 | 0.26 | 1.00 | 0.90 (PEN/MPEN win) |
+| band1 average | 1.00 (100%) | 0.59 | 1.00 | 0.90 |
+| band2 average | 1.00 (100%) | 0.53 | 1.00 | 0.90 |
+| band3 average | 1.00 (100%) | 0.46 | 1.00 | 0.90 |
+| band4 average | 1.00 (100%) | 0.40 | 1.00 | 0.90 |
+| Goblin Chief | 1.00 (100%) | 0.59 | 1.00 | 0.90 (PEN / crit / magic within 10%) |
+| Mummy Pharaoh | 1.53 (100%) | 0.69 | **2.28** | 1.48 |
+| Mummy High Wizard | 0.67 (100%) | 0.41 | 0.44 | 0.65 (PEN wins) |
+| Pyramid pair (kill both) | 1.10 | 0.57 | 1.00 | **1.48** |
+| Orc Warlock | **1.99** (100%) | 1.19 | 1.00 | 0.90 |
+| Grove Warden | 0.71 (100%, crit_resist 60) | 0.29 | 1.00 | 0.90 (PEN/MPEN win) |
 
-Monsters vs players (pair A of a monster hit): a tank (3 DEF mains + 6 subs) takes x0.75 / 0.67 / 0.59 / 0.51, a
-damage hero (1 + 2) x1.05 / 1.09 / 1.13 / 1.17 across the bands.
+The Grove Warden still beats crit builds although crits land 100%: crit_resist 60 cuts crit A. Now that guard can
+always be beaten by a focused build, crit_resist is what makes a boss crit-proof.
 
-Observations: half-and-half PEN/crit is clearly worse than focusing (the knee makes PEN superlinear, crit rate is
-linear), which is the intended "commit" pressure; hybrid sits at 90% on even bosses and wins mixed-defence fights.
+Monsters vs players (expected A of a physical monster hit incl. crits; tank = 3 DEF mains + 6 subs + 1 crit_resist
+main + 2 subs + 1 crit_guard main + 2 subs; damage hero = 1 DEF main + 2 subs, no crit defence):
+
+| Band | Boss vs tank (crit %) | Boss vs damage hero (crit %) | Normal vs tank | Normal vs damage hero |
+|---|---|---|---|---|
+| band1 | x0.78 (5%) | x1.15 (15%) | x0.75 (0%) | x1.07 (5%) |
+| band2 | x0.74 (9%) | x1.23 (20%) | x0.67 (0%) | x1.14 (10%) |
+| band3 | x0.69 (12%) | x1.32 (25%) | x0.60 (2%) | x1.22 (15%) |
+| band4 | x0.67 (16%) | x1.42 (30%) | x0.56 (6%) | x1.30 (20%) |
+
+Without monster crits a damage hero took x1.05-1.17 from a boss; boss crits add +0.10-0.25 to that, while a tank's
+crit_guard/crit_resist hold its increase to +0.03-0.16. The tank takes 0.47-0.68x what the damage hero takes.
+
+Observations: half-and-half PEN/crit is clearly worse than focusing (the knee makes PEN superlinear, crit is
+all-or-nothing), the intended "commit" pressure; hybrid sits at 90% on even bosses and wins mixed-defence fights.
 
 ## 6. Open questions for the Boss
 1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).
    The Phase 0 test tree has a small 25% connector; the real keystone value is Phase 1 content.
-2. The `dual_set` rule for attack+spell hits: `higher` (recommended) vs fixed physical.
-3. Crit rate per item is flat across bands (16 main / 6 sub): crit builds reach ~89% at every band; should late bands
-   allow 100%?
-4. Monster crits: all monsters have crit 0 today, so player crit_resist/crit_guard only matter in PvP or later bosses.
+2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1).
+3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss.
+4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders).
 5. Ink as a 6th element: not added (neutral spell = pure magic covers it); a data-only change if wanted.
 6. Migration numbers (jewellery ATK -> PEN rate, DEF -> MDEF split) need the Boss's OK before the live switch.
+7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree
+   only has Keen Eye (+3).
+8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders.

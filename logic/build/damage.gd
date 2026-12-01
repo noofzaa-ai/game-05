@@ -2,9 +2,11 @@ extends RefCounted
 ## The one typed damage pipeline of the build system, DAMAGE MODEL v2 (Boss 2026-12-01, PEN/CRIT model;
 ## docs/adr/0002-build-system.md, docs/design/skill_system/stats_items_monsters.md). Every hit (basic, skill, zone
 ## pulse, echo; player OR monster, the same formula both ways) goes through resolve(). Two separate axes:
-##   SET      physical (ATK / PEN vs DEF) or magic (MATK / MPEN vs MDEF), chosen by the hit's tags: `attack` ->
-##            physical, `spell` -> magic, neither -> rules.default_set, both -> rules.dual_set ("higher" = the set
-##            whose ATK x A(non-crit) is higher against this target; deterministic, no RNG).
+##   SET      physical (ATK / PEN vs DEF) or magic (MATK / MPEN vs MDEF). ONE set per hit, never "the better one"
+##            (Boss 2026-12-01): hit.set when given (a skill PART sets it: weapon part = physical, spell part = magic;
+##            logic/build/skill_build.gd strike_hits), else `spell` tag -> magic (a spell stays magic even when a
+##            node makes it also count as `attack` for modifiers), else `attack` -> physical, else rules.default_set.
+##            A spellblade skill is several hits (parts), each resolved here on its own with its own crit roll.
 ##   ELEMENT  neutral / fire / frost / storm / blight (rules.types, data-driven). Drives pair C, ailments and tags only.
 ## Steps, in this fixed order:
 ##   1 base       per element: SET_ATK x power x split[type]
@@ -34,7 +36,8 @@ const Vocab := preload("res://logic/build/vocab.gd")
 const Mods := preload("res://logic/build/modifiers.gd")
 
 
-## hit: {power, split: {element: share}, tags: [...], mods: [...] (skill-local), cannot_crit?, ailments?: [{type, chance, value}]}
+## hit: {power, split: {element: share}, tags: [...], set?: physical|magic, mods: [...] (skill-local), cannot_crit?,
+##   ailments?: [{type, chance, value}]}
 ## attacker: stat block {atk, matk, pen, mpen, crit_rate, crit_damage, damage_bonus, flat_damage, status_chance,
 ##   element_bonus: {el: %}, element_pen: {el: %}, mods: [...]} (missing = 0; crit_rate/crit_damage add on top of the
 ##   rules base). Build/gear/tree mods in `mods` add to these.
@@ -77,7 +80,7 @@ static func _compute(hit: Dictionary, attacker: Dictionary, target: Dictionary, 
 				all_tags.append(t)
 	var atk := attack_stats(attacker, mods, all_tags, target_tags, rules, types)
 	var def := defense_stats(target, all_tags, types)
-	var set := choose_set(hit_tags, atk, def, rules)
+	var set := choose_set(hit, hit_tags, rules)
 	var set_def: Dictionary = Vocab.SETS[set]
 
 	# 1-4 base (set ATK), convert, gain, scale
@@ -182,28 +185,17 @@ static func defense_stats(target: Dictionary, tags: Array, types: Array) -> Dict
 	return s
 
 
-## physical / magic for a hit (see the file header). atk / def: attack_stats() / defense_stats() results.
-static func choose_set(hit_tags: Array, atk: Dictionary, def: Dictionary, rules: Dictionary) -> String:
-	var phys := hit_tags.has(Vocab.SETS["physical"]["tag"])
-	var mag := hit_tags.has(Vocab.SETS["magic"]["tag"])
-	if phys and not mag:
-		return "physical"
-	if mag and not phys:
+## physical / magic for a hit (see the file header): hit.set, else spell -> magic, else attack -> physical, else
+## rules.default_set. Never compares the two sets against the target (Boss 2026-12-01: no "higher" rule).
+static func choose_set(hit: Dictionary, hit_tags: Array, rules: Dictionary) -> String:
+	var explicit := str(hit.get("set", ""))
+	if Vocab.SETS.has(explicit):
+		return explicit
+	if hit_tags.has(Vocab.SETS["magic"]["tag"]):
 		return "magic"
-	if not phys and not mag:
-		return str(rules.get("default_set", "physical"))
-	var dual := str(rules.get("dual_set", "higher"))
-	if dual != "higher":
-		return dual
-	var best := "physical"
-	var best_v := -1.0
-	for set in Vocab.SET_ORDER:
-		var sd: Dictionary = Vocab.SETS[set]
-		var v := float(atk[sd["atk"]]) * pen_multiplier(float(atk[sd["pen"]]), float(def[sd["def"]]), rules)
-		if v > best_v:
-			best_v = v
-			best = set
-	return best
+	if hit_tags.has(Vocab.SETS["physical"]["tag"]):
+		return "physical"
+	return str(rules.get("default_set", "physical"))
 
 
 ## Pair A, non-crit path: PEN vs DEF (or MPEN vs MDEF), floored, capped.

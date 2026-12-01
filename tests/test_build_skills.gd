@@ -23,6 +23,7 @@ func run(ctx) -> void:
 	_tree(ctx)
 	_loadout(ctx)
 	_determinism(ctx)
+	_parts(ctx)
 
 
 func _compile(id: String, runes: Array = [], kit: Array = ["melee", "two_hand"], rules: Dictionary = {}, mods: Array = []) -> Dictionary:
@@ -200,3 +201,52 @@ func _determinism(ctx) -> void:
 	var again = BuildData.load_from("res://data/build/")
 	var l2 := Loadout.assemble(again, spec)
 	ctx.check("determinism: reloading data gives the same compiled skill", l2["skills"] == l["skills"])
+
+
+## Boss 2026-12-01: each PART of a skill uses its own set. Edge Cast / Fletched Spell give a spell a weapon part:
+## the weapon impact is physical (ATK/PEN vs DEF), the released spell is magic (MATK/MPEN vs MDEF), each its own hit
+## with its own crit roll (draw order: weapon part, then spell part). A single hit never picks the better set.
+func _parts(ctx) -> void:
+	ctx.check("Edge Cast needs a melee kit (refused with a focus or a bow)", _compile("ember_bolt", ["edge_cast"], data.kit_of("greatsword"))["ok"]
+		and not _compile("ember_bolt", ["edge_cast"], data.kit_of("magic"))["ok"] and not _compile("ember_bolt", ["edge_cast"], data.kit_of("longbow"))["ok"])
+	ctx.check("Fletched Spell needs a bow kit", _compile("ember_bolt", ["fletched_spell"], data.kit_of("longbow"))["ok"] and not _compile("ember_bolt", ["fletched_spell"], data.kit_of("blade"))["ok"])
+	ctx.check("Edge Cast needs a spell (refused on an attack skill)", not _compile("piercing_arrow", ["edge_cast"], ["melee", "bow"])["ok"])
+	var s: Dictionary = _compile("ember_bolt", ["edge_cast"], data.kit_of("greatsword"))["skill"]
+	var hits := SkillBuild.strike_hits(s, {"mul": 1.0}, false, data.skill_rules())
+	ctx.check("Edge Cast strike = 2 parts in order: weapon (physical, attack, neutral, no ailments) then spell (magic, fire, burn)",
+		hits.size() == 2 and hits[0]["part"] == "weapon" and hits[0]["set"] == "physical" and hits[0]["tags"].has("attack") and hits[0]["split"] == {"neutral": 1.0}
+		and hits[0]["ailments"].is_empty() and hits[1]["part"] == "main" and hits[1]["set"] == "magic" and hits[1]["split"].has("fire") and hits[1]["ailments"].size() == 1)
+	ctx.check("a plain spell has one part (magic)", SkillBuild.strike_hits(_compile("ember_bolt")["skill"], {"mul": 1.0}, false, data.skill_rules()).size() == 1)
+	var no_crit: Array = [{"stat": "crit_rate", "kind": "add", "value": -100}]
+	var stats := {"atk": 100.0, "matk": 100.0, "pen": 0.0, "mpen": 0.0}
+	var wall_def := {"def": 300, "mdef": 0}
+	var wall_mdef := {"def": 0, "mdef": 300}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var a := Loadout.cast(data, s, stats, no_crit, [wall_def], rng)
+	var b := Loadout.cast(data, s, stats, no_crit, [wall_mdef], rng)
+	# weapon part 0.6 x 100 x 1.25 (Edge Cast more) = 75; spell part 1.8 x 100 x 1.25 = 225 (fire, no resist)
+	var aw: float = a["hits"][0]["total"]
+	var asp: float = a["hits"][1]["total"]
+	var bw: float = b["hits"][0]["total"]
+	var bsp: float = b["hits"][1]["total"]
+	ctx.check("spellblade vs high DEF / low MDEF: blade part x0.2 (%d), spell part full (%d)" % [aw, asp], aw == 15.0 and asp == 225.0 and a["hits"][0]["set"] == "physical" and a["hits"][1]["set"] == "magic")
+	ctx.check("spellblade vs low DEF / high MDEF: blade part full (%d), spell part x0.2 (%d)" % [bw, bsp], bw == 75.0 and bsp == 45.0)
+	ctx.check("the two parts sum to the cast total", a["total"] == aw + asp and b["total"] == bw + bsp)
+	var hybrid: Array = no_crit + [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.5}]
+	var c := Loadout.cast(data, s, {"atk": 100.0, "matk": 0.0}, hybrid, [{}], rng)
+	ctx.check("a spellblade's spell part scales from ATK only through stat_as (50%% ATK as MATK: spell 1.8 x 50 x 1.25 = 113 -> %d)" % c["hits"][1]["total"], c["hits"][1]["total"] == 113.0 and c["hits"][0]["total"] == 75.0)
+	# RNG: one crit draw per part, weapon part first
+	var r1 := RandomNumberGenerator.new()
+	r1.seed = 99
+	var cast := Loadout.cast(data, s, {"atk": 100.0, "matk": 100.0, "crit_rate": 45}, [], [{}], r1)
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 99
+	var first := r2.randf() * 100.0
+	r2.randf()  # spell part crit
+	r2.randf()  # spell part burn ailment roll
+	var after := r2.randf()
+	ctx.check("RNG draw order: weapon crit, spell crit, spell ailment (one strike = 3 draws)", cast["hits"][0]["crit"] == (first < 50.0) and r1.randf() == after)
+	var f: Dictionary = _compile("ember_bolt", ["fletched_spell"], data.kit_of("longbow"))["skill"]
+	var fh := SkillBuild.strike_hits(f, {"mul": 1.0}, false, data.skill_rules())
+	ctx.check("Fletched Spell: arrow part physical (projectile), payload magic", fh.size() == 2 and fh[0]["set"] == "physical" and fh[0]["tags"].has("projectile") and fh[1]["set"] == "magic")

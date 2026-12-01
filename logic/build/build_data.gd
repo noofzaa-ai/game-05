@@ -15,7 +15,7 @@ const DEFAULT_DIR := "res://data/build/"
 const FILES: Array[String] = ["rules", "tags", "kits", "cards", "skills", "runes", "tree"]
 
 const RULE_KEYS := {
-	"damage": ["types", "default_set", "dual_set", "base_crit_rate", "base_crit_damage", "crit_rate_max", "pen_knee",
+	"damage": ["types", "default_set", "base_crit_rate", "base_crit_damage", "crit_rate_max", "pen_knee",
 		"pen_slope", "pen_offset", "a_cap", "pair_floor", "min_damage"],
 	"skills": ["max_runes_per_skill", "cooldown_floor_s", "cooldown_floor_mul", "chain_falloff", "triggered_more",
 		"min_trigger_interval_s", "ticks_per_second", "caps"],
@@ -81,6 +81,7 @@ func damage_rules() -> Dictionary:
 func skill_rules() -> Dictionary:
 	var r: Dictionary = (rules.get("skills", {}) as Dictionary).duplicate()
 	r["types"] = types
+	r["default_set"] = str(rules.get("damage", {}).get("default_set", "physical"))
 	return r
 
 
@@ -100,7 +101,7 @@ func _parse_rules(raw: Dictionary) -> void:
 			continue
 		_keys(b, RULE_KEYS[block], "rules." + block, true)
 		for key in RULE_KEYS[block]:
-			if key in ["caps", "types", "default_set", "dual_set"]:
+			if key in ["caps", "types", "default_set"]:
 				continue
 			if not _is_num(b.get(key)):
 				errors.append("rules.%s.%s must be a number" % [block, key])
@@ -131,8 +132,6 @@ func _check_damage_rules(d) -> void:
 			types.append(t)
 	if not Vocab.SETS.has(str(d.get("default_set", ""))):
 		errors.append("rules.damage.default_set must be one of %s" % [Vocab.SET_ORDER])
-	if not Vocab.DUAL_SET_RULES.has(str(d.get("dual_set", ""))):
-		errors.append("rules.damage.dual_set must be one of %s" % [Vocab.DUAL_SET_RULES])
 	if _is_num(d.get("pen_knee")) and _is_num(d.get("pen_slope")) and _is_num(d.get("pen_offset")):
 		var knee := float(d["pen_knee"])
 		if absf((knee + 1.0) - (knee * float(d["pen_slope"]) + float(d["pen_offset"]))) > 0.0001:
@@ -333,6 +332,8 @@ func _check_op(op, category: String, label: String) -> void:
 		errors.append("%s: op %s is not allowed on a %s rune" % [label, name, category])
 	var fields: Dictionary = spec["fields"]
 	_keys(op, ["op"] + fields.keys(), "%s.%s" % [label, name])
+	if name == "weapon_part" and (not _is_num(op.get("power")) or float(op.get("power", 0)) <= 0):
+		errors.append("%s.weapon_part.power must be > 0" % label)
 	for field in fields:
 		var v = op.get(field)
 		var where := "%s.%s.%s" % [label, name, field]
@@ -359,6 +360,9 @@ func _check_op(op, category: String, label: String) -> void:
 			"event":
 				if not Vocab.TRIGGER_EVENTS.has(str(v)):
 					errors.append("%s: unknown trigger event %s" % [where, v])
+			"kit":
+				if not Vocab.KIT_TAGS.has(str(v)):
+					errors.append("%s: unknown kit tag %s" % [where, v])
 
 
 # --- mods ------------------------------------------------------------------------------------------------------------

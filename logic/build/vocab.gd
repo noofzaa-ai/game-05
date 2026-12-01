@@ -12,15 +12,16 @@ extends RefCounted
 const DAMAGE_TYPES: Array[String] = ["neutral", "fire", "frost", "storm", "blight"]
 const NEUTRAL := "neutral"
 
-## Stat SETS (Boss 2026-12-01, damage model v2): which attack/penetration/defence trio a hit uses. A hit tagged `attack`
-## uses physical, `spell` uses magic; neither -> rules.damage.default_set; both -> rules.damage.dual_set
-## ("higher" = whichever set's non-crit damage is higher against this target; "physical"/"magic" = fixed).
+## Stat SETS (Boss 2026-12-01, damage model v2): which attack/penetration/defence trio a hit uses. One set per hit:
+## the hit's explicit `set` (skill parts), else `spell` -> magic, else `attack` -> physical, else rules.damage.default_set.
+## A skill with a weapon part (Edge Cast, Fletched Spell) is two hits: weapon part physical, spell part magic.
 const SETS := {
 	"physical": {"tag": "attack", "atk": "atk", "pen": "pen", "def": "def"},
 	"magic": {"tag": "spell", "atk": "matk", "pen": "mpen", "def": "mdef"},
 }
 const SET_ORDER: Array[String] = ["physical", "magic"]
-const DUAL_SET_RULES: Array[String] = ["higher", "physical", "magic"]
+## Skill parts in their fixed resolve order (and RNG draw order) inside one strike.
+const PART_ORDER: Array[String] = ["weapon", "main"]
 
 ## Attacker stats (gear, tree, runes, buffs; also monsters). Percent stats are in % points.
 ## element_bonus / element_pen are per element (a mod names `type`).
@@ -106,6 +107,9 @@ const OPS := {
 	"shield_on_cast": {"categories": ["ward"], "fields": {"value": "num"}},
 	"knockback": {"categories": ["ward"], "fields": {"value": "num"}},
 	"trigger": {"categories": ["trigger"], "fields": {"event": "event"}},
+	## A weapon-delivery rune (Edge Cast, Fletched Spell): the skill gains a WEAPON part = a physical (`attack`) hit of
+	## `power` x ATK from the held weapon (kit tag `kit` required), resolved separately from the skill's own (spell) part.
+	"weapon_part": {"categories": ["shape"], "fields": {"power": "num", "kit": "kit"}},
 }
 
 const AILMENTS: Array[String] = ["bleed", "burn", "chill", "shock", "poison"]

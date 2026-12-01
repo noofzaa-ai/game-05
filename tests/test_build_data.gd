@@ -14,7 +14,7 @@ func run(ctx) -> void:
 		base[name] = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + name + ".json"))
 	var shipped = BuildData.load_from(FOLDER)
 	ctx.check("data/build loads without errors %s" % [shipped.errors], shipped.errors.is_empty())
-	ctx.check("v0 dataset size: 7 skills, 8 runes, 20 nodes, 4 cards, 4 kits", shipped.skills.size() == 7 and shipped.runes.size() == 8 and shipped.nodes.size() == 20 and shipped.cards.size() == 4 and shipped.kits.size() == 4)
+	ctx.check("v0 dataset size: 7 skills, 10 runes, 20 nodes, 4 cards, 4 kits", shipped.skills.size() == 7 and shipped.runes.size() == 10 and shipped.nodes.size() == 20 and shipped.cards.size() == 4 and shipped.kits.size() == 4)
 	ctx.check("4 cards, one per axis start", shipped.cards.keys().map(func(c): return str(shipped.nodes[shipped.cards[c]["start"]]["axis"])).size() == 4)
 	ctx.check("an unchanged copy parses clean", _parse(func(_r): pass).errors.is_empty())
 	ctx.check("a missing folder is a load error", not BuildData.load_from("res://data/build_nope/").errors.is_empty())
@@ -89,7 +89,10 @@ func _bad(ctx) -> void:
 		"physical as an element": func(r): r["rules"]["damage"]["types"].append("physical"),
 		"repeated element": func(r): r["rules"]["damage"]["types"].append("fire"),
 		"unknown default_set": func(r): r["rules"]["damage"]["default_set"] = "holy",
-		"unknown dual_set": func(r): r["rules"]["damage"]["dual_set"] = "average",
+		"removed dual_set key (Boss: one set per hit)": func(r): r["rules"]["damage"]["dual_set"] = "higher",
+		"weapon_part on a non-shape rune": func(r): r["runes"]["runes"]["kindle"]["ops"] = [{"op": "weapon_part", "power": 0.5, "kit": "melee"}],
+		"weapon_part with an unknown kit": func(r): r["runes"]["runes"]["edge_cast"]["ops"][0]["kit"] = "axe",
+		"weapon_part with power 0": func(r): r["runes"]["runes"]["edge_cast"]["ops"][0]["power"] = 0,
 		"pair A not continuous at the knee": func(r): r["rules"]["damage"]["pen_offset"] = 0.0,
 		"pair floor 0 (no floor)": func(r): r["rules"]["damage"]["pair_floor"] = 0,
 		"a split naming physical (not an element)": func(r): r["skills"]["skills"]["storm_burst"]["payload"]["split"] = {"physical": 0.5, "storm": 0.5},

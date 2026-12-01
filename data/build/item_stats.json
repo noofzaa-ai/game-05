@@ -19,8 +19,8 @@
 		"matk": {"group": "offense", "set": "magic", "main": [20, 34, 50, 68], "sub": [4, 6.5, 9.5, 13]},
 		"pen": {"group": "offense", "set": "physical", "main": [26, 35, 45, 56], "sub": [6.5, 8.5, 11, 14], "implicit": [35, 75, 125, 180]},
 		"mpen": {"group": "offense", "set": "magic", "main": [26, 35, 45, 56], "sub": [6.5, 8.5, 11, 14], "implicit": [35, 75, 125, 180]},
-		"crit_rate": {"group": "offense", "set": "both", "main": [16, 16, 16, 16], "sub": [6, 6, 6, 6]},
-		"crit_damage": {"group": "offense", "set": "both", "main": [45, 50, 56, 62], "sub": [11, 12.5, 14, 15.5]},
+		"crit_rate": {"group": "offense", "set": "both", "main": [22, 24, 27, 30], "sub": [6, 7, 7.5, 8.5]},
+		"crit_damage": {"group": "offense", "set": "both", "main": [38, 41, 45, 48], "sub": [9.5, 10.3, 11.3, 12]},
 		"damage_bonus": {"group": "offense", "set": "both", "main": [6, 8, 10, 12], "sub": [1.5, 2, 2.5, 3]},
 		"flat_damage": {"group": "offense", "set": "both", "main": [8, 14, 22, 32], "sub": [2, 3.5, 5.5, 8]},
 		"element_bonus": {"group": "offense", "set": "both", "typed": true, "main": [12, 16, 20, 24], "sub": [3, 4, 5, 6]},
@@ -59,17 +59,20 @@
 		"offhand": {"main": ["def", "mdef", "damage_reduction", "flat_reduction"]}
 	},
 	"budget": {
-		"_comment": "The focused damage build the balance check assumes per band: the weapon (main + implicit), offense_mains offense main stats and offense_subs offense substat lines (epic, mid roll). Defence slots are not part of it.",
+		"_comment": "The focused damage build the balance check assumes per band: the weapon (main + implicit), offense_mains offense main stats and offense_subs offense substat lines (epic, mid roll) + path_points. Defence slots are not part of it. tank_lines / light_lines = the defence lines of a tank hero and a damage hero (monsters hitting players, incl. monster crits).",
 		"offense_mains": 6,
 		"offense_subs": 12,
 		"crit_mains": {"crit_rate": 3, "crit_damage": 3},
 		"crit_subs": {"crit_rate": 6, "crit_damage": 6},
+		"path_points": {
+			"_comment": "What the tree points + one Power rune add along a committed path, per band (Phase 1 tree nodes like Keen Eye, the Keen Edge rune). The SAME points buy PEN on the PEN path (MPEN on the magic path) or crit_rate on the crit path; a mixed build gets half of each. Crit rate is UNCAPPED as a stat (only the final chance clamps 0..100) so it can beat boss crit_guard.",
+			"pen": [12, 16, 20, 24],
+			"crit_rate": [10, 12, 15, 18]
+		},
 		"hybrid_share": 1.0,
 		"hybrid_detour_more": -0.1,
-		"tank_mains": 3,
-		"tank_subs": 6,
-		"light_mains": 1,
-		"light_subs": 2,
+		"tank_lines": {"def": {"main": 3, "sub": 6}, "crit_resist": {"main": 1, "sub": 2}, "crit_guard": {"main": 1, "sub": 2}},
+		"light_lines": {"def": {"main": 1, "sub": 2}},
 		"_hybrid": "The hybrid hero = the physical PEN build + the tree's hybrid keystone (stat_as atk->matk and pen->mpen at hybrid_share) + hybrid_detour_more = the damage the detour points would have bought (design v3 2.3 path cost). It casts half attacks, half spells."
 	}
 }

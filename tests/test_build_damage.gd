@@ -2,14 +2,14 @@ extends RefCounted
 ## Build system typed damage pipeline, DAMAGE MODEL v2 (logic/build/damage.gd, Boss 2026-12-01 PEN/CRIT model,
 ## docs/adr/0002-build-system.md): modifiers; base, increased vs more, tag matching; element conversion (neutral ->
 ## fire -> frost -> storm -> blight), gain-as-extra; stat sets (attack = ATK/PEN vs DEF, spell = MATK/MPEN vs MDEF,
-## dual rule); pair A (knee continuity, sheet example, floor, cap shared by PEN and crit, crit ignores DEF/MDEF);
+## one set per hit: explicit part set, spell beats attack, never "the better set"); pair A (knee continuity, sheet example, floor, cap shared by PEN and crit, crit ignores DEF/MDEF);
 ## pair B; pair C with element pen; flat not x A; crit guard; stat_as hybrid shares; ailment chance vs status resist;
 ## min damage and the fixed RNG draw count.
 const Damage := preload("res://logic/build/damage.gd")
 const Mods := preload("res://logic/build/modifiers.gd")
 
 ## Crit off unless a test adds rate; constants as data/build/rules.json.
-const RULES := {"types": ["neutral", "fire", "frost", "storm", "blight"], "default_set": "physical", "dual_set": "higher",
+const RULES := {"types": ["neutral", "fire", "frost", "storm", "blight"], "default_set": "physical",
 	"base_crit_rate": 0, "base_crit_damage": 150, "crit_rate_max": 100, "pen_knee": 1.5, "pen_slope": 2.0,
 	"pen_offset": -0.5, "a_cap": 8.0, "pair_floor": 0.2, "min_damage": 1}
 
@@ -144,8 +144,10 @@ func _sets(ctx) -> void:
 	ctx.check("untagged hit -> rules.default_set", _resolve(_hit(1.0, {"neutral": 1.0}, []), [], t)["set"] == "physical"
 		and _resolve(_hit(1.0, {"neutral": 1.0}, []), [], t, _rules({"default_set": "magic"}))["set"] == "magic")
 	var both := _hit(1.0, {"neutral": 1.0}, ["attack", "spell"])
-	ctx.check("attack+spell, dual_set higher: picks the set doing more vs THIS target (DEF wall -> magic)", _resolve(both, [], t)["set"] == "magic" and _resolve(both, [], {"def": 0, "mdef": 300})["set"] == "physical")
-	ctx.check("attack+spell, dual_set fixed in data", _resolve(both, [], t, _rules({"dual_set": "physical"}))["set"] == "physical")
+	ctx.check("attack+spell tags: a spell stays magic on EVERY target (no 'higher' rule; Boss 2026-12-01)",
+		_resolve(both, [], t)["set"] == "magic" and _resolve(both, [], {"def": 0, "mdef": 300})["set"] == "magic")
+	var forced := _hit(1.0, {"neutral": 1.0}, ["attack", "spell"], [], {"set": "physical"})
+	ctx.check("an explicit part set wins over tags (weapon part = physical)", _resolve(forced, [], t)["set"] == "physical" and _resolve(forced, [], t)["total"] == 20.0)
 	var hybrid := [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.5}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.5}]
 	var r := _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), hybrid, {"mdef": 100}, RULES, 1, {"atk": 100, "matk": 0, "pen": 200})
 	ctx.check("stat_as: 50% of ATK as MATK (50) and of PEN as MPEN (100 vs MDEF 100 -> x1) = 50", r["total"] == 50.0)
@@ -163,6 +165,8 @@ func _crit(ctx) -> void:
 	ctx.check("crit IGNORES MDEF for spells too", _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {"mdef": 1000}, RULES, 1, always)["total"] == 150.0)
 	ctx.check("crit resist: 150 - 100 -> x0.5", _resolve(_hit(1.0), [], {"crit_resist": 100}, RULES, 1, always)["total"] == 50.0)
 	ctx.check("crit guard lowers the chance: 100 - 30 = 70", _near(_resolve(_hit(1.0), [], {"crit_guard": 30}, RULES, 1, always)["crit_chance"], 70.0))
+	ctx.check("crit_rate itself is uncapped: rate 160 beats guard 50 -> still 100%%", _near(_resolve(_hit(1.0), [], {"crit_guard": 50}, RULES, 1, {"crit_rate": 160})["crit_chance"], 100.0)
+		and _near(_resolve(_hit(1.0), [], {"crit_guard": 50}, RULES, 1, {"crit_rate": 140})["crit_chance"], 90.0))
 	ctx.check("crit chance clamps at 0 and at crit_rate_max", _resolve(_hit(1.0), [], {"crit_guard": 500}, RULES, 1, always)["crit_chance"] == 0.0 and _resolve(_hit(1.0), [], {}, RULES, 1, {"crit_rate": 500})["crit_chance"] == 100.0)
 	r = _resolve(_hit(1.0, {"neutral": 1.0}, ["attack"], [], {"cannot_crit": true}), [], {}, RULES, 1, always)
 	ctx.check("cannot_crit: chance 0, no crit", not r["crit"] and r["crit_chance"] == 0.0)
