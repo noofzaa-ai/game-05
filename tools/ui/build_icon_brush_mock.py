@@ -454,6 +454,13 @@ def badge(cv, req, rng):
         stroke(cv, [(cx - 22, cy + 4), (cx - 4, cy + 22)], 9, rng, dry=0.2)
         if req == 'weapon':
             dab(cv, cx + 13, cy + 13, 8, EL['storm'], rng, outline=False)
+    elif req == 'two_hand':   # long blade + long two-hand grip (no digit: digits do not read at small sizes)
+        stroke(cv, [(cx - 24, cy + 24), (cx + 24, cy - 24)], 11, rng, dry=0.15, taper=0.5)
+        stroke(cv, [(cx - 22, cy + 2), (cx - 2, cy + 22)], 9, rng, dry=0.15)
+        stroke(cv, [(cx - 27, cy + 27), (cx - 14, cy + 14)], 13, rng, color=(120, 80, 44), dry=0.1)
+    elif req == 'shield':
+        part(cv, [(cx - 20, cy - 20), (cx + 20, cy - 20), (cx + 20, cy + 2), (cx, cy + 24), (cx - 20, cy + 2)],
+             (120, 80, 44), rng, outline=6)
     elif req == 'bow':
         arc = [(cx - 6 + 22 * math.cos(math.radians(a)), cy + 24 * math.sin(math.radians(a))) for a in range(-80, 81, 10)]
         stroke(cv, arc, 9, rng, dry=0.2, taper=0.6)
@@ -511,6 +518,7 @@ def glyph_from_image(gl, img, fill=0.80):
 
 
 SAFE_INSET = 22   # design px inside the frame outline: clears the ink rim (inset 2 + 16 wide) with a small margin
+SAFE_INSET_BY_KIND = {'affliction': 15, 'shape': 18}   # narrow-tipped frames: less margin so glyphs get more room
 
 
 def fit_glyph(img, kind, max_fill=0.80, margin=0.0, grid=256):
@@ -520,7 +528,8 @@ def fit_glyph(img, kind, max_fill=0.80, margin=0.0, grid=256):
     bbox = img.getbbox() or (0, 0, img.width, img.height)
     img = img.crop(bbox)
     safe = Image.new('L', (grid, grid), 0)
-    ImageDraw.Draw(safe).polygon([tuple(q) for q in (shape(kind, SAFE_INSET + margin) * grid / N)], fill=255)
+    inset = SAFE_INSET_BY_KIND.get(kind, SAFE_INSET) + margin
+    ImageDraw.Draw(safe).polygon([tuple(q) for q in (shape(kind, inset) * grid / N)], fill=255)
     sm = np.asarray(safe) > 0
     ys, xs = np.nonzero(sm)
     cx, cy = xs.mean(), ys.mean()
@@ -548,7 +557,7 @@ def fit_glyph(img, kind, max_fill=0.80, margin=0.0, grid=256):
     return layer
 
 
-def render(item, seed, glyph_image=None, glyph_fill=0.80, fit=False):
+def render(item, seed, glyph_image=None, glyph_fill=0.80, fit=False, show_badge=True, show_tiers=True):
     """Draw one icon. With `glyph_image` (RGBA PIL image) that image replaces the code-drawn glyph."""
     label, kind, accent, glyph, el, req, tier = item
     rng = np.random.default_rng(seed)
@@ -570,8 +579,17 @@ def render(item, seed, glyph_image=None, glyph_fill=0.80, fit=False):
     cv.a = out_a
     if el is not None:
         pip(cv, el, rng)
-        badge(cv, req, rng)
-    tiers(cv, tier, rng)
+        if show_badge:      # weapon badge only for >= 64 px outputs (unreadable at 48 px; weapon goes in the tooltip)
+            badge(cv, req, rng)
+    if show_tiers:
+        tiers(cv, tier, rng)
+    return cv.image()
+
+
+def tier_overlay(tier, seed=0):
+    """Transparent tier I/II/III overlay (pips, rim studs, crest), shared by every rune frame."""
+    cv = Canvas()
+    tiers(cv, tier, np.random.default_rng(seed))
     return cv.image()
 
 

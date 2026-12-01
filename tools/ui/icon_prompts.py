@@ -29,7 +29,7 @@ KEY_RGB = (0, 255, 0)
 
 # ------------------------------------------------------------------ palette (hex). Ink + cream are always allowed.
 BASE = {'ink': '#1E1916', 'cream': '#F0E4C8'}
-PALETTES = {
+PALETTES_R3 = {  # rounds 1-3 (too dull per Boss)
     # element themes (match the frame washes in build_icon_brush_mock.py)
     'neutral': {'stone grey': '#8C8070', 'light stone': '#C4BCAE', 'wood brown': '#8A5A36'},
     'fire': {'vermilion red': '#C8442A', 'ember orange': '#E27A34', 'warm ochre yellow': '#EBC25A'},
@@ -46,13 +46,32 @@ PALETTES = {
     'trigger': {'mustard gold': '#D7AE2E', 'pale gold': '#F0DA8A', 'vermilion red': '#C8442A'},
     'legend': {'old gold': '#C7962F', 'pale gold': '#EED69A', 'seal red': '#B8402F'},
 }
+PALETTES = {  # Phase 1 batch (Boss 2026-12-01): one saturation step above round 3, no neon
+    # element themes (match the frame washes in build_icon_brush_mock.py)
+    'neutral': {'stone grey': '#928068', 'light stone': '#C4BCAE', 'wood brown': '#904F1F'},
+    'fire': {'vermilion red': '#D03719', 'ember orange': '#EB6F1C', 'warm ochre yellow': '#F4BE33'},
+    'frost': {'ice blue': '#2B93D7', 'pale frost blue': '#97D1F3', 'snow white-blue': '#E4F1F6'},
+    'storm': {'storm violet': '#6D3AD0', 'deep indigo': '#3B2694', 'lightning ochre yellow': '#F4CA23'},
+    'blight': {'sickly olive': '#7E9A1C', 'bog green-brown': '#566420', 'pale bile yellow': '#D1C764'},
+    'neutral_red': {'stone grey': '#928068', 'wood brown': '#904F1F', 'vermilion red': '#D03719'},
+    'heal': {'deep jade teal': '#188470', 'soft sea teal': '#57B59C', 'warm cream': '#F7E5BB'},
+    # rune category themes
+    'shape': {'ink teal': '#139085', 'pale teal': '#7FCCC0', 'stone grey': '#928068'},
+    'power': {'seal red': '#BF2C17', 'brick': '#942712', 'warm ochre': '#E29C1B'},
+    'tempo': {'amber': '#E2981B', 'pale amber': '#F7C75A', 'stone grey': '#928068'},
+    'affliction': {'plum purple': '#843F95', 'pale plum': '#BD8FC8', 'vermilion red': '#D03719'},
+    'ward': {'pine green': '#2E844B', 'pale sage': '#9BCA97', 'warm cream': '#F7E5BB'},
+    'trigger': {'mustard gold': '#E0B01B', 'pale gold': '#F7DA6D', 'vermilion red': '#D03719'},
+    'legend': {'old gold': '#CF9419', 'pale gold': '#F7D683', 'seal red': '#BF2C17'},
+}
 
+STYLE_R3_FILL = "fills like ink wash on paper, muted and earthy, never saturated."
 STYLE = (
     "Game icon glyph, hand-painted in an East-Asian sumi-ink brush style: calm, bold and playful, chunky rounded "
     "cartoon shapes with a clear simple silhouette. One single subject only. Every shape is outlined with a thick black "
     "sumi-ink brush line of even weight, about 3 percent of the canvas width (about 30 pixels on a 1024 pixel canvas), "
     "with a slightly dry, textured brush edge; the same line weight everywhere. Inside the outlines, flat cel colour "
-    "fills like ink wash on paper, muted and earthy, never saturated. No thin lines and no tiny details: it must read "
+    "fills like ink wash on paper: clear, warm, moderately saturated colours, never neon or fluorescent. No thin lines and no tiny details: it must read "
     "when shrunk to 48 pixels. "
     "Forbidden: neon colours, glow, bloom, gradients, glossy or specular highlights, realistic metal, engraving, 3D "
     "render, photo realism, dark gothic mood, drop shadows, text, letters, numbers, frames, borders, plates or "
@@ -70,7 +89,23 @@ SIZE_R3 = (  # round 3: big and blocky; frame safety is done in code (build_icon
     "bolts, no thin handles, no spindly points. Keep a clear empty margin of background on every side; nothing "
     "touches or is cut by the canvas edges."
 )
-SIZE_RULES = {'r2': SAFE_R2, 'r3': SIZE_R3}
+SIZE_RULES = {'r2': SAFE_R2, 'r3': SIZE_R3, 'p1': SIZE_R3}
+HINT_SWORD = ("Any sword is a slim cross-guard sword: the blade is clearly narrower than the cross-guard, with a pointed "
+              "tip and a round pommel, so it never looks like a shovel or a gravestone.")
+HINT_TRIANGLE = ("The subject is wide and low: wider than it is tall, its mass in the lower two thirds, so it fits a "
+                 "triangle with the point at the top.")
+HINT_STAR = "Every star has short, very broad, thick points (a fat chunky star, not a thin sparkle)."
+
+
+def shape_hints(frame, subject):
+    out = []
+    if 'sword' in subject:
+        out.append(HINT_SWORD)
+    if frame == 'affliction':
+        out.append(HINT_TRIANGLE)
+    if 'star' in subject:
+        out.append(HINT_STAR)
+    return out
 KEY = (
     "Background: flat solid pure chroma-key green #00FF00, one uniform colour edge to edge, no texture, no vignette. "
     "The subject must not contain any bright, lime, neon or yellow-green colour close to the background green. No "
@@ -123,21 +158,38 @@ ICONS_R3 = {
 }
 
 
-def palette_text(theme):
-    cols = PALETTES[theme]
+SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icon_specs_phase1.json')
+
+
+def load_specs():
+    d = json.load(open(SPEC_PATH, encoding='utf-8'))
+    return {e['id']: dict(e, kind=k) for k in ('skills', 'runes') for e in d[k]}
+
+
+def palette_text(theme, palettes=None):
+    cols = (palettes or PALETTES)[theme]
     parts = ', '.join('%s %s' % (n, h) for n, h in cols.items())
     return ("Colour palette (use only these flat tones plus black ink %s and cream %s, at most 3 colour tones besides "
             "the ink): %s." % (BASE['ink'], BASE['cream'], parts))
 
 
-def build_prompt(icon_id, version='r3'):
+def build_prompt(icon_id, version='p1'):
+    if version == 'p1':
+        sp = load_specs()[icon_id]
+        return ' '.join([STYLE, palette_text(sp['theme']), SIZE_RULES[version], KEY, 'Subject: ' + sp['subject']]
+                        + shape_hints(sp['frame'], sp['subject']) + [TAIL])
     theme, subject = (ICONS_R3 if version == 'r3' else ICONS)[icon_id]
-    return ' '.join([STYLE, palette_text(theme), SIZE_RULES[version], KEY, 'Subject: ' + subject, TAIL])
+    style = STYLE.replace('fills like ink wash on paper: clear, warm, moderately saturated colours, never neon or '
+                          'fluorescent.', STYLE_R3_FILL)
+    return ' '.join([style, palette_text(theme, PALETTES_R3), SIZE_RULES[version], KEY, 'Subject: ' + subject, TAIL])
 
 
-def allowed_colours(icon_id):
-    theme, subject = ICONS[icon_id]
-    hexes = list(BASE.values()) + list(PALETTES[theme].values()) + ['#FFFFFF']
+def allowed_colours(icon_id, version='p1'):
+    if version == 'p1':
+        theme, subject, pal = load_specs()[icon_id]['theme'], '', PALETTES
+    else:
+        (theme, subject), pal = ICONS[icon_id], PALETTES_R3
+    hexes = list(BASE.values()) + list(pal[theme].values()) + ['#FFFFFF']
     if 'Accent red' in subject:
         hexes.append('#C8442A')
     return np.array([[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in hexes], np.float32)
@@ -155,6 +207,14 @@ def key_green(img):
     lab, _ = ndimage.label(alpha < 0.5)
     border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     bg = np.isin(lab, border[border > 0])
+    # enclosed pockets of (almost) exact key colour = background seen through a gap in the art (e.g. inside a slash
+    # arc); the prompt forbids key-like greens in the subject, so these are removed too (min area 0.05 % of canvas)
+    pocket = dist < 0.10
+    plab, pn = ndimage.label(pocket & ~bg)
+    if pn:
+        sizes = ndimage.sum(np.ones_like(dist), plab, index=np.arange(1, pn + 1))
+        big = np.nonzero(sizes >= 0.0005 * dist.size)[0] + 1
+        bg = bg | np.isin(plab, big)
     grown = np.asarray(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
     alpha = np.where(grown, alpha, 1.0)
     alpha = np.where(bg, 0.0, alpha)
@@ -166,7 +226,8 @@ def key_green(img):
 
 LIMITS = {'outside_safe_pct': 2.0, 'near_key_pct': 0.3, 'palette_p90': 75.0}   # round 2 (max values)
 LIMITS_R3 = {'near_key_pct': 0.3, 'palette_p90': 75.0, 'edge_touch_px': 0}     # round 3 (max values)
-MIN_R3 = {'coverage_pct': 14.0}                                                # round 3 (min values)
+MIN_R3 = {'coverage_pct': 14.0}
+LIMITS_P1 = {'near_key_pct': 0.3, 'palette_p90': 90.0, 'edge_touch_px': 0}     # Phase 1 batch: palette loosened                                                # round 3 (min values)
 
 
 def check(keyed, icon_id, version='r3'):
@@ -185,7 +246,7 @@ def check(keyed, icon_id, version='r3'):
     near_key = (solid & (np.linalg.norm(rgb - np.array(KEY_RGB, np.float32), axis=2) < 140) &
                 (rgb[..., 1] > rgb[..., 0] + 40) & (rgb[..., 1] > rgb[..., 2] + 40)).sum() / n * 100
     core = ndimage.binary_erosion(alpha > 0.99, iterations=4)
-    pal = allowed_colours(icon_id)
+    pal = allowed_colours(icon_id, version)
     px = rgb[core]
     if len(px) > 60000:
         px = px[np.random.default_rng(0).choice(len(px), 60000, replace=False)]
@@ -195,8 +256,9 @@ def check(keyed, icon_id, version='r3'):
          'coverage_pct': round(float(n / (h * w) * 100), 1)}
     e = max(1, int(0.01 * w))
     m['edge_touch_px'] = int(solid[:e].sum() + solid[-e:].sum() + solid[:, :e].sum() + solid[:, -e:].sum())
-    if version == 'r3':
-        ok = all(m[k] <= v for k, v in LIMITS_R3.items()) and all(m[k] >= v for k, v in MIN_R3.items())
+    if version in ('r3', 'p1'):
+        lim = LIMITS_P1 if version == 'p1' else LIMITS_R3
+        ok = all(m[k] <= v for k, v in lim.items()) and all(m[k] >= v for k, v in MIN_R3.items())
     else:
         ok = all(m[k] <= v for k, v in LIMITS.items())
     return ok, m
@@ -214,7 +276,8 @@ def call_router(prompt):
         with urllib.request.urlopen(req, timeout=300) as r:
             d = json.load(r)
     except urllib.error.HTTPError as e:   # print status + body only (never the request headers)
-        raise RuntimeError('HTTP %d' % e.code)
+        body = e.read()[:300].decode('utf-8', 'replace').replace('\n', ' ') if e.code in (401, 402, 403, 429) else ''
+        raise RuntimeError('HTTP %d %s' % (e.code, body))
     except (urllib.error.URLError, TimeoutError) as e:
         raise RuntimeError('network error %s' % type(e).__name__)
     b = d.get('data', [{}])[0].get('b64_json')
@@ -223,7 +286,7 @@ def call_router(prompt):
     return base64.b64decode(b)
 
 
-def generate(round_tag, icon_ids, max_calls=16):
+def generate(round_tag, icon_ids, max_calls=16, version=None):
     """One call per icon, one retry when the auto-check fails. Resumable: attempts already on disk count as made
     (`calls_used` in check_<round>.json also counts failed HTTP calls)."""
     os.makedirs(os.path.join(RAW_DIR, 'keyed'), exist_ok=True)
@@ -235,7 +298,7 @@ def generate(round_tag, icon_ids, max_calls=16):
         json.dump(state, open(log_path, 'w', encoding='utf-8'), indent=1)
 
     for icon in icon_ids:
-        ver = 'r2' if round_tag == 'r2' else 'r3'
+        ver = version or {'r2': 'r2', 'r3': 'r3'}.get(round_tag, 'p1')
         prompt = build_prompt(icon, ver)
         for attempt in (1, 2):
             name = '%s_glyph_%s_a%d' % (icon, round_tag, attempt)
@@ -250,6 +313,10 @@ def generate(round_tag, icon_ids, max_calls=16):
                 try:
                     png = call_router(prompt)
                 except RuntimeError as err:                   # 504 etc: the call stays counted; move on
+                    if any(c in str(err) for c in ('HTTP 401', 'HTTP 402', 'HTTP 403', 'HTTP 429')):
+                        state.setdefault('errors', []).append({'file': name, 'error': str(err)})
+                        save()
+                        raise SystemExit('STOP quota/auth error at %s: %s' % (name, err))
                     state.setdefault('errors', []).append({'file': name, 'error': str(err)})
                     save()
                     print(name, 'ERROR', err, flush=True)
@@ -273,11 +340,26 @@ def main():
         raise SystemExit(__doc__)
     cmd = sys.argv[1]
     if cmd == 'prompt':
-        print(build_prompt(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'r3'))
+        print(build_prompt(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'p1'))
     elif cmd == 'gen':
-        generate(sys.argv[2], sys.argv[3:] or list(ICONS))
+        tag = sys.argv[2]
+        ids = sys.argv[3:] or (list(load_specs()) if tag not in ('r2', 'r3') else list(ICONS))
+        generate(tag, ids, max_calls=int(os.environ.get('ICON_MAX_CALLS', '16')))
+    elif cmd == 'rekey':     # re-key + re-check every raw image of a round with the current key_green / check
+        tag = sys.argv[2]
+        log_path = os.path.join(RAW_DIR, 'check_%s.json' % tag)
+        state = json.load(open(log_path, encoding='utf-8'))
+        ver = {'r2': 'r2', 'r3': 'r3'}.get(tag, 'p1')
+        for icon, tries in state['icons'].items():
+            for name in tries:
+                keyed = key_green(Image.open(os.path.join(RAW_DIR, name + '.png')))
+                keyed.save(os.path.join(RAW_DIR, 'keyed', name + '_keyed.png'))
+                ok, m = check(keyed, icon, ver)
+                tries[name] = {'ok': ok, **m}
+                print(name, 'PASS' if ok else 'FAIL', m)
+        json.dump(state, open(log_path, 'w', encoding='utf-8'), indent=1)
     elif cmd == 'check':
-        ok, m = check(key_green(Image.open(sys.argv[2])), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else 'r3')
+        ok, m = check(key_green(Image.open(sys.argv[2])), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else 'p1')
         print('PASS' if ok else 'FAIL', m)
     else:
         raise SystemExit(__doc__)

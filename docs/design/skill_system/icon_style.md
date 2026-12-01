@@ -173,6 +173,36 @@ full batch. Known weak spots: Crater Drop's broad blade reads as a shovel / grav
 triangle frame (the triangle's inner area is the smallest: give triangle glyphs a wider, lower subject); Spark on Crit's
 star is still a little thin. The router returns HTTP 504 on about 1 call in 5: budget ~25% extra calls.
 
+### Phase 1 batch (Boss approved 2026-12-01): 36 icons
+Scope = `phase1_plan.md` section 1 (16 skills + 20 runes), specs in `tools/ui/icon_specs_phase1.json` (id, name,
+frame, element pip, weapon req, palette theme, subject text). Pipeline:
+1. `ICON_MAX_CALLS=50 python -I tools/ui/icon_prompts.py gen p1` (one call per icon, one retry on a failed check;
+   router 504s are counted and skipped; 401/402/403/429 stop the run). `rekey p1` re-keys and re-checks all raw images.
+2. `python -I tools/ui/build_icon_phase1.py` composes frames + glyphs into `art_source/codex_review/build_icons/final/`
+   (review only) and writes `build/icon_samples/phase1_36_128.png`, `phase1_36_48_x3.png`.
+
+Four fixes over round 3:
+- **Colour**: `PALETTES` raised one saturation step (HSV S x1.22 + 0.04, V x1.04, greys unchanged); STYLE now says
+  "clear, warm, moderately saturated colours, never neon or fluorescent". Old values kept as `PALETTES_R3`. Palette check
+  loosened to p90 <= 90 (`LIMITS_P1`).
+- **Swords**: any subject with a sword gets `HINT_SWORD` (slim cross-guard sword, blade clearly narrower than the guard,
+  pointed tip, round pommel).
+- **Triangle (Affliction) frame**: `HINT_TRIANGLE` (wide, low subject, mass in the lower two thirds); the code safe area
+  for the triangle uses inset 15 instead of 22 (diamond 18) via `SAFE_INSET_BY_KIND`.
+- **Stars**: `HINT_STAR` (short, very broad, thick points).
+- **Weapon badge**: drawn only in 128/256 outputs (`render(..., show_badge=False)` for 48 px). The weapon goes in the
+  tooltip.
+- **Tiers**: runes are saved as one base icon; tier I/II/III is a shared transparent overlay
+  (`final/tiers/<frame>_t<N>_<px>.png`, `build_icon_brush_mock.tier_overlay`), drawn on top at runtime.
+- **Key fix**: enclosed pockets of exact key green (background seen through a gap in the art, e.g. inside a slash arc)
+  are now removed too (area >= 0.05% of the canvas).
+
+Result 2026-12-01: 43 router calls (42 images + 1 HTTP 504), all 36 icons pass the checks. 7 icons used their retry
+(ebb_cut, wide_reap, heavy_draw, taunting_gong, pierce, aftershock) or the 504 slot (holding_stance) because the old key
+left enclosed key-green pockets; after the key fix (`rekey p1`) both attempts of every one pass, the latest is used.
+Weapon badges added for `two_hand` (long sword + long grip) and `shield` (brown shield); `light`/`reach`/`blunt`/`focus`
+badges are still to draw (Phase 2 weapons).
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:
