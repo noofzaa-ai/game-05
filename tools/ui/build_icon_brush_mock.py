@@ -510,14 +510,58 @@ def glyph_from_image(gl, img, fill=0.80):
     gl.a = arr[..., 3]
 
 
-def render(item, seed, glyph_image=None, glyph_fill=0.80):
+SAFE_INSET = 22   # design px inside the frame outline: clears the ink rim (inset 2 + 16 wide) with a small margin
+
+
+def fit_glyph(img, kind, max_fill=0.80, margin=0.0, grid=256):
+    """Scale and place a keyed glyph so that every opaque pixel lies inside this frame's inner safe polygon
+    (shape(kind, SAFE_INSET)). Binary-searches the largest scale (capped at max_fill of the canvas) on a coarse grid,
+    centred on the safe polygon's centroid. Returns an RGBA layer of size N."""
+    bbox = img.getbbox() or (0, 0, img.width, img.height)
+    img = img.crop(bbox)
+    safe = Image.new('L', (grid, grid), 0)
+    ImageDraw.Draw(safe).polygon([tuple(q) for q in (shape(kind, SAFE_INSET + margin) * grid / N)], fill=255)
+    sm = np.asarray(safe) > 0
+    ys, xs = np.nonzero(sm)
+    cx, cy = xs.mean(), ys.mean()
+    am = img.split()[3]
+
+    def fits(scale):
+        w, h = max(1, int(img.width * scale)), max(1, int(img.height * scale))
+        a = np.asarray(am.resize((w, h), Image.BILINEAR)) > 40
+        x0, y0 = int(round(cx - w / 2)), int(round(cy - h / 2))
+        if x0 < 0 or y0 < 0 or x0 + w > grid or y0 + h > grid:
+            return False
+        return not np.any(a & ~sm[y0:y0 + h, x0:x0 + w])
+
+    lo, hi = 0.0, max_fill * grid / max(img.width, img.height)
+    if fits(hi):
+        lo = hi
+    else:
+        for _ in range(14):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if fits(mid) else (lo, mid)
+    sc = lo * N / grid
+    big = img.resize((max(1, int(img.width * sc)), max(1, int(img.height * sc))), Image.LANCZOS)
+    layer = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    layer.alpha_composite(big, (int(cx * N / grid - big.width / 2), int(cy * N / grid - big.height / 2)))
+    return layer
+
+
+def render(item, seed, glyph_image=None, glyph_fill=0.80, fit=False):
     """Draw one icon. With `glyph_image` (RGBA PIL image) that image replaces the code-drawn glyph."""
     label, kind, accent, glyph, el, req, tier = item
     rng = np.random.default_rng(seed)
     cv = Canvas()
     field = frame(cv, kind, accent, rng)
     gl = Canvas()
-    glyph(gl, np.random.default_rng(seed + 7)) if glyph_image is None else glyph_from_image(gl, glyph_image, glyph_fill)
+    if glyph_image is None:
+        glyph(gl, np.random.default_rng(seed + 7))
+    elif fit:
+        arr = np.asarray(fit_glyph(glyph_image, kind, glyph_fill), np.float32) / 255.0
+        gl.rgb, gl.a = arr[..., :3], arr[..., 3]
+    else:
+        glyph_from_image(gl, glyph_image, glyph_fill)
     # composite glyph clipped to the paper field
     m = gl.a * np.clip(field * 1.0, 0, 1)
     rgb = gl.rgb

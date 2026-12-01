@@ -108,6 +108,46 @@ cleaner ink, clear colour areas). Rules learnt: avoid key-like greens in the art
 ask for "deep jade / teal green"); ask for "no motion streaks" (Tracer Shot kept pale-green streaks); keep the glyph
 inside a circle of 70% of the canvas so triangle / diamond frames do not clip it (Kindle's flame base was clipped).
 
+### Prompt template (round 2, `tools/ui/icon_prompts.py`)
+
+`prompt = STYLE + PALETTE(theme) + SAFE + KEY + "Subject: " + subject + TAIL`, built from data in the script:
+- **STYLE**: East-Asian sumi-ink brush, calm, bold, playful chunky shapes, one subject; black ink outline of even
+  weight about 3% of the canvas width (~30 px at 1024) with a dry edge; flat muted ink-wash fills. Forbidden: neon,
+  glow, bloom, gradients, glossy highlights, realistic metal, engraving, 3D render, photo, dark gothic, drop shadows,
+  text, frames/plates.
+- **PALETTE** per element / category (hex, max 3 tones + ink #1E1916 + cream #F0E4C8): neutral #8C8070 #C4BCAE
+  #8A5A36; fire #C8442A #E27A34 #EBC25A; frost #4E9CCF #A9D2EA #E4F1F6; storm #7E58C8 #4C3C8E #EBCB4E; blight #7F9436
+  #56602E #C9C27A; heal #2E7F70 #6AAE9C #F0E4C8 (deep jade, never bright green); runes: shape #2C8A82, power #B8402F,
+  tempo #D99A30, affliction #83508F, ward #3F7F55, trigger #D7AE2E, legend #C7962F (+ 2 support tones each).
+- **SAFE**: subject inside a centred circle of 62% of the canvas, wide empty margin, nothing cropped.
+- **KEY**: flat #00FF00 only; no green near the key in the subject; no motion streaks, speed lines, sparkles,
+  particles, dust, or cast shadows.
+- **Auto-check** after keying (`check()`): % opaque pixels outside the 62% circle (<= 2), % near-key green pixels
+  (<= 0.3), 90th-percentile RGB distance of the inner pixels from the allowed palette (<= 75). One retry on failure,
+  results in `art_source/codex_review/build_icons/check_<round>.json`.
+- **Code fit** (`build_icon_brush_mock.fit_glyph`): after keying, the glyph's bbox is fitted (binary search on scale)
+  into the frame's inner safe polygon `shape(kind, SAFE_INSET=22)`, so no glyph can overflow any frame.
+
+### Round 2 result (2026-12-01, 13 calls: 11 images + 2 HTTP 504 gateway timeouts)
+| Glyph | Attempts | Outside 62% circle | Near-key | Palette p90 | Result |
+|---|---|---|---|---|---|
+| Mending Ink | 2 | 4.9 / 13.3 % | 0.00 | 9 | fail (slightly large) -> fitted in code |
+| Crater Drop | 2 | 22.6 / 7.8 % | 0.15 | 18-25 | fail (slightly large) -> fitted in code |
+| Tracer Shot | 1 | 0 | 0 | 24 | pass |
+| Chain Spark | 2 | 7.0 / 0 | 0.13 | 16 | pass on retry |
+| Ember Bolt | 1 | 0 | 0 | 17 | pass |
+| Fork | 1 | 0 | 0 | 11 | pass |
+| Kindle | 1 | 0 | 0 | 19 | pass |
+| Spark on Crit | 1 | 0.9 | 0.07 | 14 | pass |
+(Round 1 for comparison: 37-56% outside, palette p90 54-109, Mending Ink 33% near-key green.)
+
+Improved: palette is on theme and muted (no neon, Mending Ink is deep jade), no streaks / particles, nothing clips any
+frame, the set looks like one family. Worse: asking for a SMALL subject made the model draw small, thin, sparse
+shapes (Chain Spark, Fork, Kindle, Spark on Crit are only 6-10% of the canvas), so after fitting they read weaker at
+48 px than round 1. Next fix (not yet tried): ask for a LARGE, compact, blocky subject that fills the 62% circle
+("its bounding box is 55-62% of the canvas; heavy, solid, filled shapes, few gaps") and let code fitting do the rest;
+add a minimum-coverage check (>= 14% of the canvas opaque) so sparse glyphs retry.
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:

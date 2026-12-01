@@ -77,5 +77,40 @@ def main():
     print('ok')
 
 
+def best_r2(gid):
+    """Round-2 pick: the passing attempt, else the latest attempt (code fit still keeps it inside the frame)."""
+    import json
+    st = json.load(open(os.path.join(SRC, 'check_r2.json'), encoding='utf-8'))['icons'].get(gid, {})
+    names = sorted(st)
+    passing = [n for n in names if st[n]['ok']]
+    name = (passing or names)[-1]
+    return name, st[name]
+
+
+def round2():
+    """round2_128.png / round2_48_x3.png: round 1 (prompt v1, fixed 74 % scale) vs round 2 (strict prompt + per-frame fit)."""
+    items = {it[0]: (i, it) for i, it in enumerate(bm.ITEMS)}
+    r1, r2 = [], []
+    for label, gid in PAIRS:
+        idx, item = items[label]
+        k1 = key_green(Image.open(os.path.join(SRC, gid + '_glyph_v1.png')))
+        name, m = best_r2(gid)
+        k2 = Image.open(os.path.join(KEYED, name + '_keyed.png')).convert('RGBA')
+        r1.append((label + ' r1', bm.render(item, 1000 + idx, glyph_image=k1, glyph_fill=0.74)))
+        r2.append((label + (' r2' if m['ok'] else ' r2*'), bm.render(item, 1000 + idx, glyph_image=k2, glyph_fill=0.86, fit=True)))
+    dark, paper_bg = (46, 40, 36), (226, 214, 186)
+    cols = len(PAIRS)
+    bm.stack([bm.caption(bm.sheet(r1, 128, dark, True, cols), 'Round 1 (loose prompt), 128 px'),
+              bm.caption(bm.sheet(r2, 128, dark, True, cols), 'Round 2 (strict prompt + per-frame fit; * = failed auto-check, fitted in code), 128 px'),
+              bm.caption(bm.sheet(r1, 128, paper_bg, True, cols), 'Round 1 on paper'),
+              bm.caption(bm.sheet(r2, 128, paper_bg, True, cols), 'Round 2 on paper')]).save(os.path.join(bm.OUT, 'round2_128.png'))
+    blocks = [bm.stack([bm.sheet(r1, 48, bg, False, cols), bm.sheet(r2, 48, bg, False, cols)], gap=0) for bg in (dark, paper_bg)]
+    s48 = bm.stack(blocks)
+    s48 = s48.resize((s48.width * 3, s48.height * 3), Image.NEAREST)
+    bm.caption(s48, 'x3 view of 48 px. Dark: row 1 round 1, row 2 round 2. Paper: row 3 round 1, row 4 round 2').save(
+        os.path.join(bm.OUT, 'round2_48_x3.png'))
+    print('ok round2')
+
+
 if __name__ == '__main__':
-    main()
+    round2() if 'round2' in sys.argv[2:] else main()
