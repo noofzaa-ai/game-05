@@ -1,0 +1,139 @@
+{
+ "_comment": "zorx Game Studio section registry. One entry per tab/tile. renderer: a custom view in js/views.js (overview, tree, hooks, damage, decisions) or 'table' = the generic table (columns + filters below, rows from catalog.json at `dataset`, a dotted path). status: live = a tab; soon = a 'coming soon' tile whose rows (real game data) can still be previewed read-only. A new section = a new entry here (+ a dataset in extract.py if it needs new data). Column type: text | id | tags | hooks | status | axis | attr | chain | num | bool | json. Filter type: select (one value; array fields match any) | search (all text).",
+ "sections": [
+  {"id": "overview", "th": "ภาพรวม", "en": "Overview", "status": "live", "renderer": "overview",
+   "sources": ["docs/design/skill_system/design_v3.md", "docs/design/skill_system/phase1_connection_grammar.md"]},
+
+  {"id": "tree", "th": "ต้นไม้วงกลม", "en": "Round tree", "status": "live", "renderer": "tree",
+   "sources": ["docs/design/skill_system/phase1_tree.md", "data/build/tree.json (Phase 0 test tree, 20 nodes)"]},
+
+  {"id": "skills", "th": "สกิล", "en": "Skills", "status": "live", "renderer": "table", "dataset": "skills.skills",
+   "extra": {"dataset": "data_only.data_only_skills", "th": "สกิลทดสอบ Phase 0 ใน data/build/skills.json ที่ไม่มีในแบบ", "en": "Phase 0 test skills in data only"},
+   "sources": ["data/build/skills.json", "docs/design/skill_system/phase1_skills.md"],
+   "columns": [
+    {"key": "num", "th": "#", "type": "num"},
+    {"key": "name", "th": "ชื่อ", "type": "id"},
+    {"key": "status", "th": "สถานะ", "type": "status"},
+    {"key": "requires", "th": "อาวุธที่ต้องใช้", "type": "text"},
+    {"key": "set", "th": "ชุดค่า", "type": "text"},
+    {"key": "elements", "th": "ธาตุ", "type": "tags"},
+    {"key": "delivery", "th": "รูปแบบ", "type": "text"},
+    {"key": "tags", "th": "แท็ก", "type": "tags"},
+    {"key": "consumes", "th": "กิน (consumes)", "type": "hooks"},
+    {"key": "produces", "th": "ให้ (produces)", "type": "hooks"},
+    {"key": "req_attr", "th": "ค่าแกนที่ต้องมี", "type": "attr"}
+   ],
+   "detail": ["parts", "ai", "group", "phase1"],
+   "filters": [
+    {"key": "_search", "th": "ค้นหา", "type": "search"},
+    {"key": "requires", "th": "อาวุธ", "type": "select"},
+    {"key": "set", "th": "ชุดค่า (phys/mag)", "type": "select"},
+    {"key": "elements", "th": "ธาตุ", "type": "select"},
+    {"key": "delivery_family", "th": "รูปแบบ", "type": "select"},
+    {"key": "tags", "th": "แท็ก", "type": "select"},
+    {"key": "produces", "th": "ให้ hook", "type": "select", "vocab": "hooks"},
+    {"key": "consumes", "th": "กิน hook", "type": "select", "vocab": "hooks"},
+    {"key": "req_attr.attr", "th": "ค่าแกน", "type": "select"},
+    {"key": "phase1", "th": "รอบแรก (Phase 1)", "type": "select"},
+    {"key": "status", "th": "สถานะ", "type": "select"}
+   ]},
+
+  {"id": "runes", "th": "รูน", "en": "Runes", "status": "live", "renderer": "table", "dataset": "runes.runes", "group_by": "group",
+   "group_order": ["shape", "element", "power", "tempo", "affliction", "ward", "trigger", "legend"],
+   "extra": {"dataset": "data_only.data_only_runes", "th": "รูนทดสอบ Phase 0 ใน data/build/runes.json ที่ไม่มีในแบบ", "en": "Phase 0 test runes in data only"},
+   "sources": ["data/build/runes.json", "docs/design/skill_system/phase1_runes.md"],
+   "columns": [
+    {"key": "name", "th": "ชื่อ", "type": "id"},
+    {"key": "status", "th": "สถานะ", "type": "status"},
+    {"key": "legend", "th": "ตำนาน", "type": "bool"},
+    {"key": "needs", "th": "ใส่ได้กับ (needs)", "type": "text"},
+    {"key": "consumes", "th": "อ่าน/กิน", "type": "hooks"},
+    {"key": "produces", "th": "เพิ่ม", "type": "hooks"},
+    {"key": "effect", "th": "ผล (T1/T2/T3)", "type": "text"},
+    {"key": "price", "th": "ราคา / ข้อแลก", "type": "text"},
+    {"key": "ink", "th": "Ink", "type": "num"},
+    {"key": "attr", "th": "ค่าแกน", "type": "axisattr"},
+    {"key": "tiers", "th": "ระดับ (tier)", "type": "text"}
+   ],
+   "detail": ["reads_raw", "adds_raw", "needs_kit", "consumes_any_state", "phase1", "data_id"],
+   "filters": [
+    {"key": "_search", "th": "ค้นหา", "type": "search"},
+    {"key": "category", "th": "หมวด", "type": "select"},
+    {"key": "legend", "th": "ตำนาน (Legend)", "type": "select"},
+    {"key": "needs_tags", "th": "ใส่กับแท็ก", "type": "select"},
+    {"key": "consumes", "th": "กิน hook", "type": "select", "vocab": "hooks"},
+    {"key": "produces", "th": "ให้ hook", "type": "select", "vocab": "hooks"},
+    {"key": "attr", "th": "ค่าแกน", "type": "select"},
+    {"key": "ink", "th": "Ink", "type": "select"},
+    {"key": "phase1", "th": "รอบแรก", "type": "select"},
+    {"key": "status", "th": "สถานะ", "type": "select"}
+   ]},
+
+  {"id": "hooks", "th": "ตะขอ (การเชื่อม)", "en": "Hooks", "status": "live", "renderer": "hooks",
+   "sources": ["docs/design/skill_system/phase1_connection_grammar.md", "(producers/consumers indexed from skills, runes, tree)"]},
+
+  {"id": "engines", "th": "วงจรบิลด์", "en": "Engines", "status": "live", "renderer": "table", "dataset": "engines.engines",
+   "sources": ["docs/design/skill_system/phase1_engines.md"],
+   "columns": [
+    {"key": "id", "th": "#", "type": "text"},
+    {"key": "name", "th": "ชื่อ", "type": "id"},
+    {"key": "home", "th": "การ์ดบ้าน", "type": "card"},
+    {"key": "weapon", "th": "อาวุธ", "type": "text"},
+    {"key": "axes", "th": "แกน", "type": "axes"},
+    {"key": "kind", "th": "แบบ", "type": "text"},
+    {"key": "loop", "th": "วงจร (hook chain)", "type": "chain"},
+    {"key": "cost50", "th": "แต้ม G/I/V/S (cap 50)", "type": "costs"}
+   ],
+   "detail": ["skills", "runes", "nodes", "loop_raw", "note", "cost30"],
+   "filters": [
+    {"key": "_search", "th": "ค้นหา", "type": "search"},
+    {"key": "home", "th": "การ์ดบ้าน", "type": "select"},
+    {"key": "weapon", "th": "อาวุธ", "type": "select"},
+    {"key": "kind", "th": "ช่วงแกน", "type": "select"},
+    {"key": "axes", "th": "มีแกน", "type": "select"},
+    {"key": "hooks", "th": "ใช้ hook", "type": "select", "vocab": "hooks"}
+   ]},
+
+  {"id": "weapons", "th": "อาวุธ", "en": "Weapons", "status": "live", "renderer": "table", "dataset": "weapons",
+   "sources": ["data/build/kits.json", "phase1_connection_grammar.md §6.3", "phase1_skills.md §3", "phase1_tree.md §7"],
+   "columns": [
+    {"key": "name", "th": "อาวุธ", "type": "id"},
+    {"key": "th", "th": "ไทย", "type": "text"},
+    {"key": "status", "th": "สถานะ", "type": "status"},
+    {"key": "set", "th": "ชุดค่า", "type": "text"},
+    {"key": "kit_tags", "th": "แท็กคิท", "type": "tags"},
+    {"key": "attrs", "th": "ค่าแกน", "type": "tags"},
+    {"key": "req.band1", "th": "แบนด์ 1", "type": "text"},
+    {"key": "req.band2", "th": "แบนด์ 2", "type": "text"},
+    {"key": "req.band3", "th": "แบนด์ 3", "type": "text"},
+    {"key": "req.band4", "th": "แบนด์ 4", "type": "text"},
+    {"key": "skills_weapon", "th": "สกิลอาวุธ", "type": "num"},
+    {"key": "skills_usable_count", "th": "สกิลที่ใช้ได้", "type": "num"},
+    {"key": "grips.might", "th": "Might grip", "type": "axiscell", "axis": "might"},
+    {"key": "grips.arcana", "th": "Arcana grip", "type": "axiscell", "axis": "arcana"},
+    {"key": "grips.spirit", "th": "Spirit grip", "type": "axiscell", "axis": "spirit"},
+    {"key": "grips.grace", "th": "Grace grip", "type": "axiscell", "axis": "grace"}
+   ],
+   "detail": ["why", "hybrid_grips", "skills_usable"],
+   "filters": []},
+
+  {"id": "damage", "th": "ความเสียหาย & ค่าสเตต", "en": "Damage & stats", "status": "live", "renderer": "damage",
+   "sources": ["logic/build/damage.gd (mirrored in js/damage.js)", "data/build/rules.json", "data/build/item_stats.json", "data/build/monster_defense.json", "docs/design/skill_system/stats_items_monsters.md"]},
+
+  {"id": "decisions", "th": "การตัดสินใจ", "en": "Decisions", "status": "live", "renderer": "decisions",
+   "sources": ["design_v3.md (decision log, v3.1, damage v2)", "phase1_plan.md §8", "stats_items_monsters.md §6"]},
+
+  {"id": "items", "th": "ไอเทม", "en": "Items", "status": "soon", "renderer": "table", "dataset": "datasets.items",
+   "sources": ["data/items/catalog.json"], "auto_columns": true},
+  {"id": "monsters", "th": "มอนสเตอร์", "en": "Monsters", "status": "soon", "renderer": "table", "dataset": "datasets.monsters",
+   "sources": ["data/combat/combat.json enemies", "data/build/monster_defense.json (see Damage tab)"], "auto_columns": true},
+  {"id": "zones", "th": "แผนที่ / โซน", "en": "Maps & zones", "status": "soon", "renderer": "table", "dataset": "datasets.zones",
+   "sources": ["data/world/zones.json", "data/maps/*.json"], "auto_columns": true},
+  {"id": "statuses", "th": "สถานะ / อาการ", "en": "Statuses & ailments", "status": "soon", "renderer": "table", "dataset": "datasets.statuses",
+   "sources": ["data/combat/effects.json"], "auto_columns": true},
+  {"id": "audio", "th": "เสียง", "en": "Audio cues", "status": "soon", "renderer": "table", "dataset": "datasets.audio",
+   "sources": ["data/audio/audio.json cues"], "auto_columns": true},
+  {"id": "vfx", "th": "เอฟเฟกต์ภาพ", "en": "VFX", "status": "soon", "renderer": "table", "dataset": "datasets.vfx",
+   "sources": ["data/combat/vfx.json", "data/combat/monster_vfx.json"], "auto_columns": true}
+ ]
+}
