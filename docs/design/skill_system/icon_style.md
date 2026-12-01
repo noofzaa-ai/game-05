@@ -148,6 +148,31 @@ shapes (Chain Spark, Fork, Kindle, Spark on Crit are only 6-10% of the canvas), 
 ("its bounding box is 55-62% of the canvas; heavy, solid, filled shapes, few gaps") and let code fitting do the rest;
 add a minimum-coverage check (>= 14% of the canvas opaque) so sparse glyphs retry.
 
+### Round 3 result (2026-12-01, 10 calls: 8 images + 2 HTTP 504, counted and skipped)
+Changes from round 2: the size rule is now `SIZE_R3` ("one LARGE, compact, blocky subject, bounding box 55-62% of the
+canvas, heavy solid filled shapes, thick chunky parts, no thin stems or thin bolts"), subjects reworded chunkier
+(`ICONS_R3`); STYLE / PALETTE / KEY unchanged. Frame safety is only done in code: `fit_glyph` fits each glyph to the
+frame's inner edge (`SAFE_INSET = 22`, glyph_fill 0.86). Round-3 checks (`check(..., 'r3')`): near-key <= 0.3%,
+palette p90 <= 75, no pixel touching the canvas edge, coverage >= 14% (retry once below). The 62% circle is reported
+only.
+
+| Glyph | Attempts | Coverage | Outside 62% (info) | Near-key | Palette p90 | Result |
+|---|---|---|---|---|---|---|
+| Mending Ink | 1 | 26.4% | 6.9% | 0.00 | 11 | pass |
+| Crater Drop | 1 + 1x504 | 27.0% | 25.0% | 0.00 | 22 | pass |
+| Tracer Shot | 1 | 23.8% | 10.2% | 0.01 | 16 | pass |
+| Chain Spark | 1 | 21.4% | 22.0% | 0.00 | 15 | pass |
+| Ember Bolt | 1 | 28.1% | 5.9% | 0.00 | 19 | pass |
+| Fork | 1 + 1x504 | 18.2% | 8.7% | 0.05 | 7 | pass |
+| Kindle | 1 | 33.2% | 18.5% | 0.14 | 21 | pass |
+| Spark on Crit | 1 | 17.6% | 10.9% | 0.01 | 20 | pass |
+
+Sheets: `build/icon_samples/round3_128.png`, `round3_48_x3.png` (round 1 / 2 / 3, dark + paper). Round 3 keeps round 2's
+colour, mood and frame safety and gets back most of round 1's weight at 48 px. Round 3 is the prompt to use for the
+full batch. Known weak spots: Crater Drop's broad blade reads as a shovel / gravestone; Kindle's flame is small in the
+triangle frame (the triangle's inner area is the smallest: give triangle glyphs a wider, lower subject); Spark on Crit's
+star is still a little thin. The router returns HTTP 504 on about 1 call in 5: budget ~25% extra calls.
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:

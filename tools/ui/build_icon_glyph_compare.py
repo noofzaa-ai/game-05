@@ -77,40 +77,59 @@ def main():
     print('ok')
 
 
-def best_r2(gid):
-    """Round-2 pick: the passing attempt, else the latest attempt (code fit still keeps it inside the frame)."""
+def best(gid, rnd):
+    """Pick for a round: the last passing attempt, else the latest attempt (code fit still keeps it in the frame)."""
     import json
-    st = json.load(open(os.path.join(SRC, 'check_r2.json'), encoding='utf-8'))['icons'].get(gid, {})
+    st = json.load(open(os.path.join(SRC, 'check_%s.json' % rnd), encoding='utf-8'))['icons'].get(gid, {})
     names = sorted(st)
     passing = [n for n in names if st[n]['ok']]
     name = (passing or names)[-1]
     return name, st[name]
 
 
-def round2():
-    """round2_128.png / round2_48_x3.png: round 1 (prompt v1, fixed 74 % scale) vs round 2 (strict prompt + per-frame fit)."""
+def best_r2(gid):
+    return best(gid, 'r2')
+
+
+def rounds_sheet(rounds, out_name):
+    """Side-by-side sheets: round 1 (prompt v1, fixed 74 % scale) and later rounds (fit into the frame's inner edge)."""
     items = {it[0]: (i, it) for i, it in enumerate(bm.ITEMS)}
-    r1, r2 = [], []
+    rows = {r: [] for r in rounds}
     for label, gid in PAIRS:
         idx, item = items[label]
-        k1 = key_green(Image.open(os.path.join(SRC, gid + '_glyph_v1.png')))
-        name, m = best_r2(gid)
-        k2 = Image.open(os.path.join(KEYED, name + '_keyed.png')).convert('RGBA')
-        r1.append((label + ' r1', bm.render(item, 1000 + idx, glyph_image=k1, glyph_fill=0.74)))
-        r2.append((label + (' r2' if m['ok'] else ' r2*'), bm.render(item, 1000 + idx, glyph_image=k2, glyph_fill=0.86, fit=True)))
+        for r in rounds:
+            if r == 'r1':
+                k = key_green(Image.open(os.path.join(SRC, gid + '_glyph_v1.png')))
+                rows[r].append((label + ' r1', bm.render(item, 1000 + idx, glyph_image=k, glyph_fill=0.74)))
+            else:
+                name, m = best(gid, r)
+                k = Image.open(os.path.join(KEYED, name + '_keyed.png')).convert('RGBA')
+                rows[r].append((label + ' ' + r + ('' if m['ok'] else '*'),
+                                bm.render(item, 1000 + idx, glyph_image=k, glyph_fill=0.86, fit=True)))
     dark, paper_bg = (46, 40, 36), (226, 214, 186)
     cols = len(PAIRS)
-    bm.stack([bm.caption(bm.sheet(r1, 128, dark, True, cols), 'Round 1 (loose prompt), 128 px'),
-              bm.caption(bm.sheet(r2, 128, dark, True, cols), 'Round 2 (strict prompt + per-frame fit; * = failed auto-check, fitted in code), 128 px'),
-              bm.caption(bm.sheet(r1, 128, paper_bg, True, cols), 'Round 1 on paper'),
-              bm.caption(bm.sheet(r2, 128, paper_bg, True, cols), 'Round 2 on paper')]).save(os.path.join(bm.OUT, 'round2_128.png'))
-    blocks = [bm.stack([bm.sheet(r1, 48, bg, False, cols), bm.sheet(r2, 48, bg, False, cols)], gap=0) for bg in (dark, paper_bg)]
+    parts = []
+    for bg, bgname in ((dark, 'dark'), (paper_bg, 'paper')):
+        for r in rounds:
+            parts.append(bm.caption(bm.sheet(rows[r], 128, bg, True, cols), 'Round %s on %s, 128 px (* = failed auto-check)' % (r[1:], bgname)))
+    bm.stack(parts).save(os.path.join(bm.OUT, out_name + '_128.png'))
+    blocks = [bm.stack([bm.sheet(rows[r], 48, bg, False, cols) for r in rounds], gap=0) for bg in (dark, paper_bg)]
     s48 = bm.stack(blocks)
     s48 = s48.resize((s48.width * 3, s48.height * 3), Image.NEAREST)
-    bm.caption(s48, 'x3 view of 48 px. Dark: row 1 round 1, row 2 round 2. Paper: row 3 round 1, row 4 round 2').save(
-        os.path.join(bm.OUT, 'round2_48_x3.png'))
-    print('ok round2')
+    rl = ', '.join('row %d round %s' % (i + 1, r[1:]) for i, r in enumerate(rounds))
+    bm.caption(s48, 'x3 view of 48 px. Dark block then paper block; in each: ' + rl).save(
+        os.path.join(bm.OUT, out_name + '_48_x3.png'))
+    print('ok', out_name)
+
+
+def round2():
+    rounds_sheet(['r1', 'r2'], 'round2')
 
 
 if __name__ == '__main__':
-    round2() if 'round2' in sys.argv[2:] else main()
+    if 'round3' in sys.argv[2:]:
+        rounds_sheet(['r1', 'r2', 'r3'], 'round3')
+    elif 'round2' in sys.argv[2:]:
+        round2()
+    else:
+        main()

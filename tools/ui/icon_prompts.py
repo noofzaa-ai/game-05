@@ -58,12 +58,19 @@ STYLE = (
     "render, photo realism, dark gothic mood, drop shadows, text, letters, numbers, frames, borders, plates or "
     "circles behind the subject."
 )
-SAFE = (
+SAFE_R2 = (  # round 2: made glyphs small and thin; kept for the record
     "Composition: draw the subject SMALL. Its total width and its total height are each at most 55 percent of the "
     "canvas, centred, so it fits inside an imaginary centred circle of 62 percent of the canvas width. Leave a wide "
     "empty margin of background (at least 20 percent of the canvas) on every side; nothing touches or is cut by the "
     "canvas edges."
 )
+SIZE_R3 = (  # round 3: big and blocky; frame safety is done in code (build_icon_brush_mock.fit_glyph)
+    "Composition: one LARGE, compact, blocky subject, centred; its bounding box fills 55 to 62 percent of the canvas "
+    "width and height. Heavy, solid, filled shapes with thick chunky parts and few gaps; no thin stems, no thin "
+    "bolts, no thin handles, no spindly points. Keep a clear empty margin of background on every side; nothing "
+    "touches or is cut by the canvas edges."
+)
+SIZE_RULES = {'r2': SAFE_R2, 'r3': SIZE_R3}
 KEY = (
     "Background: flat solid pure chroma-key green #00FF00, one uniform colour edge to edge, no texture, no vignette. "
     "The subject must not contain any bright, lime, neon or yellow-green colour close to the background green. No "
@@ -95,6 +102,27 @@ ICONS = {
 }
 
 
+ICONS_R3 = {
+    'mending_ink': ICONS['mending_ink'],
+    'crater_drop': ('neutral', "a short, very wide, chunky cartoon greatsword with a broad blade, plunged point-down "
+                               "into a round cracked crater of brown earth; big blocky rock chunks on the crater rim; "
+                               "stone-grey blade, wood-brown grip and earth."),
+    'tracer_shot': ('neutral', "one short, thick, chunky arrow pointing diagonally up to the right, its big head "
+                               "touching a large round vermilion-red and cream target mark; wood-brown shaft as thick "
+                               "as a finger, cream fletching. Accent red #C8442A allowed for the target only."),
+    'chain_spark': ('storm', "three big round storm-violet orbs in a tight diagonal row, overlapping slightly, joined "
+                             "by two short, fat, wide zig-zag lightning bolts in ochre yellow."),
+    'ember_bolt': ICONS['ember_bolt'],
+    'fork': ('shape', "a rune sigil: one fat, wide ink shaft that splits into two big chunky teal arrowheads in a "
+                      "broad Y shape; the arms are as thick as the shaft."),
+    'kindle': ('fire', "a rune sigil: one fat horizontal black brush stroke with a big, wide, chunky flame sitting on "
+                       "it, the flame as wide as the stroke; vermilion and ember-orange flame with an ochre-yellow "
+                       "core."),
+    'spark_on_crit': ('trigger', "a rune sigil: a big fat four-pointed mustard-gold star with short, broad points, and "
+                                 "one chunky vermilion lightning zig-zag attached to its upper right point."),
+}
+
+
 def palette_text(theme):
     cols = PALETTES[theme]
     parts = ', '.join('%s %s' % (n, h) for n, h in cols.items())
@@ -102,9 +130,9 @@ def palette_text(theme):
             "the ink): %s." % (BASE['ink'], BASE['cream'], parts))
 
 
-def build_prompt(icon_id):
-    theme, subject = ICONS[icon_id]
-    return ' '.join([STYLE, palette_text(theme), SAFE, KEY, 'Subject: ' + subject, TAIL])
+def build_prompt(icon_id, version='r3'):
+    theme, subject = (ICONS_R3 if version == 'r3' else ICONS)[icon_id]
+    return ' '.join([STYLE, palette_text(theme), SIZE_RULES[version], KEY, 'Subject: ' + subject, TAIL])
 
 
 def allowed_colours(icon_id):
@@ -136,11 +164,14 @@ def key_green(img):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
 
 
-LIMITS = {'outside_safe_pct': 2.0, 'near_key_pct': 0.3, 'palette_p90': 75.0}
+LIMITS = {'outside_safe_pct': 2.0, 'near_key_pct': 0.3, 'palette_p90': 75.0}   # round 2 (max values)
+LIMITS_R3 = {'near_key_pct': 0.3, 'palette_p90': 75.0, 'edge_touch_px': 0}     # round 3 (max values)
+MIN_R3 = {'coverage_pct': 14.0}                                                # round 3 (min values)
 
 
-def check(keyed, icon_id):
-    """Auto-check a keyed glyph. Returns (ok, metrics)."""
+def check(keyed, icon_id, version='r3'):
+    """Auto-check a keyed glyph. Returns (ok, metrics). r3: the safe circle is only reported (code fits the glyph);
+    the glyph must cover >= 14 % of the canvas and must not touch the canvas edge (cropped)."""
     arr = np.asarray(keyed, np.float32)
     h, w = arr.shape[:2]
     alpha = arr[..., 3] / 255.0
@@ -162,7 +193,12 @@ def check(keyed, icon_id):
     m = {'outside_safe_pct': round(float(outside), 2), 'near_key_pct': round(float(near_key), 3),
          'palette_p90': round(float(np.percentile(d, 90)), 1), 'palette_mean': round(float(d.mean()), 1),
          'coverage_pct': round(float(n / (h * w) * 100), 1)}
-    ok = all(m[k] <= v for k, v in LIMITS.items())
+    e = max(1, int(0.01 * w))
+    m['edge_touch_px'] = int(solid[:e].sum() + solid[-e:].sum() + solid[:, :e].sum() + solid[:, -e:].sum())
+    if version == 'r3':
+        ok = all(m[k] <= v for k, v in LIMITS_R3.items()) and all(m[k] >= v for k, v in MIN_R3.items())
+    else:
+        ok = all(m[k] <= v for k, v in LIMITS.items())
     return ok, m
 
 
@@ -178,10 +214,12 @@ def call_router(prompt):
         with urllib.request.urlopen(req, timeout=300) as r:
             d = json.load(r)
     except urllib.error.HTTPError as e:   # print status + body only (never the request headers)
-        raise SystemExit('HTTP %d %s' % (e.code, e.read()[:400].decode('utf-8', 'replace')))
+        raise RuntimeError('HTTP %d' % e.code)
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError('network error %s' % type(e).__name__)
     b = d.get('data', [{}])[0].get('b64_json')
     if not b:
-        raise SystemExit('no image in response: %s' % str(d)[:300])
+        raise RuntimeError('no image in response')
     return base64.b64decode(b)
 
 
@@ -197,7 +235,8 @@ def generate(round_tag, icon_ids, max_calls=16):
         json.dump(state, open(log_path, 'w', encoding='utf-8'), indent=1)
 
     for icon in icon_ids:
-        prompt = build_prompt(icon)
+        ver = 'r2' if round_tag == 'r2' else 'r3'
+        prompt = build_prompt(icon, ver)
         for attempt in (1, 2):
             name = '%s_glyph_%s_a%d' % (icon, round_tag, attempt)
             path = os.path.join(RAW_DIR, name + '.png')
@@ -208,13 +247,19 @@ def generate(round_tag, icon_ids, max_calls=16):
                     return
                 state['calls_used'] += 1
                 save()
-                png = call_router(prompt)                     # exits on HTTP error; the call stays counted
+                try:
+                    png = call_router(prompt)
+                except RuntimeError as err:                   # 504 etc: the call stays counted; move on
+                    state.setdefault('errors', []).append({'file': name, 'error': str(err)})
+                    save()
+                    print(name, 'ERROR', err, flush=True)
+                    continue
                 open(path, 'wb').write(png)
                 with open(os.path.join(RAW_DIR, 'prompts.txt'), 'a', encoding='utf-8') as f:
                     f.write(name + '\t' + prompt + '\n')
             keyed = key_green(Image.open(path))
             keyed.save(os.path.join(RAW_DIR, 'keyed', name + '_keyed.png'))
-            ok, m = check(keyed, icon)
+            ok, m = check(keyed, icon, ver)
             state['icons'].setdefault(icon, {})[name] = {'ok': ok, **m}
             save()
             print(name, 'PASS' if ok else 'FAIL', m, flush=True)
@@ -228,11 +273,11 @@ def main():
         raise SystemExit(__doc__)
     cmd = sys.argv[1]
     if cmd == 'prompt':
-        print(build_prompt(sys.argv[2]))
+        print(build_prompt(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'r3'))
     elif cmd == 'gen':
         generate(sys.argv[2], sys.argv[3:] or list(ICONS))
     elif cmd == 'check':
-        ok, m = check(key_green(Image.open(sys.argv[2])), sys.argv[3])
+        ok, m = check(key_green(Image.open(sys.argv[2])), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else 'r3')
         print('PASS' if ok else 'FAIL', m)
     else:
         raise SystemExit(__doc__)
