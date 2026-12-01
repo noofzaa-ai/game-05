@@ -40,13 +40,13 @@ func _requirements(ctx) -> void:
 
 func _tags(ctx) -> void:
 	var s: Dictionary = _compile("sweeping_cut")["skill"]
-	ctx.check("derived tags: damaging + physical added from the payload", s["tags"].has("damaging") and s["tags"].has("physical") and s["tags"].has("melee"))
+	ctx.check("derived tags: damaging + neutral (no element) added from the payload", s["tags"].has("damaging") and s["tags"].has("neutral") and s["tags"].has("melee"))
 	s = _compile("storm_burst")["skill"]
-	ctx.check("split payload carries both type tags", s["tags"].has("physical") and s["tags"].has("storm"))
+	ctx.check("split payload carries both element tags", s["tags"].has("neutral") and s["tags"].has("storm"))
 	s = _compile("sweeping_cut", ["ember_ink"])["skill"]
-	ctx.check("100% conversion: loses physical, gains fire", s["tags"].has("fire") and not s["tags"].has("physical"))
-	s = _compile("sweeping_cut", [], ["melee"], {}, [{"stat": "convert", "from": "physical", "to": "frost", "value": 0.5}])["skill"]
-	ctx.check("build-level partial conversion: both physical and frost tags", s["tags"].has("physical") and s["tags"].has("frost"))
+	ctx.check("100% conversion: loses neutral, gains fire", s["tags"].has("fire") and not s["tags"].has("neutral"))
+	s = _compile("sweeping_cut", [], ["melee"], {}, [{"stat": "convert", "from": "neutral", "to": "frost", "value": 0.5}])["skill"]
+	ctx.check("build-level partial conversion: both neutral and frost tags", s["tags"].has("neutral") and s["tags"].has("frost"))
 	s = _compile("war_shout")["skill"]
 	ctx.check("a buff skill is not damaging", not s["tags"].has("damaging") and SkillBuild.plan_strikes(s, data.skill_rules()).is_empty())
 
@@ -64,7 +64,7 @@ func _rune_order(ctx) -> void:
 	var needs_fire := {"name": "t", "category": "affliction", "ink": 1, "needs_all": ["fire"], "ops": [{"op": "ailment", "type": "burn", "chance": 100, "value": 0.1}]}
 	var runes: Dictionary = data.runes.duplicate(true)
 	runes["needs_fire"] = needs_fire
-	ctx.check("a rune needing fire fails on a physical skill", not SkillBuild.compile("sweeping_cut", data.skills["sweeping_cut"], ["needs_fire"], runes, ["melee"], data.skill_rules())["ok"])
+	ctx.check("a rune needing fire fails on a neutral skill", not SkillBuild.compile("sweeping_cut", data.skills["sweeping_cut"], ["needs_fire"], runes, ["melee"], data.skill_rules())["ok"])
 	ctx.check("...and fits after an Element rune made it fire (later stage sees earlier result)", SkillBuild.compile("sweeping_cut", data.skills["sweeping_cut"], ["needs_fire", "ember_ink"], runes, ["melee"], data.skill_rules())["ok"])
 	var c := _compile("ember_bolt", ["burst_tip"])
 	ctx.check("a Shape rune can add a tag (burst_tip adds area)", c["ok"] and c["skill"]["tags"].has("area"))
@@ -165,11 +165,11 @@ func _loadout(ctx) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var arc: Dictionary = l["skills"][0]
-	var no_crit: Array = l["mods"] + [{"stat": "crit_chance", "kind": "add", "value": -100}]
-	var r := Loadout.cast(data, arc, 100.0, no_crit, [{}], rng)
+	var no_crit: Array = l["mods"] + [{"stat": "crit_rate", "kind": "add", "value": -100}]
+	var r := Loadout.cast(data, arc, {"atk": 100.0}, no_crit, [{}], rng)
 	# 220 x (1 + 0.05 + 0.08) x 1.15 = 285.89 -> 286, all fire
-	ctx.check("end to end: arc 220 x 1.13 x 1.15 = 286 fire (%s)" % r["total"], r["total"] == 286.0 and r["hits"][0]["by_type"]["fire"] > 0.0 and r["hits"][0]["by_type"]["physical"] == 0.0)
-	r = Loadout.cast(data, l["skills"][1], 100.0, no_crit, [{}, {}, {}], rng)
+	ctx.check("end to end: arc 220 x 1.13 x 1.15 = 286 fire (%s)" % r["total"], r["total"] == 286.0 and r["hits"][0]["by_type"]["fire"] > 0.0 and r["hits"][0]["by_type"]["neutral"] == 0.0 and r["hits"][0]["set"] == "physical")
+	r = Loadout.cast(data, l["skills"][1], {"atk": 5.0, "matk": 100.0}, no_crit, [{}, {}, {}], rng)
 	# ember bolt 180 x 0.75 (split shot) x 1.05 (t2) = 141.75 -> 142 each, 3 projectiles
 	ctx.check("end to end: 3 split bolts x 142 = 426 (%s)" % r["total"], r["total"] == 426.0 and r["hits"].size() == 3)
 
@@ -178,14 +178,14 @@ func _determinism(ctx) -> void:
 	var spec := {"card": "inkwright", "weapon": "magic", "points": 4, "tree": ["arcana_t1", "arcana_t2", "arcana_t3", "arcana_notable"],
 		"skills": [{"id": "storm_burst", "runes": ["ember_ink", "echo", "kindle"]}]}
 	var l := Loadout.assemble(data, spec)
-	var mods: Array = l["mods"] + [{"stat": "crit_chance", "kind": "add", "value": 40}]
-	var targets := [{"defense": 50, "resist": {"fire": 30}}, {"defense": 0, "resist": {"fire": -10}, "tags": ["boss"]}]
+	var mods: Array = l["mods"] + [{"stat": "crit_rate", "kind": "add", "value": 40}]
+	var targets := [{"def": 50, "mdef": 80, "element_resist": {"fire": 30}}, {"def": 0, "mdef": 20, "element_resist": {"fire": -10}, "tags": ["boss"]}]
 	var run := func(seed: int) -> Array:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
 		var out: Array = []
 		for i in 50:
-			out.append(Loadout.cast(data, l["skills"][0], 100.0, mods, targets, rng))
+			out.append(Loadout.cast(data, l["skills"][0], {"matk": 100.0, "mpen": 60.0}, mods, targets, rng))
 		return out
 	var a: Array = run.call(42)
 	var b: Array = run.call(42)

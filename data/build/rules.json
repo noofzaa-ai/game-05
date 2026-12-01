@@ -1,14 +1,18 @@
 {
 	"_comment": "Build system rules (docs/adr/0002-build-system.md, logic/build/). Phase 0 placeholders: every number is a placeholder until the build lab and the Boss's play. damage: the typed pipeline constants (logic/build/damage.gd). skills: rune/skill rules and hard caps (logic/build/skill_build.gd).",
 	"damage": {
-		"_comment": "base_crit_chance in %, base_crit_damage in % of the hit (150 = x1.5). defense_constant = today's combat.json value. Resist capped at resist_max, penetration can push it down to resist_min. max_taken_reduction = the most any damage_taken mods may reduce a hit (0.75 = 75%).",
-		"base_crit_chance": 5,
+		"_comment": "DAMAGE MODEL v2 (Boss 2026-12-01, PEN/CRIT; logic/build/damage.gd header). types = the element list in processing/conversion order (neutral = no element; adding an element = add it here + tags.json). default_set = the stat set of a hit tagged neither attack nor spell; dual_set = a hit tagged both: higher (the set doing more non-crit damage to this target) | physical | magic. base_crit_rate % and base_crit_damage % (150 = x1.5) are every fighter's base before gear. Pair A non-crit: d = (PEN - DEF)/100, d < pen_knee -> d + 1, else d x pen_slope + pen_offset (must be continuous: knee + 1 = knee x slope + offset). a_cap = the same cap for the PEN path and the crit path (<= 0 = none). pair_floor = every pair's minimum (0.2 = at most 80% reduction). All numbers placeholders until the Boss plays.",
+		"types": ["neutral", "fire", "frost", "storm", "blight"],
+		"default_set": "physical",
+		"dual_set": "higher",
+		"base_crit_rate": 5,
 		"base_crit_damage": 150,
-		"crit_chance_max": 100,
-		"defense_constant": 100,
-		"resist_max": 75,
-		"resist_min": -50,
-		"max_taken_reduction": 0.75,
+		"crit_rate_max": 100,
+		"pen_knee": 1.5,
+		"pen_slope": 2.0,
+		"pen_offset": -0.5,
+		"a_cap": 8.0,
+		"pair_floor": 0.2,
 		"min_damage": 1
 	},
 	"skills": {

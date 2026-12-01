@@ -545,3 +545,18 @@ Phase 0 is built on these; ADR: `docs/adr/0002-build-system.md` (the ADR number 
 5. **Cap 50, tree ~543 nodes, cross-axis = long way round with the recommended path-cost bands (D9).** Insight points
    kept but 0 until a quest system exists, so points at cap = 57 (49 + 8), not 73; §2.3 budgets are re-measured in Phase 1.
 6. **Build alongside, prove in the practice yard, switch per journey later**; the live game keeps working throughout.
+
+## Damage model v2 (Boss 2026-12-01, authoritative over every earlier damage/defence text)
+- PEN/CRIT model from the players' damage calculator sheet. Every hit (player or monster) = set ATK x power x
+  increased/more, then pairs that subtract first and floor at 0.2: **A** PEN vs DEF (or MPEN vs MDEF), knee at
+  d = 1.5, or on a crit crit_damage vs crit_resist ignoring DEF/MDEF, one cap x8 for both paths; **B** damage_bonus vs
+  damage_reduction; **C** element_bonus vs element_resist (after element_pen) per element; + flat (not x A).
+- **Physical vs magic sets:** attacks use ATK/PEN vs DEF, spells MATK/MPEN vs MDEF; crit works for both. Attack+spell
+  hits take the better set against the target (data rule). Monsters have DEF and MDEF; some bosses wall one set.
+- **Elements:** neutral (no element), fire, frost, storm, blight. Physical is not an element; a neutral attack is a
+  plain physical hit, a neutral spell pure magic. Element runes convert neutral into an element.
+- **Hybrid** (sword/dagger holders who want magic, spellblades): tree/rune `stat_as` mods ("ATK also counts as MATK",
+  "PEN as MPEN") sit in the Might-Arcana hybrid regions and cost the detour; measured: ~90% of a pure build on even
+  bosses, best on mixed-defence fights (pyramid pair).
+- Final bonus% / final reduction% do not exist. Tables, item tiers, monster profiles, balance results and the item
+  migration map: `stats_items_monsters.md`. All numbers are placeholders until the Boss plays.

@@ -1,0 +1,45 @@
+{
+	"_comment": "DRAFT monster defensive profiles for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game (live monsters still use data/combat/combat.json stats). A monster's profile = band reference x family x rank x the monster's own override: def / mdef multiply (mul_def, mul_mdef); crit_resist, crit_guard, damage_reduction, status_resist ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). bands.<id> = the AVERAGE boss of that gear band (what a balanced build is measured on). favours = which pure build should win against that boss (pen / crit / magic / hybrid / none); tests/test_build_balance.gd checks it. attack = the monster's attacking stats against players (same formula: monster PEN vs player DEF ...). All numbers placeholders until the Boss plays.",
+	"version": 1,
+	"bands": {
+		"band1": {"def": 100, "mdef": 100, "crit_resist": 10, "crit_guard": 5, "damage_reduction": 5, "status_resist": 10, "attack": {"pen": 20, "mpen": 20, "crit_rate": 0, "crit_damage": 0}},
+		"band2": {"def": 220, "mdef": 220, "crit_resist": 20, "crit_guard": 10, "damage_reduction": 10, "status_resist": 15, "attack": {"pen": 30, "mpen": 30, "crit_rate": 0, "crit_damage": 0}},
+		"band3": {"def": 360, "mdef": 360, "crit_resist": 30, "crit_guard": 15, "damage_reduction": 10, "status_resist": 20, "attack": {"pen": 40, "mpen": 40, "crit_rate": 0, "crit_damage": 0}},
+		"band4": {"def": 520, "mdef": 520, "crit_resist": 40, "crit_guard": 20, "damage_reduction": 15, "status_resist": 25, "attack": {"pen": 50, "mpen": 50, "crit_rate": 0, "crit_damage": 0}}
+	},
+	"ranks": {
+		"normal": {"mul_def": 0.6, "mul_mdef": 0.6, "add_crit_resist": -10, "add_crit_guard": -5, "add_damage_reduction": -5, "add_status_resist": -10},
+		"elite": {"mul_def": 0.85, "mul_mdef": 0.85, "add_crit_resist": 0, "add_crit_guard": 0, "add_damage_reduction": 0, "add_status_resist": 0},
+		"boss": {"mul_def": 1.0, "mul_mdef": 1.0, "add_crit_resist": 0, "add_crit_guard": 0, "add_damage_reduction": 0, "add_status_resist": 10}
+	},
+	"families": {
+		"goblin": {"band": "band1", "zone": "goblin_base", "note": "Scrappy and even: no wall, no weakness. The tutorial family.", "mul_def": 1.0, "mul_mdef": 1.0, "element_resist": {}},
+		"mummy": {"band": "band2", "zone": "pyramid", "note": "Wrapped dead: dry linen burns (fire weakness), cold does little; the two bosses are opposite walls (pair fight).", "mul_def": 1.0, "mul_mdef": 1.0, "element_resist": {"fire": -25, "frost": 20, "blight": 30}},
+		"orc": {"band": "band3", "zone": "orc_camp", "note": "Plate and hide: high DEF AND MDEF, but no crit protection at all (crits find the gaps).", "mul_def": 1.0, "mul_mdef": 1.0, "add_crit_resist": -10, "element_resist": {"blight": 20, "storm": -15}},
+		"grove": {"band": "band4", "zone": "elder_tree", "note": "Living bark: lower DEF/MDEF but very crit-proof (no weak points); fire weakness, blight-proof.", "mul_def": 0.9, "mul_mdef": 0.9, "add_crit_resist": 20, "add_crit_guard": 10, "element_resist": {"fire": -20, "blight": 40, "frost": 15}}
+	},
+	"monsters": {
+		"goblin": {"family": "goblin", "rank": "normal"},
+		"goblin_archer": {"family": "goblin", "rank": "normal", "mul_def": 0.8},
+		"goblin_mage": {"family": "goblin", "rank": "normal", "mul_def": 0.8, "mul_mdef": 1.3},
+		"goblin_knight": {"family": "goblin", "rank": "elite", "mul_def": 1.4, "mul_mdef": 0.8},
+		"goblin_chief": {"family": "goblin", "rank": "boss", "favours": "none", "note": "The AVERAGE boss: every build lands within 10%."},
+		"mummy": {"family": "mummy", "rank": "normal", "mul_def": 1.2, "mul_mdef": 0.8},
+		"mummy_archer": {"family": "mummy", "rank": "normal"},
+		"mummy_mage": {"family": "mummy", "rank": "normal", "mul_def": 0.8, "mul_mdef": 1.3},
+		"mummy_knight": {"family": "mummy", "rank": "elite", "mul_def": 1.5, "mul_mdef": 0.7},
+		"mummy_boss": {"family": "mummy", "rank": "boss", "mul_def": 1.35, "mul_mdef": 0.65, "favours": "magic", "note": "Mummy Pharaoh: a physical wall (spells and hybrids win)."},
+		"mummy_high_wizard": {"family": "mummy", "rank": "boss", "mul_def": 0.65, "mul_mdef": 1.35, "favours": "pen", "note": "High Wizard: a magic wall (physical PEN wins). Fought WITH the Pharaoh: the pair favours hybrids."},
+		"orc_grunt": {"family": "orc", "rank": "normal"},
+		"orc_archer": {"family": "orc", "rank": "normal", "mul_def": 0.85},
+		"orc_mage": {"family": "orc", "rank": "normal", "mul_def": 0.85, "mul_mdef": 1.2},
+		"orc_warlock": {"family": "orc", "rank": "boss", "mul_def": 1.3, "mul_mdef": 1.3, "add_crit_resist": -20, "add_crit_guard": -15, "favours": "crit", "note": "Armoured warlord: PEN and MPEN both struggle, crits ignore the plate."},
+		"grove_sapling": {"family": "grove", "rank": "normal"},
+		"grove_guardian": {"family": "grove", "rank": "elite", "mul_def": 1.2},
+		"grove_warden": {"family": "grove", "rank": "boss", "favours": "pen", "note": "Crit-proof bark (crit_resist / crit_guard high): PEN (or MPEN) builds win."}
+	},
+	"pairs": {
+		"_comment": "Bosses fought together. The balance check expects the `favours` build to win the pair.",
+		"pyramid_finale": {"monsters": ["mummy_boss", "mummy_high_wizard"], "favours": "hybrid"}
+	}
+}

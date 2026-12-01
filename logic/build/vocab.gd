@@ -4,10 +4,31 @@ extends RefCounted
 ## Content words that need no code (the tag list, kits, cards) live in data/build/ instead.
 ## Pure rules: no nodes, no client, no GameState.
 
-## Damage types in their fixed processing order (every loop over types uses this order, so results never depend on
-## dictionary order). Physical is mitigated by defense, the four elements by resist.
-const DAMAGE_TYPES: Array[String] = ["physical", "fire", "frost", "storm", "blight"]
-const ELEMENTS: Array[String] = ["fire", "frost", "storm", "blight"]
+## Damage types = ELEMENTS (Boss 2026-12-01: physical is NOT an element). `neutral` = no element (a plain hit). Fixed
+## processing order: every loop over types uses this order, so results never depend on dictionary order; conversion
+## only goes forward along it (neutral -> fire -> frost -> storm -> blight). This is the DEFAULT list: the authoritative
+## one is data/build/rules.json damage.types (adding an element = a data change: rules + tags.json + client colours).
+## Element only drives pair C (element bonus vs element resist), ailments and tags; toughness is DEF / MDEF by set.
+const DAMAGE_TYPES: Array[String] = ["neutral", "fire", "frost", "storm", "blight"]
+const NEUTRAL := "neutral"
+
+## Stat SETS (Boss 2026-12-01, damage model v2): which attack/penetration/defence trio a hit uses. A hit tagged `attack`
+## uses physical, `spell` uses magic; neither -> rules.damage.default_set; both -> rules.damage.dual_set
+## ("higher" = whichever set's non-crit damage is higher against this target; "physical"/"magic" = fixed).
+const SETS := {
+	"physical": {"tag": "attack", "atk": "atk", "pen": "pen", "def": "def"},
+	"magic": {"tag": "spell", "atk": "matk", "pen": "mpen", "def": "mdef"},
+}
+const SET_ORDER: Array[String] = ["physical", "magic"]
+const DUAL_SET_RULES: Array[String] = ["higher", "physical", "magic"]
+
+## Attacker stats (gear, tree, runes, buffs; also monsters). Percent stats are in % points.
+## element_bonus / element_pen are per element (a mod names `type`).
+const ATTACK_STATS: Array[String] = ["atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]
+## Defender stats (monsters AND players). element_resist per element, status_resist for all ailments or one (`ailment`).
+const DEFENSE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard", "damage_reduction", "flat_reduction"]
+## Stats a `stat_as` mod may read from / write to ("gain X% of ATK as MATK", "PEN also counts as MPEN at 50%").
+const SHARE_STATS: Array[String] = ["atk", "matk", "pen", "mpen"]
 
 ## Pseudo-tags derived by code, never authored on a skill: `damaging` (the skill has a damage payload) and
 ## `triggered` (the cast came from a Trigger rune). Runes and mods may still name them.
@@ -35,25 +56,39 @@ const RUNE_STAGE := {"shape": 0, "element": 1, "power": 2, "tempo": 2, "afflicti
 const RUNE_CATEGORIES: Array[String] = ["shape", "element", "power", "tempo", "affliction", "ward", "trigger"]
 
 ## Modifier language (logic/build/modifiers.gd). stat -> allowed kinds. A mod targets TAGS, never a skill id.
-## convert / gain_as take from/to/value and no kind; resist / penetration need a damage `type`.
+## convert / gain_as / stat_as take from/to/value and no kind; element_* stats need an element `type` (not neutral);
+## status_resist may name one `ailment` (else it covers all). Final bonus% / final reduction% do not exist (Boss).
 const STATS := {
 	"damage": ["increased", "more"],
-	"crit_chance": ["add"],
+	"atk": ["add", "increased", "more"],
+	"matk": ["add", "increased", "more"],
+	"pen": ["add"],
+	"mpen": ["add"],
+	"crit_rate": ["add"],
 	"crit_damage": ["add"],
+	"damage_bonus": ["add"],
+	"flat_damage": ["add"],
+	"element_bonus": ["add"],
+	"element_pen": ["add"],
+	"status_chance": ["add"],
+	"def": ["add", "increased", "more"],
+	"mdef": ["add", "increased", "more"],
+	"crit_resist": ["add"],
+	"crit_guard": ["add"],
+	"damage_reduction": ["add"],
+	"flat_reduction": ["add"],
+	"element_resist": ["add"],
+	"status_resist": ["add"],
 	"cooldown": ["increased", "more"],
 	"area": ["increased", "more"],
 	"duration": ["increased", "more"],
 	"max_hp": ["add", "increased", "more"],
-	"defense": ["add", "increased", "more"],
-	"resist": ["add"],
-	"penetration": ["add"],
-	"damage_taken": ["increased", "more"],
-	"ailment_chance": ["add"],
 	"convert": [],
 	"gain_as": [],
+	"stat_as": [],
 }
-const TYPED_STATS: Array[String] = ["resist", "penetration"]
-const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to"]
+const TYPED_STATS: Array[String] = ["element_bonus", "element_pen", "element_resist"]
+const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to", "ailment"]
 
 ## Rune structural operations. op -> categories allowed to use it and its fields (name -> value kind).
 ## Field kinds: int, num, tags, delivery, params, ailment, event.

@@ -39,7 +39,7 @@ static func compile(skill_id: String, def: Dictionary, runes: Array, rune_defs: 
 		s["payload"]["ailments"] = (s["payload"]["ailments"] as Array).duplicate(true)
 	else:
 		s["payload"]["ailments"] = []
-	s["tags"] = resolve_tags(s, build_mods)
+	s["tags"] = resolve_tags(s, build_mods, rules.get("types", Vocab.DAMAGE_TYPES))
 
 	var max_runes := int(rules.get("max_runes_per_skill", 3))
 	if runes.size() > max_runes:
@@ -71,7 +71,7 @@ static func compile(skill_id: String, def: Dictionary, runes: Array, rune_defs: 
 		for mod in r.get("mods", []):
 			s["mods"].append((mod as Dictionary).duplicate(true))
 		s["runes"].append(rune_id)
-		s["tags"] = resolve_tags(s, build_mods)
+		s["tags"] = resolve_tags(s, build_mods, rules.get("types", Vocab.DAMAGE_TYPES))
 
 	var floor_s := float(rules.get("cooldown_floor_s", 1.0))
 	s["cooldown"] = maxf(s["cooldown"], floor_s) if s["cooldown"] > 0.0 else 0.0
@@ -126,20 +126,20 @@ static func rune_fits(rune: Dictionary, tags: Array) -> String:
 
 
 ## Authored non-type tags + `damaging` (payload with power) + the damage types left after the skill's (and build's)
-## conversion, in DAMAGE_TYPES order. A skill converted 100% to fire loses `physical` and gains `fire`.
-static func resolve_tags(s: Dictionary, build_mods: Array = []) -> Array:
+## conversion, in element order (rules.types). A skill converted 100% to fire loses `neutral` and gains `fire`.
+static func resolve_tags(s: Dictionary, build_mods: Array = [], types: Array = Vocab.DAMAGE_TYPES) -> Array:
 	var tags: Array = []
 	for t in s["base_tags"]:
-		if not Vocab.DAMAGE_TYPES.has(str(t)) and not tags.has(t):
+		if not types.has(str(t)) and not tags.has(t):
 			tags.append(t)
 	var payload: Dictionary = s["payload"]
 	if float(payload.get("power", 0.0)) > 0.0:
 		tags.append("damaging")
 		var mods: Array = build_mods.duplicate()
 		mods.append_array(s["mods"])
-		var unit := Damage.base_by_type({"power": 1.0, "split": payload.get("split", {"physical": 1.0})}, 1.0)
-		var portions := Damage.gain_as(Damage.convert_types(unit, _convert_only(mods), tags), _convert_only(mods), tags)
-		for t in Vocab.DAMAGE_TYPES:
+		var unit := Damage.base_by_type({"power": 1.0, "split": payload.get("split", {Vocab.NEUTRAL: 1.0})}, 1.0, types)
+		var portions := Damage.gain_as(Damage.convert_types(unit, _convert_only(mods), tags, [], types), _convert_only(mods), tags)
+		for t in types:
 			if portions.any(func(p): return p["type"] == t and float(p["amount"]) > 0.000001):
 				tags.append(t)
 	return tags
@@ -214,7 +214,7 @@ static func strike_hit(s: Dictionary, strike: Dictionary, triggered: bool, rules
 		mods.append({"stat": "damage", "kind": "more", "value": float(rules.get("triggered_more", -0.2))})
 	return {
 		"power": float(s["payload"].get("power", 0.0)) * float(strike.get("mul", 1.0)),
-		"split": s["payload"].get("split", {"physical": 1.0}),
+		"split": s["payload"].get("split", {Vocab.NEUTRAL: 1.0}),
 		"tags": tags,
 		"mods": mods,
 		"cannot_crit": s["cannot_crit"],

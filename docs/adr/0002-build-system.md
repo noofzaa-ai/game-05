@@ -23,13 +23,15 @@ deleted without touching it.
 
 | File | Owns |
 |---|---|
-| `vocab.gd` | the closed vocabulary code implements: damage types, deliveries, requirement words, rune categories and stage order, modifier stats/kinds, rune ops, ailments, trigger events, node kinds, axes |
+| `vocab.gd` | the closed vocabulary code implements: default element list, stat sets (physical/magic), attacker/defender stats, deliveries, requirement words, rune categories and stage order, modifier stats/kinds, rune ops, ailments, trigger events, node kinds, axes |
 | `modifiers.gd` | the modifier language: `{stat, kind, value, tags, not_tags, against, type, from, to}`; tag matching; increased (sum) / more (product) / add buckets |
 | `damage.gd` | the one typed damage pipeline for every hit (below) |
 | `skill_build.gd` | composes a skill from data + runes (fixed rune order), tag resolution, strike planning with caps, trigger rules |
 | `tree.gd` | round tree: allocation validity, path cost, mods of an allocation |
 | `loadout.gd` | one hero's build (card + weapon family + up to 4 skills + tree) -> compiled skills + mods; resolves a cast |
 | `build_data.gd` | loader + strict validator for `data/build/` |
+| `stat_tables.gd` | DRAFT item stat tables + monster defence profiles (loaders/validators, `profile()`); not wired into fights |
+| `balance_check.gd` | expected-damage calculator for PEN / crit / mixed / magic / hybrid builds vs boss profiles |
 
 Reused later from the existing engine (not duplicated): `Fighter` stats/statuses, `logic/effects.gd`, projectiles,
 the sim RNG and checkpoints, `SimInput.skill_slot` (4 slots, wire unchanged).
@@ -37,7 +39,7 @@ the sim RNG and checkpoints, `SimInput.skill_slot` (4 slots, wire unchanged).
 ### 2. Data layout (`data/build/`)
 | File | Content |
 |---|---|
-| `rules.json` | damage constants (crit, defense constant, resist cap/floor, damage-taken cap, min damage) and skill rules (runes per skill, cooldown floors, chain falloff, triggered penalty, trigger interval, caps) |
+| `rules.json` | damage model v2 constants (element list, set rules, base crit, pair A knee/slope/offset, A cap, pair floor, min damage) and skill rules (runes per skill, cooldown floors, chain falloff, triggered penalty, trigger interval, caps) |
 | `tags.json` | the closed tag list; anything else is a load error |
 | `kits.json` | weapon family (catalog `weapon_type`) -> kit tags (`melee`, `two_hand`, `shield`, `bow`, `focus`) |
 | `cards.json` | the 4 hero cards: tree start, default weapon family, default outfit (follows the card). Names provisional |
@@ -49,12 +51,7 @@ word, tag, stat, op, kind, id, wrong type, backward conversion, disconnected tre
 stats) = load error, as `logic/class_skills/skill_data.gd` does. Keys beginning with `_` are comments.
 
 ### 3. Rules fixed in code (design contract)
-- **Damage pipeline** (every hit): base per type (ATK x power x split) -> conversion (forward-only `from -> to` along
-  physical, fire, frost, storm, blight; then "any -> to" for Element runes; at most 100% out of a type) -> gain-as-extra
-  (from post-conversion, never re-converted, never chained) -> per portion `(1 + sum increased) x product(more)` over
-  mods whose tags match the hit tags **plus every type the portion has been** -> crit (one roll, always drawn; chance
-  capped; multiplier >= 1) -> mitigation (physical by DEF/(DEF+k); elements by resist capped at 75, minus penetration,
-  floored at -50; immunity = 0, never pierced) -> target damage-taken mods (reduction capped at 75%) -> round, min 1.
+- **Damage pipeline** (every hit, player or monster): damage model v2, see "Amendment 2026-12-01" below.
 - **Mods target tags, never skill ids** (the validator rejects a `skill` key). New skills are scaled by the tree as soon
   as they carry the tags.
 - **Rune order**: Shape -> Element -> Power/Tempo -> Affliction -> Ward -> Trigger, whatever the socket order; tags are
@@ -99,3 +96,22 @@ Phase 3 delete old modules, online build validation, wire bump.
   a reviewed code change in `vocab.gd` + its implementation + a test).
 - Cost of changing later: the damage order and the modifier language are the expensive parts; they are locked by
   `tests/test_build_damage.gd`.
+
+## Amendment 2026-12-01: damage model v2 (Boss approved)
+Replaces the Phase 0 mitigation/crit steps (DEF/(DEF+k), resist cap 75 / floor -50, damage-taken cap). Full spec,
+stat lists, item and monster tables: `docs/design/skill_system/stats_items_monsters.md`.
+- **Two axes.** Set: physical (ATK, PEN vs DEF) for `attack` hits, magic (MATK, MPEN vs MDEF) for `spell` hits;
+  untagged -> `default_set`; both tags -> `dual_set` (`higher`: the set with more non-crit damage vs this target).
+  Element: neutral / fire / frost / storm / blight, the list is data (`rules.damage.types`, first = neutral);
+  physical is NOT an element. Conversion runs forward along the element list.
+- **Order:** base (set ATK x power x split) -> convert -> gain_as -> increased/more -> crit roll (5 + crit_rate -
+  crit_guard, one draw always) -> pairs, each "attacker minus target first, then a multiplier", floored at
+  `pair_floor` 0.2, multiplied: A = PEN path (d=(PEN-DEF)/100; d<1.5: d+1 else 2d-0.5) or crit path
+  ((crit_damage - crit_resist)/100, ignores DEF/MDEF), same cap x8 for both; B = 1 + (damage_bonus -
+  damage_reduction)/100; C per element portion = 1 + (element_bonus - max(resist - element_pen, min(resist, 0)))/100,
+  neutral 1, immune 0 -> + flat (flat_damage - flat_reduction) x B x C, never x A -> round, min 1.
+- A applies to the whole hit; elements never touch DEF/MDEF. No final bonus% / final reduction%.
+- Ailment chance = chance + status_chance - status_resist (all + per ailment); immune 0. RNG draw count unchanged.
+- Hybrid: `stat_as` mods (ATK->MATK, PEN->MPEN ...) computed from pre-share values (no chains).
+- `Damage.expected()` gives the RNG-free average for tools/tests; `Loadout.cast()` now takes a stat block.
+

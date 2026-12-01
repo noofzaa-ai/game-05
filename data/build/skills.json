@@ -1,11 +1,11 @@
 {
-	"_comment": "Phase 0 TEST skills (not content: Phase 1 designs the real pool fresh, Boss 2026-11-30). One skill per delivery plus a bow skill, to exercise logic/build/. power = fraction of ATK; split = base damage types (must add up to 1); damage-type tags and `damaging` are derived, never authored. requires: none | weapon | melee | two_hand | shield | bow | focus (kit tags from kits.json). cooldown in s. Numbers are placeholders.",
+	"_comment": "Phase 0 TEST skills (not content: Phase 1 designs the real pool fresh, Boss 2026-11-30). One skill per delivery plus a bow skill, to exercise logic/build/. power = fraction of the set ATK (attack-tagged: ATK, spell-tagged: MATK); split = base elements (neutral = no element; must add up to 1); damage-type tags and `damaging` are derived, never authored. requires: none | weapon | melee | two_hand | shield | bow | focus (kit tags from kits.json). cooldown in s. Numbers are placeholders.",
 	"skills": {
 		"sweeping_cut": {
 			"name": "Sweeping Cut", "requires": "melee", "cooldown": 8,
 			"tags": ["attack", "melee", "area", "heavy"],
 			"delivery": {"type": "melee_arc", "range": 3, "arc_deg": 180},
-			"payload": {"power": 2.2, "split": {"physical": 1.0}}
+			"payload": {"power": 2.2, "split": {"neutral": 1.0}}
 		},
 		"ember_bolt": {
 			"name": "Ember Bolt", "requires": "none", "cooldown": 4,
@@ -17,13 +17,13 @@
 			"name": "Piercing Arrow", "requires": "bow", "cooldown": 6,
 			"tags": ["attack", "projectile"],
 			"delivery": {"type": "projectile", "range": 14, "speed": 24, "pierce": 1},
-			"payload": {"power": 2.5, "split": {"physical": 1.0}}
+			"payload": {"power": 2.5, "split": {"neutral": 1.0}}
 		},
 		"storm_burst": {
 			"name": "Storm Burst", "requires": "none", "cooldown": 9,
 			"tags": ["spell", "area", "nova"],
 			"delivery": {"type": "area", "radius": 3},
-			"payload": {"power": 1.5, "split": {"physical": 0.5, "storm": 0.5}}
+			"payload": {"power": 1.5, "split": {"neutral": 0.5, "storm": 0.5}}
 		},
 		"hail_field": {
 			"name": "Hail Field", "requires": "none", "cooldown": 12,

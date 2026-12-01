@@ -1,6 +1,6 @@
 extends RefCounted
 ## Loads and strictly validates the build system data folder (default res://data/build/, docs/adr/0002-build-system.md):
-##   rules.json  damage constants, caps, rune/trigger rules
+##   rules.json  damage model v2 constants + the element list, caps, rune/trigger rules
 ##   tags.json   the closed tag list (every tag a skill, rune, mod or tree node may name)
 ##   kits.json   weapon family (catalog weapon_type) -> kit tags
 ##   cards.json  the 4 hero cards: tree start node, default weapon family, default outfit
@@ -15,8 +15,8 @@ const DEFAULT_DIR := "res://data/build/"
 const FILES: Array[String] = ["rules", "tags", "kits", "cards", "skills", "runes", "tree"]
 
 const RULE_KEYS := {
-	"damage": ["base_crit_chance", "base_crit_damage", "crit_chance_max", "defense_constant", "resist_max", "resist_min",
-		"max_taken_reduction", "min_damage"],
+	"damage": ["types", "default_set", "dual_set", "base_crit_rate", "base_crit_damage", "crit_rate_max", "pen_knee",
+		"pen_slope", "pen_offset", "a_cap", "pair_floor", "min_damage"],
 	"skills": ["max_runes_per_skill", "cooldown_floor_s", "cooldown_floor_mul", "chain_falloff", "triggered_more",
 		"min_trigger_interval_s", "ticks_per_second", "caps"],
 	"caps": ["hits_per_cast", "projectiles_per_cast"],
@@ -31,6 +31,7 @@ const CARD_KEYS: Array[String] = ["name", "start", "default_weapon", "default_ou
 static var _default = null
 
 var rules: Dictionary = {}
+var types: Array = []  ## the element list (rules.damage.types) in processing/conversion order; [0] is always neutral
 var tags: Array = []
 var kits: Dictionary = {}  ## weapon family -> [kit tags]
 var cards: Dictionary = {}
@@ -76,8 +77,11 @@ func damage_rules() -> Dictionary:
 	return rules.get("damage", {})
 
 
+## The skills block plus `types`, so skill_build.gd resolves element tags from the data list too.
 func skill_rules() -> Dictionary:
-	return rules.get("skills", {})
+	var r: Dictionary = (rules.get("skills", {}) as Dictionary).duplicate()
+	r["types"] = types
+	return r
 
 
 ## The kit tags of a weapon family ([] for none/unknown).
@@ -96,7 +100,7 @@ func _parse_rules(raw: Dictionary) -> void:
 			continue
 		_keys(b, RULE_KEYS[block], "rules." + block, true)
 		for key in RULE_KEYS[block]:
-			if key == "caps":
+			if key in ["caps", "types", "default_set", "dual_set"]:
 				continue
 			if not _is_num(b.get(key)):
 				errors.append("rules.%s.%s must be a number" % [block, key])
@@ -109,6 +113,34 @@ func _parse_rules(raw: Dictionary) -> void:
 	else:
 		errors.append("rules.skills.caps is missing")
 	rules = raw.duplicate(true)
+	_check_damage_rules(raw.get("damage", {}))
+
+
+## Damage model v2 rules: the element list, the set choice words, a continuous pair-A knee, a sane floor and cap.
+func _check_damage_rules(d) -> void:
+	if not d is Dictionary:
+		return
+	var list = d.get("types")
+	if not list is Array or list.is_empty() or str(list[0]) != Vocab.NEUTRAL:
+		errors.append("rules.damage.types must be a list starting with %s" % Vocab.NEUTRAL)
+	else:
+		for t in list:
+			if not t is String or t == "" or types.has(t) or Vocab.SETS.has(t):
+				errors.append("rules.damage.types has a bad or repeated element %s" % [t])
+				continue
+			types.append(t)
+	if not Vocab.SETS.has(str(d.get("default_set", ""))):
+		errors.append("rules.damage.default_set must be one of %s" % [Vocab.SET_ORDER])
+	if not Vocab.DUAL_SET_RULES.has(str(d.get("dual_set", ""))):
+		errors.append("rules.damage.dual_set must be one of %s" % [Vocab.DUAL_SET_RULES])
+	if _is_num(d.get("pen_knee")) and _is_num(d.get("pen_slope")) and _is_num(d.get("pen_offset")):
+		var knee := float(d["pen_knee"])
+		if absf((knee + 1.0) - (knee * float(d["pen_slope"]) + float(d["pen_offset"]))) > 0.0001:
+			errors.append("rules.damage: pair A must be continuous at the knee (knee + 1 = knee x slope + offset)")
+	if _is_num(d.get("pair_floor")) and (float(d["pair_floor"]) <= 0.0 or float(d["pair_floor"]) > 1.0):
+		errors.append("rules.damage.pair_floor must be in (0, 1]")
+	if _is_num(d.get("a_cap")) and _is_num(d.get("pair_floor")) and float(d["a_cap"]) > 0.0 and float(d["a_cap"]) < float(d["pair_floor"]):
+		errors.append("rules.damage.a_cap must be above pair_floor (or <= 0 for no cap)")
 
 
 func _parse_tags(raw: Dictionary) -> void:
@@ -122,7 +154,7 @@ func _parse_tags(raw: Dictionary) -> void:
 			errors.append("tags.tags has a bad or repeated tag %s" % [t])
 			continue
 		tags.append(t)
-	for t in Vocab.DAMAGE_TYPES + Vocab.DERIVED_TAGS:
+	for t in types + Vocab.DERIVED_TAGS:
 		if not tags.has(t):
 			errors.append("tags.tags must list the built-in tag %s" % t)
 
@@ -165,7 +197,7 @@ func _parse_skills(raw: Dictionary) -> void:
 			errors.append("%s.requires '%s' is unknown" % [label, s.get("requires", "")])
 		_check_tags(s.get("tags"), label + ".tags", false)
 		for t in s.get("tags", []):
-			if Vocab.DAMAGE_TYPES.has(str(t)) or Vocab.DERIVED_TAGS.has(str(t)):
+			if types.has(str(t)) or Vocab.DERIVED_TAGS.has(str(t)):
 				errors.append("%s.tags: %s is derived from the payload, do not author it" % [label, t])
 		if not _is_num(s.get("cooldown")) or float(s.get("cooldown", 0)) < 0:
 			errors.append("%s.cooldown must be a number >= 0" % label)
@@ -212,14 +244,14 @@ func _check_payload(p, label: String) -> void:
 	_keys(p, PAYLOAD_KEYS, label)
 	if not _is_num(p.get("power")) or float(p.get("power", 0)) <= 0:
 		errors.append("%s.power must be a number > 0" % label)
-	var split = p.get("split", {"physical": 1.0})
+	var split = p.get("split", {Vocab.NEUTRAL: 1.0})
 	if not split is Dictionary or split.is_empty():
 		errors.append("%s.split must be an object" % label)
 	else:
 		var total := 0.0
 		for t in split:
-			if not Vocab.DAMAGE_TYPES.has(str(t)):
-				errors.append("%s.split: unknown damage type %s" % [label, t])
+			if not types.has(str(t)):
+				errors.append("%s.split: unknown element %s" % [label, t])
 			elif not _is_num(split[t]) or float(split[t]) < 0:
 				errors.append("%s.split.%s must be a number >= 0" % [label, t])
 			else:
@@ -349,23 +381,35 @@ func check_mod(mod, label: String) -> void:
 		errors.append("%s: unknown stat %s" % [label, stat])
 		return
 	_keys(mod, Vocab.MOD_FIELDS + ["against"], where)
+	if mod.has("ailment") and (stat != "status_resist" or not Vocab.AILMENTS.has(str(mod["ailment"]))):
+		errors.append("%s.ailment: only status_resist may name one, and it must be a known ailment" % where)
 	if not _is_num(mod.get("value")):
 		errors.append("%s.value must be a number" % where)
 	for key in ["tags", "not_tags", "against"]:
 		if mod.has(key):
 			_check_tags(mod[key], "%s.%s" % [where, key], true)
+	if stat == "stat_as":
+		if mod.has("kind") or mod.has("type"):
+			errors.append("%s: stat_as takes from/to/value only" % where)
+		var sf := str(mod.get("from", ""))
+		var st := str(mod.get("to", ""))
+		if not Vocab.SHARE_STATS.has(sf) or not Vocab.SHARE_STATS.has(st) or sf == st:
+			errors.append("%s: stat_as from/to must be two different stats of %s" % [where, Vocab.SHARE_STATS])
+		if _is_num(mod.get("value")) and (float(mod["value"]) <= 0 or float(mod["value"]) > 1):
+			errors.append("%s.value must be in (0, 1]" % where)
+		return
 	if stat == "convert" or stat == "gain_as":
 		if mod.has("kind"):
 			errors.append("%s: %s takes no kind" % [where, stat])
 		var from := str(mod.get("from", ""))
 		var to := str(mod.get("to", ""))
-		if not Vocab.DAMAGE_TYPES.has(to):
-			errors.append("%s.to: unknown damage type %s" % [where, to])
+		if not types.has(to):
+			errors.append("%s.to: unknown element %s" % [where, to])
 		if stat == "gain_as" or mod.has("from"):
-			if not Vocab.DAMAGE_TYPES.has(from):
-				errors.append("%s.from: unknown damage type %s" % [where, from])
-			elif stat == "convert" and Vocab.DAMAGE_TYPES.find(to) <= Vocab.DAMAGE_TYPES.find(from):
-				errors.append("%s: conversion must go forward (%s -> %s); order is %s" % [where, from, to, Vocab.DAMAGE_TYPES])
+			if not types.has(from):
+				errors.append("%s.from: unknown element %s" % [where, from])
+			elif stat == "convert" and types.find(to) <= types.find(from):
+				errors.append("%s: conversion must go forward (%s -> %s); order is %s" % [where, from, to, types])
 		if _is_num(mod.get("value")) and (float(mod["value"]) < 0 or (stat == "convert" and float(mod["value"]) > 1)):
 			errors.append("%s.value out of range" % where)
 		return
@@ -375,8 +419,8 @@ func check_mod(mod, label: String) -> void:
 	if not (Vocab.STATS[stat] as Array).has(kind):
 		errors.append("%s: kind '%s' not allowed (allowed %s)" % [where, kind, Vocab.STATS[stat]])
 	if Vocab.TYPED_STATS.has(stat):
-		if not Vocab.DAMAGE_TYPES.has(str(mod.get("type", ""))):
-			errors.append("%s.type: unknown damage type %s" % [where, mod.get("type", "")])
+		if not types.has(str(mod.get("type", ""))) or str(mod.get("type", "")) == Vocab.NEUTRAL:
+			errors.append("%s.type: must be an element (not %s): %s" % [where, Vocab.NEUTRAL, mod.get("type", "")])
 	elif mod.has("type"):
 		errors.append("%s: type only belongs to %s" % [where, Vocab.TYPED_STATS])
 

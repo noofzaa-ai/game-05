@@ -1,0 +1,75 @@
+{
+	"_comment": "DRAFT item stat tables for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game: logic/build/stat_tables.gd validates it and tests/test_build_balance.gd measures PEN / crit / magic / hybrid builds against data/build/monster_defense.json with it. bands = gear bands by zone (gear_level = catalog req_level of the zone's gear). Every per-band list has one value per band = the MID roll of an epic item; a roll lands in mid x (1 +- roll_spread) x the rarity roll_mul. main = the item's main stat, sub = one substat line, implicit = the weapon's second fixed line. group: offense / defense / utility; set: which stat set a line feeds (physical / magic / both). hybrid: rare+ items may roll a hybrid line that gives BOTH stats of a pair at factor x the single value. Percent stats in % points. All numbers placeholders until the Boss plays.",
+	"version": 1,
+	"bands": [
+		{"id": "band1", "zone": "goblin_base", "gear_level": 1},
+		{"id": "band2", "zone": "pyramid", "gear_level": 15},
+		{"id": "band3", "zone": "orc_camp", "gear_level": 20},
+		{"id": "band4", "zone": "elder_tree", "gear_level": 30}
+	],
+	"rarities": [
+		{"id": "normal", "substats": 1, "roll_mul": 0.85},
+		{"id": "rare", "substats": 2, "roll_mul": 0.95},
+		{"id": "epic", "substats": 3, "roll_mul": 1.0},
+		{"id": "legendary", "substats": 4, "roll_mul": 1.1}
+	],
+	"roll_spread": 0.15,
+	"stats": {
+		"atk": {"group": "offense", "set": "physical", "main": [20, 34, 50, 68], "sub": [4, 6.5, 9.5, 13]},
+		"matk": {"group": "offense", "set": "magic", "main": [20, 34, 50, 68], "sub": [4, 6.5, 9.5, 13]},
+		"pen": {"group": "offense", "set": "physical", "main": [26, 35, 45, 56], "sub": [6.5, 8.5, 11, 14], "implicit": [35, 75, 125, 180]},
+		"mpen": {"group": "offense", "set": "magic", "main": [26, 35, 45, 56], "sub": [6.5, 8.5, 11, 14], "implicit": [35, 75, 125, 180]},
+		"crit_rate": {"group": "offense", "set": "both", "main": [16, 16, 16, 16], "sub": [6, 6, 6, 6]},
+		"crit_damage": {"group": "offense", "set": "both", "main": [45, 50, 56, 62], "sub": [11, 12.5, 14, 15.5]},
+		"damage_bonus": {"group": "offense", "set": "both", "main": [6, 8, 10, 12], "sub": [1.5, 2, 2.5, 3]},
+		"flat_damage": {"group": "offense", "set": "both", "main": [8, 14, 22, 32], "sub": [2, 3.5, 5.5, 8]},
+		"element_bonus": {"group": "offense", "set": "both", "typed": true, "main": [12, 16, 20, 24], "sub": [3, 4, 5, 6]},
+		"element_pen": {"group": "offense", "set": "both", "typed": true, "main": [10, 14, 18, 22], "sub": [2.5, 3.5, 4.5, 5.5]},
+		"status_chance": {"group": "offense", "set": "both", "main": [8, 10, 12, 14], "sub": [2, 2.5, 3, 3.5]},
+		"max_hp": {"group": "defense", "set": "both", "main": [40, 70, 110, 160], "sub": [8, 14, 22, 32]},
+		"def": {"group": "defense", "set": "physical", "main": [10, 14, 18, 22], "sub": [2.5, 3.5, 4.5, 5.5]},
+		"mdef": {"group": "defense", "set": "magic", "main": [10, 14, 18, 22], "sub": [2.5, 3.5, 4.5, 5.5]},
+		"crit_resist": {"group": "defense", "set": "both", "main": [20, 25, 30, 35], "sub": [5, 6, 7, 8]},
+		"crit_guard": {"group": "defense", "set": "both", "main": [6, 7, 8, 9], "sub": [2, 2, 2.5, 2.5]},
+		"damage_reduction": {"group": "defense", "set": "both", "main": [5, 6, 7, 8], "sub": [1.2, 1.5, 1.8, 2]},
+		"flat_reduction": {"group": "defense", "set": "both", "main": [6, 10, 16, 24], "sub": [1.5, 2.5, 4, 6]},
+		"element_resist": {"group": "defense", "set": "both", "typed": true, "main": [12, 16, 20, 24], "sub": [3, 4, 5, 6]},
+		"status_resist": {"group": "defense", "set": "both", "main": [10, 12, 14, 16], "sub": [2.5, 3, 3.5, 4]},
+		"attack_speed": {"group": "utility", "set": "both", "main": [6, 8, 10, 12], "sub": [1.5, 2, 2.5, 3]},
+		"move_speed": {"group": "utility", "set": "both", "main": [6, 8, 10, 12], "sub": [1.5, 2, 2.5, 3]}
+	},
+	"hybrid": {
+		"_comment": "A hybrid line gives both stats of a pair at factor x the single-stat value (main or sub). Rare and better only. The balance check builds the hybrid hero from these lines.",
+		"factor": 0.65,
+		"pairs": [["atk", "matk"], ["pen", "mpen"]],
+		"rarities": ["rare", "epic", "legendary"]
+	},
+	"slots": {
+		"_comment": "main = what the slot's main stat may be (one per item). Weapons: a physical weapon family rolls atk + pen implicit, a focus rolls matk + mpen implicit (hybrid weapons: rare+). Every slot rolls substats from every stat of groups offense/defense/utility except its own main. offense_slots = the 6 slots a damage build fills with offense mains (the balance check budget).",
+		"weapon": {"main": ["atk", "matk"], "implicit": ["pen", "mpen"]},
+		"necklace": {"main": ["pen", "mpen", "crit_rate", "crit_damage", "damage_bonus"]},
+		"earring": {"main": ["pen", "mpen", "crit_rate", "crit_damage", "status_chance"]},
+		"bracelet": {"main": ["pen", "mpen", "crit_rate", "crit_damage", "attack_speed"]},
+		"back": {"main": ["pen", "mpen", "crit_rate", "crit_damage", "element_bonus"]},
+		"ring": {"main": ["element_pen", "flat_damage", "element_resist", "status_resist"]},
+		"shirt": {"main": ["def", "mdef", "max_hp"]},
+		"pants": {"main": ["max_hp", "def", "mdef"]},
+		"armband": {"main": ["def", "mdef", "crit_resist"]},
+		"shoes": {"main": ["move_speed", "crit_guard", "damage_reduction"]},
+		"offhand": {"main": ["def", "mdef", "damage_reduction", "flat_reduction"]}
+	},
+	"budget": {
+		"_comment": "The focused damage build the balance check assumes per band: the weapon (main + implicit), offense_mains offense main stats and offense_subs offense substat lines (epic, mid roll). Defence slots are not part of it.",
+		"offense_mains": 6,
+		"offense_subs": 12,
+		"crit_mains": {"crit_rate": 3, "crit_damage": 3},
+		"crit_subs": {"crit_rate": 6, "crit_damage": 6},
+		"hybrid_share": 1.0,
+		"hybrid_detour_more": -0.1,
+		"tank_mains": 3,
+		"tank_subs": 6,
+		"light_mains": 1,
+		"light_subs": 2,
+		"_hybrid": "The hybrid hero = the physical PEN build + the tree's hybrid keystone (stat_as atk->matk and pen->mpen at hybrid_share) + hybrid_detour_more = the damage the detour points would have bought (design v3 2.3 path cost). It casts half attacks, half spells."
+	}
+}

@@ -1,7 +1,7 @@
 {
-	"_comment": "The closed tag list (design v1 3.3 + kit tags). Skills, runes, mods and tree nodes may only name these. damaging/triggered and the 5 damage types are derived by code (a skill must not author them); mods and rune needs may name them. Adding a tag = add it here.",
+	"_comment": "The closed tag list (design v1 3.3 + kit tags). Skills, runes, mods and tree nodes may only name these. damaging/triggered and the element tags (rules.json damage.types: neutral = no element) are derived by code (a skill must not author them); mods and rune needs may name them. Adding a tag = add it here.",
 	"tags": [
-		"physical", "fire", "frost", "storm", "blight",
+		"neutral", "fire", "frost", "storm", "blight",
 		"damaging", "triggered",
 		"attack", "spell", "warcry", "movement",
 		"melee", "projectile", "hitscan", "area", "nova", "ground", "zone", "line", "dash", "leap", "trap",

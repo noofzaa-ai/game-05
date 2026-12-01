@@ -51,9 +51,11 @@ static func assemble(data, spec: Dictionary) -> Dictionary:
 	return {"ok": errors.is_empty(), "errors": errors, "card": card_id, "kit": kit, "mods": mods, "skills": compiled}
 
 
-## Resolves every strike of one cast of `skill` (compiled). targets: [{defense, resist, immune, tags, mods}]; strike i
-## hits targets[i % size] (Phase 0 stand-in for real geometry). Returns {total, hits: [resolve() results]}.
-static func cast(data, skill: Dictionary, atk: float, build_mods: Array, targets: Array, rng: RandomNumberGenerator, triggered: bool = false) -> Dictionary:
+## Resolves every strike of one cast of `skill` (compiled). stats: the hero's stat block (damage.gd resolve() attacker:
+## atk, matk, pen, mpen, crit_rate, crit_damage, ...; gear goes here); build_mods: tree/buff mods. targets: defender
+## blocks (def, mdef, crit_resist, ..., element_resist, immune, tags, mods); strike i hits targets[i % size] (Phase 0
+## stand-in for real geometry). Returns {total, hits: [resolve() results]}.
+static func cast(data, skill: Dictionary, stats: Dictionary, build_mods: Array, targets: Array, rng: RandomNumberGenerator, triggered: bool = false) -> Dictionary:
 	var hits: Array = []
 	var total := 0.0
 	if targets.is_empty():
@@ -61,7 +63,9 @@ static func cast(data, skill: Dictionary, atk: float, build_mods: Array, targets
 	var strikes := SkillBuild.plan_strikes(skill, data.skill_rules())
 	for i in strikes.size():
 		var hit := SkillBuild.strike_hit(skill, strikes[i], triggered, data.skill_rules())
-		var r := Damage.resolve(hit, {"atk": atk, "mods": build_mods}, targets[i % targets.size()], data.damage_rules(), rng)
+		var attacker: Dictionary = stats.duplicate()
+		attacker["mods"] = build_mods
+		var r := Damage.resolve(hit, attacker, targets[i % targets.size()], data.damage_rules(), rng)
 		hits.append(r)
 		total += float(r["total"])
 	return {"total": total, "hits": hits}
