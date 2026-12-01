@@ -12,7 +12,7 @@ var data
 
 
 func run(ctx) -> void:
-	data = BuildData.load_from("res://data/build/")
+	data = BuildData.load_from("res://data/build/", BuildData.TEST_TREE)
 	ctx.check("build data loads without errors %s" % [data.errors], data.errors.is_empty())
 	_requirements(ctx)
 	_tags(ctx)
@@ -133,7 +133,7 @@ func _tree(ctx) -> void:
 	ctx.check("tree: Might -> Arcana notable via the connector = 6", PassiveTree.path_cost(data, "start_might", "arcana_notable") == 6)
 	ctx.check("tree: Grace -> Arcana notable via the centre = 6", PassiveTree.path_cost(data, "start_grace", "arcana_notable") == 6)
 	ctx.check("tree: start to start = 8 (both ends, no shortcut)", PassiveTree.path_cost(data, "start_might", "start_arcana") == 8)
-	var walled = BuildData.load_from("res://data/build/")
+	var walled = BuildData.load_from("res://data/build/", BuildData.TEST_TREE)
 	walled.edges["start_arcana"].append("might_t1")
 	walled.edges["might_t1"].append("start_arcana")
 	ctx.check("tree: another card's start is a wall (7 the long way, not 3 through it)", PassiveTree.path_cost(walled, "start_might", "arcana_t1") == 7)

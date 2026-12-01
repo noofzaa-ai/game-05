@@ -25,7 +25,13 @@ const SKILL_KEYS: Array[String] = ["name", "requires", "tags", "delivery", "payl
 const PAYLOAD_KEYS: Array[String] = ["power", "split", "ailments"]
 const BUFF_KEYS: Array[String] = ["mods", "shield", "heal"]
 const RUNE_KEYS: Array[String] = ["name", "category", "ink", "needs_any", "needs_all", "needs_none", "ops", "mods"]
-const NODE_KEYS: Array[String] = ["kind", "axis", "name", "mods"]
+const NODE_KEYS: Array[String] = ["kind", "axis", "name", "mods", "region", "axes", "cluster", "role", "attributes",
+	"choice", "text", "consumes", "produces", "weapons", "grip", "requires", "price", "loop", "pos", "polar", "radius"]
+const REGION_KEYS: Array[String] = ["kind", "name", "axes", "card", "links"]
+## Weapon families a grip node may name: kits.json families + the later kits (phase1_plan.md Q6; no catalog item yet).
+const LATER_WEAPONS: Array[String] = ["dagger", "spear", "hammer", "tome"]
+## The Phase 0 20-node test tree, kept for the skill/loadout tests (load_from(folder, TEST_TREE)).
+const TEST_TREE := "tree_test"
 const CARD_KEYS: Array[String] = ["name", "start", "default_weapon", "default_outfit"]
 
 static var _default = null
@@ -39,6 +45,8 @@ var skills: Dictionary = {}
 var runes: Dictionary = {}
 var nodes: Dictionary = {}  ## tree node id -> node
 var edges: Dictionary = {}  ## tree node id -> [neighbour ids] (sorted)
+var regions: Dictionary = {}  ## tree region id -> {kind, name, axes, card?, links?} (full tree only)
+var tree_meta: Dictionary = {}
 var errors: Array[String] = []
 
 
@@ -48,11 +56,12 @@ static func load_default():
 	return _default
 
 
-static func load_from(folder: String):
+## tree_file: the tree json name without extension ("tree" = the 543-node tree, TEST_TREE = the Phase 0 test tree).
+static func load_from(folder: String, tree_file: String = "tree"):
 	var raw := {}
 	var data = new()
 	for name in FILES:
-		var path := folder.path_join(name + ".json")
+		var path := folder.path_join((tree_file if name == "tree" else name) + ".json")
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 		if not parsed is Dictionary:
 			data.errors.append("%s is missing or not valid JSON" % path)
@@ -389,9 +398,26 @@ func check_mod(mod, label: String) -> void:
 		errors.append("%s.ailment: only status_resist may name one, and it must be a known ailment" % where)
 	if not _is_num(mod.get("value")):
 		errors.append("%s.value must be a number" % where)
-	for key in ["tags", "not_tags", "against"]:
+	for key in ["tags", "not_tags"]:
 		if mod.has(key):
 			_check_tags(mod[key], "%s.%s" % [where, key], true)
+	if mod.has("against"):
+		if not mod["against"] is Array:
+			errors.append("%s.against must be a list" % where)
+		else:
+			for t in mod["against"]:
+				if not tags.has(str(t)) and not Vocab.HOOK_ENEMY_STATES.has(str(t)):
+					errors.append("%s.against: unknown tag or enemy state %s" % [where, t])
+	for key in ["while", "kit"]:
+		if not mod.has(key):
+			continue
+		var allowed: Array = Vocab.HOOK_HERO_STATES if key == "while" else Vocab.KIT_TAGS
+		if not mod[key] is Array or mod[key].is_empty():
+			errors.append("%s.%s must be a non-empty list" % [where, key])
+			continue
+		for t in mod[key]:
+			if not allowed.has(str(t)):
+				errors.append("%s.%s: unknown word %s" % [where, key, t])
 	if stat == "stat_as":
 		if mod.has("kind") or mod.has("type"):
 			errors.append("%s: stat_as takes from/to/value only" % where)
@@ -432,7 +458,28 @@ func check_mod(mod, label: String) -> void:
 # --- tree ------------------------------------------------------------------------------------------------------------
 
 func _parse_tree(raw: Dictionary) -> void:
-	_keys(raw, ["nodes", "edges"], "tree", true)
+	_keys(raw, ["nodes", "edges", "meta", "regions"], "tree")
+	for key in ["nodes", "edges"]:
+		if not raw.has(key):
+			errors.append("tree: missing key '%s'" % key)
+	var regs = raw.get("regions", {})
+	if regs is Dictionary:
+		for rid in regs:
+			var r = regs[rid]
+			var where := "tree.regions.%s" % rid
+			if not r is Dictionary:
+				errors.append("%s must be an object" % where)
+				continue
+			_keys(r, REGION_KEYS, where)
+			if not Vocab.REGION_KINDS.has(str(r.get("kind", ""))):
+				errors.append("%s.kind '%s' is unknown" % [where, r.get("kind", "")])
+			for a in r.get("axes", []):
+				if not Vocab.AXES.has(str(a)):
+					errors.append("%s.axes: unknown axis %s" % [where, a])
+			regions[str(rid)] = (r as Dictionary).duplicate(true)
+	else:
+		errors.append("tree.regions must be an object")
+	tree_meta = (raw.get("meta", {}) as Dictionary).duplicate(true) if raw.get("meta", {}) is Dictionary else {}
 	var all = raw.get("nodes")
 	if not all is Dictionary or all.is_empty():
 		errors.append("tree.nodes must be a non-empty object")
@@ -454,6 +501,7 @@ func _parse_tree(raw: Dictionary) -> void:
 		_check_mods(n.get("mods", []), label + ".mods")
 		if kind == "start" and not n.get("mods", []).is_empty():
 			errors.append("%s: a start gives no stats" % label)
+		_check_node(n, kind, label)
 		nodes[str(id)] = (n as Dictionary).duplicate(true)
 		edges[str(id)] = []
 	var list = raw.get("edges")
@@ -487,6 +535,100 @@ func _parse_tree(raw: Dictionary) -> void:
 					queue.append(nb)
 		if seen.size() != nodes.size():
 			errors.append("tree is not connected (%d of %d nodes reachable)" % [seen.size(), nodes.size()])
+	_check_tree_graph()
+
+
+## Per-node fields of the full tree (all optional for the Phase 0 test tree): region, attributes, hooks, grips, ...
+func _check_node(n: Dictionary, kind: String, label: String) -> void:
+	if not regions.is_empty() and not regions.has(str(n.get("region", ""))):
+		errors.append("%s.region '%s' is unknown" % [label, n.get("region", "")])
+	for a in n.get("axes", []):
+		if not Vocab.AXES.has(str(a)):
+			errors.append("%s.axes: unknown axis %s" % [label, a])
+	for key in ["name", "text", "price", "loop", "role", "cluster"]:
+		if n.has(key) and not n[key] is String:
+			errors.append("%s.%s must be text" % [label, key])
+	var attrs = n.get("attributes", {})
+	if not attrs is Dictionary:
+		errors.append("%s.attributes must be an object" % label)
+	else:
+		for a in attrs:
+			if not Vocab.ATTRIBUTES.values().has(str(a)):
+				errors.append("%s.attributes: unknown attribute %s" % [label, a])
+			elif not _is_num(attrs[a]) or float(attrs[a]) < 1 or float(attrs[a]) != floorf(float(attrs[a])):
+				errors.append("%s.attributes.%s must be a whole number >= 1" % [label, a])
+	if n.has("choice"):
+		var c = n["choice"]
+		if kind != "travel" or not c is Dictionary or not c.get("from") is Array or not _is_num(c.get("value")):
+			errors.append("%s.choice: only travel nodes, {from: [attributes], value}" % label)
+		else:
+			for a in c["from"]:
+				if not Vocab.ATTRIBUTES.values().has(str(a)):
+					errors.append("%s.choice: unknown attribute %s" % [label, a])
+	for key in ["consumes", "produces"]:
+		var list = n.get(key, [])
+		if not list is Array:
+			errors.append("%s.%s must be a list" % [label, key])
+			continue
+		for h in list:
+			if not Vocab.hooks().has(str(h)):
+				errors.append("%s.%s: unknown hook %s" % [label, key, h])
+	for w in n.get("weapons", []):
+		if not kits.has(str(w)) and not LATER_WEAPONS.has(str(w)):
+			errors.append("%s.weapons: unknown weapon family %s" % [label, w])
+	if n.has("grip") and not Vocab.GRIPS.has(str(n["grip"])):
+		errors.append("%s.grip '%s' is unknown" % [label, n["grip"]])
+	if n.has("requires"):
+		if kind != "confluence" or not n["requires"] is Dictionary:
+			errors.append("%s.requires: only a confluence has axis-point requirements" % label)
+		else:
+			for a in n["requires"]:
+				if not Vocab.AXES.has(str(a)) or not _is_num(n["requires"][a]):
+					errors.append("%s.requires: bad axis requirement %s" % [label, a])
+	if kind == "confluence" and (not n.get("requires") is Dictionary or (n.get("requires", {}) as Dictionary).size() != 2):
+		errors.append("%s: a confluence needs points in exactly 2 axes (requires)" % label)
+	if kind in ["socket", "keystone", "start"] and attrs is Dictionary and not attrs.is_empty():
+		errors.append("%s: a %s gives no attributes" % [label, kind])
+	if kind == "socket" and not n.get("mods", []).is_empty():
+		errors.append("%s: a socket gives no stats (the Inkstone does)" % label)
+	for key in ["pos", "polar"]:
+		if n.has(key) and (not n[key] is Array or n[key].size() != 2 or not _is_num(n[key][0]) or not _is_num(n[key][1])):
+			errors.append("%s.%s must be [x, y]" % [label, key])
+
+
+## Graph rules: sockets are leaves (an Inkstone never adds a path), starts never touch, socket radius lists name real
+## nodes, and (full tree) each card start reaches every node with the other starts as walls.
+func _check_tree_graph() -> void:
+	var starts: Array = []
+	for id in nodes:
+		var kind := str(nodes[id].get("kind", ""))
+		if kind == "start":
+			starts.append(id)
+		elif kind == "socket":
+			if edges[id].size() != 1:
+				errors.append("tree: socket %s must be a leaf (1 edge, has %d): Inkstones never add a path" % [id, edges[id].size()])
+			for r in nodes[id].get("radius", []):
+				if not nodes.has(str(r)):
+					errors.append("tree: socket %s radius names unknown node %s" % [id, r])
+	for s in starts:
+		for e in edges[s]:
+			if str(nodes[e].get("kind", "")) == "start":
+				errors.append("tree: starts %s and %s touch" % [s, e])
+	if regions.is_empty():
+		return
+	for s in starts:
+		var seen := {s: true}
+		var queue: Array = [s]
+		while not queue.is_empty():
+			var cur = queue.pop_front()
+			for nb in edges[cur]:
+				if seen.has(nb) or str(nodes[nb].get("kind", "")) == "start":
+					continue
+				seen[nb] = true
+				queue.append(nb)
+		var missing := nodes.size() - starts.size() + 1 - seen.size()
+		if missing != 0:
+			errors.append("tree: %d nodes unreachable from %s without passing another start" % [missing, s])
 
 
 func _parse_cards(raw: Dictionary) -> void:

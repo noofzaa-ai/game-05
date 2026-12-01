@@ -11,15 +11,25 @@ var base: Dictionary = {}
 
 func run(ctx) -> void:
 	for name in BuildData.FILES:
-		base[name] = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + name + ".json"))
-	var shipped = BuildData.load_from(FOLDER)
-	ctx.check("data/build loads without errors %s" % [shipped.errors], shipped.errors.is_empty())
-	ctx.check("v0 dataset size: 7 skills, 10 runes, 20 nodes, 4 cards, 4 kits", shipped.skills.size() == 7 and shipped.runes.size() == 10 and shipped.nodes.size() == 20 and shipped.cards.size() == 4 and shipped.kits.size() == 4)
+		var file: String = BuildData.TEST_TREE if name == "tree" else name
+		base[name] = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + file + ".json"))
+	var full = BuildData.load_from(FOLDER)
+	ctx.check("data/build loads without errors with the full tree %s" % [full.errors.slice(0, 5)], full.errors.is_empty())
+	ctx.check("full tree: 543 nodes", full.nodes.size() == 543)
+	var shipped = BuildData.load_from(FOLDER, BuildData.TEST_TREE)
+	ctx.check("data/build loads without errors with the test tree %s" % [shipped.errors], shipped.errors.is_empty())
+	ctx.check("v0 dataset size: 7 skills, 10 runes, 20 test nodes, 4 cards, 4 kits", shipped.skills.size() == 7 and shipped.runes.size() == 10 and shipped.nodes.size() == 20 and shipped.cards.size() == 4 and shipped.kits.size() == 4)
 	ctx.check("4 cards, one per axis start", shipped.cards.keys().map(func(c): return str(shipped.nodes[shipped.cards[c]["start"]]["axis"])).size() == 4)
 	ctx.check("an unchanged copy parses clean", _parse(func(_r): pass).errors.is_empty())
 	ctx.check("a missing folder is a load error", not BuildData.load_from("res://data/build_nope/").errors.is_empty())
 	_bad(ctx)
 	_layering(ctx)
+
+
+static func _socket_path(r: Dictionary) -> void:
+	r["tree"]["nodes"]["sock"] = {"kind": "socket", "name": "S"}
+	r["tree"]["edges"].append(["sock", "might_t1"])
+	r["tree"]["edges"].append(["sock", "arcana_t1"])
 
 
 func _parse(edit: Callable):
@@ -106,6 +116,13 @@ func _bad(ctx) -> void:
 		"status_resist naming an unknown ailment": func(r): r["tree"]["nodes"]["might_t1"]["mods"] = [{"stat": "status_resist", "kind": "add", "value": 5, "ailment": "itch"}],
 		"unknown rules key": func(r): r["rules"]["skills"]["ultimate_gauge"] = 100,
 		"cap below 1": func(r): r["rules"]["skills"]["caps"]["hits_per_cast"] = 0,
+		"node with an unknown hook": func(r): r["tree"]["nodes"]["might_notable"]["consumes"] = ["sneeze"],
+		"node with an unknown attribute": func(r): r["tree"]["nodes"]["might_t1"]["attributes"] = {"luck": 4},
+		"mod `while` naming a non hero state": func(r): r["tree"]["nodes"]["might_t1"]["mods"][0]["while"] = ["burn"],
+		"mod `kit` naming an unknown kit": func(r): r["tree"]["nodes"]["might_t1"]["mods"][0]["kit"] = ["axe"],
+		"socket with two edges (an Inkstone path)": func(r): _socket_path(r),
+		"confluence without requirements": func(r): r["tree"]["nodes"]["might_notable"]["kind"] = "confluence",
+		"keystone with attributes": func(r): r["tree"]["nodes"]["centre_keystone"]["attributes"] = {"weight": 2},
 	}
 	for what in cases:
 		var d = _parse(cases[what])

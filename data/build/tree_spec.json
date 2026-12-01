@@ -1,0 +1,467 @@
+{
+	"_comment": "Hand-authored spec of the 543-node round tree (docs/design/skill_system/phase1_tree.md, phase1_tree_full.md). tools/build_tree/gen_tree.py turns it into data/build/tree.json deterministically. Content (notables, keystones, Confluences, sockets, cluster lines, small-node pattern lines, names) is authored here; the generator only places it on the fixed wheel/spine/connector layout and fills attribute grants. Numbers are placeholders until the Boss plays. Mods use the modifier language of logic/build (tags never skill ids); verbs that the modifier language cannot express yet are `text` + hooks (consumes/produces).",
+	"version": 1,
+	"layout": {
+		"_comment": "Routing rules (path-cost bands): Threshold 3 smalls, connector 5 travel nodes from T3 to the rim wheel entry, bridge spine 6 smalls from T3 to the centre gate (gate = 6th), gates of opposite axes adjacent (the bridge crossing), adjacent gates joined by one Still Pool corner small. Keystone guard = smalls on the spur before a keystone.",
+		"threshold": 3,
+		"connector": 5,
+		"spine": 6,
+		"bridge_wheel_at": 2,
+		"socket_radius": 3,
+		"axis_slots": {
+			"P1": {"angle": -13, "r": 292},
+			"P2": {"angle": 13, "r": 292},
+			"P3": {"angle": -24, "r": 405},
+			"P4": {"angle": 0, "r": 418},
+			"P5": {"angle": 24, "r": 405}
+		},
+		"axis_roads": [["P1", "P3", 2], ["P2", "P5", 2], ["P3", "P4", 1], ["P5", "P4", 1], ["T3", "P4", 3], ["P1", "P2", 1]]
+	},
+	"attributes": {"might": "weight", "arcana": "wit", "spirit": "heart", "grace": "flick"},
+	"attr_values": {
+		"threshold": 2, "axis_small": 4, "axis_notable": 6, "grip_small_extra": 1,
+		"connector": 1, "connector_choice": 2, "hybrid_small": 2, "hybrid_notable": 3,
+		"pool_small": 1, "pool_small_extra": 2, "pool_notable": 2
+	},
+	"strokes": ["Dot", "Line", "Wash", "Hook", "Tail"],
+	"weapons": {
+		"blade": {"name": "Sword & shield", "attrs": ["weight", "heart"], "kit": ["melee", "one_hand", "shield"], "grip_kit": ["shield"], "group": "close"},
+		"greatsword": {"name": "Greatsword", "attrs": ["weight"], "kit": ["melee", "two_hand"], "grip_kit": ["two_hand"], "group": "heavy"},
+		"longbow": {"name": "Longbow", "attrs": ["flick"], "kit": ["bow"], "grip_kit": ["bow"], "group": "far"},
+		"magic": {"name": "Staff", "attrs": ["wit"], "kit": ["focus"], "grip_kit": ["focus"], "group": "far"},
+		"dagger": {"name": "Dagger", "attrs": ["flick", "weight"], "kit": ["melee", "one_hand", "light"], "grip_kit": ["light"], "group": "close"},
+		"spear": {"name": "Spear", "attrs": ["weight", "flick"], "kit": ["melee", "two_hand", "reach"], "grip_kit": ["reach"], "group": "heavy"},
+		"hammer": {"name": "Hammer", "attrs": ["weight", "heart"], "kit": ["melee", "two_hand", "blunt"], "grip_kit": ["blunt"], "group": "heavy"},
+		"tome": {"name": "Tome / orb", "attrs": ["wit", "heart"], "kit": ["focus"], "grip_kit": ["focus"], "group": "far"}
+	},
+	"grip_groups": {
+		"heavy": {"kit": ["two_hand"], "weapons": ["greatsword", "spear", "hammer"], "via": "m1"},
+		"close": {"kit": ["one_hand", "shield"], "weapons": ["blade", "dagger"], "via": "m3"},
+		"far": {"kit": ["bow", "focus"], "weapons": ["longbow", "magic", "tome"], "via": "m2"}
+	},
+	"grip_small_line": {"stat": "damage", "kind": "increased", "value": 0.06},
+	"threshold_lines": [
+		[{"stat": "max_hp", "kind": "increased", "value": 0.04}],
+		[{"stat": "damage", "kind": "increased", "value": 0.05}],
+		[{"stat": "ink", "kind": "add", "value": 1}]
+	],
+	"axes": {
+		"might": {
+			"name": "Might", "card": "gravestroke", "angle": -90, "start_name": "Gravestroke's Seat",
+			"threshold_names": ["Wet Brush", "Loaded Brush", "First Press"],
+			"connector_tag": "melee",
+			"defence": {"names": ["Thick Paper", "Heavy Sheet"], "lines": [[{"stat": "max_hp", "kind": "increased", "value": 0.04}], [{"stat": "max_hp", "kind": "add", "value": 20}]]},
+			"stat_set": {"names": ["Pressed Ink", "Driven Nib"], "lines": [[{"stat": "atk", "kind": "add", "value": 2}], [{"stat": "pen", "kind": "add", "value": 6}]]},
+			"verb": {"names": ["Falling Weight"], "lines": [[]], "produces": ["stagger"], "text": "Heavy hits have a 5% chance to stagger."},
+			"clusters": [
+				{"id": "grips_of_weight", "name": "Grips of Weight", "word": "Grip", "slot": "P1", "grips": true,
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["attack"]}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["attack"]}]],
+					"notables": [
+						{"id": "hewing_grip", "name": "Hewing Grip", "grip": "heavy", "role": "bridge", "consumes": ["gathered"], "produces": ["grit"], "text": "Heavy hits that hit 3 or more enemies give 1 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["heavy"]}]},
+						{"id": "close_grip", "name": "Close Grip", "grip": "close", "role": "bridge", "consumes": ["block", "evade"], "produces": ["grit"], "text": "Blocks and evades give 1 grit (ICD 1 s).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["melee"]}]},
+						{"id": "planted_grip", "name": "Planted Grip", "grip": "far", "role": "bridge", "consumes": ["still"], "produces": ["stagger"], "text": "While still, projectiles stagger on hit (15%).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["projectile"], "while": ["still"]}]}
+					]},
+				{"id": "quake", "name": "Quake", "word": "Quake", "slot": "P2",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["heavy"]}], [{"stat": "area", "kind": "increased", "value": 0.06, "tags": ["heavy"]}]],
+					"notables": [
+						{"id": "ground_shaker", "name": "Ground Shaker", "role": "enabler", "consumes": ["hit"], "produces": ["stagger"], "text": "Area melee hits stagger 25% of the time.", "mods": [{"stat": "area", "kind": "increased", "value": 0.10, "tags": ["melee"]}]},
+						{"id": "second_tremor", "name": "Second Tremor", "role": "bridge", "consumes": ["consume"], "produces": ["gathered"], "text": "Consuming stagger releases a shockwave (r2) that pulls enemies 1 m.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["area"]}]},
+						{"id": "stone_patience", "name": "Stone Patience", "role": "payoff", "consumes": ["stagger"], "produces": [], "text": "Staggered enemies take 15% more from heavy hits; your staggers last 30% longer.", "mods": [{"stat": "damage", "kind": "more", "value": 0.15, "tags": ["heavy"], "against": ["stagger"]}]}
+					]},
+				{"id": "grit_cluster", "name": "Grit", "word": "Grit", "slot": "P4",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["melee"]}], [{"stat": "max_hp", "kind": "add", "value": 15}]],
+					"notables": [
+						{"id": "iron_reserve", "name": "Iron Reserve", "role": "enabler", "consumes": ["hurt"], "produces": ["grit"], "text": "Max grit +2; a hit for more than 8% of max HP gives 1 grit.", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.06}]},
+						{"id": "spent_fury", "name": "Spent Fury", "role": "bridge", "consumes": ["grit"], "produces": ["stagger"], "text": "Spending 3 or more grit at once staggers everything the skill hits.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["melee", "area"]}]},
+						{"id": "blood_tithe", "name": "Blood Tithe", "role": "bridge", "consumes": ["low_hp"], "produces": ["grit"], "text": "While low_hp, gain 1 grit every 2 s.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "while": ["low_hp"]}]}
+					]},
+				{"id": "bulwark", "name": "Bulwark", "word": "Bulwark", "slot": "P3",
+					"line": [[{"stat": "def", "kind": "increased", "value": 0.05}], [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["counter"]}]],
+					"notables": [
+						{"id": "shell_breaker", "name": "Shell Breaker", "role": "bridge", "consumes": ["shielded"], "produces": ["broken"], "text": "While shielded, your melee hits break the target (Spirit's shields feed Might).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["melee"], "while": ["shielded"]}]},
+						{"id": "answering_blow", "name": "Answering Blow", "role": "bridge", "consumes": ["taunted"], "produces": ["grit"], "text": "When a taunted enemy hits you, gain 1 grit; your next hit staggers.", "mods": [{"stat": "def", "kind": "increased", "value": 0.10}]}
+					]},
+				{"id": "sunder", "name": "Sunder", "word": "Sunder", "slot": "P5",
+					"line": [[{"stat": "pen", "kind": "add", "value": 6, "tags": ["heavy"]}], [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["melee"]}]],
+					"notables": [
+						{"id": "split_plate", "name": "Split Plate", "role": "bridge", "consumes": ["stagger"], "produces": ["broken"], "text": "Heavy hits on staggered enemies break them (4 s).", "mods": [{"stat": "pen", "kind": "add", "value": 10, "tags": ["heavy"]}]},
+						{"id": "crushing_weight", "name": "Crushing Weight", "role": "payoff", "consumes": ["bleed"], "produces": [], "text": "Hits on bleeding enemies gain PEN +30.", "mods": [{"stat": "pen", "kind": "add", "value": 30, "against": ["bleed"]}]},
+						{"id": "open_seams", "name": "Open Seams", "role": "bridge", "consumes": ["broken"], "produces": ["hexed"], "text": "Broken enemies are also hexed (MDEF -20%), so spells follow.", "mods": [{"stat": "mpen", "kind": "add", "value": 10, "against": ["broken"]}]}
+					]}
+			],
+			"keystones": [
+				{"id": "heavy_brush", "name": "Heavy Brush", "after": "sunder", "guard": 3, "consumes": ["hit"], "produces": ["consume"], "text": "Heavy skills deal 60% more damage with 30% more area; every heavy hit raises a consume event even with nothing to consume.", "price": "Cooldowns 50% longer.", "loop": "heavy hit -> consume -> Spark on Consume / Second Tremor / Shatter Lore without any setup", "mods": [{"stat": "damage", "kind": "more", "value": 0.6, "tags": ["heavy"]}, {"stat": "area", "kind": "more", "value": 0.3, "tags": ["heavy"]}, {"stat": "cooldown", "kind": "more", "value": 0.5}]},
+				{"id": "rooted_mountain", "name": "Rooted Mountain", "after": "bulwark", "guard": 3, "consumes": ["hurt"], "produces": ["block"], "text": "Immune to stagger and knockback; hits taken while still count as a block.", "price": "Cannot evade; the pilot never dodges.", "loop": "hurt -> block -> Riposte / Close Grip / Wall of Mercy (tank counter loop)", "mods": [{"stat": "damage_reduction", "kind": "add", "value": 5, "while": ["still"]}]},
+				{"id": "blood_ink", "name": "Blood Ink", "after": "grit_cluster", "guard": 2, "consumes": ["cast"], "produces": ["hurt", "low_hp"], "text": "Cooldowns recover 25% faster. Each cast costs 6% of max HP; HP paid raises hurt.", "price": "Each cast costs 6% max HP.", "loop": "cast -> hurt -> grit / Spark on Hurt / low_hp (self-fuelled berserker)", "mods": [{"stat": "cooldown", "kind": "more", "value": -0.25}]}
+			],
+			"sockets": [
+				{"id": "might_socket_a", "name": "Inkstone Socket (Quake-Sunder)", "at": "road:P2-P5:1", "where": "between Quake and Sunder"},
+				{"id": "might_socket_b", "name": "Inkstone Socket (Grips)", "at": "cluster:grips_of_weight:m3", "where": "Grips of Weight, near the Hunt connector"}
+			]
+		},
+		"arcana": {
+			"name": "Arcana", "card": "inkwright", "angle": 0, "start_name": "Inkwright's Desk",
+			"threshold_names": ["Wet Sheet", "Read Margin", "First Glyph"],
+			"connector_tag": "spell",
+			"defence": {"names": ["Sized Paper", "Warded Margin"], "lines": [[{"stat": "mdef", "kind": "increased", "value": 0.06}], [{"stat": "mdef", "kind": "add", "value": 6}]]},
+			"stat_set": {"names": ["Steeped Ink", "Sharp Nib"], "lines": [[{"stat": "matk", "kind": "add", "value": 2}], [{"stat": "mpen", "kind": "add", "value": 6}]]},
+			"verb": {"names": ["Gathering Ink"], "lines": [[]], "produces": ["energy"], "text": "Casting a skill gives 5 Energy to your triggered skills."},
+			"clusters": [
+				{"id": "rune_lore", "name": "Rune Lore", "word": "Lore", "slot": "P1",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.07, "tags": ["triggered"]}], [{"stat": "cooldown", "kind": "increased", "value": -0.03, "tags": ["spell"]}]],
+					"notables": [
+						{"id": "deep_well", "name": "Deep Well", "role": "amplifier", "consumes": [], "produces": [], "text": "+4 Ink; rune tier requirements need 5 less Wit.", "mods": [{"stat": "ink", "kind": "add", "value": 4}]},
+						{"id": "echoing_script", "name": "Echoing Script", "role": "bridge", "consumes": ["cast"], "produces": ["energy"], "text": "Every 4th cast gives 20 Energy to your triggered skills.", "mods": [{"stat": "cast_speed", "kind": "increased", "value": 0.05}]},
+						{"id": "margin_notes", "name": "Margin Notes", "role": "bridge", "consumes": ["energy"], "produces": ["ailment"], "text": "Triggered casts apply your last element's ailment.", "mods": [{"stat": "status_chance", "kind": "add", "value": 10, "tags": ["triggered"]}]}
+					]},
+				{"id": "rime", "name": "Rime", "word": "Rime", "slot": "P2",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["frost"]}], [{"stat": "element_pen", "kind": "add", "value": 4, "type": "frost"}]],
+					"notables": [
+						{"id": "deep_rime", "name": "Deep Rime", "role": "bridge", "consumes": ["crit"], "produces": ["chill"], "text": "Crits chill; a crit on a chilled enemy freezes it (Grace's crit feeds frost).", "mods": [{"stat": "element_bonus", "kind": "add", "value": 10, "type": "frost"}]},
+						{"id": "shatter_lore", "name": "Shatter Lore", "role": "bridge", "consumes": ["consume"], "produces": ["energy"], "text": "Consuming freeze gives 25 Energy.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["frost"]}]},
+						{"id": "cold_margin", "name": "Cold Margin", "role": "payoff", "consumes": ["chill"], "produces": [], "text": "Spells gain MPEN +25 against chilled enemies.", "mods": [{"stat": "mpen", "kind": "add", "value": 25, "tags": ["spell"], "against": ["chill"]}]}
+					]},
+				{"id": "hearth", "name": "Hearth", "word": "Hearth", "slot": "P4",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["fire"]}], [{"stat": "element_pen", "kind": "add", "value": 4, "type": "fire"}]],
+					"notables": [
+						{"id": "kindled_page", "name": "Kindled Page", "role": "bridge", "consumes": ["mark"], "produces": ["burn"], "text": "Hits on marked enemies ignite (Grace's mark feeds fire).", "mods": [{"stat": "element_bonus", "kind": "add", "value": 10, "type": "fire"}]},
+						{"id": "cinder_crown", "name": "Cinder Crown", "role": "bridge", "consumes": ["burn"], "produces": ["stagger"], "text": "Heavy or critical hits on a burning enemy erupt (r2), staggering everything nearby.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "tags": ["fire"], "against": ["burn"]}]},
+						{"id": "rot_reading", "name": "Rot Reading", "role": "bridge", "consumes": ["consume"], "produces": ["poison"], "text": "Consuming any ailment leaves 2 poison stacks on enemies within 2 m.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["blight"]}]}
+					]},
+				{"id": "grips_of_wit", "name": "Grips of Wit", "word": "Grip", "slot": "P3", "grips": true,
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["spell"]}], [{"stat": "mpen", "kind": "add", "value": 4, "tags": ["spell"]}]],
+					"notables": [
+						{"id": "runed_haft", "name": "Runed Haft", "grip": "heavy", "role": "bridge", "consumes": ["hit"], "produces": ["energy"], "text": "Heavy hits charge 10 Energy into your triggered skills.", "mods": [{"stat": "matk", "kind": "increased", "value": 0.08}]},
+						{"id": "inlaid_edge", "name": "Inlaid Edge", "grip": "close", "role": "bridge", "consumes": ["shock"], "produces": ["hit"], "text": "Attack hits on shocked enemies add 15% as storm (a second, magic part).", "mods": [{"stat": "gain_as", "from": "neutral", "to": "storm", "value": 0.15, "tags": ["attack"], "against": ["shock"]}]},
+						{"id": "steady_focus", "name": "Steady Focus", "grip": "far", "role": "bridge", "consumes": ["mark"], "produces": ["hit"], "text": "Projectiles home to marked enemies and pierce them +1.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["projectile"], "against": ["mark"]}]}
+					]},
+				{"id": "storm", "name": "Storm", "word": "Storm", "slot": "P5",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["storm"]}], [{"stat": "element_pen", "kind": "add", "value": 4, "type": "storm"}]],
+					"notables": [
+						{"id": "forked_sky", "name": "Forked Sky", "role": "bridge", "consumes": ["stagger"], "produces": ["shock"], "text": "Shocks on staggered enemies jump to 1 more enemy (Might's stagger feeds storm).", "mods": [{"stat": "element_pen", "kind": "add", "value": 10, "type": "storm"}]},
+						{"id": "static_memory", "name": "Static Memory", "role": "bridge", "consumes": ["shock"], "produces": ["flow"], "text": "Crits on shocked enemies give 1 flow.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 5, "tags": ["storm"]}]}
+					]}
+			],
+			"keystones": [
+				{"id": "one_hue", "name": "One Hue", "after": "hearth", "guard": 2, "consumes": ["burn"], "produces": ["chill", "shock"], "text": "Choose an element: 50% of all damage converts to it, its ailment is 30% stronger and counts as chill, shock and burn for consumers (not freeze).", "price": "Other elements deal 50% less.", "loop": "any single ailment feeds every element consumer (burn -> Ebb Cut, Chain Spark, Cold Eye)", "mods": [{"stat": "duration", "kind": "increased", "value": 0.3, "tags": ["ailment"]}]},
+				{"id": "bound_echoes", "name": "Bound Echoes", "after": "rune_lore", "guard": 3, "consumes": ["energy"], "produces": ["consume"], "text": "Energy gain is doubled; triggered casts may raise consume events (never trigger events).", "price": "Triggered skills deal a further 40% less.", "loop": "triggered consumer -> consume -> Spark on Consume / Shatter Lore (capped by the 1 s trigger interval)", "mods": [{"stat": "energy_gain", "kind": "increased", "value": 1.0}, {"stat": "damage", "kind": "more", "value": -0.4, "tags": ["triggered"]}]},
+				{"id": "glass_scroll", "name": "Glass Scroll", "after": "storm", "guard": 3, "consumes": ["ailment"], "produces": ["energy"], "text": "+1 rune socket on every skill (Affliction or Trigger only).", "price": "25% less max HP.", "loop": "one skill holds Affliction + Trigger + Shape: a self-feeding ailment -> energy skill", "mods": [{"stat": "max_hp", "kind": "more", "value": -0.25}]}
+			],
+			"sockets": [
+				{"id": "arcana_socket_a", "name": "Inkstone Socket (Rime-Storm)", "at": "road:P2-P5:1", "where": "Rime-Storm border"},
+				{"id": "arcana_socket_b", "name": "Inkstone Socket (Rune Lore)", "at": "cluster:rune_lore:m1", "where": "Rune Lore, near the Runed Steel connector"}
+			]
+		},
+		"spirit": {
+			"name": "Spirit", "card": "vowkeeper", "angle": 90, "start_name": "Vowkeeper's Seal",
+			"threshold_names": ["Steady Hand", "Held Breath", "First Vow"],
+			"connector_tag": "counter",
+			"defence": {"names": ["Bound Spine", "Quiet Margin"], "lines": [[{"stat": "def", "kind": "increased", "value": 0.06}], [{"stat": "status_resist", "kind": "add", "value": 4}]]},
+			"stat_set": {"names": ["Mending Thread", "Veiling Wash"], "lines": [[{"stat": "heal_power", "kind": "increased", "value": 0.04}], [{"stat": "shield_power", "kind": "increased", "value": 0.04}]]},
+			"verb": {"names": ["Answering Seal"], "lines": [[]], "produces": ["shielded"], "text": "Blocks give you a 1% shield."},
+			"clusters": [
+				{"id": "mending", "name": "Mending", "word": "Mending", "slot": "P1",
+					"line": [[{"stat": "heal_power", "kind": "increased", "value": 0.06}], [{"stat": "max_hp", "kind": "increased", "value": 0.03}]],
+					"notables": [
+						{"id": "living_ink", "name": "Living Ink", "role": "bridge", "consumes": ["low_hp"], "produces": ["ward"], "text": "Heals on low_hp allies are 40% stronger and give you 1 ward.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.10}]},
+						{"id": "tidal_mercy", "name": "Tidal Mercy", "role": "bridge", "consumes": ["mend"], "produces": ["energy"], "text": "Each heal you cast gives 10 Energy (Spirit feeds Arcana triggers).", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.08}]},
+						{"id": "frost_calm", "name": "Frost Calm", "role": "bridge", "consumes": ["freeze"], "produces": ["mend"], "text": "Allies within 4 m of a frozen enemy regenerate 2% of max HP per second.", "mods": [{"stat": "element_resist", "kind": "add", "value": 10, "type": "frost"}]}
+					]},
+				{"id": "protector", "name": "Protector", "word": "Warden", "slot": "P2",
+					"line": [[{"stat": "def", "kind": "increased", "value": 0.05}], [{"stat": "duration", "kind": "increased", "value": 0.08, "tags": ["taunt"]}]],
+					"notables": [
+						{"id": "drawn_ire", "name": "Drawn Ire", "role": "bridge", "consumes": ["taunted"], "produces": ["mark"], "text": "Enemies you taunt are marked.", "mods": [{"stat": "duration", "kind": "increased", "value": 0.2, "tags": ["taunt"]}]},
+						{"id": "bearing_wall", "name": "Bearing Wall", "role": "bridge", "consumes": ["guarding"], "produces": ["shielded"], "text": "While guarding, each hit you take gives allies a 1% shield.", "mods": [{"stat": "def", "kind": "increased", "value": 0.12, "while": ["guarding"]}]},
+						{"id": "storm_warden", "name": "Storm Warden", "role": "bridge", "consumes": ["shock"], "produces": ["stagger"], "text": "Shocked enemies that hit you are staggered.", "mods": [{"stat": "element_resist", "kind": "add", "value": 15, "type": "storm"}]}
+					]},
+				{"id": "ward_cluster", "name": "Ward", "word": "Veil", "slot": "P3",
+					"line": [[{"stat": "shield_power", "kind": "increased", "value": 0.06}], [{"stat": "mdef", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "layered_veil", "name": "Layered Veil", "role": "bridge", "consumes": ["shielded"], "produces": ["ward"], "text": "Shield over the cap becomes ward.", "mods": [{"stat": "shield_power", "kind": "increased", "value": 0.10}]},
+						{"id": "brittle_aegis", "name": "Brittle Aegis", "role": "bridge", "consumes": ["hurt"], "produces": ["stagger"], "text": "When a shield you gave breaks, attackers within 3 m are staggered.", "mods": [{"stat": "def", "kind": "increased", "value": 0.06}]},
+						{"id": "steady_hearth", "name": "Steady Hearth", "role": "bridge", "consumes": ["shielded"], "produces": ["still"], "text": "While shielded you count as still; +20 status resist.", "mods": [{"stat": "status_resist", "kind": "add", "value": 20, "while": ["shielded"]}]}
+					]},
+				{"id": "banner", "name": "Banner", "word": "Banner", "slot": "P4",
+					"line": [[{"stat": "duration", "kind": "increased", "value": 0.06, "tags": ["buff"]}], [{"stat": "area", "kind": "increased", "value": 0.06, "tags": ["ally"]}]],
+					"notables": [
+						{"id": "rallying_drill", "name": "Rallying Drill", "role": "bridge", "consumes": ["ally_cast"], "produces": ["ward"], "text": "Ally casts within 8 m give 1 ward (ICD 2 s).", "mods": [{"stat": "duration", "kind": "increased", "value": 0.15, "tags": ["buff"]}]},
+						{"id": "shared_tempo", "name": "Shared Tempo", "role": "bridge", "consumes": ["ward"], "produces": ["hasted"], "text": "Spending ward hastes allies within 6 m for 2 s.", "mods": [{"stat": "cooldown", "kind": "increased", "value": -0.05, "tags": ["buff"]}]}
+					]},
+				{"id": "grips_of_heart", "name": "Grips of Heart", "word": "Grip", "slot": "P5", "grips": true,
+					"line": [[{"stat": "heal_power", "kind": "increased", "value": 0.04}], [{"stat": "def", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "shepherds_haft", "name": "Shepherd's Haft", "grip": "heavy", "role": "bridge", "consumes": ["hit"], "produces": ["mend"], "text": "Heavy hits heal the most-hurt ally for 1.5% of max HP.", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.05}]},
+						{"id": "vow_shield", "name": "Vow Shield", "grip": "close", "role": "bridge", "consumes": ["block"], "produces": ["shielded"], "text": "Blocks give allies within 6 m a 3% shield.", "mods": [{"stat": "def", "kind": "increased", "value": 0.10}]},
+						{"id": "lantern_wick", "name": "Lantern Wick", "grip": "far", "role": "bridge", "consumes": ["crit"], "produces": ["ward"], "text": "Projectile and spell crits give 1 ward.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.10}]}
+					]}
+			],
+			"keystones": [
+				{"id": "open_hand", "name": "Open Hand", "after": "banner", "guard": 2, "consumes": ["mend"], "produces": ["ally_cast"], "text": "Heals, shields and buffs on allies are 60% stronger; your mend counts as an ally_cast for allies.", "price": "Your damage is 40% less.", "loop": "mend -> ally's Spark on Ally / Rallying Drill -> ally casts -> your Rallying Drill -> ward", "mods": [{"stat": "heal_power", "kind": "more", "value": 0.6}, {"stat": "shield_power", "kind": "more", "value": 0.6}, {"stat": "damage", "kind": "more", "value": -0.4}]},
+				{"id": "open_gate", "name": "Open Gate", "after": "ward_cluster", "guard": 3, "consumes": ["ally_cast"], "produces": ["ward"], "text": "Allies may spend your ward as their own; you gain 1 ward per ally_cast.", "price": "Your cooldowns are 20% longer.", "loop": "squad-shared resource: ward from one hero fuels Bulwark Charge / Shared Tempo on another", "mods": [{"stat": "cooldown", "kind": "more", "value": 0.2}]},
+				{"id": "martyrs_thread", "name": "Martyr's Thread", "after": "protector", "guard": 3, "consumes": ["hurt"], "produces": ["block"], "text": "+40% max HP; 25% of the damage to allies within 6 m comes to you and counts as a block.", "price": "You cannot be healed by ally skills.", "loop": "ally hurt -> your block -> Riposte / Close Grip / Wall of Mercy", "mods": [{"stat": "max_hp", "kind": "more", "value": 0.4}]}
+			],
+			"sockets": [
+				{"id": "spirit_socket_a", "name": "Inkstone Socket (Mending-Ward)", "at": "road:P1-P3:1", "where": "Mending-Ward border"},
+				{"id": "spirit_socket_b", "name": "Inkstone Socket (Protector)", "at": "cluster:protector:m3", "where": "Protector, near the Wayfarer connector"}
+			]
+		},
+		"grace": {
+			"name": "Grace", "card": "swiftquill", "angle": 180, "start_name": "Swiftquill's Perch",
+			"threshold_names": ["Dry Tip", "Quick Wrist", "First Flick"],
+			"connector_tag": "projectile",
+			"defence": {"names": ["Light Step", "Sidestep"], "lines": [[{"stat": "move_speed", "kind": "increased", "value": 0.03}], [{"stat": "crit_resist", "kind": "add", "value": 3}]]},
+			"stat_set": {"names": ["Fine Tip", "Keen Hair"], "lines": [[{"stat": "crit_rate", "kind": "add", "value": 2}], [{"stat": "crit_damage", "kind": "add", "value": 6}]]},
+			"verb": {"names": ["Quick Mark"], "lines": [[]], "produces": ["mark"], "text": "Your first hit on a target has a 10% chance to mark it."},
+			"clusters": [
+				{"id": "precision", "name": "Precision", "word": "Precision", "slot": "P1",
+					"line": [[{"stat": "crit_rate", "kind": "add", "value": 3}], [{"stat": "crit_damage", "kind": "add", "value": 8}]],
+					"notables": [
+						{"id": "cold_eye", "name": "Cold Eye", "role": "bridge", "consumes": ["chill"], "produces": ["crit"], "text": "+40 crit rate against chilled enemies (Arcana's chill feeds crit).", "mods": [{"stat": "crit_rate", "kind": "add", "value": 40, "against": ["chill"]}]},
+						{"id": "weak_point", "name": "Weak Point", "role": "bridge", "consumes": ["broken"], "produces": ["flow"], "text": "Crits on broken enemies give 1 flow and +50 crit damage.", "mods": [{"stat": "crit_damage", "kind": "add", "value": 50, "against": ["broken"]}]},
+						{"id": "fine_line", "name": "Fine Line", "role": "payoff", "consumes": ["crit"], "produces": [], "text": "Every 2 crit rate above (100 + target crit guard) adds 3 crit damage (beats crit guard).", "mods": [{"stat": "crit_damage", "kind": "add", "value": 10}]}
+					]},
+				{"id": "flow_cluster", "name": "Flow", "word": "Flow", "slot": "P2",
+					"line": [[{"stat": "attack_speed", "kind": "increased", "value": 0.03}], [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["movement"]}]],
+					"notables": [
+						{"id": "wind_step", "name": "Wind Step", "role": "bridge", "consumes": ["evade"], "produces": ["hasted"], "text": "Evades haste you for 2 s.", "mods": [{"stat": "move_speed", "kind": "increased", "value": 0.05}]},
+						{"id": "flowing_cut", "name": "Flowing Cut", "role": "bridge", "consumes": ["flow"], "produces": ["energy"], "text": "Each flow spent gives 10 Energy (Grace feeds Arcana triggers).", "mods": [{"stat": "attack_speed", "kind": "increased", "value": 0.05}]},
+						{"id": "still_breath", "name": "Still Breath", "role": "bridge", "consumes": ["still"], "produces": ["crit"], "text": "After 1 s still, your next hit crits.", "mods": [{"stat": "crit_damage", "kind": "add", "value": 20, "while": ["still"]}]}
+					]},
+				{"id": "hunters_mark", "name": "Hunter's Mark", "word": "Quarry", "slot": "P3",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["single"]}], [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["projectile"]}]],
+					"notables": [
+						{"id": "trained_eye", "name": "Trained Eye", "role": "enabler", "consumes": ["hit"], "produces": ["mark"], "text": "The first hit on a new target marks it.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["single"]}]},
+						{"id": "marked_quarry", "name": "Marked Quarry", "role": "bridge", "consumes": ["kill"], "produces": ["mark"], "text": "Killing a marked enemy gives 2 flow and moves the mark to the nearest enemy.", "mods": [{"stat": "move_speed", "kind": "increased", "value": 0.04}]},
+						{"id": "quickened_ink", "name": "Quickened Ink", "role": "bridge", "consumes": ["mark"], "produces": ["flow"], "text": "Allies' hits on your marked target give you 1 flow (ICD 1 s).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "against": ["mark"]}]}
+					]},
+				{"id": "venom_and_bleed", "name": "Venom & Bleed", "word": "Venom", "slot": "P4",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["ailment"]}], [{"stat": "element_pen", "kind": "add", "value": 4, "type": "blight"}]],
+					"notables": [
+						{"id": "opened_veins", "name": "Opened Veins", "role": "bridge", "consumes": ["stagger"], "produces": ["bleed"], "text": "Bleed on staggered enemies is doubled; hits on staggered enemies bleed.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "against": ["bleed"]}]},
+						{"id": "slow_venom", "name": "Slow Venom", "role": "bridge", "consumes": ["poison"], "produces": ["crit"], "text": "+2 crit rate per poison stack on the target.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 6, "against": ["poison"]}]}
+					]},
+				{"id": "grips_of_flick", "name": "Grips of Flick", "word": "Grip", "slot": "P5", "grips": true,
+					"line": [[{"stat": "crit_rate", "kind": "add", "value": 2, "tags": ["attack"]}], [{"stat": "attack_speed", "kind": "increased", "value": 0.03}]],
+					"notables": [
+						{"id": "swift_haft", "name": "Swift Haft", "grip": "heavy", "role": "bridge", "consumes": ["stagger"], "produces": ["crit"], "text": "+25 crit rate against staggered enemies.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 25, "against": ["stagger"]}]},
+						{"id": "needle_grip", "name": "Needle Grip", "grip": "close", "role": "bridge", "consumes": ["crit"], "produces": ["bleed"], "text": "Crits make the target bleed.", "mods": [{"stat": "crit_damage", "kind": "add", "value": 15}]},
+						{"id": "loose_string", "name": "Loose String", "grip": "far", "role": "bridge", "consumes": ["evade"], "produces": ["flow"], "text": "Evades give 1 flow; your next projectile pierces +1.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["projectile"]}]}
+					]}
+			],
+			"keystones": [
+				{"id": "long_draw", "name": "Long Draw", "after": "hunters_mark", "guard": 3, "consumes": ["hit"], "produces": ["mark"], "text": "Projectiles fly 50% faster and farther and deal +2% per metre travelled (cap 40%); projectiles that travel 8 m or more mark.", "price": "Projectiles cannot fork or chain.", "loop": "distance -> mark -> Steady Focus / Kindled Page / Drawn Line from range", "mods": [{"stat": "damage", "kind": "more", "value": 0.2, "tags": ["projectile"]}]},
+				{"id": "stillness", "name": "Stillness", "after": "flow_cluster", "guard": 3, "consumes": ["still"], "produces": ["crit", "ward"], "text": "50% more damage after 1.5 s still; crits while still give 1 ward.", "price": "Move speed 30% less.", "loop": "still -> crit -> ward -> Spirit spenders on a Grace hero", "mods": [{"stat": "damage", "kind": "more", "value": 0.5, "while": ["still"]}, {"stat": "move_speed", "kind": "more", "value": -0.3}]},
+				{"id": "unwavering_brush", "name": "Unwavering Brush", "after": "venom_and_bleed", "guard": 2, "consumes": ["broken"], "produces": ["flow"], "text": "Every 1 crit rate converts to 1.5 PEN/MPEN; flow is gained from hits on broken enemies instead of crits.", "price": "You cannot crit.", "loop": "moves Grace's crit gear into the PEN path; broken -> flow (Might partner)", "mods": []}
+			],
+			"sockets": [
+				{"id": "grace_socket_a", "name": "Inkstone Socket (Precision-Hunter's Mark)", "at": "road:P1-P3:1", "where": "Precision-Hunter's Mark border"},
+				{"id": "grace_socket_b", "name": "Inkstone Socket (Flow)", "at": "cluster:flow_cluster:m3", "where": "Flow, near the Hunt connector"}
+			]
+		}
+	},
+	"rims": {
+		"runed_steel": {
+			"name": "Runed Steel", "axes": ["might", "arcana"], "angle": -45,
+			"grip_weapons": ["greatsword", "hammer", "magic", "spear"],
+			"dual": {"names": ["Runed Path", "Etched Line"], "lines": [[{"stat": "damage", "kind": "increased", "value": 0.04, "tags": ["melee"]}], [{"stat": "damage", "kind": "increased", "value": 0.04, "tags": ["spell"]}]]},
+			"extra": {"pattern": "stat_as", "names": ["Tempered Edge", "Inked Steel", "Steel Script"], "lines": [[{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.08}], [{"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.1}], [{"stat": "stat_as", "from": "matk", "to": "atk", "value": 0.08}]]},
+			"clusters": [
+				{"id": "spellstrike_cluster", "name": "Spellstrike", "word": "Spellstrike", "side": "might",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["attack", "spell"]}], [{"stat": "mpen", "kind": "add", "value": 4, "tags": ["melee"]}]],
+					"notables": [
+						{"id": "spellstrike", "name": "Spellstrike", "role": "bridge", "consumes": ["broken"], "produces": ["cast"], "text": "An attack hit on a broken enemy makes your next spell within 2 s 30% stronger.", "mods": [{"stat": "mpen", "kind": "add", "value": 10, "tags": ["spell"], "against": ["broken"]}]}
+					]},
+				{"id": "elemental_weapon", "name": "Elemental Weapon", "word": "Runed", "side": "arcana",
+					"line": [[{"stat": "element_bonus", "kind": "add", "value": 4, "type": "storm"}], [{"stat": "damage", "kind": "increased", "value": 0.07, "tags": ["melee", "fire"]}]],
+					"notables": [
+						{"id": "runic_edge", "name": "Runic Edge", "role": "bridge", "consumes": ["hit"], "produces": ["shock"], "text": "Heavy hits inscribe a rune; the 4th rune bursts as storm and shocks.", "mods": [{"stat": "element_bonus", "kind": "add", "value": 8, "type": "storm"}]},
+						{"id": "tempered_ink", "name": "Tempered Ink", "role": "convert", "consumes": [], "produces": [], "text": "35% of ATK counts as MATK and 35% of PEN as MPEN.", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.35}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.35}]},
+						{"id": "quenching_strike", "name": "Quenching Strike", "role": "bridge", "consumes": ["burn"], "produces": ["consume"], "text": "Melee hits consume burn on the target for PEN +40 on that hit (Arcana's fire feeds Might's PEN).", "mods": [{"stat": "pen", "kind": "add", "value": 40, "tags": ["melee"], "against": ["burn"]}]}
+					]}
+			],
+			"confluence": {"id": "twofold_edge", "name": "Twofold Edge", "cluster": "spellstrike_cluster", "role": "bridge", "consumes": ["hit"], "produces": ["energy", "grit"], "text": "Skills with an attack part and a spell part: attack-part hits give 10 Energy, spell-part hits give 1 grit (ICD 1 s each). +1% damage per 10 of the lower of Weight and Wit (cap 15%).", "requires": {"might": 8, "arcana": 8}, "mods": [{"stat": "damage", "kind": "more", "value": 0.2, "tags": ["attack", "spell"]}]},
+			"keystones": [
+				{"id": "edge_conduit", "name": "Edge Conduit", "side": "might", "consumes": ["cast"], "produces": ["hit"], "text": "Spells cast within 3 m of the target count as melee and attack and use the higher set (spell-sword).", "price": "Spells cast farther away deal 30% less.", "loop": "spell parts now feed attack consumers (Close Grip grit, Needle Grip bleed)", "mods": []},
+				{"id": "restless_hand", "name": "Restless Hand", "side": "arcana", "consumes": ["consume"], "produces": ["cast"], "text": "Cooldowns 40% shorter; each consume refunds 0.5 s on all cooldowns.", "price": "Skills deal 30% less damage.", "loop": "consume -> cast tempo", "mods": [{"stat": "cooldown", "kind": "more", "value": -0.4}, {"stat": "damage", "kind": "more", "value": -0.3}]}
+			]
+		},
+		"slow_ink": {
+			"name": "Slow Ink", "axes": ["arcana", "spirit"], "angle": 45,
+			"grip_weapons": ["magic", "tome", "hammer", "blade"],
+			"dual": {"names": ["Pooled Ink", "Slow Wash"], "lines": [[{"stat": "heal_power", "kind": "increased", "value": 0.03}], [{"stat": "damage", "kind": "increased", "value": 0.04, "tags": ["ground"]}]]},
+			"extra": {"pattern": "tag_line", "names": ["Wide Pool", "Seeping Line", "Warm Pool"], "lines": [[{"stat": "area", "kind": "increased", "value": 0.06, "tags": ["zone"]}], [{"stat": "status_chance", "kind": "add", "value": 3}], [{"stat": "heal_power", "kind": "increased", "value": 0.04}]]},
+			"clusters": [
+				{"id": "zones", "name": "Zones", "word": "Pool", "side": "arcana",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["zone"]}], [{"stat": "duration", "kind": "increased", "value": 0.08, "tags": ["zone"]}]],
+					"notables": [
+						{"id": "bloomcaster", "name": "Bloomcaster", "role": "bridge", "consumes": ["ailment"], "produces": ["hexed"], "text": "Ailments you apply inside your zones also hex.", "mods": [{"stat": "duration", "kind": "increased", "value": 0.2, "tags": ["zone"]}]},
+						{"id": "cold_comfort", "name": "Cold Comfort", "role": "bridge", "consumes": ["chill"], "produces": ["shielded"], "text": "Allies inside your zone gain a 1% shield per chilled enemy inside (per second, cap 5%).", "mods": [{"stat": "shield_power", "kind": "increased", "value": 0.10}]}
+					]},
+				{"id": "hexes", "name": "Hexes", "word": "Hex", "side": "spirit",
+					"line": [[{"stat": "duration", "kind": "increased", "value": 0.10, "tags": ["ailment"]}], [{"stat": "mdef", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "hex_script", "name": "Hex Script", "role": "bridge", "consumes": ["hexed"], "produces": ["ward"], "text": "When a hexed enemy hits an ally, you gain 1 ward.", "mods": [{"stat": "mdef", "kind": "increased", "value": 0.10}]},
+						{"id": "wilting", "name": "Wilting", "role": "bridge", "consumes": ["consume"], "produces": ["mend"], "text": "Consuming an ailment on a hexed enemy heals the most-hurt ally 2% and refreshes the hex.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.10}]}
+					]}
+			],
+			"confluence": {"id": "steeping_ink", "name": "Steeping Ink", "cluster": "zones", "role": "bridge", "consumes": ["mend"], "produces": ["ailment", "chill"], "text": "Your zones heal allies inside for 1% per second; your heals apply your last element's ailment (chill by default) to enemies in the zone. +1% heal power per 10 of the lower of Wit and Heart (cap 15%).", "requires": {"arcana": 8, "spirit": 8}, "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.15}]},
+			"keystones": [
+				{"id": "patient_brush", "name": "Patient Brush", "side": "arcana", "consumes": ["mend"], "produces": ["still", "near_ally"], "text": "Durations 60% longer; inside your own zone you count as still and allies count as near_ally.", "price": "Cooldowns 30% longer.", "loop": "zone -> still -> Gathered Breath / Still Breath / Steady Hearth", "mods": [{"stat": "duration", "kind": "more", "value": 0.6}, {"stat": "cooldown", "kind": "more", "value": 0.3}]},
+				{"id": "withering_line", "name": "Withering Line", "side": "spirit", "consumes": ["ailment"], "produces": ["hit"], "text": "Ailments last 100% longer and deal 50% more; ailment ticks raise hit (max 2 per second).", "price": "Hits deal 30% less.", "loop": "DoT -> hit -> Runic Edge / Trained Eye / Shepherd's Haft", "mods": [{"stat": "duration", "kind": "more", "value": 1.0, "tags": ["ailment"]}]}
+			]
+		},
+		"wayfarer": {
+			"name": "Wayfarer", "axes": ["spirit", "grace"], "angle": 135,
+			"grip_weapons": ["longbow", "tome", "dagger", "blade"],
+			"dual": {"names": ["Road Ink", "Lantern Trail"], "lines": [[{"stat": "move_speed", "kind": "increased", "value": 0.02}], [{"stat": "heal_power", "kind": "increased", "value": 0.03}]]},
+			"extra": {"pattern": "tag_line", "names": ["Dashing Stroke", "Kept Lantern", "Moon Tip"], "lines": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["dash"]}], [{"stat": "duration", "kind": "increased", "value": 0.06, "tags": ["buff"]}], [{"stat": "crit_damage", "kind": "add", "value": 6, "tags": ["projectile"]}]]},
+			"clusters": [
+				{"id": "skirmish", "name": "Skirmish", "word": "Skirmish", "side": "spirit",
+					"line": [[{"stat": "move_speed", "kind": "increased", "value": 0.03}], [{"stat": "heal_power", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "relay_runner", "name": "Relay Runner", "role": "bridge", "consumes": ["dash_end", "near_ally"], "produces": ["hasted"], "text": "A dash ending within 4 m of an ally hastes you both for 2 s.", "mods": [{"stat": "move_speed", "kind": "increased", "value": 0.05}]},
+						{"id": "windwalk", "name": "Windwalk", "role": "bridge", "consumes": ["hasted"], "produces": ["mend"], "text": "While hasted your heals are 25% stronger and your dashes heal 2%.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.25, "while": ["hasted"]}]}
+					]},
+				{"id": "windwalk_cluster", "name": "Windwalk", "word": "Moonlit", "side": "grace",
+					"line": [[{"stat": "crit_rate", "kind": "add", "value": 2, "tags": ["projectile"]}], [{"stat": "shield_power", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "moonlit_arrow", "name": "Moonlit Arrow", "role": "bridge", "consumes": ["crit"], "produces": ["shielded"], "text": "Crits shield the nearest ally for 3% (ICD 1 s).", "mods": [{"stat": "crit_rate", "kind": "add", "value": 5, "tags": ["projectile"]}]},
+						{"id": "lifted_step", "name": "Lifted Step", "role": "bridge", "consumes": ["evade"], "produces": ["ward"], "text": "Evading while shielded gives 1 ward.", "mods": [{"stat": "shield_power", "kind": "increased", "value": 0.10}]}
+					]}
+			],
+			"confluence": {"id": "moving_lantern", "name": "Moving Lantern", "cluster": "skirmish", "role": "bridge", "consumes": ["dash_end"], "produces": ["mend", "flow"], "text": "Every 5th projectile or dash end heals the most-hurt ally 5%; heals cast while moving give 1 flow. +1% heal power per 10 of the lower of Heart and Flick (cap 15%).", "requires": {"spirit": 8, "grace": 8}, "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.10, "tags": ["movement"]}]},
+			"keystones": [
+				{"id": "many_hands", "name": "Many Hands", "side": "spirit", "consumes": ["cast"], "produces": ["ally_cast"], "text": "ally_cast effects are doubled; your Relay counts as an ally_cast for yourself.", "price": "Your skill damage is 25% less.", "loop": "own cast -> Relay -> ally_cast -> Spark on Ally / Rallying Drill", "mods": [{"stat": "damage", "kind": "more", "value": -0.25}]},
+				{"id": "quicksilver", "name": "Quicksilver", "side": "grace", "consumes": ["evade"], "produces": ["cast"], "text": "Each evade refreshes your shortest cooldown (ICD 3 s).", "price": "15% less max HP; cannot block or guard.", "loop": "evade -> cast (Ink Step / Feint Step / Snap Shot loops)", "mods": [{"stat": "max_hp", "kind": "more", "value": -0.15}]}
+			]
+		},
+		"hunt": {
+			"name": "Hunt", "axes": ["grace", "might"], "angle": -135,
+			"grip_weapons": ["greatsword", "dagger", "spear", "longbow"],
+			"dual": {"names": ["Blood Trail", "Hunter's Line"], "lines": [[{"stat": "atk", "kind": "add", "value": 1}], [{"stat": "crit_rate", "kind": "add", "value": 1}]]},
+			"extra": {"pattern": "tag_line", "names": ["Leaping Stroke", "Single Thrust", "Red Tip"], "lines": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["leap"]}], [{"stat": "pen", "kind": "add", "value": 5, "tags": ["single"]}], [{"stat": "crit_damage", "kind": "add", "value": 6, "tags": ["melee"]}]]},
+			"clusters": [
+				{"id": "momentum_cluster", "name": "Momentum", "word": "Momentum", "side": "grace",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["movement"]}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["dash"]}]],
+					"notables": [
+						{"id": "long_stride", "name": "Long Stride", "role": "bridge", "consumes": ["dash_end"], "produces": ["hit"], "text": "After a dash or leap, your next hit gains PEN +30 and +20 crit rate.", "mods": [{"stat": "pen", "kind": "add", "value": 10, "tags": ["movement"]}]}
+					]},
+				{"id": "duel", "name": "Duel", "word": "Duel", "side": "might",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["single"]}], [{"stat": "crit_rate", "kind": "add", "value": 2, "tags": ["melee"]}]],
+					"notables": [
+						{"id": "headhunter", "name": "Headhunter", "role": "bridge", "consumes": ["kill"], "produces": ["flow", "grit"], "text": "Killing a marked elite or boss add gives 3 flow and 3 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "against": ["elite"]}]},
+						{"id": "duelists_rhythm", "name": "Duelist's Rhythm", "role": "bridge", "consumes": ["hit"], "produces": ["stagger"], "text": "Every 3rd hit on the same single target staggers it.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["single"]}]},
+						{"id": "execution_eye", "name": "Execution Eye", "role": "bridge", "consumes": ["stagger"], "produces": ["crit"], "text": "Staggered or broken enemies below 35% HP are crit by your hits.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 10, "against": ["stagger"]}]}
+					]}
+			],
+			"confluence": {"id": "blood_on_the_run", "name": "Blood on the Run", "cluster": "momentum_cluster", "role": "bridge", "consumes": ["kill", "bleed"], "produces": ["hasted", "grit"], "text": "Kills give 4 s haste and a 6% heal; dash ends on bleeding enemies give 2 grit. +1% damage per 10 of the lower of Flick and Weight (cap 15%).", "requires": {"grace": 8, "might": 8}, "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "tags": ["movement", "melee"]}]},
+			"keystones": [
+				{"id": "momentum", "name": "Momentum", "side": "grace", "consumes": ["grit"], "produces": ["dash_end"], "text": "+5% damage per metre moved in the last 2 s (cap 40%); spending grit counts as moving 3 m and raises dash_end.", "price": "15% less damage after 1 s still.", "loop": "grit -> dash_end -> Long Stride / Moving Lantern / Relay Runner", "mods": [{"stat": "damage", "kind": "more", "value": -0.15, "while": ["still"]}]},
+				{"id": "last_light", "name": "Last Light", "side": "might", "consumes": ["low_hp"], "produces": ["hasted"], "text": "60% more damage below 40% HP; while low_hp you count as hasted.", "price": "20% less max HP and 50% less healing received.", "loop": "low_hp -> hasted -> Stroke Flurry / Venom Nick / Ink Step", "mods": [{"stat": "damage", "kind": "more", "value": 0.6, "while": ["low_hp"]}, {"stat": "max_hp", "kind": "more", "value": -0.2}]}
+			]
+		}
+	},
+	"bridges": {
+		"bastion": {
+			"name": "Bastion Bridge", "axes": ["might", "spirit"],
+			"spine": {"names": ["Iron Step", "Kept Vow"], "lines": [[{"stat": "max_hp", "kind": "add", "value": 10}], [{"stat": "heal_power", "kind": "increased", "value": 0.03}]]},
+			"grip_weapons": ["blade", "spear", "hammer", "tome"],
+			"grip_spine_index": [1, 3],
+			"clusters": [
+				{"id": "iron_vigil_cluster", "name": "Iron Vigil", "word": "Vigil", "side": "might",
+					"line": [[{"stat": "max_hp", "kind": "increased", "value": 0.03}], [{"stat": "damage_reduction", "kind": "add", "value": 1}]],
+					"notables": [
+						{"id": "iron_vigil", "name": "Iron Vigil", "role": "amplifier", "consumes": [], "produces": [], "text": "Heal and shield power +1% per 100 max HP (Weight's HP feeds Heart's power).", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.08}]},
+						{"id": "penitent_blow", "name": "Penitent Blow", "role": "bridge", "consumes": ["mend"], "produces": ["grit"], "text": "Each heal you cast gives 1 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["melee"]}]},
+						{"id": "anchor_stance", "name": "Anchor Stance", "role": "bridge", "consumes": ["guarding"], "produces": ["still"], "text": "While guarding you count as still.", "mods": [{"stat": "def", "kind": "increased", "value": 0.10, "while": ["guarding"]}]}
+					]},
+				{"id": "holy_shield", "name": "Holy Shield", "word": "Aegis", "side": "spirit",
+					"line": [[{"stat": "shield_power", "kind": "increased", "value": 0.05}], [{"stat": "def", "kind": "increased", "value": 0.04}]],
+					"notables": [
+						{"id": "wall_of_mercy", "name": "Wall of Mercy", "kind": "confluence", "role": "bridge", "consumes": ["block"], "produces": ["mend"], "text": "Blocks heal the most-hurt ally 2%; spending grit shields you 3% per grit. +1% heal power per 10 of the lower of Weight and Heart (cap 15%).", "requires": {"might": 8, "spirit": 8}, "mods": [{"stat": "shield_power", "kind": "increased", "value": 0.20}]},
+						{"id": "wardens_grove", "name": "Warden's Grove", "role": "bridge", "consumes": ["shielded"], "produces": ["taunted"], "text": "An enemy that breaks an ally's shield is taunted by you.", "mods": [{"stat": "def", "kind": "increased", "value": 0.08}]},
+						{"id": "stone_psalm", "name": "Stone Psalm", "role": "bridge", "consumes": ["broken"], "produces": ["mend"], "text": "Hits from broken enemies on allies heal those allies 1%.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.08}]}
+					]}
+			],
+			"keystone": {"id": "heart_of_the_wall", "name": "Heart of the Wall", "side": "might", "consumes": ["hit"], "produces": ["mend"], "text": "Heals and shields scale from max HP; Weight counts as Heart for requirements.", "price": "ATK-based damage is 30% less.", "loop": "Weight (HP) -> heal power -> mend -> grit (Penitent Blow)", "mods": [{"stat": "damage", "kind": "more", "value": -0.3, "tags": ["attack"]}]},
+			"socket": {"id": "bastion_socket", "name": "Inkstone Socket (Bastion)", "side": "might", "where": "centre-facing half"}
+		},
+		"prism": {
+			"name": "Prism Bridge", "axes": ["arcana", "grace"],
+			"spine": {"names": ["Split Light", "Bent Ray"], "lines": [[{"stat": "crit_rate", "kind": "add", "value": 1}], [{"stat": "matk", "kind": "add", "value": 1}]]},
+			"grip_weapons": ["longbow", "magic", "dagger", "tome"],
+			"grip_spine_index": [1, 3],
+			"clusters": [
+				{"id": "snarecraft_cluster", "name": "Snarecraft", "word": "Snare", "side": "arcana",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["trap"]}], [{"stat": "duration", "kind": "increased", "value": 0.06, "tags": ["trap"]}]],
+					"notables": [
+						{"id": "glyph_shot", "name": "Glyph Shot", "role": "bridge", "consumes": ["hit"], "produces": ["shock"], "text": "Every 4th projectile leaves a glyph that shocks the next enemy to step on it.", "mods": [{"stat": "element_bonus", "kind": "add", "value": 8, "type": "storm"}]},
+						{"id": "snarecraft", "name": "Snarecraft", "role": "bridge", "consumes": ["wave_start"], "produces": ["mark"], "text": "Traps arm 50% faster; wave-start traps mark everything they catch.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "tags": ["trap"]}]},
+						{"id": "cold_sight", "name": "Cold Sight", "role": "bridge", "consumes": ["freeze"], "produces": ["flow"], "text": "Freezing a marked enemy gives 2 flow.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 5, "against": ["freeze"]}]}
+					]},
+				{"id": "elemental_arrows_cluster", "name": "Elemental Arrows", "word": "Arrow", "side": "grace",
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["projectile"]}], [{"stat": "status_chance", "kind": "add", "value": 3, "tags": ["projectile"]}]],
+					"notables": [
+						{"id": "painted_arrow", "name": "Painted Arrow", "kind": "confluence", "role": "bridge", "consumes": ["mark"], "produces": ["ailment"], "text": "Projectile attacks gain 15% as your dominant element; projectile spells +1 pierce; crits on marked enemies apply your element's ailment. +1% damage per 10 of the lower of Wit and Flick (cap 15%).", "requires": {"arcana": 8, "grace": 8}, "mods": [{"stat": "status_chance", "kind": "add", "value": 10, "tags": ["projectile"]}]},
+						{"id": "elemental_arrows", "name": "Elemental Arrows", "role": "bridge", "consumes": ["shock"], "produces": ["hit"], "text": "Arrows that hit shocked enemies chain once.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["projectile"], "against": ["shock"]}]},
+						{"id": "prismatic_eye", "name": "Prismatic Eye", "role": "convert", "consumes": ["crit"], "produces": ["ailment"], "text": "50% of crit rate counts toward ailment chance.", "mods": [{"stat": "status_chance", "kind": "add", "value": 8}]}
+					]}
+			],
+			"keystone": {"id": "hoarfrost_ground", "name": "Hoarfrost Ground", "side": "arcana", "consumes": ["kill"], "produces": ["chill", "freeze"], "text": "Zones and traps chill; frozen enemies shatter on death for 10% of their max HP in r2.", "price": "Skills that are not zones or traps deal 20% less.", "loop": "kill -> chill -> freeze -> kill (pack chain)", "mods": [{"stat": "damage", "kind": "more", "value": -0.2, "not_tags": ["zone", "trap"]}]},
+			"socket": {"id": "prism_socket", "name": "Inkstone Socket (Prism)", "side": "grace", "where": "centre-facing half"}
+		}
+	},
+	"pool": {
+		"name": "Still Pool",
+		"corner_names": ["Still Edge"],
+		"corner_lines": {
+			"ne": [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["spell"]}],
+			"se": [{"stat": "def", "kind": "increased", "value": 0.04}],
+			"sw": [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["projectile"]}],
+			"nw": [{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["melee"]}]
+		},
+		"inner_names": ["Still Water"],
+		"inner_line": [{"stat": "energy_gain", "kind": "increased", "value": 0.05}],
+		"guard_names": ["Quiet Ink", "Clear Water"],
+		"guard_lines": [[{"stat": "ink", "kind": "add", "value": 1}], []],
+		"basics": {
+			"_comment": "Basics notables hang off the four corners (corner id -> notable).",
+			"nw": {"id": "arc_practice", "name": "Arc Practice", "role": "bridge", "consumes": ["hit"], "produces": ["stagger"], "text": "Every 3rd melee basic attack staggers.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["melee", "attack"]}]},
+			"sw": {"id": "shot_practice", "name": "Shot Practice", "role": "bridge", "consumes": ["mark"], "produces": ["hit"], "text": "Projectile basic attacks deal 25% more to marked enemies and pierce them.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["projectile", "attack"]}]},
+			"ne": {"id": "bolt_practice", "name": "Bolt Practice", "role": "bridge", "consumes": ["hit"], "produces": ["ailment"], "text": "Focus basic attacks apply your last element's ailment (30% chance).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["spell", "projectile"]}]},
+			"se": {"id": "block_practice", "name": "Block Practice", "role": "bridge", "consumes": ["block", "evade"], "produces": ["ward"], "text": "Blocks and evades give 1 ward (ICD 2 s).", "mods": [{"stat": "def", "kind": "increased", "value": 0.06}]}
+		},
+		"inner_notables": {
+			"ne": {"id": "ink_reservoir", "name": "Ink Reservoir", "cluster": "reservoir", "role": "amplifier", "consumes": [], "produces": [], "text": "+3 Ink.", "mods": [{"stat": "ink", "kind": "add", "value": 3}]},
+			"nw": {"id": "measured_ink", "name": "Measured Ink", "cluster": "reservoir", "role": "bridge", "consumes": ["cast"], "produces": ["energy"], "text": "Casting a skill with 3 runes gives 15 Energy.", "mods": [{"stat": "energy_gain", "kind": "increased", "value": 0.10}]},
+			"se": {"id": "energy_well", "name": "Energy Well", "cluster": "well", "role": "bridge", "consumes": ["wave_start"], "produces": ["energy"], "text": "Triggered skills start each wave with 40 Energy.", "mods": [{"stat": "energy_gain", "kind": "increased", "value": 0.10}]},
+			"sw": {"id": "brimming", "name": "Brimming", "cluster": "well", "role": "bridge", "consumes": ["energy"], "produces": ["ally_cast"], "text": "When your trigger fires, it counts as an ally_cast for allies.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["triggered"]}]}
+		},
+		"clusters": [
+			{"id": "reservoir", "name": "Reservoir"},
+			{"id": "well", "name": "Well"},
+			{"id": "basics", "name": "Basics"}
+		],
+		"keystones": [
+			{"id": "crossed_brushes", "name": "Crossed Brushes", "corner": "nw", "guard": 2, "role": "amplifier", "consumes": [], "produces": [], "text": "Nodes of your second axis (by points) are 40% stronger; Confluences need 5 points per axis; your second axis's attribute counts x1.5 for requirements.", "price": "Nodes of your top axis are 20% weaker.", "loop": "attribute -> requirement shortcut for the second axis only (paid in top-axis power, never in edges)", "mods": []},
+			{"id": "single_stroke", "name": "Single Stroke", "corner": "se", "guard": 2, "consumes": ["cast"], "produces": ["consume"], "text": "Max 3 skills, each with +1 rune socket and 30% more damage; a triggered skill may also be cast manually (manual casts fill no Energy).", "price": "One fewer skill.", "loop": "manual cast of a consumer -> consume -> another skill's Spark on Consume", "mods": [{"stat": "damage", "kind": "more", "value": 0.3}]},
+			{"id": "lone_lantern", "name": "Lone Lantern", "corner": "sw", "guard": 2, "consumes": ["mend"], "produces": ["ally_cast"], "text": "40% more damage and +30% max HP with no ally within 8 m; your own heals count as ally_cast for you.", "price": "Ally buffs, shields and heals do not affect you.", "loop": "solo mend -> Spark on Ally / Rallying Drill on yourself", "mods": []}
+		],
+		"sockets": [
+			{"id": "pool_socket_n", "name": "Inkstone Socket (North Pool)", "inner": "ne", "where": "centre, north"},
+			{"id": "pool_socket_s", "name": "Inkstone Socket (South Pool)", "inner": "sw", "where": "centre, south"}
+		]
+	},
+	"connectors": {
+		"names": ["Trail"],
+		"lines": [[{"stat": "max_hp", "kind": "increased", "value": 0.02}], [{"stat": "damage", "kind": "increased", "value": 0.03, "tags": ["@tag"]}]]
+	},
+	"inkstones": [
+		{"id": "stat_inkstone", "name": "Plain Inkstone", "transform": "rx_stat", "text": "+X of one stat (no radius)."},
+		{"id": "echo_inkstone", "name": "Echo Inkstone", "transform": "rx_echo", "text": "Allocated smalls in radius +50% (not connectors)."},
+		{"id": "retag_inkstone", "name": "Turned Inkstone", "transform": "rx_retag", "text": "Tag lines of smalls in radius read another tag of the same family."},
+		{"id": "verb_inkstone", "name": "Speaking Inkstone", "transform": "rx_verb", "text": "Each allocated small in radius adds a micro-verb (summed, capped)."},
+		{"id": "hush_inkstone", "name": "Hushed Inkstone", "transform": "rx_hush", "text": "Smalls in radius give nothing; notables in radius are 60% stronger."},
+		{"id": "attune_inkstone", "name": "Attuned Inkstone", "transform": "rx_attune", "text": "Allocated smalls in radius give their attribute as a chosen other attribute (x0.75)."}
+	]
+}

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Modifier language of the build system (docs/adr/0002-build-system.md). A modifier ("mod") is a plain Dictionary:
-##   {stat, kind, value, tags?, not_tags?, against?, type?, from?, to?}
+##   {stat, kind, value, tags?, not_tags?, against?, while?, kit?, type?, from?, to?}
 ## - `tags`: the mod applies only when EVERY listed tag is on the hit/skill (AND); empty = always.
 ## - `not_tags`: the mod does not apply when ANY listed tag is present.
 ## - `against`: tags the TARGET must carry (boss, elite, low_hp ...), for "vs X" mods.
@@ -21,6 +21,14 @@ static func matches(mod: Dictionary, tags: Array, target_tags: Array = []) -> bo
 	for tag in mod.get("against", []):
 		if not target_tags.has(tag):
 			return false
+	## `while` (hero states) must all be among the hit tags; `kit` (held weapon) needs any one of its kit tags there.
+	## Nothing raises them yet, so conditional tree lines stay off rather than always on.
+	for state in mod.get("while", []):
+		if not tags.has(state):
+			return false
+	var kit: Array = mod.get("kit", [])
+	if not kit.is_empty() and not kit.any(func(k): return tags.has(k)):
+		return false
 	return true
 
 

@@ -49,7 +49,7 @@ const BUFF_DELIVERIES: Array[String] = ["self_buff", "ally_buff"]
 
 ## Weapon requirement of a skill. `none` = any hero, `weapon` = any held weapon; the rest must be a kit tag.
 const REQUIRES: Array[String] = ["none", "weapon", "melee", "two_hand", "shield", "bow", "focus"]
-const KIT_TAGS: Array[String] = ["melee", "two_hand", "shield", "bow", "focus"]
+const KIT_TAGS: Array[String] = ["melee", "two_hand", "shield", "bow", "focus", "one_hand", "light", "reach", "blunt"]
 
 ## Rune categories and their application stage (design v1 4.2 / v3: Shape -> Element -> Power/Tempo -> Affliction ->
 ## Ward -> Trigger). Power and Tempo share a stage; inside a stage the category order below breaks the tie.
@@ -84,12 +84,23 @@ const STATS := {
 	"area": ["increased", "more"],
 	"duration": ["increased", "more"],
 	"max_hp": ["add", "increased", "more"],
+	## Phase 1 tree words (phase1_connection_grammar.md 6.1; read by later fight code, inert in damage.gd today):
+	"ink": ["add"],
+	"energy_gain": ["increased"],
+	"attack_speed": ["increased", "more"],
+	"cast_speed": ["increased", "more"],
+	"heal_power": ["increased", "more"],
+	"shield_power": ["increased", "more"],
+	"move_speed": ["increased", "more"],
 	"convert": [],
 	"gain_as": [],
 	"stat_as": [],
 }
 const TYPED_STATS: Array[String] = ["element_bonus", "element_pen", "element_resist"]
-const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to", "ailment"]
+const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to", "ailment", "while", "kit"]
+## Mod conditions (Phase 1 tree): `while` = hero states that must hold, `kit` = held-weapon kit tags (any), `against`
+## may also name an enemy state. modifiers.gd only passes a conditional mod when the caller lists the condition in the
+## hit tags / target tags, so these lines stay OFF until the fight layer raises the condition (never always-on).
 
 ## Rune structural operations. op -> categories allowed to use it and its fields (name -> value kind).
 ## Field kinds: int, num, tags, delivery, params, ailment, event.
@@ -115,6 +126,25 @@ const OPS := {
 const AILMENTS: Array[String] = ["bleed", "burn", "chill", "shock", "poison"]
 const TRIGGER_EVENTS: Array[String] = ["crit", "kill", "evade", "hurt", "ailment", "ally_cast"]
 
-## Round tree.
-const NODE_KINDS: Array[String] = ["start", "small", "notable", "keystone", "connector"]
+## Round tree. `connector` = the Phase 0 test tree's hybrid node; `travel` = a connector-path node (player picks +1/+1
+## or +2 of one attribute); `confluence` = a two-axis notable with an axis-points requirement; `socket` = Inkstone
+## socket (a leaf: an Inkstone transforms nodes in its radius and never adds an edge).
+const NODE_KINDS: Array[String] = ["start", "small", "notable", "keystone", "connector", "travel", "confluence", "socket"]
 const AXES: Array[String] = ["might", "arcana", "spirit", "grace"]
+const REGION_KINDS: Array[String] = ["axis", "rim", "connector", "bridge", "centre"]
+const GRIPS: Array[String] = ["heavy", "close", "far"]
+## Attributes (Boss 2026-12-01): only tree nodes give them. axis -> attribute.
+const ATTRIBUTES := {"might": "weight", "arcana": "wit", "spirit": "heart", "grace": "flick"}
+
+## The closed hook vocabulary (phase1_connection_grammar.md 1.1-1.4): 13 events, 12 enemy states, 6 hero states,
+## 4 resources. Every consumes/produces list names only these.
+const HOOK_EVENTS: Array[String] = ["hit", "crit", "kill", "cast", "evade", "block", "hurt", "ailment", "consume", "ally_cast", "mend", "dash_end", "wave_start"]
+const HOOK_ENEMY_STATES: Array[String] = ["burn", "chill", "freeze", "shock", "poison", "bleed", "mark", "broken", "stagger", "gathered", "hexed", "taunted"]
+const HOOK_HERO_STATES: Array[String] = ["still", "low_hp", "shielded", "guarding", "hasted", "near_ally"]
+const HOOK_RESOURCES: Array[String] = ["grit", "flow", "ward", "energy"]
+## Hooks the fight itself raises (basic attacks, dodge/guard, enemy hits, wave timer): never orphaned.
+const FIGHT_HOOKS: Array[String] = ["hit", "crit", "kill", "cast", "evade", "block", "hurt", "wave_start", "dash_end", "low_hp", "near_ally", "still"]
+
+
+static func hooks() -> Array:
+	return HOOK_EVENTS + HOOK_ENEMY_STATES + HOOK_HERO_STATES + HOOK_RESOURCES

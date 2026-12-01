@@ -47,7 +47,8 @@ def main():
             if label == "desktop":
                 # interactions: tree keystone + hook select
                 page.evaluate("location.hash = 'tree'"); page.wait_for_timeout(300)
-                page.click("g[data-t=keystone][data-id=edge_conduit]")
+                page.select_option("#tf-card", "swiftquill")
+                page.click("g.nd[data-id=edge_conduit]", force=True)
                 page.wait_for_timeout(200)
                 page.screenshot(path=str(out / "desktop_tree_keystone.png"), full_page=False)
                 page.evaluate("location.hash = 'hooks/grit'"); page.wait_for_timeout(300)
@@ -64,8 +65,9 @@ def main():
                 page.evaluate("location.hash = 'hooks'"); page.wait_for_timeout(300)
                 report["hook_table_rows"] = page.evaluate("document.querySelectorAll('#main tr.row[data-h]').length")
                 page.evaluate("location.hash = 'tree'"); page.wait_for_timeout(300)
-                report["tree_keystone_markers"] = page.evaluate("document.querySelectorAll('g[data-t=keystone]').length")
-                report["tree_cluster_markers"] = page.evaluate("document.querySelectorAll('g[data-t=cluster]').length")
+                report["tree_nodes_drawn"] = page.evaluate("document.querySelectorAll('g.nd').length")
+                report["tree_edges_drawn"] = page.evaluate("document.querySelectorAll('.tree-stage line').length")
+                report["tree_keystones"] = page.evaluate("document.querySelectorAll('g.nd.k-keystone').length")
                 report["phone_hscroll"] = None
             else:
                 report["phone_hscroll"] = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")

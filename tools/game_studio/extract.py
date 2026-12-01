@@ -718,7 +718,66 @@ def parse_decisions():
 
 # ---------------------------------------------------------------- implemented now (data/build)
 def implemented():
-    return {name: load_json(name + ".json") for name in ["cards", "kits", "skills", "runes", "tags", "tree", "rules"]}
+    out = {name: load_json(name + ".json") for name in ["cards", "kits", "skills", "runes", "tags", "rules"]}
+    out["tree"] = load_json("tree_test.json")  # the full tree is catalog.tree.real; keep this small
+    return out
+
+
+def real_tree():
+    """The generated 543-node tree (data/build/tree.json) in a compact shape for the Tree tab: nodes with position,
+    type, region, attributes, effect lines and hooks; edges; regions; the measured path-cost table."""
+    t = load_json("tree.json")
+    nodes = []
+    for nid, n in t["nodes"].items():
+        row = {"id": nid, "k": n["kind"], "n": n["name"], "r": n["region"], "x": n["pos"][0], "y": n["pos"][1]}
+        for src, dst in [("cluster", "cl"), ("role", "ro"), ("attributes", "at"), ("text", "tx"), ("consumes", "c"),
+                         ("produces", "p"), ("weapons", "w"), ("grip", "g"), ("requires", "rq"), ("price", "pr"),
+                         ("loop", "lp"), ("choice", "ch"), ("radius", "rad"), ("axis", "ax"), ("axes", "axs")]:
+            if src in n:
+                row[dst] = n[src]
+        if n.get("mods"):
+            row["m"] = [mod_text(m) for m in n["mods"]]
+        nodes.append(row)
+    kinds = {}
+    for n in t["nodes"].values():
+        kinds[n["kind"]] = kinds.get(n["kind"], 0) + 1
+    return {"nodes": nodes, "edges": t["edges"], "regions": t["regions"], "path_costs": t["meta"]["path_costs"],
+            "counts": kinds}
+
+
+STAT_WORDS = {"damage": "damage", "max_hp": "max HP", "crit_rate": "crit rate", "crit_damage": "crit damage",
+              "pen": "PEN", "mpen": "MPEN", "atk": "ATK", "matk": "MATK", "def": "DEF", "mdef": "MDEF"}
+
+
+def mod_text(m):
+    st = m["stat"]
+    if st in ("stat_as", "gain_as", "convert"):
+        base = "%d%% of %s %s %s" % (round(m["value"] * 100), m.get("from", "other"),
+                                    {"stat_as": "counts as", "gain_as": "gained as", "convert": "converted to"}[st], m["to"])
+    else:
+        word = STAT_WORDS.get(st, st.replace("_", " "))
+        if m.get("type"):
+            word = "%s %s" % (m["type"], word)
+        k = m.get("kind")
+        v = m["value"]
+        if k == "add":
+            base = "%+g %s" % (v, word)
+        elif k == "increased":
+            base = "%+g%% %s" % (round(v * 100, 1), word)
+        else:
+            base = "%g%% %s %s" % (abs(round(v * 100, 1)), "more" if v >= 0 else "less", word)
+    cond = []
+    if m.get("tags"):
+        cond.append("with " + " + ".join(m["tags"]))
+    if m.get("not_tags"):
+        cond.append("not " + "/".join(m["not_tags"]))
+    if m.get("against"):
+        cond.append("vs " + "/".join(m["against"]))
+    if m.get("while"):
+        cond.append("while " + "/".join(m["while"]))
+    if m.get("kit"):
+        cond.append("wielding " + "/".join(m["kit"]))
+    return base + (" (" + ", ".join(cond) + ")" if cond else "")
 
 
 # ---------------------------------------------------------------- hook index
@@ -859,10 +918,13 @@ def main():
                               "axis": next(a["id"] for a in AXES if a["card"] == cid)})
     impl = implemented()
     extra = mark_status(skills["skills"], runes["runes"], weapons, impl)
+    tree["real"] = real_tree()
+    real_ids = {n["id"] for n in tree["real"]["nodes"]}
     for n in tree["notables"] + tree["keystones"]:
-        n["status"] = "design"
-    note("tree: data/build/tree.json is still the 20-node Phase 0 TEST tree (its node ids do not match the 543-node "
-         "design), so every tree region/notable/keystone is shown as design only.")
+        n["status"] = "data" if n["id"] in real_ids else "design"
+    missing = [n["id"] for n in tree["notables"] + tree["keystones"] if n["id"] not in real_ids]
+    if missing:
+        note("tree: design pieces missing from data/build/tree.json: " + ", ".join(missing))
     note("runes: design `on_crit` (Spark on Crit) = data `spark_on_crit`; data `split_shot` has no design row (design uses Volley).")
     idx = hook_index(grammar["hooks"], skills["skills"], runes["runes"], tree, engines["engines"])
     counts = {

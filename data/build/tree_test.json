@@ -1,0 +1,33 @@
+{
+	"_comment": "Phase 0 TEST tree (20 nodes), not the 543-node content tree. 4 card starts (no stats), a 3-node path each, a Might and an Arcana notable, a 1-node Might-Arcana HYBRID connector (stat_as: ATK/PEN also count as MATK/MPEN at 25%, damage model v2) and a centre keystone. Node mods use the modifier language (tags, never skill ids). Edges are undirected; nothing may add an edge at runtime.",
+	"nodes": {
+		"start_might": {"kind": "start", "axis": "might", "name": "Might Start"},
+		"start_arcana": {"kind": "start", "axis": "arcana", "name": "Arcana Start"},
+		"start_spirit": {"kind": "start", "axis": "spirit", "name": "Spirit Start"},
+		"start_grace": {"kind": "start", "axis": "grace", "name": "Grace Start"},
+		"might_t1": {"kind": "small", "axis": "might", "name": "Threshold", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.04}]},
+		"might_t2": {"kind": "small", "axis": "might", "name": "Threshold", "mods": [{"stat": "damage", "kind": "increased", "value": 0.05}]},
+		"might_t3": {"kind": "small", "axis": "might", "name": "Heavy Arm", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["melee"]}]},
+		"arcana_t1": {"kind": "small", "axis": "arcana", "name": "Threshold", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.04}]},
+		"arcana_t2": {"kind": "small", "axis": "arcana", "name": "Threshold", "mods": [{"stat": "damage", "kind": "increased", "value": 0.05}]},
+		"arcana_t3": {"kind": "small", "axis": "arcana", "name": "Kindled Mind", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["fire"]}]},
+		"spirit_t1": {"kind": "small", "axis": "spirit", "name": "Threshold", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.04}]},
+		"spirit_t2": {"kind": "small", "axis": "spirit", "name": "Threshold", "mods": [{"stat": "damage", "kind": "increased", "value": 0.05}]},
+		"spirit_t3": {"kind": "small", "axis": "spirit", "name": "Steady Heart", "mods": [{"stat": "def", "kind": "increased", "value": 0.1}, {"stat": "mdef", "kind": "increased", "value": 0.1}]},
+		"grace_t1": {"kind": "small", "axis": "grace", "name": "Threshold", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.04}]},
+		"grace_t2": {"kind": "small", "axis": "grace", "name": "Threshold", "mods": [{"stat": "damage", "kind": "increased", "value": 0.05}]},
+		"grace_t3": {"kind": "small", "axis": "grace", "name": "Keen Eye", "mods": [{"stat": "crit_rate", "kind": "add", "value": 3}]},
+		"might_notable": {"kind": "notable", "axis": "might", "name": "Crushing Weight", "mods": [{"stat": "damage", "kind": "more", "value": 0.15, "tags": ["melee", "heavy"]}, {"stat": "max_hp", "kind": "increased", "value": 0.06}]},
+		"arcana_notable": {"kind": "notable", "axis": "arcana", "name": "Ember Lore", "mods": [{"stat": "damage", "kind": "increased", "value": 0.2, "tags": ["spell"]}, {"stat": "element_pen", "kind": "add", "value": 10, "type": "fire"}]},
+		"might_arcana_connector": {"kind": "connector", "name": "Runed Path (hybrid)", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.25}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.25}]},
+		"centre_keystone": {"kind": "keystone", "name": "Still Pool (test)", "mods": [{"stat": "damage", "kind": "more", "value": 0.2, "tags": ["spell"]}, {"stat": "damage", "kind": "more", "value": -0.2, "tags": ["attack"]}]}
+	},
+	"edges": [
+		["start_might", "might_t1"], ["might_t1", "might_t2"], ["might_t2", "might_t3"], ["might_t3", "might_notable"],
+		["start_arcana", "arcana_t1"], ["arcana_t1", "arcana_t2"], ["arcana_t2", "arcana_t3"], ["arcana_t3", "arcana_notable"],
+		["start_spirit", "spirit_t1"], ["spirit_t1", "spirit_t2"], ["spirit_t2", "spirit_t3"],
+		["start_grace", "grace_t1"], ["grace_t1", "grace_t2"], ["grace_t2", "grace_t3"],
+		["might_t3", "might_arcana_connector"], ["might_arcana_connector", "arcana_t3"],
+		["might_t3", "centre_keystone"], ["arcana_t3", "centre_keystone"], ["spirit_t3", "centre_keystone"], ["grace_t3", "centre_keystone"]
+	]
+}

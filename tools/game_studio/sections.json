@@ -5,7 +5,7 @@
    "sources": ["docs/design/skill_system/design_v3.md", "docs/design/skill_system/phase1_connection_grammar.md"]},
 
   {"id": "tree", "th": "ต้นไม้วงกลม", "en": "Round tree", "status": "live", "renderer": "tree",
-   "sources": ["docs/design/skill_system/phase1_tree.md", "data/build/tree.json (Phase 0 test tree, 20 nodes)"]},
+   "sources": ["docs/design/skill_system/phase1_tree.md", "data/build/tree.json (full 543-node tree, generated from tree_spec.json)"]},
 
   {"id": "skills", "th": "สกิล", "en": "Skills", "status": "live", "renderer": "table", "dataset": "skills.skills",
    "extra": {"dataset": "data_only.data_only_skills", "th": "สกิลทดสอบ Phase 0 ใน data/build/skills.json ที่ไม่มีในแบบ", "en": "Phase 0 test skills in data only"},

@@ -65,3 +65,116 @@ static func mods_of(data, allocated: Array) -> Array:
 		for mod in data.nodes.get(id, {}).get("mods", []):
 			out.append((mod as Dictionary).duplicate(true))
 	return out
+
+
+## Breadth-first distances (points) from a set of already-allocated node ids; other cards' starts are walls.
+## Returns {dist: {id: points}, parent: {id: previous id}}. Sorted neighbour lists keep ties deterministic.
+static func distances(data, sources: Array) -> Dictionary:
+	var dist := {}
+	var parent := {}
+	var queue: Array = []
+	var src: Array = sources.duplicate()
+	src.sort()
+	for s in src:
+		dist[s] = 0
+		parent[s] = ""
+		queue.append(s)
+	while not queue.is_empty():
+		var cur = queue.pop_front()
+		for nb in data.edges[cur]:
+			if dist.has(nb) or str(data.nodes[nb]["kind"]) == "start":
+				continue
+			dist[nb] = int(dist[cur]) + 1
+			parent[nb] = cur
+			queue.append(nb)
+	return {"dist": dist, "parent": parent}
+
+
+## Attribute totals of an allocation (Weight/Wit/Heart/Flick come only from tree nodes). Travel nodes give their
+## default split (+1/+1); `choice` (+2 of one) is a player pick and never counted here.
+static func attributes_of(data, allocated: Array) -> Dictionary:
+	var out := {}
+	for id in allocated:
+		var attrs: Dictionary = data.nodes.get(str(id), {}).get("attributes", {})
+		for a in attrs:
+			out[a] = int(out.get(a, 0)) + int(attrs[a])
+	return out
+
+
+## Points per axis of an allocation (Confluence requirement): axis nodes count 1 to their axis, two-axis nodes
+## (rims, connectors, bridges) count half to each; the centre and starts count nothing.
+static func axis_points_of(data, allocated: Array) -> Dictionary:
+	var out := {}
+	for id in allocated:
+		var n: Dictionary = data.nodes.get(str(id), {})
+		if str(n.get("kind", "")) == "start":
+			continue
+		if n.has("axis"):
+			out[n["axis"]] = float(out.get(n["axis"], 0.0)) + 1.0
+		elif (n.get("axes", []) as Array).size() == 2:
+			for a in n["axes"]:
+				out[a] = float(out.get(a, 0.0)) + 0.5
+	return out
+
+
+## Grows `allocated` (a Dictionary used as a set, start included) along the shortest path to the nearest node for
+## which `want.call(id)` is true. Returns false when no such node is reachable. Deterministic (distance, then id).
+static func grow_to(data, allocated: Dictionary, want: Callable) -> bool:
+	var bfs := distances(data, allocated.keys())
+	var best := ""
+	var best_d := 1 << 30
+	for id in bfs["dist"]:
+		if allocated.has(id) or not want.call(id):
+			continue
+		var d := int(bfs["dist"][id])
+		if d < best_d or (d == best_d and str(id) < best):
+			best = id
+			best_d = d
+	if best == "":
+		return false
+	var cur := best
+	while not allocated.has(cur):
+		allocated[cur] = true
+		cur = str(bfs["parent"][cur])
+	return true
+
+
+## Greedy Steiner estimate (phase1_engines.md 5.4): points to allocate every `targets` node from `start`, then meet
+## the attribute minimums `req` ({attribute: n}) and Confluence axis-point needs (from the allocated confluences) by
+## walking to the nearest node that gives the missing attribute / axis point. Returns {points, allocated, ok}.
+static func assemble_cost(data, start: String, targets: Array, req: Dictionary = {}) -> Dictionary:
+	var alloc := {start: true}
+	for _i in targets.size():
+		var rest := targets.filter(func(t): return not alloc.has(t))
+		if rest.is_empty():
+			break
+		if not grow_to(data, alloc, func(id): return rest.has(id)):
+			return {"points": -1, "allocated": alloc.keys(), "ok": false}
+	for _i in 120:
+		var attrs := attributes_of(data, alloc.keys())
+		var missing := ""
+		for a in req:
+			if int(attrs.get(a, 0)) < int(req[a]):
+				missing = a
+				break
+		var short_axis := ""
+		if missing == "":
+			var pts := axis_points_of(data, alloc.keys())
+			for id in alloc:
+				var need: Dictionary = data.nodes[id].get("requires", {})
+				for ax in need:
+					if float(pts.get(ax, 0.0)) < float(need[ax]):
+						short_axis = ax
+						break
+				if short_axis != "":
+					break
+		if missing == "" and short_axis == "":
+			return {"points": alloc.size() - 1, "allocated": alloc.keys(), "ok": true}
+		var grew := false
+		if missing != "":
+			grew = grow_to(data, alloc, func(id): return int(data.nodes[id].get("attributes", {}).get(missing, 0)) > 0)
+		else:
+			grew = grow_to(data, alloc, func(id): return str(data.nodes[id].get("axis", "")) == short_axis or ((data.nodes[id].get("axes", []) as Array).size() == 2 and (data.nodes[id]["axes"] as Array).has(short_axis)))
+		if not grew:
+			break
+	return {"points": -1, "allocated": alloc.keys(), "ok": false}
