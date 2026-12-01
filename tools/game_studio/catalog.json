@@ -990,7 +990,15 @@
     "delivery_family": "kit (adaptive)",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/clean_stroke_48.png",
+      "128": "img/icons/skills/clean_stroke_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 2,
@@ -1023,7 +1031,11 @@
     "delivery_family": "kit (adaptive)",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 3,
@@ -1055,7 +1067,11 @@
     "delivery_family": "kit (adaptive)",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 4,
@@ -1090,7 +1106,15 @@
     "delivery_family": "kit (adaptive)",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/ebb_cut_48.png",
+      "128": "img/icons/skills/ebb_cut_128.png"
+     },
+     "frame": "dual",
+     "status": "review"
+    }
    },
    {
     "num": 5,
@@ -1123,7 +1147,11 @@
     "delivery_family": "kit (adaptive)",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 6,
@@ -1159,7 +1187,15 @@
     "delivery_family": "movement",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/crater_drop_48.png",
+      "128": "img/icons/skills/crater_drop_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 7,
@@ -1193,7 +1229,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 8,
@@ -1228,7 +1268,15 @@
     "delivery_family": "single",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/riposte_48.png",
+      "128": "img/icons/skills/riposte_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 9,
@@ -1262,7 +1310,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 10,
@@ -1298,7 +1350,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 11,
@@ -1337,7 +1393,15 @@
     "delivery_family": "single",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/mountain_fall_48.png",
+      "128": "img/icons/skills/mountain_fall_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 12,
@@ -1372,7 +1436,15 @@
     "delivery_family": "area / nova",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/wide_reap_48.png",
+      "128": "img/icons/skills/wide_reap_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 13,
@@ -1412,7 +1484,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 14,
@@ -1450,7 +1526,11 @@
     "delivery_family": "single",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 15,
@@ -1485,7 +1565,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 16,
@@ -1522,7 +1606,15 @@
     "delivery_family": "movement",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/bulwark_charge_48.png",
+      "128": "img/icons/skills/bulwark_charge_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 17,
@@ -1559,7 +1651,15 @@
     "delivery_family": "ally / self",
     "phase1": true,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/holding_stance_48.png",
+      "128": "img/icons/skills/holding_stance_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 18,
@@ -1597,7 +1697,11 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 19,
@@ -1632,7 +1736,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 20,
@@ -1670,7 +1778,11 @@
     "delivery_family": "single",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 21,
@@ -1704,7 +1816,11 @@
     "delivery_family": "line",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 22,
@@ -1739,7 +1855,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 23,
@@ -1781,7 +1901,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "dual"
+    }
    },
    {
     "num": 24,
@@ -1817,7 +1941,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "dual"
+    }
    },
    {
     "num": 25,
@@ -1851,7 +1979,15 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/scatter_fan_48.png",
+      "128": "img/icons/skills/scatter_fan_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 26,
@@ -1886,7 +2022,11 @@
     "delivery_family": "ground zone",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 27,
@@ -1919,7 +2059,15 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/tracer_shot_48.png",
+      "128": "img/icons/skills/tracer_shot_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 28,
@@ -1953,7 +2101,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "attack"
+    }
    },
    {
     "num": 29,
@@ -1993,7 +2145,15 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/heavy_draw_48.png",
+      "128": "img/icons/skills/heavy_draw_128.png"
+     },
+     "frame": "attack",
+     "status": "review"
+    }
    },
    {
     "num": 30,
@@ -2027,7 +2187,11 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "data",
-    "data_id": "ember_bolt"
+    "data_id": "ember_bolt",
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 31,
@@ -2063,7 +2227,11 @@
     "delivery_family": "ground zone",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 32,
@@ -2097,7 +2265,15 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/frost_lance_48.png",
+      "128": "img/icons/skills/frost_lance_128.png"
+     },
+     "frame": "spell",
+     "status": "review"
+    }
    },
    {
     "num": 33,
@@ -2133,7 +2309,11 @@
     "delivery_family": "ground zone",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 34,
@@ -2167,7 +2347,15 @@
     "delivery_family": "single",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/chain_spark_48.png",
+      "128": "img/icons/skills/chain_spark_128.png"
+     },
+     "frame": "spell",
+     "status": "review"
+    }
    },
    {
     "num": 35,
@@ -2205,7 +2393,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 36,
@@ -2239,7 +2431,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 37,
@@ -2277,7 +2473,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 38,
@@ -2312,7 +2512,11 @@
     "delivery_family": "projectile",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 39,
@@ -2346,7 +2550,11 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    },
    {
     "num": 40,
@@ -2383,7 +2591,15 @@
     "delivery_family": "single",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/shatter_word_48.png",
+      "128": "img/icons/skills/shatter_word_128.png"
+     },
+     "frame": "spell",
+     "status": "review"
+    }
    },
    {
     "num": 41,
@@ -2416,7 +2632,11 @@
     "delivery_family": "ally / self",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 42,
@@ -2451,7 +2671,15 @@
     "delivery_family": "ally / self",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/ink_veil_48.png",
+      "128": "img/icons/skills/ink_veil_128.png"
+     },
+     "frame": "utility",
+     "status": "review"
+    }
    },
    {
     "num": 43,
@@ -2486,7 +2714,11 @@
     "delivery_family": "ally / self",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 44,
@@ -2526,7 +2758,11 @@
     "delivery_family": "ground zone",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 45,
@@ -2561,7 +2797,15 @@
     "delivery_family": "area / nova",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/skills/taunting_gong_48.png",
+      "128": "img/icons/skills/taunting_gong_128.png"
+     },
+     "frame": "utility",
+     "status": "review"
+    }
    },
    {
     "num": 46,
@@ -2600,7 +2844,11 @@
     "delivery_family": "ally / self",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 47,
@@ -2634,7 +2882,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 48,
@@ -2668,7 +2920,11 @@
     "delivery_family": "movement",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "utility"
+    }
    },
    {
     "num": 49,
@@ -2705,7 +2961,11 @@
     "delivery_family": "trap",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "dual"
+    }
    },
    {
     "num": 50,
@@ -2739,7 +2999,11 @@
     "delivery_family": "trap",
     "phase1": false,
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "spell"
+    }
    }
   ],
   "kit_tags": [
@@ -2953,7 +3217,15 @@
     "phase1": true,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/fork_48.png",
+      "128": "img/icons/runes/fork_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "chain",
@@ -2983,7 +3255,11 @@
     "phase1": false,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "shape"
+    }
    },
    {
     "id": "pierce",
@@ -3012,7 +3288,15 @@
     "phase1": true,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/pierce_48.png",
+      "128": "img/icons/runes/pierce_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "volley",
@@ -3040,7 +3324,15 @@
     "phase1": true,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/volley_48.png",
+      "128": "img/icons/runes/volley_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "boomerang",
@@ -3069,7 +3361,11 @@
     "phase1": false,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "shape"
+    }
    },
    {
     "id": "burst_tip",
@@ -3099,7 +3395,11 @@
     "phase1": false,
     "group": "shape",
     "status": "data",
-    "data_id": "burst_tip"
+    "data_id": "burst_tip",
+    "icon": {
+     "missing": true,
+     "frame": "shape"
+    }
    },
    {
     "id": "wide_stroke",
@@ -3129,7 +3429,15 @@
     "phase1": true,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/wide_stroke_48.png",
+      "128": "img/icons/runes/wide_stroke_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "narrow_stroke",
@@ -3161,7 +3469,11 @@
     "phase1": false,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "shape"
+    }
    },
    {
     "id": "aftershock",
@@ -3195,7 +3507,15 @@
     "phase1": true,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/aftershock_48.png",
+      "128": "img/icons/runes/aftershock_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "lingering_ink",
@@ -3226,7 +3546,11 @@
     "phase1": false,
     "group": "shape",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "shape"
+    }
    },
    {
     "id": "edge_cast",
@@ -3257,7 +3581,15 @@
     "phase1": true,
     "group": "shape",
     "status": "data",
-    "data_id": "edge_cast"
+    "data_id": "edge_cast",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/edge_cast_48.png",
+      "128": "img/icons/runes/edge_cast_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "fletched_spell",
@@ -3285,7 +3617,15 @@
     "phase1": true,
     "group": "shape",
     "status": "data",
-    "data_id": "fletched_spell"
+    "data_id": "fletched_spell",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/fletched_spell_48.png",
+      "128": "img/icons/runes/fletched_spell_128.png"
+     },
+     "frame": "shape",
+     "status": "review"
+    }
    },
    {
     "id": "ember_ink",
@@ -3314,7 +3654,15 @@
     "phase1": true,
     "group": "element",
     "status": "data",
-    "data_id": "ember_ink"
+    "data_id": "ember_ink",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/ember_ink_48.png",
+      "128": "img/icons/runes/ember_ink_128.png"
+     },
+     "frame": "element",
+     "status": "review"
+    }
    },
    {
     "id": "frost_ink",
@@ -3343,7 +3691,15 @@
     "phase1": true,
     "group": "element",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/frost_ink_48.png",
+      "128": "img/icons/runes/frost_ink_128.png"
+     },
+     "frame": "element",
+     "status": "review"
+    }
    },
    {
     "id": "storm_ink",
@@ -3372,7 +3728,15 @@
     "phase1": true,
     "group": "element",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/storm_ink_48.png",
+      "128": "img/icons/runes/storm_ink_128.png"
+     },
+     "frame": "element",
+     "status": "review"
+    }
    },
    {
     "id": "blight_ink",
@@ -3401,7 +3765,11 @@
     "phase1": false,
     "group": "element",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "element"
+    }
    },
    {
     "id": "twin_hue",
@@ -3433,7 +3801,11 @@
     "phase1": false,
     "group": "element",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "element"
+    }
    },
    {
     "id": "bleach",
@@ -3465,7 +3837,11 @@
     "phase1": false,
     "group": "element",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "element"
+    }
    },
    {
     "id": "heavy_hand",
@@ -3492,7 +3868,11 @@
     "phase1": false,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "power"
+    }
    },
    {
     "id": "steady_hand",
@@ -3519,7 +3899,15 @@
     "phase1": true,
     "group": "power",
     "status": "data",
-    "data_id": "steady_hand"
+    "data_id": "steady_hand",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/steady_hand_48.png",
+      "128": "img/icons/runes/steady_hand_128.png"
+     },
+     "frame": "power",
+     "status": "review"
+    }
    },
    {
     "id": "keen_eye",
@@ -3546,7 +3934,15 @@
     "phase1": true,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/keen_eye_48.png",
+      "128": "img/icons/runes/keen_eye_128.png"
+     },
+     "frame": "power",
+     "status": "review"
+    }
    },
    {
     "id": "deep_cut",
@@ -3573,7 +3969,11 @@
     "phase1": false,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "power"
+    }
    },
    {
     "id": "finisher",
@@ -3600,7 +4000,11 @@
     "phase1": false,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "power"
+    }
    },
    {
     "id": "giant_slayer",
@@ -3627,7 +4031,11 @@
     "phase1": false,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "power"
+    }
    },
    {
     "id": "crowd_breaker",
@@ -3658,7 +4066,11 @@
     "phase1": false,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "power"
+    }
    },
    {
     "id": "exploit",
@@ -3687,7 +4099,15 @@
     "phase1": true,
     "group": "power",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/exploit_48.png",
+      "128": "img/icons/runes/exploit_128.png"
+     },
+     "frame": "power",
+     "status": "review"
+    }
    },
    {
     "id": "echo",
@@ -3717,7 +4137,15 @@
     "phase1": true,
     "group": "tempo",
     "status": "data",
-    "data_id": "echo"
+    "data_id": "echo",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/echo_48.png",
+      "128": "img/icons/runes/echo_128.png"
+     },
+     "frame": "tempo",
+     "status": "review"
+    }
    },
    {
     "id": "gathered_breath",
@@ -3746,7 +4174,11 @@
     "phase1": false,
     "group": "tempo",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "tempo"
+    }
    },
    {
     "id": "twin_charge",
@@ -3773,7 +4205,11 @@
     "phase1": false,
     "group": "tempo",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "tempo"
+    }
    },
    {
     "id": "opening_stroke",
@@ -3800,7 +4236,11 @@
     "phase1": false,
     "group": "tempo",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "tempo"
+    }
    },
    {
     "id": "delayed_seal",
@@ -3833,7 +4273,11 @@
     "phase1": false,
     "group": "tempo",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "tempo"
+    }
    },
    {
     "id": "relay",
@@ -3862,7 +4306,11 @@
     "phase1": false,
     "group": "tempo",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "tempo"
+    }
    },
    {
     "id": "kindle",
@@ -3892,7 +4340,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "data",
-    "data_id": "kindle"
+    "data_id": "kindle",
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "frostbite",
@@ -3922,7 +4374,15 @@
     "phase1": true,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/frostbite_48.png",
+      "128": "img/icons/runes/frostbite_128.png"
+     },
+     "frame": "affliction",
+     "status": "review"
+    }
    },
    {
     "id": "static",
@@ -3952,7 +4412,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "open_wound",
@@ -3982,7 +4446,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "venom",
@@ -4012,7 +4480,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "crack_armour",
@@ -4043,7 +4515,15 @@
     "phase1": true,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/crack_armour_48.png",
+      "128": "img/icons/runes/crack_armour_128.png"
+     },
+     "frame": "affliction",
+     "status": "review"
+    }
    },
    {
     "id": "jolt",
@@ -4074,7 +4554,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "hunters_ink",
@@ -4105,7 +4589,15 @@
     "phase1": true,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/hunters_ink_48.png",
+      "128": "img/icons/runes/hunters_ink_128.png"
+     },
+     "frame": "affliction",
+     "status": "review"
+    }
    },
    {
     "id": "undertow",
@@ -4136,7 +4628,11 @@
     "phase1": false,
     "group": "affliction",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "affliction"
+    }
    },
    {
     "id": "ink_leech",
@@ -4167,7 +4663,11 @@
     "phase1": false,
     "group": "ward",
     "status": "data",
-    "data_id": "ink_leech"
+    "data_id": "ink_leech",
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "brush_shield",
@@ -4195,7 +4695,15 @@
     "phase1": true,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/brush_shield_48.png",
+      "128": "img/icons/runes/brush_shield_128.png"
+     },
+     "frame": "ward",
+     "status": "review"
+    }
    },
    {
     "id": "provoke",
@@ -4227,7 +4735,11 @@
     "phase1": false,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "dull_edge",
@@ -4256,7 +4768,11 @@
     "phase1": false,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "shared_ink",
@@ -4291,7 +4807,11 @@
     "phase1": false,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "clear_water",
@@ -4324,7 +4844,11 @@
     "phase1": false,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "keep_away",
@@ -4356,7 +4880,11 @@
     "phase1": false,
     "group": "ward",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "ward"
+    }
    },
    {
     "id": "on_crit",
@@ -4388,7 +4916,15 @@
     "phase1": true,
     "group": "trigger",
     "status": "data",
-    "data_id": "spark_on_crit"
+    "data_id": "spark_on_crit",
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/on_crit_48.png",
+      "128": "img/icons/runes/on_crit_128.png"
+     },
+     "frame": "trigger",
+     "status": "review"
+    }
    },
    {
     "id": "on_evade",
@@ -4421,7 +4957,11 @@
     "phase1": false,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "trigger"
+    }
    },
    {
     "id": "on_kill",
@@ -4453,7 +4993,11 @@
     "phase1": false,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "trigger"
+    }
    },
    {
     "id": "on_affliction",
@@ -4485,7 +5029,11 @@
     "phase1": false,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "trigger"
+    }
    },
    {
     "id": "on_hurt",
@@ -4517,7 +5065,11 @@
     "phase1": false,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "trigger"
+    }
    },
    {
     "id": "on_ally_cast",
@@ -4549,7 +5101,11 @@
     "phase1": false,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "trigger"
+    }
    },
    {
     "id": "on_consume",
@@ -4581,7 +5137,15 @@
     "phase1": true,
     "group": "trigger",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "files": {
+      "48": "img/icons/runes/on_consume_48.png",
+      "128": "img/icons/runes/on_consume_128.png"
+     },
+     "frame": "trigger",
+     "status": "review"
+    }
    },
    {
     "id": "thousand_strokes",
@@ -4608,7 +5172,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    },
    {
     "id": "endless_echo",
@@ -4635,7 +5203,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    },
    {
     "id": "spreading_rot",
@@ -4664,7 +5236,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    },
    {
     "id": "prism",
@@ -4693,7 +5269,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    },
    {
     "id": "chorus",
@@ -4722,7 +5302,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    },
    {
     "id": "last_seal",
@@ -4752,7 +5336,11 @@
     "phase1": false,
     "group": "legend",
     "status": "design",
-    "data_id": null
+    "data_id": null,
+    "icon": {
+     "missing": true,
+     "frame": "legend"
+    }
    }
   ],
   "phase1_subset": [
@@ -30042,6 +30630,112 @@
    ]
   }
  },
+ "icons": {
+  "status": "review",
+  "status_th": "review / ยังไม่อนุมัติเข้าเกม",
+  "tiers": {
+   "affliction": {
+    "1": {
+     "128": "img/icons/tiers/affliction_t1_128.png",
+     "48": "img/icons/tiers/affliction_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/affliction_t2_128.png",
+     "48": "img/icons/tiers/affliction_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/affliction_t3_128.png",
+     "48": "img/icons/tiers/affliction_t3_48.png"
+    }
+   },
+   "element": {
+    "1": {
+     "128": "img/icons/tiers/element_t1_128.png",
+     "48": "img/icons/tiers/element_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/element_t2_128.png",
+     "48": "img/icons/tiers/element_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/element_t3_128.png",
+     "48": "img/icons/tiers/element_t3_48.png"
+    }
+   },
+   "power": {
+    "1": {
+     "128": "img/icons/tiers/power_t1_128.png",
+     "48": "img/icons/tiers/power_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/power_t2_128.png",
+     "48": "img/icons/tiers/power_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/power_t3_128.png",
+     "48": "img/icons/tiers/power_t3_48.png"
+    }
+   },
+   "shape": {
+    "1": {
+     "128": "img/icons/tiers/shape_t1_128.png",
+     "48": "img/icons/tiers/shape_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/shape_t2_128.png",
+     "48": "img/icons/tiers/shape_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/shape_t3_128.png",
+     "48": "img/icons/tiers/shape_t3_48.png"
+    }
+   },
+   "tempo": {
+    "1": {
+     "128": "img/icons/tiers/tempo_t1_128.png",
+     "48": "img/icons/tiers/tempo_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/tempo_t2_128.png",
+     "48": "img/icons/tiers/tempo_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/tempo_t3_128.png",
+     "48": "img/icons/tiers/tempo_t3_48.png"
+    }
+   },
+   "trigger": {
+    "1": {
+     "128": "img/icons/tiers/trigger_t1_128.png",
+     "48": "img/icons/tiers/trigger_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/trigger_t2_128.png",
+     "48": "img/icons/tiers/trigger_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/trigger_t3_128.png",
+     "48": "img/icons/tiers/trigger_t3_48.png"
+    }
+   },
+   "ward": {
+    "1": {
+     "128": "img/icons/tiers/ward_t1_128.png",
+     "48": "img/icons/tiers/ward_t1_48.png"
+    },
+    "2": {
+     "128": "img/icons/tiers/ward_t2_128.png",
+     "48": "img/icons/tiers/ward_t2_48.png"
+    },
+    "3": {
+     "128": "img/icons/tiers/ward_t3_128.png",
+     "48": "img/icons/tiers/ward_t3_48.png"
+    }
+   }
+  },
+  "bytes": 326731,
+  "count": 36
+ },
  "implemented": {
   "cards": {
    "_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id.",
@@ -33664,6 +34358,7 @@
  },
  "notes": [
   "tree: keystone hooks are read from each keystone's 'New loop' prose (first hook = input, the rest = output); the docs do not give keystones consumes/produces columns. Prices of the 8 hybrid/bridge keystones are inside their text.",
-  "runes: design `on_crit` (Spark on Crit) = data `spark_on_crit`; data `split_shot` has no design row (design uses Volley)."
+  "runes: design `on_crit` (Spark on Crit) = data `spark_on_crit`; data `split_shot` has no design row (design uses Volley).",
+  "icons: 36 of 111 skill/rune rows have a review icon (tools/game_studio/img/icons, not approved for the game)"
  ]
 }

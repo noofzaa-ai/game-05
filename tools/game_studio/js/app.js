@@ -25,6 +25,17 @@
     return `<a class="hk k-${h.kind}${sel ? " sel" : ""}" style="color:${col}" href="#hooks/${esc(id)}" title="${esc(h.kind)}: ${esc(h.desc)}"><span>${esc(id)}</span></a>`;
   };
   S.hooks = (arr) => (arr || []).map((h) => S.hookChip(h)).join("");
+  // build-system icons (review copies in img/icons; missing ones draw a placeholder frame in CSS)
+  S.iconImg = (ic, px, name) => {
+    if (!ic) return "";
+    if (ic.missing || !ic.files || !ic.files[String(px)]) {
+      return `<span class="icon-ph fr-${esc(ic.frame || "attack")}" style="--px:${px}px" title="ยังไม่มีไอคอน (placeholder)"><i></i></span>`;
+    }
+    return `<img class="icon" width="${px}" height="${px}" loading="lazy" src="${esc(ic.files[String(px)])}" alt="${esc(name || "")}">`;
+  };
+  S.iconNote = (ic) => ic && !ic.missing
+    ? `<span class="st st-review" title="ไอคอนชุดตรวจ ยังไม่อนุมัติเข้าเกม">review · ยังไม่อนุมัติเข้าเกม</span>`
+    : `<span class="st st-design">ยังไม่มีไอคอน</span>`;
   S.tags = (arr) => (arr || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
 
   // tiny markdown (headings, tables, fenced code, lists, quotes, paragraphs; **bold**, `code`)
@@ -91,6 +102,7 @@
       case "costs": return Array.isArray(v) ? v.map((x, i) => `<span class="c-${["might", "arcana", "spirit", "grace"][i]}">${x}</span>`).join(" / ") : "";
       case "chain": return S.chain(v);
       case "json": return `<code>${esc(JSON.stringify(v))}</code>`;
+      case "icon": return S.iconImg(v, 48, row.name);
       default: return Array.isArray(v) ? esc(v.join(", ")) : typeof v === "object" && v ? `<code>${esc(JSON.stringify(v))}</code>` : esc(v == null ? "" : v);
     }
   }
@@ -182,7 +194,8 @@
     }
     function detail(r) {
       const keys = sec.detail || Object.keys(r);
-      return `<dl class="kv">${keys.map((k) => {
+      const big = r.icon ? `<div class="icon-detail">${S.iconImg(r.icon, 128, r.name)}${S.iconNote(r.icon)}</div>` : "";
+      return big + `<dl class="kv">${keys.map((k) => {
         const v = S.get(r, k);
         if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "";
         let s = Array.isArray(v) ? (k === "skills_usable" ? S.tags(v) : esc(v.join(", "))) : typeof v === "object" ? `<code>${esc(JSON.stringify(v))}</code>` : esc(v === true ? "ใช่" : v === false ? "ไม่" : v);

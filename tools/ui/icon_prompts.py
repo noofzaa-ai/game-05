@@ -36,6 +36,9 @@ PALETTES_R3 = {  # rounds 1-3 (too dull per Boss)
     'frost': {'ice blue': '#4E9CCF', 'pale frost blue': '#A9D2EA', 'snow white-blue': '#E4F1F6'},
     'storm': {'storm violet': '#7E58C8', 'deep indigo': '#4C3C8E', 'lightning ochre yellow': '#EBCB4E'},
     'blight': {'sickly olive': '#7F9436', 'bog green-brown': '#56602E', 'pale bile yellow': '#C9C27A'},
+    'element': {'ink blue': '#3C78D8', 'pale blue': '#A6C4F0', 'warm cream': '#F7E5BB'},
+    'prism': {'vermilion red': '#D03719', 'ice blue': '#2B93D7', 'storm violet': '#6D3AD0'},
+    'legend_blight': {'old gold': '#CF9419', 'sickly olive': '#7E9A1C', 'pale gold': '#F7D683'},
     'heal': {'deep jade teal': '#2E7F70', 'soft sea teal': '#6AAE9C', 'warm cream': '#F0E4C8'},
     # rune category themes
     'shape': {'ink teal': '#2C8A82', 'pale teal': '#8EC4BC', 'stone grey': '#8C8070'},
@@ -54,6 +57,9 @@ PALETTES = {  # Phase 1 batch (Boss 2026-12-01): one saturation step above round
     'storm': {'storm violet': '#6D3AD0', 'deep indigo': '#3B2694', 'lightning ochre yellow': '#F4CA23'},
     'blight': {'sickly olive': '#7E9A1C', 'bog green-brown': '#566420', 'pale bile yellow': '#D1C764'},
     'neutral_red': {'stone grey': '#928068', 'wood brown': '#904F1F', 'vermilion red': '#D03719'},
+    'element': {'ink blue': '#3C78D8', 'pale blue': '#A6C4F0', 'warm cream': '#F7E5BB'},
+    'prism': {'vermilion red': '#D03719', 'ice blue': '#2B93D7', 'storm violet': '#6D3AD0'},
+    'legend_blight': {'old gold': '#CF9419', 'sickly olive': '#7E9A1C', 'pale gold': '#F7D683'},
     'heal': {'deep jade teal': '#188470', 'soft sea teal': '#57B59C', 'warm cream': '#F7E5BB'},
     # rune category themes
     'shape': {'ink teal': '#139085', 'pale teal': '#7FCCC0', 'stone grey': '#928068'},
@@ -158,12 +164,21 @@ ICONS_R3 = {
 }
 
 
-SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icon_specs_phase1.json')
+SPEC_FILES = {'phase1': 'icon_specs_phase1.json', 'full': 'icon_specs_full.json'}
 
 
-def load_specs():
-    d = json.load(open(SPEC_PATH, encoding='utf-8'))
-    return {e['id']: dict(e, kind=k) for k in ('skills', 'runes') for e in d[k]}
+def load_specs(which=('phase1', 'full')):
+    """id -> spec (+ kind, + set) from the spec files; later files never override earlier ids."""
+    out = {}
+    for w in which:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), SPEC_FILES[w])
+        if not os.path.exists(path):
+            continue
+        d = json.load(open(path, encoding='utf-8'))
+        for k in ('skills', 'runes'):
+            for e in d[k]:
+                out.setdefault(e['id'], dict(e, kind=k, set=w))
+    return out
 
 
 def palette_text(theme, palettes=None):
@@ -343,7 +358,8 @@ def main():
         print(build_prompt(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'p1'))
     elif cmd == 'gen':
         tag = sys.argv[2]
-        ids = sys.argv[3:] or (list(load_specs()) if tag not in ('r2', 'r3') else list(ICONS))
+        which = tuple(os.environ.get('ICON_SPECS', 'phase1,full').split(','))
+        ids = sys.argv[3:] or (list(load_specs(which)) if tag not in ('r2', 'r3') else list(ICONS))
         generate(tag, ids, max_calls=int(os.environ.get('ICON_MAX_CALLS', '16')))
     elif cmd == 'rekey':     # re-key + re-check every raw image of a round with the current key_green / check
         tag = sys.argv[2]

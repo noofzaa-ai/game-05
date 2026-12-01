@@ -203,6 +203,18 @@ left enclosed key-green pockets; after the key fix (`rekey p1`) both attempts of
 Weapon badges added for `two_hand` (long sword + long grip) and `shield` (brown shield); `light`/`reach`/`blunt`/`focus`
 badges are still to draw (Phase 2 weapons).
 
+Redraws (Boss, 2026-12-01; 7 calls, all pass): Wide Reap (broad sword mid-swing), Mountain Fall (sword dominant, small
+boulder), Riposte (crossed blades + return arrow, distinct from Clean Stroke), Brush Shield (spiral ink-splash emblem),
+Ink Veil (round bubble shield with heart; 2nd try, the dome still read as a hood), Frostbite (claw marks in ice). Logs:
+`check_p1b.json`, `check_p1c.json`; `build_icon_phase1.py` lets later rounds override single icons.
+
+### Game Studio
+`python -I tools/ui/studio_icons.py` copies the 48/128 icons and tier overlays into `tools/game_studio/img/icons/`
+(8-bit palette PNG, about 5x smaller, visually identical), `extract.py` links each skill/rune row (`icon`: files +
+frame, or `missing` + frame for a placeholder), the Skills/Runes tables show the icon (48 in the list, 128 in the
+detail) and the Icons tab is a gallery (dark/paper, 48/128, tier I/II/III). Every icon is labelled
+"review / ยังไม่อนุมัติเข้าเกม".
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:

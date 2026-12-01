@@ -1,79 +1,294 @@
 {
  "_note": "Phase 1 icon subset (docs/design/skill_system/phase1_plan.md section 1): 16 skills + 20 runes. frame = skill set (attack/spell/dual/utility) or rune category; theme = palette key in tools/ui/icon_prompts.py; element = pip; req = weapon badge (hidden below 64 px). Used by tools/ui/icon_prompts.py and tools/ui/build_icon_phase1.py.",
  "skills": [
-  {"id": "clean_stroke", "name": "Clean Stroke", "frame": "attack", "element": "neutral", "req": "weapon", "theme": "neutral",
-   "subject": "a slim cross-guard sword held diagonally, with one big fat cream crescent slash arc attached along its blade."},
-  {"id": "ebb_cut", "name": "Ebb Cut", "frame": "dual", "element": "frost", "req": "weapon", "theme": "frost",
-   "subject": "a slim cross-guard sword held diagonally, its blade wrapped in a chunky ice-blue crystal crust, a fat pale-blue crescent slash arc attached along the blade."},
-  {"id": "crater_drop", "name": "Crater Drop", "frame": "attack", "element": "neutral", "req": "melee", "theme": "neutral",
-   "subject": "a slim cross-guard sword plunged point-down into a round cracked crater of brown earth, big blocky rock chunks on the crater rim; stone-grey blade, wood-brown grip and earth."},
-  {"id": "riposte", "name": "Riposte", "frame": "attack", "element": "neutral", "req": "melee", "theme": "neutral",
-   "subject": "a slim cross-guard sword pointing up-right with a fat curved cream return arrow looping around its blade, like a parry and counter."},
-  {"id": "mountain_fall", "name": "Mountain Fall", "frame": "attack", "element": "neutral", "req": "two_hand", "theme": "neutral",
-   "subject": "a long two-handed slim cross-guard greatsword striking straight down onto a big round boulder that is splitting in two."},
-  {"id": "wide_reap", "name": "Wide Reap", "frame": "attack", "element": "neutral", "req": "two_hand", "theme": "neutral",
-   "subject": "a long two-handed slim cross-guard greatsword lying horizontally on top of one huge wide fat cream crescent sweep arc."},
-  {"id": "bulwark_charge", "name": "Bulwark Charge", "frame": "attack", "element": "neutral", "req": "shield", "theme": "neutral",
-   "subject": "a big round wooden shield with a grey iron rim and boss, tilted forward like a battering ram, with one fat cream arrow shape attached behind it pointing right."},
-  {"id": "holding_stance", "name": "Holding Stance", "frame": "attack", "element": "neutral", "req": "shield", "theme": "neutral",
-   "subject": "a big wooden kite shield with a grey iron rim planted upright in a small mound of brown earth, a slim cross-guard sword crossed behind it."},
-  {"id": "tracer_shot", "name": "Tracer Shot", "frame": "attack", "element": "neutral", "req": "bow", "theme": "neutral_red",
-   "subject": "one short, thick, chunky arrow pointing diagonally up to the right, its big head touching a large round vermilion-red and cream target mark; wood-brown shaft as thick as a finger, cream fletching."},
-  {"id": "heavy_draw", "name": "Heavy Draw", "frame": "attack", "element": "neutral", "req": "bow", "theme": "neutral",
-   "subject": "a big chunky wooden bow drawn fully back with one thick heavy arrow with a large grey arrowhead nocked on it, pointing right."},
-  {"id": "scatter_fan", "name": "Scatter Fan", "frame": "attack", "element": "neutral", "req": "bow", "theme": "neutral",
-   "subject": "three thick chunky arrows with big grey heads spreading out in a fan from one shared point at the bottom left, pointing up and right."},
-  {"id": "frost_lance", "name": "Frost Lance", "frame": "spell", "element": "frost", "req": "none", "theme": "frost",
-   "subject": "one big fat chunky icicle spear pointing diagonally up to the right, ice-blue with pale-blue facets."},
-  {"id": "chain_spark", "name": "Chain Spark", "frame": "spell", "element": "storm", "req": "none", "theme": "storm",
-   "subject": "three big round storm-violet orbs in a tight diagonal row, overlapping slightly, joined by two short, fat, wide zig-zag lightning bolts in yellow."},
-  {"id": "shatter_word", "name": "Shatter Word", "frame": "spell", "element": "frost", "req": "none", "theme": "frost",
-   "subject": "a big chunky cube of ice breaking apart into three big blocky pieces with fat cracks between them."},
-  {"id": "ink_veil", "name": "Ink Veil", "frame": "utility", "element": "neutral", "req": "none", "theme": "heal",
-   "subject": "a big rounded dome of deep jade-teal ink like a soft shield bubble, covering a small cream heart at its base."},
-  {"id": "taunting_gong", "name": "Taunting Gong", "frame": "utility", "element": "neutral", "req": "none", "theme": "power",
-   "subject": "a big round ochre gong hanging in a short thick red wooden frame, with two fat curved sound arcs attached to its sides."}
+  {
+   "id": "clean_stroke",
+   "name": "Clean Stroke",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "weapon",
+   "theme": "neutral",
+   "subject": "a slim cross-guard sword held diagonally, with one big fat cream crescent slash arc attached along its blade."
+  },
+  {
+   "id": "ebb_cut",
+   "name": "Ebb Cut",
+   "frame": "dual",
+   "element": "frost",
+   "req": "weapon",
+   "theme": "frost",
+   "subject": "a slim cross-guard sword held diagonally, its blade wrapped in a chunky ice-blue crystal crust, a fat pale-blue crescent slash arc attached along the blade."
+  },
+  {
+   "id": "crater_drop",
+   "name": "Crater Drop",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "melee",
+   "theme": "neutral",
+   "subject": "a slim cross-guard sword plunged point-down into a round cracked crater of brown earth, big blocky rock chunks on the crater rim; stone-grey blade, wood-brown grip and earth."
+  },
+  {
+   "id": "riposte",
+   "name": "Riposte",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "melee",
+   "theme": "neutral",
+   "subject": "two slim cross-guard swords crossing in an X, the front sword deflecting the other, with one fat curved cream return arrow looping around the crossing point."
+  },
+  {
+   "id": "mountain_fall",
+   "name": "Mountain Fall",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "two_hand",
+   "theme": "neutral",
+   "subject": "a big two-handed greatsword plunging straight down, filling most of the picture, its point driven into a small round grey boulder at the bottom that is cracking; the sword is the dominant shape and the boulder is small."
+  },
+  {
+   "id": "wide_reap",
+   "name": "Wide Reap",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "two_hand",
+   "theme": "neutral",
+   "subject": "a thick, broad two-handed greatsword shown mid-swing, held diagonally from lower left to upper right, its broad blade crossing in front of one short fat cream sweep arc behind it; the sword is the biggest shape."
+  },
+  {
+   "id": "bulwark_charge",
+   "name": "Bulwark Charge",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "shield",
+   "theme": "neutral",
+   "subject": "a big round wooden shield with a grey iron rim and boss, tilted forward like a battering ram, with one fat cream arrow shape attached behind it pointing right."
+  },
+  {
+   "id": "holding_stance",
+   "name": "Holding Stance",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "shield",
+   "theme": "neutral",
+   "subject": "a big wooden kite shield with a grey iron rim planted upright in a small mound of brown earth, a slim cross-guard sword crossed behind it."
+  },
+  {
+   "id": "tracer_shot",
+   "name": "Tracer Shot",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "bow",
+   "theme": "neutral_red",
+   "subject": "one short, thick, chunky arrow pointing diagonally up to the right, its big head touching a large round vermilion-red and cream target mark; wood-brown shaft as thick as a finger, cream fletching."
+  },
+  {
+   "id": "heavy_draw",
+   "name": "Heavy Draw",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "bow",
+   "theme": "neutral",
+   "subject": "a big chunky wooden bow drawn fully back with one thick heavy arrow with a large grey arrowhead nocked on it, pointing right."
+  },
+  {
+   "id": "scatter_fan",
+   "name": "Scatter Fan",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "bow",
+   "theme": "neutral",
+   "subject": "three thick chunky arrows with big grey heads spreading out in a fan from one shared point at the bottom left, pointing up and right."
+  },
+  {
+   "id": "frost_lance",
+   "name": "Frost Lance",
+   "frame": "spell",
+   "element": "frost",
+   "req": "none",
+   "theme": "frost",
+   "subject": "one big fat chunky icicle spear pointing diagonally up to the right, ice-blue with pale-blue facets."
+  },
+  {
+   "id": "chain_spark",
+   "name": "Chain Spark",
+   "frame": "spell",
+   "element": "storm",
+   "req": "none",
+   "theme": "storm",
+   "subject": "three big round storm-violet orbs in a tight diagonal row, overlapping slightly, joined by two short, fat, wide zig-zag lightning bolts in yellow."
+  },
+  {
+   "id": "shatter_word",
+   "name": "Shatter Word",
+   "frame": "spell",
+   "element": "frost",
+   "req": "none",
+   "theme": "frost",
+   "subject": "a big chunky cube of ice breaking apart into three big blocky pieces with fat cracks between them."
+  },
+  {
+   "id": "ink_veil",
+   "name": "Ink Veil",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "heal",
+   "subject": "a round soap-bubble-like shield sphere of translucent-looking deep jade-teal ink with a thick ink outline and a few cream ink swirls on its surface, a small cream heart floating in its centre; perfectly round, no flat base, no face, no hood, no figure."
+  },
+  {
+   "id": "taunting_gong",
+   "name": "Taunting Gong",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "power",
+   "subject": "a big round ochre gong hanging in a short thick red wooden frame, with two fat curved sound arcs attached to its sides."
+  }
  ],
  "runes": [
-  {"id": "fork", "name": "Fork", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat, wide ink shaft that splits into two big chunky teal arrowheads in a broad Y shape; the arms are as thick as the shaft."},
-  {"id": "pierce", "name": "Pierce", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat teal arrow passing straight through a thick round ink ring and coming out the other side."},
-  {"id": "volley", "name": "Volley", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: three short fat teal arrows side by side pointing up, fanned slightly apart."},
-  {"id": "wide_stroke", "name": "Wide Stroke", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one huge wide fat teal crescent brush stroke with a fat outward-pointing arrowhead at each end."},
-  {"id": "aftershock", "name": "Aftershock", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: a fat cracked grey ground slab with two thick teal half-ring shock waves rising from it."},
-  {"id": "edge_cast", "name": "Edge Cast", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: a slim cross-guard sword pointing up whose tip holds a big round teal magic orb."},
-  {"id": "fletched_spell", "name": "Fletched Spell", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat arrow pointing up-right whose arrowhead is a big round teal magic orb, with big cream fletching."},
-  {"id": "ember_ink", "name": "Ember Ink", "frame": "element", "theme": "fire", "accent": "fire",
-   "subject": "a rune sigil: a fat round ink drop whose lower half bursts into a chunky flame."},
-  {"id": "frost_ink", "name": "Frost Ink", "frame": "element", "theme": "frost", "accent": "frost",
-   "subject": "a rune sigil: a fat round dark ink drop with a chunky six-armed ice-blue crystal in its belly."},
-  {"id": "storm_ink", "name": "Storm Ink", "frame": "element", "theme": "storm", "accent": "storm",
-   "subject": "a rune sigil: a fat round storm-violet ink drop with one thick yellow zig-zag lightning bolt inside it."},
-  {"id": "steady_hand", "name": "Steady Hand", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a big chunky cream closed fist seen from the front, gripping firmly, with a fat red seal circle behind the knuckles."},
-  {"id": "keen_eye", "name": "Keen Eye", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a big almond-shaped cream eye whose pupil is a fat red four-pointed star."},
-  {"id": "exploit", "name": "Exploit", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a fat round red seal stamp cracking in two, with a chunky ochre downward arrow striking its top."},
-  {"id": "echo", "name": "Echo", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: two identical fat amber crescent brush strokes, one just behind the other, the rear one paler amber."},
-  {"id": "frostbite", "name": "Frostbite", "frame": "affliction", "theme": "frost",
-   "subject": "a rune sigil: a fat six-armed ice crystal sitting on a wide flat block of ice."},
-  {"id": "crack_armour", "name": "Crack Armour", "frame": "affliction", "theme": "neutral",
-   "subject": "a rune sigil: a broad chunky grey breastplate with one fat crack running down its middle."},
-  {"id": "hunters_ink", "name": "Hunter's Ink", "frame": "affliction", "theme": "affliction",
-   "subject": "a rune sigil: a broad round vermilion and cream target mark with one fat plum brush tick across it."},
-  {"id": "brush_shield", "name": "Brush Shield", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a big rounded pine-green shield with one fat cream brush stroke painted across it."},
-  {"id": "on_crit", "name": "Spark on Crit", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a big fat four-pointed mustard-gold star, and one chunky vermilion lightning zig-zag attached to its upper right point."},
-  {"id": "on_consume", "name": "Spark on Consume", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a fat round ink drop being drawn into a thick mustard-gold spiral swirl, with one chunky vermilion lightning zig-zag attached to its top."}
+  {
+   "id": "fork",
+   "name": "Fork",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat, wide ink shaft that splits into two big chunky teal arrowheads in a broad Y shape; the arms are as thick as the shaft."
+  },
+  {
+   "id": "pierce",
+   "name": "Pierce",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat teal arrow passing straight through a thick round ink ring and coming out the other side."
+  },
+  {
+   "id": "volley",
+   "name": "Volley",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: three short fat teal arrows side by side pointing up, fanned slightly apart."
+  },
+  {
+   "id": "wide_stroke",
+   "name": "Wide Stroke",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one huge wide fat teal crescent brush stroke with a fat outward-pointing arrowhead at each end."
+  },
+  {
+   "id": "aftershock",
+   "name": "Aftershock",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: a fat cracked grey ground slab with two thick teal half-ring shock waves rising from it."
+  },
+  {
+   "id": "edge_cast",
+   "name": "Edge Cast",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: a slim cross-guard sword pointing up whose tip holds a big round teal magic orb."
+  },
+  {
+   "id": "fletched_spell",
+   "name": "Fletched Spell",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat arrow pointing up-right whose arrowhead is a big round teal magic orb, with big cream fletching."
+  },
+  {
+   "id": "ember_ink",
+   "name": "Ember Ink",
+   "frame": "element",
+   "theme": "fire",
+   "accent": "fire",
+   "subject": "a rune sigil: a fat round ink drop whose lower half bursts into a chunky flame."
+  },
+  {
+   "id": "frost_ink",
+   "name": "Frost Ink",
+   "frame": "element",
+   "theme": "frost",
+   "accent": "frost",
+   "subject": "a rune sigil: a fat round dark ink drop with a chunky six-armed ice-blue crystal in its belly."
+  },
+  {
+   "id": "storm_ink",
+   "name": "Storm Ink",
+   "frame": "element",
+   "theme": "storm",
+   "accent": "storm",
+   "subject": "a rune sigil: a fat round storm-violet ink drop with one thick yellow zig-zag lightning bolt inside it."
+  },
+  {
+   "id": "steady_hand",
+   "name": "Steady Hand",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a big chunky cream closed fist seen from the front, gripping firmly, with a fat red seal circle behind the knuckles."
+  },
+  {
+   "id": "keen_eye",
+   "name": "Keen Eye",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a big almond-shaped cream eye whose pupil is a fat red four-pointed star."
+  },
+  {
+   "id": "exploit",
+   "name": "Exploit",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a fat round red seal stamp cracking in two, with a chunky ochre downward arrow striking its top."
+  },
+  {
+   "id": "echo",
+   "name": "Echo",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: two identical fat amber crescent brush strokes, one just behind the other, the rear one paler amber."
+  },
+  {
+   "id": "frostbite",
+   "name": "Frostbite",
+   "frame": "affliction",
+   "theme": "frost",
+   "subject": "a rune sigil: three fat parallel claw-mark slashes torn into a wide flat block of ice, frost crust around the slashes; no snowflake, no crystal star."
+  },
+  {
+   "id": "crack_armour",
+   "name": "Crack Armour",
+   "frame": "affliction",
+   "theme": "neutral",
+   "subject": "a rune sigil: a broad chunky grey breastplate with one fat crack running down its middle."
+  },
+  {
+   "id": "hunters_ink",
+   "name": "Hunter's Ink",
+   "frame": "affliction",
+   "theme": "affliction",
+   "subject": "a rune sigil: a broad round vermilion and cream target mark with one fat plum brush tick across it."
+  },
+  {
+   "id": "brush_shield",
+   "name": "Brush Shield",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a big rounded pine-green shield whose emblem is one bold round cream ink splash with a spiral swirl in its middle; no letters, no numbers, no single stroke."
+  },
+  {
+   "id": "on_crit",
+   "name": "Spark on Crit",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: a big fat four-pointed mustard-gold star, and one chunky vermilion lightning zig-zag attached to its upper right point."
+  },
+  {
+   "id": "on_consume",
+   "name": "Spark on Consume",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: a fat round ink drop being drawn into a thick mustard-gold spiral swirl, with one chunky vermilion lightning zig-zag attached to its top."
+  }
  ]
 }

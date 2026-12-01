@@ -171,3 +171,33 @@ svg .hit:hover { filter: brightness(1.12); }
 .tree-stage .rg { font-size: 20px; font-weight: 700; fill: var(--ink-3); opacity: .55; pointer-events: none; }
 .tree-full .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 @media (max-width: 900px) { .tree-stage { height: 70vh; } }
+
+/* ---- build-system icons (review set) ---- */
+img.icon { display: block; image-rendering: auto; }
+td img.icon, td .icon-ph { margin: -4px 0; }
+.st-review { background: #f6e3c4; color: #8a4b00; border: 1px dashed #b07a2a; }
+.icon-detail { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.icon-ph { display: inline-grid; place-items: center; width: var(--px); height: var(--px); }
+.icon-ph i { width: 70%; height: 70%; border: 3px dashed var(--ink-3); background: var(--paper-2); opacity: .7; }
+.icon-ph.fr-attack i, .icon-ph.fr-power i { border-radius: 18%; }
+.icon-ph.fr-dual i { border-radius: 36%; }
+.icon-ph.fr-spell i, .icon-ph.fr-element i { border-radius: 50%; }
+.icon-ph.fr-utility i, .icon-ph.fr-tempo i { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); border-radius: 0; }
+.icon-ph.fr-shape i { transform: rotate(45deg) scale(.8); }
+.icon-ph.fr-affliction i { clip-path: polygon(50% 0, 100% 95%, 0 95%); }
+.icon-ph.fr-ward i { clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
+.icon-ph.fr-trigger i { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.icon-ph.fr-legend i { border-radius: 30%; border-color: #c7962f; }
+.icon-gallery { padding: 10px; border-radius: 6px; border: 1px solid var(--rule); }
+.icon-gallery.bg-dark { background: #2e2824; color: #f0e4c8; }
+.icon-gallery.bg-paper { background: #e2d6ba; color: var(--ink); }
+.icon-gallery h3 { margin: 6px 0 8px; font-family: var(--serif); }
+.igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; }
+.px-128 .igrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.icell { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: inherit; text-align: center; }
+.istack { position: relative; display: block; }
+.istack img { position: absolute; inset: 0; }
+.istack .icon-ph { position: absolute; inset: 0; }
+.iname { font-size: 12px; margin-top: 4px; line-height: 1.2; }
+.imeta { font-size: 10px; opacity: .65; }
+.icon-bar label { white-space: nowrap; }

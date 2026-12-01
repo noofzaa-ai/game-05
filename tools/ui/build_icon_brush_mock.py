@@ -454,6 +454,10 @@ def badge(cv, req, rng):
         stroke(cv, [(cx - 22, cy + 4), (cx - 4, cy + 22)], 9, rng, dry=0.2)
         if req == 'weapon':
             dab(cv, cx + 13, cy + 13, 8, EL['storm'], rng, outline=False)
+    elif req == 'one_hand':   # short sword + small round buckler
+        stroke(cv, [(cx - 14, cy + 14), (cx + 18, cy - 18)], 8, rng, dry=0.15, taper=0.5)
+        stroke(cv, [(cx - 16, cy + 2), (cx - 2, cy + 16)], 7, rng, dry=0.15)
+        dab(cv, cx - 14, cy - 12, 10, (120, 80, 44), rng)
     elif req == 'two_hand':   # long blade + long two-hand grip (no digit: digits do not read at small sizes)
         stroke(cv, [(cx - 24, cy + 24), (cx + 24, cy - 24)], 11, rng, dry=0.15, taper=0.5)
         stroke(cv, [(cx - 22, cy + 2), (cx - 2, cy + 22)], 9, rng, dry=0.15)
@@ -466,6 +470,22 @@ def badge(cv, req, rng):
         stroke(cv, arc, 9, rng, dry=0.2, taper=0.6)
         stroke(cv, [(cx - 3, cy - 23), (cx - 3, cy + 23)], 4, rng, dry=0.1)
         stroke(cv, [(cx - 22, cy), (cx + 24, cy)], 7, rng, dry=0.2, taper=0.5)
+    elif req == 'light':      # dagger: short leaf blade, short grip
+        part(cv, [(cx + 18, cy - 18), (cx + 6, cy + 0), (cx - 2, cy - 8)], (200, 196, 186), rng, outline=5)
+        part(cv, [(cx + 18, cy - 18), (cx + 8, cy - 2), (cx + 0, cy - 10)], (200, 196, 186), rng, outline=0)
+        stroke(cv, [(cx - 8, cy - 4), (cx + 4, cy + 8)], 8, rng, dry=0.1)
+        stroke(cv, [(cx - 2, cy + 2), (cx - 16, cy + 16)], 9, rng, color=(120, 80, 44), dry=0.1)
+    elif req == 'reach':      # spear: long shaft, broad head
+        stroke(cv, [(cx - 26, cy + 26), (cx + 10, cy - 10)], 7, rng, color=(120, 80, 44), dry=0.1)
+        part(cv, [(cx + 26, cy - 26), (cx + 4, cy - 16), (cx + 16, cy - 4)], (200, 196, 186), rng, outline=5)
+    elif req == 'blunt':      # hammer: block head on a short shaft
+        stroke(cv, [(cx - 20, cy + 22), (cx + 6, cy - 4)], 8, rng, color=(120, 80, 44), dry=0.1)
+        part(cv, [(cx - 4, cy - 26), (cx + 26, cy + 4), (cx + 14, cy + 16), (cx - 16, cy - 14)], (150, 140, 124), rng,
+             outline=6)
+    elif req == 'focus':      # tome / orb: round orb on a small book
+        part(cv, [(cx - 22, cy + 8), (cx + 22, cy + 8), (cx + 22, cy + 22), (cx - 22, cy + 22)], (120, 80, 44), rng,
+             outline=5)
+        dab(cv, cx, cy - 8, 15, EL['storm'], rng)
 
 
 def tiers(cv, tier, rng):

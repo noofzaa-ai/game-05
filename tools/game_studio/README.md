@@ -10,6 +10,7 @@ It is static HTML/JS/CSS: no build step, no dependencies, no editing.
 ## Use it
 
 ```sh
+python -I tools/ui/studio_icons.py                       # (after new icons) copy review icons into img/icons
 python tools/game_studio/extract.py                     # regenerate catalog.json (one command, re-run after any data/doc change)
 python -m http.server 8793 --bind 127.0.0.1 --directory tools/game_studio
 # open http://127.0.0.1:8793/
@@ -36,6 +37,9 @@ use the bundled browser instead.
 | `js/views.js` | Custom views: overview, round tree, hooks graph, damage and stats, decisions. |
 | `js/damage.js` | JS mirror of `logic/build/damage.gd`, used by the calculator. **If damage.gd changes, update this file.** The Damage tab re-checks the mirror against the numbers in the docs and shows a check mark or a cross for each. |
 | `shots.py` | Screenshot and JS-error check. |
+| `js/icons.js` | Icons gallery (dark/paper, 48/128, rune tier I/II/III). |
+| `img/icons/` | **Review copies** of the build-system icons (8-bit PNG, 48 + 128 px, tier overlays, `manifest.json`), made by `python -I tools/ui/studio_icons.py` from `art_source/codex_review/build_icons/final/`. Not approved for the game; not in `art/`. `img/.gdignore` keeps Godot from importing them. |
+| `shots_icons.py` | Screenshots of Skills / Runes / Icons to `build/catalog_shots/icons_*.png` + JS-error check. |
 
 ## Data priority
 

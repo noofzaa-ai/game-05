@@ -11,6 +11,7 @@
    "extra": {"dataset": "data_only.data_only_skills", "th": "สกิลทดสอบ Phase 0 ใน data/build/skills.json ที่ไม่มีในแบบ", "en": "Phase 0 test skills in data only"},
    "sources": ["data/build/skills.json", "docs/design/skill_system/phase1_skills.md"],
    "columns": [
+    {"key": "icon", "th": "ไอคอน", "type": "icon"},
     {"key": "num", "th": "#", "type": "num"},
     {"key": "name", "th": "ชื่อ", "type": "id"},
     {"key": "status", "th": "สถานะ", "type": "status"},
@@ -43,6 +44,7 @@
    "extra": {"dataset": "data_only.data_only_runes", "th": "รูนทดสอบ Phase 0 ใน data/build/runes.json ที่ไม่มีในแบบ", "en": "Phase 0 test runes in data only"},
    "sources": ["data/build/runes.json", "docs/design/skill_system/phase1_runes.md"],
    "columns": [
+    {"key": "icon", "th": "ไอคอน", "type": "icon"},
     {"key": "name", "th": "ชื่อ", "type": "id"},
     {"key": "status", "th": "สถานะ", "type": "status"},
     {"key": "legend", "th": "ตำนาน", "type": "bool"},
@@ -119,6 +121,9 @@
 
   {"id": "damage", "th": "ความเสียหาย & ค่าสเตต", "en": "Damage & stats", "status": "live", "renderer": "damage",
    "sources": ["logic/build/damage.gd (mirrored in js/damage.js)", "data/build/rules.json", "data/build/item_stats.json", "data/build/monster_defense.json", "docs/design/skill_system/stats_items_monsters.md"]},
+
+  {"id": "icons", "th": "ไอคอน", "en": "Icons", "status": "live", "renderer": "icons",
+   "sources": ["tools/game_studio/img/icons (review copies)", "docs/design/skill_system/icon_style.md", "tools/ui/icon_prompts.py"]},
 
   {"id": "decisions", "th": "การตัดสินใจ", "en": "Decisions", "status": "live", "renderer": "decisions",
    "sources": ["design_v3.md (decision log, v3.1, damage v2)", "phase1_plan.md §8", "stats_items_monsters.md §6"]},

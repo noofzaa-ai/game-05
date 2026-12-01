@@ -1,0 +1,546 @@
+{
+ "status": "review",
+ "status_th": "review / ยังไม่อนุมัติเข้าเกม",
+ "note": "Review copies of tools/ui icon pipeline output (frames code-drawn, glyphs generated). Not in art/.",
+ "sizes": [
+  48,
+  128
+ ],
+ "skills": {
+  "clean_stroke": {
+   "name": "Clean Stroke",
+   "frame": "attack",
+   "glyph": "clean_stroke_glyph_p1_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "weapon",
+   "files": {
+    "48": "img/icons/skills/clean_stroke_48.png",
+    "128": "img/icons/skills/clean_stroke_128.png"
+   }
+  },
+  "ebb_cut": {
+   "name": "Ebb Cut",
+   "frame": "dual",
+   "glyph": "ebb_cut_glyph_p1_a2",
+   "check_ok": true,
+   "element": "frost",
+   "req": "weapon",
+   "files": {
+    "48": "img/icons/skills/ebb_cut_48.png",
+    "128": "img/icons/skills/ebb_cut_128.png"
+   }
+  },
+  "crater_drop": {
+   "name": "Crater Drop",
+   "frame": "attack",
+   "glyph": "crater_drop_glyph_p1_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "melee",
+   "files": {
+    "48": "img/icons/skills/crater_drop_48.png",
+    "128": "img/icons/skills/crater_drop_128.png"
+   }
+  },
+  "riposte": {
+   "name": "Riposte",
+   "frame": "attack",
+   "glyph": "riposte_glyph_p1b_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "melee",
+   "files": {
+    "48": "img/icons/skills/riposte_48.png",
+    "128": "img/icons/skills/riposte_128.png"
+   }
+  },
+  "mountain_fall": {
+   "name": "Mountain Fall",
+   "frame": "attack",
+   "glyph": "mountain_fall_glyph_p1b_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "two_hand",
+   "files": {
+    "48": "img/icons/skills/mountain_fall_48.png",
+    "128": "img/icons/skills/mountain_fall_128.png"
+   }
+  },
+  "wide_reap": {
+   "name": "Wide Reap",
+   "frame": "attack",
+   "glyph": "wide_reap_glyph_p1b_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "two_hand",
+   "files": {
+    "48": "img/icons/skills/wide_reap_48.png",
+    "128": "img/icons/skills/wide_reap_128.png"
+   }
+  },
+  "bulwark_charge": {
+   "name": "Bulwark Charge",
+   "frame": "attack",
+   "glyph": "bulwark_charge_glyph_p1_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "shield",
+   "files": {
+    "48": "img/icons/skills/bulwark_charge_48.png",
+    "128": "img/icons/skills/bulwark_charge_128.png"
+   }
+  },
+  "holding_stance": {
+   "name": "Holding Stance",
+   "frame": "attack",
+   "glyph": "holding_stance_glyph_p1_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "shield",
+   "files": {
+    "48": "img/icons/skills/holding_stance_48.png",
+    "128": "img/icons/skills/holding_stance_128.png"
+   }
+  },
+  "tracer_shot": {
+   "name": "Tracer Shot",
+   "frame": "attack",
+   "glyph": "tracer_shot_glyph_p1_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "bow",
+   "files": {
+    "48": "img/icons/skills/tracer_shot_48.png",
+    "128": "img/icons/skills/tracer_shot_128.png"
+   }
+  },
+  "heavy_draw": {
+   "name": "Heavy Draw",
+   "frame": "attack",
+   "glyph": "heavy_draw_glyph_p1_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "bow",
+   "files": {
+    "48": "img/icons/skills/heavy_draw_48.png",
+    "128": "img/icons/skills/heavy_draw_128.png"
+   }
+  },
+  "scatter_fan": {
+   "name": "Scatter Fan",
+   "frame": "attack",
+   "glyph": "scatter_fan_glyph_p1_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "bow",
+   "files": {
+    "48": "img/icons/skills/scatter_fan_48.png",
+    "128": "img/icons/skills/scatter_fan_128.png"
+   }
+  },
+  "frost_lance": {
+   "name": "Frost Lance",
+   "frame": "spell",
+   "glyph": "frost_lance_glyph_p1_a1",
+   "check_ok": true,
+   "element": "frost",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/frost_lance_48.png",
+    "128": "img/icons/skills/frost_lance_128.png"
+   }
+  },
+  "chain_spark": {
+   "name": "Chain Spark",
+   "frame": "spell",
+   "glyph": "chain_spark_glyph_p1_a1",
+   "check_ok": true,
+   "element": "storm",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/chain_spark_48.png",
+    "128": "img/icons/skills/chain_spark_128.png"
+   }
+  },
+  "shatter_word": {
+   "name": "Shatter Word",
+   "frame": "spell",
+   "glyph": "shatter_word_glyph_p1_a1",
+   "check_ok": true,
+   "element": "frost",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/shatter_word_48.png",
+    "128": "img/icons/skills/shatter_word_128.png"
+   }
+  },
+  "ink_veil": {
+   "name": "Ink Veil",
+   "frame": "utility",
+   "glyph": "ink_veil_glyph_p1c_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/ink_veil_48.png",
+    "128": "img/icons/skills/ink_veil_128.png"
+   }
+  },
+  "taunting_gong": {
+   "name": "Taunting Gong",
+   "frame": "utility",
+   "glyph": "taunting_gong_glyph_p1_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/taunting_gong_48.png",
+    "128": "img/icons/skills/taunting_gong_128.png"
+   }
+  }
+ },
+ "runes": {
+  "fork": {
+   "name": "Fork",
+   "frame": "shape",
+   "glyph": "fork_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/fork_48.png",
+    "128": "img/icons/runes/fork_128.png"
+   }
+  },
+  "pierce": {
+   "name": "Pierce",
+   "frame": "shape",
+   "glyph": "pierce_glyph_p1_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/pierce_48.png",
+    "128": "img/icons/runes/pierce_128.png"
+   }
+  },
+  "volley": {
+   "name": "Volley",
+   "frame": "shape",
+   "glyph": "volley_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/volley_48.png",
+    "128": "img/icons/runes/volley_128.png"
+   }
+  },
+  "wide_stroke": {
+   "name": "Wide Stroke",
+   "frame": "shape",
+   "glyph": "wide_stroke_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/wide_stroke_48.png",
+    "128": "img/icons/runes/wide_stroke_128.png"
+   }
+  },
+  "aftershock": {
+   "name": "Aftershock",
+   "frame": "shape",
+   "glyph": "aftershock_glyph_p1_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/aftershock_48.png",
+    "128": "img/icons/runes/aftershock_128.png"
+   }
+  },
+  "edge_cast": {
+   "name": "Edge Cast",
+   "frame": "shape",
+   "glyph": "edge_cast_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/edge_cast_48.png",
+    "128": "img/icons/runes/edge_cast_128.png"
+   }
+  },
+  "fletched_spell": {
+   "name": "Fletched Spell",
+   "frame": "shape",
+   "glyph": "fletched_spell_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/fletched_spell_48.png",
+    "128": "img/icons/runes/fletched_spell_128.png"
+   }
+  },
+  "ember_ink": {
+   "name": "Ember Ink",
+   "frame": "element",
+   "glyph": "ember_ink_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/ember_ink_48.png",
+    "128": "img/icons/runes/ember_ink_128.png"
+   }
+  },
+  "frost_ink": {
+   "name": "Frost Ink",
+   "frame": "element",
+   "glyph": "frost_ink_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/frost_ink_48.png",
+    "128": "img/icons/runes/frost_ink_128.png"
+   }
+  },
+  "storm_ink": {
+   "name": "Storm Ink",
+   "frame": "element",
+   "glyph": "storm_ink_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/storm_ink_48.png",
+    "128": "img/icons/runes/storm_ink_128.png"
+   }
+  },
+  "steady_hand": {
+   "name": "Steady Hand",
+   "frame": "power",
+   "glyph": "steady_hand_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/steady_hand_48.png",
+    "128": "img/icons/runes/steady_hand_128.png"
+   }
+  },
+  "keen_eye": {
+   "name": "Keen Eye",
+   "frame": "power",
+   "glyph": "keen_eye_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/keen_eye_48.png",
+    "128": "img/icons/runes/keen_eye_128.png"
+   }
+  },
+  "exploit": {
+   "name": "Exploit",
+   "frame": "power",
+   "glyph": "exploit_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/exploit_48.png",
+    "128": "img/icons/runes/exploit_128.png"
+   }
+  },
+  "echo": {
+   "name": "Echo",
+   "frame": "tempo",
+   "glyph": "echo_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/echo_48.png",
+    "128": "img/icons/runes/echo_128.png"
+   }
+  },
+  "frostbite": {
+   "name": "Frostbite",
+   "frame": "affliction",
+   "glyph": "frostbite_glyph_p1b_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/frostbite_48.png",
+    "128": "img/icons/runes/frostbite_128.png"
+   }
+  },
+  "crack_armour": {
+   "name": "Crack Armour",
+   "frame": "affliction",
+   "glyph": "crack_armour_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/crack_armour_48.png",
+    "128": "img/icons/runes/crack_armour_128.png"
+   }
+  },
+  "hunters_ink": {
+   "name": "Hunter's Ink",
+   "frame": "affliction",
+   "glyph": "hunters_ink_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/hunters_ink_48.png",
+    "128": "img/icons/runes/hunters_ink_128.png"
+   }
+  },
+  "brush_shield": {
+   "name": "Brush Shield",
+   "frame": "ward",
+   "glyph": "brush_shield_glyph_p1b_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/brush_shield_48.png",
+    "128": "img/icons/runes/brush_shield_128.png"
+   }
+  },
+  "on_crit": {
+   "name": "Spark on Crit",
+   "frame": "trigger",
+   "glyph": "on_crit_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_crit_48.png",
+    "128": "img/icons/runes/on_crit_128.png"
+   }
+  },
+  "on_consume": {
+   "name": "Spark on Consume",
+   "frame": "trigger",
+   "glyph": "on_consume_glyph_p1_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_consume_48.png",
+    "128": "img/icons/runes/on_consume_128.png"
+   }
+  }
+ },
+ "tiers": {
+  "affliction": {
+   "1": {
+    "128": "img/icons/tiers/affliction_t1_128.png",
+    "48": "img/icons/tiers/affliction_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/affliction_t2_128.png",
+    "48": "img/icons/tiers/affliction_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/affliction_t3_128.png",
+    "48": "img/icons/tiers/affliction_t3_48.png"
+   }
+  },
+  "element": {
+   "1": {
+    "128": "img/icons/tiers/element_t1_128.png",
+    "48": "img/icons/tiers/element_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/element_t2_128.png",
+    "48": "img/icons/tiers/element_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/element_t3_128.png",
+    "48": "img/icons/tiers/element_t3_48.png"
+   }
+  },
+  "power": {
+   "1": {
+    "128": "img/icons/tiers/power_t1_128.png",
+    "48": "img/icons/tiers/power_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/power_t2_128.png",
+    "48": "img/icons/tiers/power_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/power_t3_128.png",
+    "48": "img/icons/tiers/power_t3_48.png"
+   }
+  },
+  "shape": {
+   "1": {
+    "128": "img/icons/tiers/shape_t1_128.png",
+    "48": "img/icons/tiers/shape_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/shape_t2_128.png",
+    "48": "img/icons/tiers/shape_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/shape_t3_128.png",
+    "48": "img/icons/tiers/shape_t3_48.png"
+   }
+  },
+  "tempo": {
+   "1": {
+    "128": "img/icons/tiers/tempo_t1_128.png",
+    "48": "img/icons/tiers/tempo_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/tempo_t2_128.png",
+    "48": "img/icons/tiers/tempo_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/tempo_t3_128.png",
+    "48": "img/icons/tiers/tempo_t3_48.png"
+   }
+  },
+  "trigger": {
+   "1": {
+    "128": "img/icons/tiers/trigger_t1_128.png",
+    "48": "img/icons/tiers/trigger_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/trigger_t2_128.png",
+    "48": "img/icons/tiers/trigger_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/trigger_t3_128.png",
+    "48": "img/icons/tiers/trigger_t3_48.png"
+   }
+  },
+  "ward": {
+   "1": {
+    "128": "img/icons/tiers/ward_t1_128.png",
+    "48": "img/icons/tiers/ward_t1_48.png"
+   },
+   "2": {
+    "128": "img/icons/tiers/ward_t2_128.png",
+    "48": "img/icons/tiers/ward_t2_48.png"
+   },
+   "3": {
+    "128": "img/icons/tiers/ward_t3_128.png",
+    "48": "img/icons/tiers/ward_t3_48.png"
+   }
+  }
+ },
+ "bytes": 326731
+}

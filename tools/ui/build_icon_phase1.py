@@ -1,6 +1,8 @@
 """Compose the Phase 1 icon subset (16 skills + 20 runes) from generated glyphs + code-drawn brush frames.
 
-    python -I tools/ui/build_icon_phase1.py [round_tag=p1]
+    python -I tools/ui/build_icon_phase1.py [p1]     Phase 1 subset (36) -> phase1_36_* sheets
+    python -I tools/ui/build_icon_phase1.py all      all 111 (Phase 1 subset + icon_specs_full.json, check_full.json)
+                                                     -> full_111_* sheets
 
 Inputs : tools/ui/icon_specs_phase1.json, art_source/codex_review/build_icons/keyed/<id>_glyph_<tag>_a<N>_keyed.png
          (pick = last passing attempt, else latest), check_<tag>.json.
@@ -53,14 +55,34 @@ def save_sizes(img, path_noext, sizes):
         img.resize((px, px), Image.LANCZOS).save('%s_%d.png' % (path_noext, px))
 
 
+def load_state(tag):
+    state = json.load(open(os.path.join(SRC, 'check_%s.json' % tag), encoding='utf-8'))
+    # later regeneration rounds (<tag>b, <tag>c ...) override single icons
+    for suffix in 'bcd':
+        extra = os.path.join(SRC, 'check_%s%s.json' % (tag, suffix))
+        if os.path.exists(extra):
+            for gid, tries in json.load(open(extra, encoding='utf-8'))['icons'].items():
+                if any(t['ok'] for t in tries.values()):
+                    state['icons'][gid] = tries
+    return state
+
+
 def main():
+    full_mode = TAG == 'all'
     specs = json.load(open(os.path.join(HERE, 'icon_specs_phase1.json'), encoding='utf-8'))
-    state = json.load(open(os.path.join(SRC, 'check_%s.json' % TAG), encoding='utf-8'))
+    state = load_state('p1')
+    if full_mode:
+        more = json.load(open(os.path.join(HERE, 'icon_specs_full.json'), encoding='utf-8'))
+        for k in ('skills', 'runes'):
+            specs[k] = specs[k] + more[k]
+        if os.path.exists(os.path.join(SRC, 'check_full.json')):
+            for gid, tries in load_state('full')['icons'].items():
+                state['icons'].setdefault(gid, tries)
     for d in ('skills', 'runes', 'tiers'):
         os.makedirs(os.path.join(FINAL, d), exist_ok=True)
-    manifest = {'_note': 'Phase 1 icon subset, REVIEW ONLY (not imported). Frames code-drawn (tools/ui/build_icon_brush_mock.py), '
+    manifest = {'_note': ('All v1 icons' if full_mode else 'Phase 1 icon subset') + ', REVIEW ONLY (not imported). Frames code-drawn (tools/ui/build_icon_brush_mock.py), '
                          'glyphs generated (tools/ui/icon_prompts.py). Skills: badge on 128/256, off at 48. Runes: base icon + '
-                         'shared tier overlay tiers/<frame>_t<N>_<px>.png drawn on top.',
+                         'shared tier overlay tiers/<frame>_t<N>_<px>.png drawn on top (Legend runes have no tiers).',
                 'skills': {}, 'runes': {}}
     cells = {'skills': [], 'runes': []}
     cells48 = {'skills': [], 'runes': []}
@@ -86,14 +108,14 @@ def main():
                 small = full
             manifest[kind][sp['id']] = {'name': sp['name'], 'frame': sp['frame'], 'glyph': name, 'check_ok': m['ok'],
                                         'element': sp.get('element'), 'req': sp.get('req')}
-            if kind == 'runes':   # contact sheet shows tier I
+            if kind == 'runes' and sp['frame'] != 'legend':   # contact sheet shows tier I (Legend: no tiers)
                 ov = bm.tier_overlay(1, seed)
                 full = full.copy(); full.alpha_composite(ov)
                 small = small.copy(); small.alpha_composite(ov)
             cells[kind].append((label, full))
             cells48[kind].append((label, small))
     # shared tier overlays per rune frame shape (the marks sit on the rim, same positions for every shape)
-    for frame in sorted({sp['frame'] for sp in specs['runes']}):
+    for frame in sorted({sp['frame'] for sp in specs['runes']} - {'legend'}):
         for t in (1, 2, 3):
             save_sizes(bm.tier_overlay(t, 77), os.path.join(FINAL, 'tiers', '%s_t%d' % (frame, t)), (48, 128, 256))
     manifest['tiers'] = {'overlay': 'tiers/<frame>_t<1|2|3>_<px>.png', 'note': 'same overlay works on every frame shape'}
@@ -112,21 +134,24 @@ def main():
             demo.append(('%s %s' % (names[rid], 'I' * t), base_im))
 
     dark, paper_bg = (46, 40, 36), (226, 214, 186)
+    ns, nr = len(cells['skills']), len(cells['runes'])
+    stem = 'full_%d' % (ns + nr) if full_mode else 'phase1_36'
+    cols = 10
     parts = []
     for bg, bgn in ((dark, 'dark'), (paper_bg, 'paper')):
-        parts.append(bm.caption(bm.sheet(cells['skills'], 128, bg, True, 8), '16 skills on %s, 128 px (weapon badge on; * = failed auto-check)' % bgn))
-        parts.append(bm.caption(bm.sheet(cells['runes'], 128, bg, True, 10), '20 runes on %s, 128 px (tier I shown)' % bgn))
+        parts.append(bm.caption(bm.sheet(cells['skills'], 128, bg, True, cols), '%d skills on %s, 128 px (weapon badge on; * = failed auto-check)' % (ns, bgn)))
+        parts.append(bm.caption(bm.sheet(cells['runes'], 128, bg, True, cols), '%d runes on %s, 128 px (tier I shown; Legend no tiers)' % (nr, bgn)))
     parts.append(bm.caption(bm.sheet(demo, 128, dark, True, 9), 'Tier I / II / III overlays'))
-    bm.stack(parts).save(os.path.join(bm.OUT, 'phase1_36_128.png'))
+    bm.stack(parts).save(os.path.join(bm.OUT, stem + '_128.png'))
     blocks = []
     for bg in (dark, paper_bg):
-        blocks.append(bm.stack([bm.sheet(cells48['skills'], 48, bg, False, 10),
-                                bm.sheet(cells48['runes'], 48, bg, False, 10)], gap=0))
+        blocks.append(bm.stack([bm.sheet(cells48['skills'], 48, bg, False, 13 if full_mode else 10),
+                                bm.sheet(cells48['runes'], 48, bg, False, 13 if full_mode else 10)], gap=0))
     blocks.append(bm.sheet(demo, 48, dark, False, 9))
     s48 = bm.stack(blocks)
     s48 = s48.resize((s48.width * 3, s48.height * 3), Image.NEAREST)
     bm.caption(s48, 'x3 view of 48 px (badges hidden). Dark: skills, runes. Paper: skills, runes. Then tier I/II/III demo').save(
-        os.path.join(bm.OUT, 'phase1_36_48_x3.png'))
+        os.path.join(bm.OUT, stem + '_48_x3.png'))
     print('ok', len(cells['skills']), 'skills', len(cells['runes']), 'runes')
 
 

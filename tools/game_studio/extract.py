@@ -895,6 +895,33 @@ def future_datasets():
     return out
 
 
+ICON_DIR = Path(__file__).resolve().parent / "img" / "icons"
+RUNE_DATA_ALIAS = {"spark_on_crit": "on_crit"}
+
+
+def attach_icons(skills, runes):
+    """Link each skill/rune row to its review icon (tools/ui/studio_icons.py output). Rows without one get
+    icon = {"missing": true, "frame": ...} and the page draws a placeholder frame."""
+    man_path = ICON_DIR / "manifest.json"
+    man = json.loads(man_path.read_text(encoding="utf-8")) if man_path.exists() else {"skills": {}, "runes": {}, "tiers": {}}
+    def frame_of_skill(s):   # same rule as the icon system: frame by damage set
+        return {"physical": "attack", "adaptive": "attack", "magic": "spell", "both": "dual"}.get(s.get("set"), "utility")
+    have = 0
+    for kind, rows in (("skills", skills), ("runes", runes)):
+        for r in rows:
+            e = man[kind].get(r["id"]) or man[kind].get(RUNE_DATA_ALIAS.get(r["id"], ""))
+            if e and e.get("files"):
+                r["icon"] = {"files": e["files"], "frame": e.get("frame"), "status": man.get("status", "review")}
+                have += 1
+            else:
+                fr = frame_of_skill(r) if kind == "skills" else ("legend" if r.get("legend") else r.get("category"))
+                r["icon"] = {"missing": True, "frame": fr}
+    note("icons: %d of %d skill/rune rows have a review icon (tools/game_studio/img/icons, not approved for the game)"
+         % (have, len(skills) + len(runes)))
+    return {"status": man.get("status", "review"), "status_th": man.get("status_th", ""), "tiers": man.get("tiers", {}),
+            "bytes": man.get("bytes", 0), "count": have}
+
+
 def main():
     grammar = parse_grammar()
     hook_ids = {h["id"] for h in grammar["hooks"]}
@@ -927,6 +954,7 @@ def main():
         note("tree: design pieces missing from data/build/tree.json: " + ", ".join(missing))
     note("runes: design `on_crit` (Spark on Crit) = data `spark_on_crit`; data `split_shot` has no design row (design uses Volley).")
     idx = hook_index(grammar["hooks"], skills["skills"], runes["runes"], tree, engines["engines"])
+    icons = attach_icons(skills["skills"], runes["runes"])
     counts = {
         "skills": len(skills["skills"]), "runes": len(runes["runes"]), "hooks": len(grammar["hooks"]),
         "engines": len(engines["engines"]), "keystones": len(tree["keystones"]), "notables": len(tree["notables"]),
@@ -945,7 +973,7 @@ def main():
             "phase1_plan.md", "stats_items_monsters.md", "design_v3.md"]] + ["data/build/*.json"],
         "counts": counts, "expected": expected, "axes": AXES, "cards": cards, "grammar": grammar, "skills": skills,
         "runes": runes, "tree": tree, "engines": engines, "weapons": weapons, "stats": stats, "decisions": decisions,
-        "hook_index": idx, "implemented": impl, "data_only": extra, "datasets": future_datasets(), "notes": NOTES,
+        "hook_index": idx, "icons": icons, "implemented": impl, "data_only": extra, "datasets": future_datasets(), "notes": NOTES,
     }
     OUT.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding="utf-8")
     print("wrote", OUT, "counts", json.dumps(counts))
