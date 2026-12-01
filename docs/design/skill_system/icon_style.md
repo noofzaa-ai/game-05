@@ -90,6 +90,24 @@ At 48 px:
 - Rules from this: glyph strokes >= 14 design px (>= 2.6 px at 48); one subject, no secondary speed lines; badges need
   a bigger, simpler silhouette (or show the weapon only at 64 px+ and in the tooltip).
 
+## 5c. How images are generated now (2026-12-01)
+
+The Codex CLI `image_gen` tool is not available on this machine (default provider is a router; the CLI says "The image
+generation tool is unavailable in this session"). Images are made by calling the router's images endpoint directly:
+`POST https://router-whiz.thairathaws.store/v1/images/generations`, header `Authorization: Bearer $ROUTER_API_KEY`
+(Windows user env var; never print, log or commit it), body
+`{"model": "cx/gpt-6-sol-image", "prompt": "...", "size": "1024x1024", "n": 1}`, PNG in `data[0].b64_json`
+(returns 1254x1254 RGB). Text only: no reference image, so every prompt carries the full style text (section 6). One
+image per call, raw results to `art_source/codex_review/build_icons/`, never into `art/` before Boss approval.
+`tools/ui/build_icon_glyph_compare.py` keys the green (border-connected only, so green art inside an ink outline
+survives), composites the glyph into the code-drawn brush frames and writes `build/icon_samples/codex_vs_code_128.png`
+and `codex_vs_code_48_x3.png`.
+
+First run (8 glyphs, 8 calls, 0 retries): generated glyphs read better than code glyphs at 48 px (bolder shapes,
+cleaner ink, clear colour areas). Rules learnt: avoid key-like greens in the art (Mending Ink's drop is near #00FF00;
+ask for "deep jade / teal green"); ask for "no motion streaks" (Tracer Shot kept pale-green streaks); keep the glyph
+inside a circle of 70% of the canvas so triangle / diamond frames do not clip it (Kindle's flame base was clipped).
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:

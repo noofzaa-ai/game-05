@@ -497,14 +497,27 @@ ITEMS = [
 ]
 
 
-def render(item, seed):
+def glyph_from_image(gl, img, fill=0.80):
+    """Put an RGBA glyph image (e.g. a keyed generated glyph) on the canvas, scaled to `fill` of the canvas."""
+    bbox = img.getbbox() or (0, 0, img.width, img.height)
+    img = img.crop(bbox)
+    sc = fill * N / max(img.width, img.height)
+    img = img.resize((max(1, int(img.width * sc)), max(1, int(img.height * sc))), Image.LANCZOS)
+    layer = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    layer.alpha_composite(img, ((N - img.width) // 2, (N - img.height) // 2))
+    arr = np.asarray(layer, np.float32) / 255.0
+    gl.rgb = arr[..., :3]
+    gl.a = arr[..., 3]
+
+
+def render(item, seed, glyph_image=None, glyph_fill=0.80):
+    """Draw one icon. With `glyph_image` (RGBA PIL image) that image replaces the code-drawn glyph."""
     label, kind, accent, glyph, el, req, tier = item
     rng = np.random.default_rng(seed)
     cv = Canvas()
     field = frame(cv, kind, accent, rng)
     gl = Canvas()
-    glyph(gl, rng)
-    cv.paint(gl.a * field, (0, 0, 0), 0)            # keep alpha order
+    glyph(gl, np.random.default_rng(seed + 7)) if glyph_image is None else glyph_from_image(gl, glyph_image, glyph_fill)
     # composite glyph clipped to the paper field
     m = gl.a * np.clip(field * 1.0, 0, 1)
     rgb = gl.rgb
