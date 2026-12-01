@@ -215,6 +215,16 @@ frame, or `missing` + frame for a placeholder), the Skills/Runes tables show the
 detail) and the Icons tab is a gallery (dark/paper, 48/128, tier I/II/III). Every icon is labelled
 "review / ยังไม่อนุมัติเข้าเกม".
 
+### Full set (Boss, 2026-12-01): remaining 75 (34 skills + 41 runes incl. 6 Legend)
+Specs: `tools/ui/icon_specs_full.json` (ids checked against `phase1_skills.md` / `phase1_runes.md`: 50 + 61, no gaps).
+Run: `ICON_SPECS=full ICON_MAX_CALLS=95 python -I tools/ui/icon_prompts.py gen full`, then
+`python -I tools/ui/build_icon_phase1.py all` (all 111, sheets `build/icon_samples/full_111_128.png`,
+`full_111_48_x3.png`), `python -I tools/ui/studio_icons.py`, `python tools/game_studio/extract.py`.
+Result: 83 calls (77 images + 6 HTTP 504), all 75 pass (2 used their retry: rising_stroke, quill_rain).
+Legend runes use the gold star frame and no tier overlay. New themes: `element` (Bleach), `prism` (Twin Hue, Prism),
+`legend_blight` (Spreading Rot). Phase 2 weapon badges drawn in code: light (dagger), reach (spear), blunt (hammer),
+focus (orb on a tome); one_hand is a short sword + buckler.
+
 ## 6. Glyph prompt template (Codex)
 
 Skill:

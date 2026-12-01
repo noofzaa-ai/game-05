@@ -198,6 +198,414 @@
     "48": "img/icons/skills/taunting_gong_48.png",
     "128": "img/icons/skills/taunting_gong_128.png"
    }
+  },
+  "stroke_flurry": {
+   "name": "Stroke Flurry",
+   "frame": "attack",
+   "glyph": "stroke_flurry_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "weapon",
+   "files": {
+    "48": "img/icons/skills/stroke_flurry_48.png",
+    "128": "img/icons/skills/stroke_flurry_128.png"
+   }
+  },
+  "rising_stroke": {
+   "name": "Rising Stroke",
+   "frame": "attack",
+   "glyph": "rising_stroke_glyph_full_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "weapon",
+   "files": {
+    "48": "img/icons/skills/rising_stroke_48.png",
+    "128": "img/icons/skills/rising_stroke_128.png"
+   }
+  },
+  "drawn_line": {
+   "name": "Drawn Line",
+   "frame": "attack",
+   "glyph": "drawn_line_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "weapon",
+   "files": {
+    "48": "img/icons/skills/drawn_line_48.png",
+    "128": "img/icons/skills/drawn_line_128.png"
+   }
+  },
+  "rending_cut": {
+   "name": "Rending Cut",
+   "frame": "attack",
+   "glyph": "rending_cut_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "melee",
+   "files": {
+    "48": "img/icons/skills/rending_cut_48.png",
+    "128": "img/icons/skills/rending_cut_128.png"
+   }
+  },
+  "tidal_sweep": {
+   "name": "Tidal Sweep",
+   "frame": "attack",
+   "glyph": "tidal_sweep_glyph_full_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "melee",
+   "files": {
+    "48": "img/icons/skills/tidal_sweep_48.png",
+    "128": "img/icons/skills/tidal_sweep_128.png"
+   }
+  },
+  "dash_cut": {
+   "name": "Dash Cut",
+   "frame": "attack",
+   "glyph": "dash_cut_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "melee",
+   "files": {
+    "48": "img/icons/skills/dash_cut_48.png",
+    "128": "img/icons/skills/dash_cut_128.png"
+   }
+  },
+  "ink_cyclone": {
+   "name": "Ink Cyclone",
+   "frame": "attack",
+   "glyph": "ink_cyclone_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "two_hand",
+   "files": {
+    "48": "img/icons/skills/ink_cyclone_48.png",
+    "128": "img/icons/skills/ink_cyclone_128.png"
+   }
+  },
+  "twin_flick": {
+   "name": "Twin Flick",
+   "frame": "attack",
+   "glyph": "twin_flick_glyph_full_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "one_hand",
+   "files": {
+    "48": "img/icons/skills/twin_flick_48.png",
+    "128": "img/icons/skills/twin_flick_128.png"
+   }
+  },
+  "feint_step": {
+   "name": "Feint Step",
+   "frame": "attack",
+   "glyph": "feint_step_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "one_hand",
+   "files": {
+    "48": "img/icons/skills/feint_step_48.png",
+    "128": "img/icons/skills/feint_step_128.png"
+   }
+  },
+  "skipping_shield": {
+   "name": "Skipping Shield",
+   "frame": "attack",
+   "glyph": "skipping_shield_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "shield",
+   "files": {
+    "48": "img/icons/skills/skipping_shield_48.png",
+    "128": "img/icons/skills/skipping_shield_128.png"
+   }
+  },
+  "venom_nick": {
+   "name": "Venom Nick",
+   "frame": "attack",
+   "glyph": "venom_nick_glyph_full_a1",
+   "check_ok": true,
+   "element": "blight",
+   "req": "light",
+   "files": {
+    "48": "img/icons/skills/venom_nick_48.png",
+    "128": "img/icons/skills/venom_nick_128.png"
+   }
+  },
+  "vein_needle": {
+   "name": "Vein Needle",
+   "frame": "attack",
+   "glyph": "vein_needle_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "light",
+   "files": {
+    "48": "img/icons/skills/vein_needle_48.png",
+    "128": "img/icons/skills/vein_needle_128.png"
+   }
+  },
+  "long_thrust": {
+   "name": "Long Thrust",
+   "frame": "attack",
+   "glyph": "long_thrust_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "reach",
+   "files": {
+    "48": "img/icons/skills/long_thrust_48.png",
+    "128": "img/icons/skills/long_thrust_128.png"
+   }
+  },
+  "vaulting_spear": {
+   "name": "Vaulting Spear",
+   "frame": "attack",
+   "glyph": "vaulting_spear_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "reach",
+   "files": {
+    "48": "img/icons/skills/vaulting_spear_48.png",
+    "128": "img/icons/skills/vaulting_spear_128.png"
+   }
+  },
+  "anvil_toll": {
+   "name": "Anvil Toll",
+   "frame": "dual",
+   "glyph": "anvil_toll_glyph_full_a1",
+   "check_ok": true,
+   "element": "storm",
+   "req": "blunt",
+   "files": {
+    "48": "img/icons/skills/anvil_toll_48.png",
+    "128": "img/icons/skills/anvil_toll_128.png"
+   }
+  },
+  "sundering_peal": {
+   "name": "Sundering Peal",
+   "frame": "dual",
+   "glyph": "sundering_peal_glyph_full_a1",
+   "check_ok": true,
+   "element": "storm",
+   "req": "blunt",
+   "files": {
+    "48": "img/icons/skills/sundering_peal_48.png",
+    "128": "img/icons/skills/sundering_peal_128.png"
+   }
+  },
+  "quill_rain": {
+   "name": "Quill Rain",
+   "frame": "attack",
+   "glyph": "quill_rain_glyph_full_a2",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "bow",
+   "files": {
+    "48": "img/icons/skills/quill_rain_48.png",
+    "128": "img/icons/skills/quill_rain_128.png"
+   }
+  },
+  "snap_shot": {
+   "name": "Snap Shot",
+   "frame": "attack",
+   "glyph": "snap_shot_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "bow",
+   "files": {
+    "48": "img/icons/skills/snap_shot_48.png",
+    "128": "img/icons/skills/snap_shot_128.png"
+   }
+  },
+  "ember_bolt": {
+   "name": "Ember Bolt",
+   "frame": "spell",
+   "glyph": "ember_bolt_glyph_full_a1",
+   "check_ok": true,
+   "element": "fire",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/ember_bolt_48.png",
+    "128": "img/icons/skills/ember_bolt_128.png"
+   }
+  },
+  "cinder_field": {
+   "name": "Cinder Field",
+   "frame": "spell",
+   "glyph": "cinder_field_glyph_full_a1",
+   "check_ok": true,
+   "element": "fire",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/cinder_field_48.png",
+    "128": "img/icons/skills/cinder_field_128.png"
+   }
+  },
+  "hail_well": {
+   "name": "Hail Well",
+   "frame": "spell",
+   "glyph": "hail_well_glyph_full_a1",
+   "check_ok": true,
+   "element": "frost",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/hail_well_48.png",
+    "128": "img/icons/skills/hail_well_128.png"
+   }
+  },
+  "thunder_seal": {
+   "name": "Thunder Seal",
+   "frame": "spell",
+   "glyph": "thunder_seal_glyph_full_a1",
+   "check_ok": true,
+   "element": "storm",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/thunder_seal_48.png",
+    "128": "img/icons/skills/thunder_seal_128.png"
+   }
+  },
+  "rot_bloom": {
+   "name": "Rot Bloom",
+   "frame": "spell",
+   "glyph": "rot_bloom_glyph_full_a1",
+   "check_ok": true,
+   "element": "blight",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/rot_bloom_48.png",
+    "128": "img/icons/skills/rot_bloom_128.png"
+   }
+  },
+  "withering_word": {
+   "name": "Withering Word",
+   "frame": "spell",
+   "glyph": "withering_word_glyph_full_a1",
+   "check_ok": true,
+   "element": "blight",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/withering_word_48.png",
+    "128": "img/icons/skills/withering_word_128.png"
+   }
+  },
+  "ink_orb": {
+   "name": "Ink Orb",
+   "frame": "spell",
+   "glyph": "ink_orb_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/ink_orb_48.png",
+    "128": "img/icons/skills/ink_orb_128.png"
+   }
+  },
+  "sumi_burst": {
+   "name": "Sumi Burst",
+   "frame": "spell",
+   "glyph": "sumi_burst_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/sumi_burst_48.png",
+    "128": "img/icons/skills/sumi_burst_128.png"
+   }
+  },
+  "mending_ink": {
+   "name": "Mending Ink",
+   "frame": "utility",
+   "glyph": "mending_ink_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/mending_ink_48.png",
+    "128": "img/icons/skills/mending_ink_128.png"
+   }
+  },
+  "rallying_cry": {
+   "name": "Rallying Cry",
+   "frame": "utility",
+   "glyph": "rallying_cry_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/rallying_cry_48.png",
+    "128": "img/icons/skills/rallying_cry_128.png"
+   }
+  },
+  "lantern_ground": {
+   "name": "Lantern Ground",
+   "frame": "utility",
+   "glyph": "lantern_ground_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/lantern_ground_48.png",
+    "128": "img/icons/skills/lantern_ground_128.png"
+   }
+  },
+  "binding_thread": {
+   "name": "Binding Thread",
+   "frame": "utility",
+   "glyph": "binding_thread_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/binding_thread_48.png",
+    "128": "img/icons/skills/binding_thread_128.png"
+   }
+  },
+  "ink_step": {
+   "name": "Ink Step",
+   "frame": "utility",
+   "glyph": "ink_step_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/ink_step_48.png",
+    "128": "img/icons/skills/ink_step_128.png"
+   }
+  },
+  "brushwind_leap": {
+   "name": "Brushwind Leap",
+   "frame": "utility",
+   "glyph": "brushwind_leap_glyph_full_a1",
+   "check_ok": true,
+   "element": "neutral",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/brushwind_leap_48.png",
+    "128": "img/icons/skills/brushwind_leap_128.png"
+   }
+  },
+  "snare_seal": {
+   "name": "Snare Seal",
+   "frame": "dual",
+   "glyph": "snare_seal_glyph_full_a1",
+   "check_ok": true,
+   "element": "frost",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/snare_seal_48.png",
+    "128": "img/icons/skills/snare_seal_128.png"
+   }
+  },
+  "spark_mine": {
+   "name": "Spark Mine",
+   "frame": "spell",
+   "glyph": "spark_mine_glyph_full_a1",
+   "check_ok": true,
+   "element": "storm",
+   "req": "none",
+   "files": {
+    "48": "img/icons/skills/spark_mine_48.png",
+    "128": "img/icons/skills/spark_mine_128.png"
+   }
   }
  },
  "runes": {
@@ -440,6 +848,498 @@
     "48": "img/icons/runes/on_consume_48.png",
     "128": "img/icons/runes/on_consume_128.png"
    }
+  },
+  "chain": {
+   "name": "Chain",
+   "frame": "shape",
+   "glyph": "chain_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/chain_48.png",
+    "128": "img/icons/runes/chain_128.png"
+   }
+  },
+  "boomerang": {
+   "name": "Boomerang",
+   "frame": "shape",
+   "glyph": "boomerang_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/boomerang_48.png",
+    "128": "img/icons/runes/boomerang_128.png"
+   }
+  },
+  "burst_tip": {
+   "name": "Burst Tip",
+   "frame": "shape",
+   "glyph": "burst_tip_glyph_full_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/burst_tip_48.png",
+    "128": "img/icons/runes/burst_tip_128.png"
+   }
+  },
+  "narrow_stroke": {
+   "name": "Narrow Stroke",
+   "frame": "shape",
+   "glyph": "narrow_stroke_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/narrow_stroke_48.png",
+    "128": "img/icons/runes/narrow_stroke_128.png"
+   }
+  },
+  "lingering_ink": {
+   "name": "Lingering Ink",
+   "frame": "shape",
+   "glyph": "lingering_ink_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/lingering_ink_48.png",
+    "128": "img/icons/runes/lingering_ink_128.png"
+   }
+  },
+  "blight_ink": {
+   "name": "Blight Ink",
+   "frame": "element",
+   "glyph": "blight_ink_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/blight_ink_48.png",
+    "128": "img/icons/runes/blight_ink_128.png"
+   }
+  },
+  "twin_hue": {
+   "name": "Twin Hue",
+   "frame": "element",
+   "glyph": "twin_hue_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/twin_hue_48.png",
+    "128": "img/icons/runes/twin_hue_128.png"
+   }
+  },
+  "bleach": {
+   "name": "Bleach",
+   "frame": "element",
+   "glyph": "bleach_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/bleach_48.png",
+    "128": "img/icons/runes/bleach_128.png"
+   }
+  },
+  "heavy_hand": {
+   "name": "Heavy Hand",
+   "frame": "power",
+   "glyph": "heavy_hand_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/heavy_hand_48.png",
+    "128": "img/icons/runes/heavy_hand_128.png"
+   }
+  },
+  "deep_cut": {
+   "name": "Deep Cut",
+   "frame": "power",
+   "glyph": "deep_cut_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/deep_cut_48.png",
+    "128": "img/icons/runes/deep_cut_128.png"
+   }
+  },
+  "finisher": {
+   "name": "Finisher",
+   "frame": "power",
+   "glyph": "finisher_glyph_full_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/finisher_48.png",
+    "128": "img/icons/runes/finisher_128.png"
+   }
+  },
+  "giant_slayer": {
+   "name": "Giant Slayer",
+   "frame": "power",
+   "glyph": "giant_slayer_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/giant_slayer_48.png",
+    "128": "img/icons/runes/giant_slayer_128.png"
+   }
+  },
+  "crowd_breaker": {
+   "name": "Crowd Breaker",
+   "frame": "power",
+   "glyph": "crowd_breaker_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/crowd_breaker_48.png",
+    "128": "img/icons/runes/crowd_breaker_128.png"
+   }
+  },
+  "gathered_breath": {
+   "name": "Gathered Breath",
+   "frame": "tempo",
+   "glyph": "gathered_breath_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/gathered_breath_48.png",
+    "128": "img/icons/runes/gathered_breath_128.png"
+   }
+  },
+  "twin_charge": {
+   "name": "Twin Charge",
+   "frame": "tempo",
+   "glyph": "twin_charge_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/twin_charge_48.png",
+    "128": "img/icons/runes/twin_charge_128.png"
+   }
+  },
+  "opening_stroke": {
+   "name": "Opening Stroke",
+   "frame": "tempo",
+   "glyph": "opening_stroke_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/opening_stroke_48.png",
+    "128": "img/icons/runes/opening_stroke_128.png"
+   }
+  },
+  "delayed_seal": {
+   "name": "Delayed Seal",
+   "frame": "tempo",
+   "glyph": "delayed_seal_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/delayed_seal_48.png",
+    "128": "img/icons/runes/delayed_seal_128.png"
+   }
+  },
+  "relay": {
+   "name": "Relay",
+   "frame": "tempo",
+   "glyph": "relay_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/relay_48.png",
+    "128": "img/icons/runes/relay_128.png"
+   }
+  },
+  "kindle": {
+   "name": "Kindle",
+   "frame": "affliction",
+   "glyph": "kindle_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/kindle_48.png",
+    "128": "img/icons/runes/kindle_128.png"
+   }
+  },
+  "static": {
+   "name": "Static",
+   "frame": "affliction",
+   "glyph": "static_glyph_full_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/static_48.png",
+    "128": "img/icons/runes/static_128.png"
+   }
+  },
+  "open_wound": {
+   "name": "Open Wound",
+   "frame": "affliction",
+   "glyph": "open_wound_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/open_wound_48.png",
+    "128": "img/icons/runes/open_wound_128.png"
+   }
+  },
+  "venom": {
+   "name": "Venom",
+   "frame": "affliction",
+   "glyph": "venom_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/venom_48.png",
+    "128": "img/icons/runes/venom_128.png"
+   }
+  },
+  "jolt": {
+   "name": "Jolt",
+   "frame": "affliction",
+   "glyph": "jolt_glyph_full_a2",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/jolt_48.png",
+    "128": "img/icons/runes/jolt_128.png"
+   }
+  },
+  "undertow": {
+   "name": "Undertow",
+   "frame": "affliction",
+   "glyph": "undertow_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/undertow_48.png",
+    "128": "img/icons/runes/undertow_128.png"
+   }
+  },
+  "ink_leech": {
+   "name": "Ink Leech",
+   "frame": "ward",
+   "glyph": "ink_leech_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/ink_leech_48.png",
+    "128": "img/icons/runes/ink_leech_128.png"
+   }
+  },
+  "provoke": {
+   "name": "Provoke",
+   "frame": "ward",
+   "glyph": "provoke_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/provoke_48.png",
+    "128": "img/icons/runes/provoke_128.png"
+   }
+  },
+  "dull_edge": {
+   "name": "Dull Edge",
+   "frame": "ward",
+   "glyph": "dull_edge_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/dull_edge_48.png",
+    "128": "img/icons/runes/dull_edge_128.png"
+   }
+  },
+  "shared_ink": {
+   "name": "Shared Ink",
+   "frame": "ward",
+   "glyph": "shared_ink_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/shared_ink_48.png",
+    "128": "img/icons/runes/shared_ink_128.png"
+   }
+  },
+  "clear_water": {
+   "name": "Clear Water",
+   "frame": "ward",
+   "glyph": "clear_water_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/clear_water_48.png",
+    "128": "img/icons/runes/clear_water_128.png"
+   }
+  },
+  "keep_away": {
+   "name": "Keep Away",
+   "frame": "ward",
+   "glyph": "keep_away_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/keep_away_48.png",
+    "128": "img/icons/runes/keep_away_128.png"
+   }
+  },
+  "on_evade": {
+   "name": "Spark on Evade",
+   "frame": "trigger",
+   "glyph": "on_evade_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_evade_48.png",
+    "128": "img/icons/runes/on_evade_128.png"
+   }
+  },
+  "on_kill": {
+   "name": "Spark on Kill",
+   "frame": "trigger",
+   "glyph": "on_kill_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_kill_48.png",
+    "128": "img/icons/runes/on_kill_128.png"
+   }
+  },
+  "on_affliction": {
+   "name": "Spark on Affliction",
+   "frame": "trigger",
+   "glyph": "on_affliction_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_affliction_48.png",
+    "128": "img/icons/runes/on_affliction_128.png"
+   }
+  },
+  "on_hurt": {
+   "name": "Spark on Hurt",
+   "frame": "trigger",
+   "glyph": "on_hurt_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_hurt_48.png",
+    "128": "img/icons/runes/on_hurt_128.png"
+   }
+  },
+  "on_ally_cast": {
+   "name": "Spark on Ally",
+   "frame": "trigger",
+   "glyph": "on_ally_cast_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/on_ally_cast_48.png",
+    "128": "img/icons/runes/on_ally_cast_128.png"
+   }
+  },
+  "thousand_strokes": {
+   "name": "Thousand Strokes",
+   "frame": "legend",
+   "glyph": "thousand_strokes_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/thousand_strokes_48.png",
+    "128": "img/icons/runes/thousand_strokes_128.png"
+   }
+  },
+  "endless_echo": {
+   "name": "Endless Echo",
+   "frame": "legend",
+   "glyph": "endless_echo_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/endless_echo_48.png",
+    "128": "img/icons/runes/endless_echo_128.png"
+   }
+  },
+  "spreading_rot": {
+   "name": "Spreading Rot",
+   "frame": "legend",
+   "glyph": "spreading_rot_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/spreading_rot_48.png",
+    "128": "img/icons/runes/spreading_rot_128.png"
+   }
+  },
+  "prism": {
+   "name": "Prism",
+   "frame": "legend",
+   "glyph": "prism_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/prism_48.png",
+    "128": "img/icons/runes/prism_128.png"
+   }
+  },
+  "chorus": {
+   "name": "Chorus",
+   "frame": "legend",
+   "glyph": "chorus_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/chorus_48.png",
+    "128": "img/icons/runes/chorus_128.png"
+   }
+  },
+  "last_seal": {
+   "name": "Last Seal",
+   "frame": "legend",
+   "glyph": "last_seal_glyph_full_a1",
+   "check_ok": true,
+   "element": null,
+   "req": null,
+   "files": {
+    "48": "img/icons/runes/last_seal_48.png",
+    "128": "img/icons/runes/last_seal_128.png"
+   }
   }
  },
  "tiers": {
@@ -542,5 +1442,5 @@
    }
   }
  },
- "bytes": 326731
+ "bytes": 872025
 }
