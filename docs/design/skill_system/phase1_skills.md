@@ -66,7 +66,7 @@ hero states `still low_hp shielded guarding hasted near_ally`; resources `grit f
 | # | id | Name | Req attr | Parts | Element | Delivery | Tags | Consumes | Produces | AI shape note |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 11 | `mountain_fall` | Mountain Fall | Weight 25 | 1 phys | neutral | overhead single r1.5 | attack, melee, heavy, single | `stagger` | `broken`, `consume` | consumes stagger: x2 damage + 0.6 s stun; hold <= 2 s for a staggerer |
-| 12 | `wide_reap` | Wide Reap | - | 1 phys | neutral | arc 220° r3.5 | attack, melee, area, heavy | `gathered` | `hit`, `grit` | +8% per enemy hit (cap 48%); 1 grit per 3 enemies hit |
+| 12 | `wide_reap` | Wide Reap | - | 1 phys | neutral | arc 220° r3.5 | attack, melee, area, heavy | `gathered` | `hit`, `grit` | +8% per enemy hit (cap 48%); 1 grit per 2 enemies hit, at least 1 when the target is gathered (2026-12-02) |
 | 13 | `ink_cyclone` | Ink Cyclone | Weight 25 | 1 phys, pulses | neutral | channel spin 2.5 s r2.5, moves | attack, melee, area, duration, movement | `grit` | `bleed`, `hit` | each grit spent adds 0.5 s; pilot channels into the densest group |
 
 ### 1.4 One-handed attacks (`requires: one_hand`: sword&shield, dagger) — 2

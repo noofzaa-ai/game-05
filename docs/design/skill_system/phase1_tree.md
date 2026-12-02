@@ -76,16 +76,16 @@ x4, +1 all attributes x2 (extra). Connectors (40): +2% HP or +3% damage, +1 to b
 Produces mainly `stagger`, `broken`, `grit`, `gathered`, `hurt`; consumes best `bleed`, `shielded`, `taunted`, `chill`.
 | id | Name | Cluster | Role | Consumes | Produces | Grip | Effect |
 |---|---|---|---|---|---|---|---|
-| `hewing_grip` | Hewing Grip | Grips of Weight | bridge | `gathered` | `grit` | Heavy | heavy hits that hit >= 3 enemies give 1 grit |
+| `hewing_grip` | Hewing Grip | Grips of Weight | bridge | `gathered` | `grit` | Heavy | heavy hits that hit >= 2 enemies give 1 grit (2026-12-02, was 3: packs died before the grit was spent) |
 | `close_grip` | Close Grip | Grips of Weight | bridge | `block`, `evade` | `grit` | Close | blocks and evades give 1 grit (ICD 1 s) |
 | `planted_grip` | Planted Grip | Grips of Weight | bridge | `still` | `stagger` | Far | while still, projectiles stagger on hit (15%) |
 | `ground_shaker` | Ground Shaker | Quake | enabler | `hit` | `stagger` | - | area melee hits stagger 25% of the time |
-| `second_tremor` | Second Tremor | Quake | bridge | `consume` | `gathered` | - | consuming stagger releases a shockwave r2 that pulls 1 m |
+| `second_tremor` | Second Tremor | Quake | bridge | `consume` | `gathered` | - | consuming stagger releases a shockwave r3 that pulls 2 m and gathers them (2026-12-02, was r2 / 1 m) |
 | `stone_patience` | Stone Patience | Quake | payoff | `stagger` | - | - | staggered enemies take 15% more from heavy hits; stagger +30% duration |
 | `split_plate` | Split Plate | Sunder | bridge | `stagger` | `broken` | - | heavy hits on staggered enemies break them (4 s) |
 | `crushing_weight` | Crushing Weight | Sunder | payoff | `bleed` | - | - | hits on bleeding enemies gain PEN +30 |
 | `open_seams` | Open Seams | Sunder | bridge | `broken` | `hexed` | - | broken enemies are also hexed (MDEF -20%) so spells follow |
-| `iron_reserve` | Iron Reserve | Grit | enabler | `hurt` | `grit` | - | max grit +2; a hit for > 8% max HP gives 1 grit |
+| `iron_reserve` | Iron Reserve | Grit | enabler | `hurt` | `grit` | - | max grit +2; a hit for > 8% max HP gives 1 grit; up to 2 grit carries over to the next wave (2026-12-02) |
 | `spent_fury` | Spent Fury | Grit | bridge | `grit` | `stagger` | - | spending >= 3 grit at once staggers everything the skill hits |
 | `blood_tithe` | Blood Tithe | Grit | bridge | `low_hp` | `grit` | - | while low_hp gain 1 grit per 2 s |
 | `shell_breaker` | Shell Breaker | Bulwark | bridge | `shielded` | `broken` | - | while shielded, melee hits break (Spirit's shields feed Might) |
@@ -215,7 +215,7 @@ count as `near_ally`; cooldowns 30% longer. New loop: zone -> `still` -> Gathere
 | `moving_lantern` | **Moving Lantern** (Confluence) | Skirmish | bridge | `dash_end` | `mend` | every 5th projectile or dash end heals the most-hurt ally 5%; heals cast while moving give 1 flow |
 | `relay_runner` | Relay Runner | Skirmish | bridge | `dash_end`, `near_ally` | `hasted` | a dash ending within 4 m of an ally hastes you both 2 s |
 | `windwalk` | Windwalk | Skirmish | bridge | `hasted` | `mend` | while hasted your heals are 25% stronger and your dashes heal 2% |
-| `moonlit_arrow` | Moonlit Arrow | Windwalk | bridge | `crit` | `shielded` | crits shield the nearest ally 3% (ICD 1 s) |
+| `moonlit_arrow` | Moonlit Arrow | Windwalk | bridge | `crit` | `shielded` | crits shield you and the nearest ally 3% (ICD 1 s) |
 | `lifted_step` | Lifted Step | Windwalk | bridge | `evade` | `ward` | evading while shielded gives 1 ward |
 Keystones: `many_hands` Many Hands — ally_cast effects doubled and your Relay counts as an `ally_cast` for yourself;
 your skill damage 25% less. New loop: own `cast` -> Relay -> `ally_cast` -> Spark on Ally / Rallying Drill.
@@ -228,7 +228,7 @@ guard. New loop: `evade` -> `cast` (Ink Step / Feint Step / Snap Shot loops).
 | `blood_on_the_run` | **Blood on the Run** (Confluence) | Momentum | bridge | `kill`, `bleed` | `hasted`, `grit` | kills give 4 s haste and 6% heal; dash ends on bleeding enemies give 2 grit |
 | `long_stride` | Long Stride | Momentum | bridge | `dash_end` | `hit` | after a dash or leap, the next hit gains PEN +30 and +20 crit_rate |
 | `headhunter` | Headhunter | Duel | bridge | `kill` | `flow`, `grit` | killing a marked elite or boss add gives 3 flow and 3 grit |
-| `duelists_rhythm` | Duelist's Rhythm | Duel | bridge | `hit` | `stagger` | every 3rd hit on the same single target staggers it |
+| `duelists_rhythm` | Duelist's Rhythm | Duel | bridge | `hit` | `stagger` | every 3rd single-target hit you land staggers its target |
 | `execution_eye` | Execution Eye | Duel | bridge | `stagger` | `crit` | staggered or broken enemies below 35% HP are crit by your hits |
 Keystones: `momentum` Momentum — +5% damage per metre moved in the last 2 s (cap 40%); spending grit counts as moving 3 m and raises
 `dash_end`; 15% less after 1 s still. New loop: `grit` -> `dash_end` -> Long Stride / Moving Lantern / Relay Runner (a Might
@@ -246,7 +246,8 @@ resource feeds Grace/Spirit payoffs). `last_light` Last Light —
 | `penitent_blow` | Penitent Blow | Iron Vigil | bridge | `mend` | `grit` | each heal you cast gives 1 grit |
 | `anchor_stance` | Anchor Stance | Iron Vigil | bridge | `guarding` | `still` | while guarding you count as still |
 Keystone: `heart_of_the_wall` Heart of the Wall — heals/shields scale from max HP; **Weight counts as Heart** for
-requirements; ATK-based damage 30% less. New loop: Weight (HP) -> heal power -> `mend` -> grit (Penitent Blow).
+requirements; **your hits heal the most-hurt ally 1% of your max HP (ICD 1 s)** (`hit` -> `mend`, 2026-12-02); ATK-based
+damage 30% less. New loop: hit -> `mend` -> grit (Penitent Blow) -> Ink Cyclone.
 Socket: `bastion_socket` (centre-facing half).
 
 ### 4.6 Prism Bridge (Arcana-Grace, crosses the centre W-E) — Wit + Flick
@@ -258,8 +259,9 @@ Socket: `bastion_socket` (centre-facing half).
 | `glyph_shot` | Glyph Shot | Snarecraft | bridge | `hit` | `shock` | every 4th projectile leaves a glyph that shocks the next enemy to step on it |
 | `snarecraft` | Snarecraft | Snarecraft | bridge | `wave_start` | `mark` | traps arm 50% faster; wave-start traps mark everything they catch |
 | `cold_sight` | Cold Sight | Snarecraft | bridge | `freeze` | `flow` | freezing a marked enemy gives 2 flow |
-Keystone: `hoarfrost_ground` Hoarfrost Ground — zones and traps chill; frozen enemies shatter on death for 10% of their
-max HP in r2; non-zone/trap skills 20% less. New loop: `kill` -> `chill` -> `freeze` -> `kill` (pack chain). Socket:
+Keystone: `hoarfrost_ground` Hoarfrost Ground — zones and traps chill; a frozen enemy that dies **or has its freeze
+consumed** shatters for 10% of its max HP in r2, freezing the chilled enemies it hits (2026-12-02: the payoff no
+longer needs the kill); non-zone/trap skills 20% less. New loop: `consume` / `kill` -> shatter -> `freeze` -> `consume`. Socket:
 `prism_socket`.
 
 ## 5. Still Pool (centre)

@@ -1602,7 +1602,7 @@
 			"runes": [
 				{
 					"rune": "frostbite",
-					"skill": "frost_lance"
+					"skill": "hail_well"
 				},
 				{
 					"rune": "Spark",
@@ -1617,7 +1617,7 @@
 			"loop": [
 				{
 					"layer": "skill",
-					"id": "frost_lance",
+					"id": "hail_well",
 					"in": "cast",
 					"out": "hit"
 				},
@@ -1645,7 +1645,8 @@
 				11,
 				21,
 				31
-			]
+			],
+			"scenario": "orc_wave"
 		},
 		{
 			"id": "E02",
@@ -2616,8 +2617,8 @@
 			"skills": [
 				"ink_cyclone",
 				"long_thrust",
-				"rising_stroke",
-				"taunting_gong"
+				"mountain_fall",
+				"wide_reap"
 			],
 			"runes": [
 				{
@@ -2997,14 +2998,14 @@
 				{
 					"layer": "tree",
 					"id": "hoarfrost_ground",
-					"in": "kill",
+					"in": "consume",
 					"out": "freeze"
 				},
 				{
 					"layer": "skill",
 					"id": "shatter_word",
 					"in": "freeze",
-					"out": "kill"
+					"out": "consume"
 				}
 			],
 			"doc_cost50": [
@@ -3079,7 +3080,7 @@
 				"stroke_flurry",
 				"rallying_cry",
 				"ink_veil",
-				"mending_ink"
+				"binding_thread"
 			],
 			"runes": [
 				{
@@ -3692,8 +3693,8 @@
 					"skill": "venom_nick"
 				},
 				{
-					"rune": "twin_charge",
-					"skill": "feint_step"
+					"rune": "gathered_breath",
+					"skill": "vein_needle"
 				}
 			],
 			"tree": [

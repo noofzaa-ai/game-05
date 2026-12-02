@@ -7,6 +7,7 @@ extends RefCounted
 ## Pure rules: no nodes, no client, no GameState.
 
 const Fight := preload("res://logic/build/sim/sim_fight.gd")
+const Plan := preload("res://logic/build/build_plan.gd")
 
 
 ## Compiles every build/partner once per band. Returns {id: sheet} and errors.
@@ -30,12 +31,19 @@ static func sheets(content, band: int, ids: Array) -> Dictionary:
 
 
 ## One fight: build `id` + partners. Returns the fight result + "loop" (closed, steps fired).
+## opts.squad = the 2 partner ids in sheet_map (default: the fixed partners); opts.loop = loop steps to check (default:
+## the build's catalogue loop).
 static func fight(content, sheet_map: Dictionary, id: String, scenario: String, seed_value: int, opts: Dictionary = {}) -> Dictionary:
 	var squad: Array = [sheet_map[id]]
-	for p in content.partners:
-		squad.append(sheet_map[str(p["id"])])
+	var mates: Array = opts.get("squad", [])
+	if mates.is_empty():
+		for p in content.partners:
+			mates.append(str(p["id"]))
+	for m in mates:
+		squad.append(sheet_map[str(m)])
 	var r: Dictionary = Fight.run(content, squad, scenario, seed_value, opts)
-	r["loop"] = loop_check(content.builds.get(id, {}).get("loop", []), r["heroes"][0]["links"])
+	var loop: Array = opts.get("loop", content.builds.get(id, {}).get("loop", []))
+	r["loop"] = loop_check(loop, r["heroes"][0]["links"])
 	return r
 
 
@@ -65,12 +73,12 @@ static func loop_check(loop: Array, links: Dictionary) -> Dictionary:
 
 
 ## N seeds of one build in one scenario: aggregate.
-static func run_build(content, sheet_map: Dictionary, id: String, scenario: String, seeds: int, seed0: int = 1000) -> Dictionary:
+static func run_build(content, sheet_map: Dictionary, id: String, scenario: String, seeds: int, seed0: int = 1000, opts: Dictionary = {}) -> Dictionary:
 	var agg := {"id": id, "scenario": scenario, "seeds": seeds, "wins": 0, "time": [], "taken": 0.0, "deaths": 0,
 		"damage": 0.0, "squad_damage": 0.0, "by_source": {}, "produced": {}, "consumed": {}, "triggers": {}, "casts": {},
 		"loop_closed": 0, "loop_min": [], "loop_steps": {}, "links": {}, "trigger_rejected": 0}
 	for s in seeds:
-		var r := fight(content, sheet_map, id, scenario, seed0 + s * 7919)
+		var r := fight(content, sheet_map, id, scenario, seed0 + s * 7919, opts)
 		var h: Dictionary = r["heroes"][0]
 		if r["won"]:
 			agg["wins"] += 1
@@ -120,3 +128,102 @@ static func run_build(content, sheet_map: Dictionary, id: String, scenario: Stri
 			agg[key][k] = float(agg[key][k]) / n
 	agg["loop_rate"] = float(agg["loop_closed"]) / n
 	return agg
+
+
+# ------------------------------------------------------------------------------------------------ build plans
+## Runs one BUILD PLAN (logic/build/build_plan.gd, canonical v1 dict) in `scen` (scenario ids) with `seeds` fights
+## each. Squad: `partners` (ids) if given, else plan.squad, else the 2 fixed partners; each entry may be a partner preset
+## id, a Build Lab build id or a zb1 code (a code becomes its own sheet "squad<i>"). The loop checked is the catalogue
+## engine whose every piece the plan holds (most steps), if any. Returns {rows, issues, plan, code, squad, engine}:
+## rows have the shape of build_lab.gd rows (id "plan", kind "plan"); issues are "sev: message" strings.
+static func run_plan(content, plan: Dictionary, scen: Array, seeds: int, partners: Array = []) -> Dictionary:
+	var issues: Array = Plan.messages(Plan.validate(plan, content))
+	var build: Dictionary = Plan.to_build(plan, content)
+	# squad
+	var wanted: Array = partners if not partners.is_empty() else plan.get("squad", [])
+	var defaults: Array = content.partners.map(func(p): return str(p["id"]))
+	var mates: Array = []
+	var extra := {}
+	for i in 2:
+		var entry := str(wanted[i]) if i < wanted.size() else ""
+		var id: String = str(defaults[i])
+		if entry != "":
+			if entry.begins_with(Plan.PREFIX):
+				var d: Dictionary = Plan.decode(entry)
+				if d.has("plan") and content.data.cards.has(str(d["plan"]["card"])):
+					id = "squad%d" % i
+					extra[id] = Plan.to_build(d["plan"], content)
+				else:
+					issues.append("warn: squad %d: %s; default partner used" % [i + 1, d.get("error", "unknown card")])
+			elif content.builds.has(entry) or defaults.has(entry):
+				id = entry
+			else:
+				issues.append("warn: squad %d: unknown entry '%s'; default partner used" % [i + 1, entry])
+		mates.append(id)
+	var engine := matching_engine(content, plan)
+	var loop: Array = engine.get("loop", [])
+	var rows: Array = []
+	var bands := {}
+	for s in scen:
+		bands[int(content.scenarios[s]["band"])] = true
+	var sheet_by_band := {}
+	for b in bands:
+		var m := {"plan": content.compile_hero(build, b)}
+		for id in mates:
+			if extra.has(id):
+				m[id] = content.compile_hero(extra[id], b)
+			elif content.builds.has(id):
+				m[id] = content.compile_hero(content.builds[id], b)
+			else:
+				for p in content.partners:
+					if str(p["id"]) == id:
+						m[id] = content.compile_hero(p, b)
+		sheet_by_band[b] = m
+	var unmet_all := {}
+	for s in scen:
+		var band := int(content.scenarios[s]["band"])
+		var agg := run_build(content, sheet_by_band[band], "plan", s, seeds, 1000, {"squad": mates, "loop": loop})
+		agg.erase("time")
+		agg.erase("loop_min")
+		agg["kind"] = "plan"
+		agg["ref"] = ""
+		agg["engine"] = engine.get("id", "")
+		agg["name"] = "Plan"
+		agg["card"] = plan["card"]
+		agg["weapon"] = plan["weapon_kit"]
+		agg["gear"] = build["gear"]
+		agg["axes"] = []
+		agg["axis_kind"] = ""
+		agg["intended"] = str(plan.get("scenario", "")) == s
+		agg["band"] = band + 1
+		agg["unmet"] = sheet_by_band[band]["plan"].get("unmet", [])
+		for u in agg["unmet"]:
+			unmet_all[str(u)] = true
+		rows.append(agg)
+	return {"rows": rows, "issues": issues, "plan": plan, "code": Plan.encode(plan), "squad": mates,
+		"engine": {"id": engine.get("id", ""), "name": engine.get("name", ""), "loop": loop}}
+
+
+## The catalogue engine whose loop pieces (tree nodes, skills, runes on any skill) the plan all holds; most steps wins.
+static func matching_engine(content, plan: Dictionary) -> Dictionary:
+	var nodes: Array = plan.get("nodes", [])
+	var skills: Array = plan.get("skills", [])
+	var runes := {}
+	for sid in plan.get("runes", {}):
+		for r in plan["runes"][sid]:
+			runes[str(r["id"])] = true
+	var best := {}
+	for e in content.catalogue.get("engines", []):
+		var ok := true
+		for st in e["loop"]:
+			var id := str(st["id"])
+			match str(st["layer"]):
+				"tree":
+					ok = ok and nodes.has(id)
+				"skill":
+					ok = ok and skills.has(id)
+				"rune":
+					ok = ok and runes.has(id)
+		if ok and (best.is_empty() or (e["loop"] as Array).size() > (best["loop"] as Array).size()):
+			best = e
+	return best

@@ -59,6 +59,7 @@ const TEST_FILES := [
 	"res://tests/test_build_balance.gd",
 	"res://tests/test_build_tree.gd",
 	"res://tests/test_build_sim.gd",
+	"res://tests/test_build_plan.gd",
 	"res://tests/test_class_combos.gd",
 	"res://tests/test_combo_ui.gd",
 	"res://tests/test_combo_moment.gd",

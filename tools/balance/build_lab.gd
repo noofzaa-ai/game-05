@@ -7,8 +7,16 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/balance/build_lab.gd
 ##   ... -- --build=e01_shatterline --zone=orc --kind=boss --seeds=10 --out=build/build_lab/one
 ## Defaults: all builds, all 8 scenarios, 3 seeds per scenario + 8 seeds in each engine's intended scenario.
+##
+## PLAN MODE (Game Studio "sim this build"; format docs/design/skill_system/build_plan_format.md):
+##   ... -- --plan=<zb1 code | path to a plan .json> [--partners=<id|code>,<id|code>] [--zone=orc] [--kind=boss]
+##          [--seeds=3] [--out=<dir | file.json>]
+## runs the plan (slot 0) with its squad in every selected scenario and writes ONE compact result file: <dir>/results.json
+## (or the given .json path); prints "plan result: <path>". Invalid codes exit 2 with the reason on stderr; plan issues
+## (unconnected tree, missing weapon for a skill, rune misfits ...) are reported in "issues" and the fight still runs.
 const Content := preload("res://logic/build/sim/sim_content.gd")
 const Lab := preload("res://logic/build/sim/build_lab.gd")
+const Plan := preload("res://logic/build/build_plan.gd")
 
 var args := {}
 
@@ -23,6 +31,9 @@ func _init() -> void:
 	if not c.errors.is_empty():
 		printerr("content errors: %s" % [c.errors.slice(0, 10)])
 		quit(1)
+		return
+	if args.has("plan"):
+		quit(_plan_mode(c, t0))
 		return
 	var ids: Array = c.builds.keys()
 	ids.sort()
@@ -95,6 +106,59 @@ func _init() -> void:
 	g.close()
 	print("build lab: %d builds x %d scenarios, %d fights in %.1f s -> %s" % [ids.size(), scen.size(), fights, report["runtime_ms"] / 1000.0, out_dir])
 	quit(0)
+
+
+## --plan: decode (code or json file), run, write the compact result. Returns the exit code.
+func _plan_mode(c, t0: int) -> int:
+	var src := str(args["plan"])
+	var dec: Dictionary
+	if src.begins_with(Plan.PREFIX) or src.contains("plan="):
+		dec = Plan.decode(src)
+	else:
+		var path := src if src.begins_with("res://") or src.is_absolute_path() else "res://" + src
+		if not FileAccess.file_exists(path):
+			printerr("plan: no such file %s" % src)
+			return 2
+		var j := JSON.new()
+		if j.parse(FileAccess.get_file_as_string(path)) != OK:
+			printerr("plan: %s is not JSON (%s)" % [src, j.get_error_message()])
+			return 2
+		dec = Plan.from_dict(j.data)
+	if dec.has("error"):
+		printerr("plan: %s" % dec["error"])
+		return 2
+	var plan: Dictionary = dec["plan"]
+	var scen: Array = c.scenarios.keys()
+	scen.sort()
+	if args.has("zone"):
+		scen = scen.filter(func(s): return str(c.scenarios[s]["zone"]) == str(args["zone"]))
+	if args.has("kind"):
+		scen = scen.filter(func(s): return str(c.scenarios[s]["kind"]) == str(args["kind"]))
+	if scen.is_empty():
+		printerr("plan: no scenario matches --zone/--kind")
+		return 2
+	var seeds := clampi(int(args.get("seeds", 3)), 1, 50)
+	var partners: Array = []
+	if args.has("partners"):
+		for p in str(args["partners"]).split(",", false):
+			partners.append(p.strip_edges())
+	var r: Dictionary = Lab.run_plan(c, plan, scen, seeds, partners)
+	var out := str(args.get("out", "build/build_lab/plan"))
+	var file := out if out.ends_with(".json") else out.path_join("results.json")
+	var abs := file if file.is_absolute_path() and not file.begins_with("res://") else ProjectSettings.globalize_path(file if file.begins_with("res://") else "res://" + file)
+	DirAccess.make_dir_recursive_absolute(abs.get_base_dir())
+	var rep := {"v": 1, "kind": "plan", "generated": "tools/balance/build_lab.gd --plan", "code": r["code"], "plan": r["plan"],
+		"issues": r["issues"], "squad": r["squad"], "engine": r["engine"], "rows": r["rows"], "seeds": seeds,
+		"scenarios": scen, "fights": seeds * scen.size(), "runtime_ms": Time.get_ticks_msec() - t0,
+		"command": "godot --headless --path . --script res://tools/balance/build_lab.gd -- %s" % " ".join(OS.get_cmdline_user_args())}
+	var f := FileAccess.open(abs, FileAccess.WRITE)
+	if f == null:
+		printerr("plan: cannot write %s" % abs)
+		return 3
+	f.store_string(JSON.stringify(rep, "", false))
+	f.close()
+	print("plan result: %s (%d scenarios x %d seeds, %d ms, %d issues)" % [abs, scen.size(), seeds, rep["runtime_ms"], (r["issues"] as Array).size()])
+	return 0
 
 
 func _median(list: Array) -> float:

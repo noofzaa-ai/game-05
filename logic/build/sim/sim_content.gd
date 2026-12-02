@@ -26,7 +26,7 @@ const FLAGS: Array[String] = ["stagger_dur", "grit_cap", "no_evade", "rune_req_l
 	"extra_rune", "extra_rune_cats", "heal_low_more", "counts_still", "share_ward", "redirect", "no_ally_heal", "fine_line",
 	"bleed_vs_stagger", "crit_per_poison", "no_fork_chain", "crit_to_pen", "edge_conduit", "zone_still", "dot_hit", "dot_more",
 	"hit_less", "no_block", "execution_eye", "momentum", "counts_hasted", "heal_recv_less", "iron_vigil", "weight_as_heart",
-	"trap_arm", "painted_arrow", "prismatic_eye", "shot_practice", "max_skills", "manual_trigger", "lone_lantern"]
+	"trap_arm", "painted_arrow", "prismatic_eye", "shot_practice", "max_skills", "manual_trigger", "lone_lantern", "grit_keep"]
 
 var errors: Array[String] = []
 var data  ## build_data.gd (full tree)
@@ -184,7 +184,9 @@ func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	var weapon := str(build.get("weapon", data.cards[card]["default_weapon"]))
 	var kit := kit_of(weapon)
 	var tree: Array = build.get("tree", [])
-	var why := PassiveTree.check_allocation(data, str(data.cards[card]["start"]), tree, int(data.tree_meta.get("points_at_cap", 57)))
+	var level := clampi(int(build.get("level", 50)), 1, 50)
+	var points := int(build.get("points", data.tree_meta.get("points_at_cap", 57)))
+	var why := PassiveTree.check_allocation(data, str(data.cards[card]["start"]), tree, points)
 	if why != "":
 		errs.append("tree: " + why)
 	var attrs := PassiveTree.attributes_of(data, tree)
@@ -227,14 +229,25 @@ func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	if picked.size() > max_skills:
 		errs.append("%d skills (max %d)" % [picked.size(), max_skills])
 	var ink := 0
+	var lv_rules := level_rules(level)
+	flags["_sockets"] = int(lv_rules["sockets"])
+	flags["_tier_cap"] = int(lv_rules["tier_cap"])
+	var seen_skill := {}
 	for entry in picked:
+		var sid := str(entry.get("id", ""))
+		if seen_skill.has(sid):
+			errs.append("skill %s is chosen twice" % sid)
+			continue
+		seen_skill[sid] = true
 		var r := compile_skill(entry, kit, eff_attrs, flags)
 		errs.append_array(r["errors"])
 		unmet.append_array(r["unmet"])
 		if r.has("skill"):
 			compiled.append(r["skill"])
 			ink += int(r["skill"]["ink"])
-	var ink_cap := 4 + 20 + int(Vocab.STATS.has("ink")) * 0
+	flags.erase("_sockets")
+	flags.erase("_tier_cap")
+	var ink_cap := int(lv_rules["ink_cap"])
 	for m in mods:
 		if str(m.get("stat", "")) == "ink":
 			ink_cap += int(m.get("value", 0))
@@ -244,7 +257,26 @@ func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	return {"ok": errs.is_empty(), "errors": errs, "unmet": unmet, "card": card, "weapon": weapon, "kit": kit,
 		"focus": FOCUS_WEAPONS.has(weapon), "ranged": RANGED_WEAPONS.has(weapon), "attrs": attrs, "mods": mods,
 		"flags": flags, "procs": hero_procs, "skills": compiled, "sheet": sheet, "pending": pending_nodes, "ink": ink,
-		"ink_cap": ink_cap, "band": band}
+		"ink_cap": ink_cap, "band": band, "level": level, "points": points}
+
+
+## Level-gated rune rules (sim_rules.json level): sockets per skill, highest rune tier, base Ink cap (no tree Ink).
+func level_rules(level: int) -> Dictionary:
+	var lr: Dictionary = rules.get("level", {})
+	var sockets := 3
+	if lr.has("sockets_by_level"):
+		sockets = 0
+		for pair in lr["sockets_by_level"]:
+			if level >= int(pair[0]):
+				sockets = int(pair[1])
+	var tl: Dictionary = lr.get("tier_level", {})
+	var cap := 1
+	if level >= int(tl.get("2", 0)):
+		cap = 2
+	if level >= int(tl.get("3", 0)):
+		cap = 3
+	var ink_cap := int(lr.get("ink_base", 4)) + int(floor(float(level) * float(lr.get("ink_per_level", 0.4))))
+	return {"sockets": sockets, "tier_cap": cap, "ink_cap": ink_cap}
 
 
 ## Attribute conversions (grammar 6.1) as build mods.
@@ -409,6 +441,15 @@ func compile_skill(entry: Dictionary, kit: Array, attrs: Dictionary, flags: Dict
 	var max_r := 3 + (1 if flags.has("extra_rune") else 0)
 	if ok_list.size() > max_r:
 		errs.append("skill %s: %d runes (max %d)" % [id, ok_list.size(), max_r])
+	# card level: sockets per skill (the runes past them, in the player's order, stay unsocketed) and the tier cap
+	var sockets := int(flags.get("_sockets", 3)) + (1 if flags.has("extra_rune") else 0)
+	if list.size() > sockets:
+		var dropped: Array = []
+		for r in list.slice(sockets):
+			dropped.append(str(r.get("id", "")))
+		ok_list = ok_list.filter(func(r): return not dropped.has(str(r["id"])))
+		unmet.append("skill %s: %d runes but the card level gives %d sockets (%s not socketed)" % [id, list.size(), sockets, ", ".join(dropped)])
+	var tier_cap := int(flags.get("_tier_cap", 3))
 	for r in ok_list:
 		var rid := str(r["id"])
 		var rd: Dictionary = runes[rid]
@@ -423,6 +464,9 @@ func compile_skill(entry: Dictionary, kit: Array, attrs: Dictionary, flags: Dict
 			# a catalogue rune whose tag needs the skill does not meet: reported, applied anyway (content issue)
 			unmet.append("rune %s does not fit %s (%s): applied anyway, content issue" % [rid, id, fit])
 		var want := int(r.get("tier", 3))
+		if want > tier_cap and not bool(rd.get("legend", false)):
+			unmet.append("rune %s on %s: Tier %d unlocks at a higher card level (capped at %d)" % [rid, id, want, tier_cap])
+			want = tier_cap
 		var tier := rune_tier(rd, attrs, flags, want)
 		if tier < want and not bool(rd.get("legend", false)):
 			unmet.append("rune %s on %s works at tier %d (wants %d: %s %d)" % [rid, id, tier, want, rd["attr"], attrs.get(rd["attr"], 0)])

@@ -135,10 +135,6 @@
 					"id": "frost_lance",
 					"runes": [
 						{
-							"id": "frostbite",
-							"tier": 3
-						},
-						{
 							"id": "on_consume",
 							"tier": 3
 						}
@@ -150,7 +146,12 @@
 				},
 				{
 					"id": "hail_well",
-					"runes": []
+					"runes": [
+						{
+							"id": "frostbite",
+							"tier": 3
+						}
+					]
 				},
 				{
 					"id": "ink_veil",
@@ -160,7 +161,7 @@
 			"loop": [
 				{
 					"layer": "skill",
-					"id": "frost_lance",
+					"id": "hail_well",
 					"in": "cast",
 					"out": "hit"
 				},
@@ -183,7 +184,7 @@
 					"out": "cast"
 				}
 			],
-			"scenario": "orc_boss",
+			"scenario": "orc_wave",
 			"points": 57
 		},
 		"e02_cold_eye_archer": {
@@ -2259,11 +2260,11 @@
 					]
 				},
 				{
-					"id": "rising_stroke",
+					"id": "mountain_fall",
 					"runes": []
 				},
 				{
-					"id": "taunting_gong",
+					"id": "wide_reap",
 					"runes": []
 				}
 			],
@@ -3014,14 +3015,14 @@
 				{
 					"layer": "tree",
 					"id": "hoarfrost_ground",
-					"in": "kill",
+					"in": "consume",
 					"out": "freeze"
 				},
 				{
 					"layer": "skill",
 					"id": "shatter_word",
 					"in": "freeze",
-					"out": "kill"
+					"out": "consume"
 				}
 			],
 			"scenario": "orc_wave",
@@ -3238,7 +3239,7 @@
 					]
 				},
 				{
-					"id": "mending_ink",
+					"id": "binding_thread",
 					"runes": []
 				}
 			],
@@ -4472,12 +4473,7 @@
 				},
 				{
 					"id": "feint_step",
-					"runes": [
-						{
-							"id": "twin_charge",
-							"tier": 3
-						}
-					]
+					"runes": []
 				},
 				{
 					"id": "ink_step",
@@ -4485,7 +4481,12 @@
 				},
 				{
 					"id": "vein_needle",
-					"runes": []
+					"runes": [
+						{
+							"id": "gathered_breath",
+							"tier": 3
+						}
+					]
 				}
 			],
 			"loop": [
@@ -5268,18 +5269,20 @@
 			"kind": "reference",
 			"ref": "hybrid",
 			"card": "gravestroke",
-			"weapon": "blade",
+			"weapon": "greatsword",
 			"gear": "hybrid",
 			"tree": [
-				"bastion_iron_vigil_cluster_m1",
-				"bastion_iron_vigil_cluster_m2",
-				"bastion_iron_vigil_cluster_m3",
-				"bastion_iron_vigil_cluster_m4",
-				"bastion_might_s1",
-				"bastion_might_s2",
-				"bastion_might_s3",
-				"bastion_might_s4",
+				"arcana_rime_m1",
+				"arcana_rime_m2",
+				"arcana_rime_m3",
+				"arcana_rime_m4",
+				"arcana_rime_m5",
+				"arcana_rune_lore_m1",
+				"arcana_rune_lore_m5",
+				"arcana_t2",
+				"arcana_t3",
 				"close_grip",
+				"conn_arcana_runed_steel_1",
 				"conn_arcana_runed_steel_2",
 				"conn_arcana_runed_steel_3",
 				"conn_arcana_runed_steel_4",
@@ -5308,7 +5311,6 @@
 				"might_t1",
 				"might_t2",
 				"might_t3",
-				"penitent_blow",
 				"runed_steel_elemental_weapon_m1",
 				"runed_steel_elemental_weapon_m2",
 				"runed_steel_elemental_weapon_m4",
@@ -5318,20 +5320,28 @@
 				"runed_steel_grip_spear",
 				"runed_steel_guard_edge_conduit_1",
 				"runed_steel_spellstrike_cluster_m1",
-				"runed_steel_spellstrike_cluster_m2",
 				"runed_steel_spellstrike_cluster_m3",
 				"runed_steel_spellstrike_cluster_m4",
 				"runed_steel_spellstrike_cluster_m5",
 				"runed_steel_x1",
 				"runed_steel_x2",
 				"runed_steel_x3",
-				"spellstrike",
+				"shatter_lore",
 				"tempered_ink",
 				"twofold_edge"
 			],
 			"skills": [
 				{
 					"id": "clean_stroke",
+					"runes": [
+						{
+							"id": "heavy_hand",
+							"tier": 3
+						}
+					]
+				},
+				{
+					"id": "wide_reap",
 					"runes": []
 				},
 				{
@@ -5346,10 +5356,6 @@
 							"tier": 3
 						}
 					]
-				},
-				{
-					"id": "rending_cut",
-					"runes": []
 				}
 			],
 			"loop": [],
@@ -5647,14 +5653,12 @@
 			"kind": "reference",
 			"ref": "hybrid",
 			"card": "inkwright",
-			"weapon": "blade",
+			"weapon": "greatsword",
 			"gear": "hybrid",
 			"tree": [
-				"arcana_guard_bound_echoes_1",
 				"arcana_rime_m1",
 				"arcana_rime_m2",
 				"arcana_rime_m3",
-				"arcana_rime_m4",
 				"arcana_rime_m5",
 				"arcana_rune_lore_m1",
 				"arcana_rune_lore_m2",
@@ -5663,8 +5667,6 @@
 				"arcana_t1",
 				"arcana_t2",
 				"arcana_t3",
-				"bloomcaster",
-				"cold_margin",
 				"conn_arcana_runed_steel_1",
 				"conn_arcana_runed_steel_2",
 				"conn_arcana_runed_steel_3",
@@ -5674,43 +5676,56 @@
 				"conn_arcana_slow_ink_2",
 				"conn_arcana_slow_ink_3",
 				"conn_arcana_slow_ink_4",
-				"conn_arcana_slow_ink_5",
+				"conn_might_runed_steel_1",
 				"conn_might_runed_steel_2",
 				"conn_might_runed_steel_3",
 				"conn_might_runed_steel_4",
 				"conn_might_runed_steel_5",
+				"hewing_grip",
+				"might_grip_blade",
+				"might_grip_greatsword",
+				"might_grip_hammer",
+				"might_grip_longbow",
+				"might_grip_magic",
+				"might_grip_spear",
+				"might_grip_tome",
+				"might_grips_of_weight_m1",
+				"might_grips_of_weight_m2",
+				"might_grips_of_weight_m3",
+				"might_quake_m1",
+				"might_quake_m5",
+				"might_t3",
 				"quenching_strike",
 				"runed_steel_elemental_weapon_m1",
 				"runed_steel_elemental_weapon_m2",
 				"runed_steel_elemental_weapon_m3",
 				"runed_steel_elemental_weapon_m4",
+				"runed_steel_elemental_weapon_m5",
 				"runed_steel_grip_greatsword",
 				"runed_steel_grip_hammer",
 				"runed_steel_grip_magic",
 				"runed_steel_grip_spear",
-				"runed_steel_guard_edge_conduit_1",
 				"runed_steel_spellstrike_cluster_m1",
-				"runed_steel_spellstrike_cluster_m2",
-				"runed_steel_spellstrike_cluster_m3",
-				"runed_steel_spellstrike_cluster_m4",
 				"runed_steel_spellstrike_cluster_m5",
 				"runed_steel_x1",
 				"runed_steel_x2",
 				"runed_steel_x3",
 				"shatter_lore",
-				"slow_ink_grip_blade",
-				"slow_ink_grip_hammer",
-				"slow_ink_grip_magic",
-				"slow_ink_grip_tome",
-				"slow_ink_zones_m1",
-				"slow_ink_zones_m5",
-				"spellstrike",
 				"tempered_ink",
 				"twofold_edge"
 			],
 			"skills": [
 				{
 					"id": "clean_stroke",
+					"runes": [
+						{
+							"id": "heavy_hand",
+							"tier": 3
+						}
+					]
+				},
+				{
+					"id": "wide_reap",
 					"runes": []
 				},
 				{
@@ -5725,10 +5740,6 @@
 							"tier": 3
 						}
 					]
-				},
-				{
-					"id": "rending_cut",
-					"runes": []
 				}
 			],
 			"loop": [],
@@ -6026,7 +6037,7 @@
 			"kind": "reference",
 			"ref": "hybrid",
 			"card": "vowkeeper",
-			"weapon": "blade",
+			"weapon": "greatsword",
 			"gear": "hybrid",
 			"tree": [
 				"arc_practice",
@@ -6044,6 +6055,10 @@
 				"bastion_spirit_s6",
 				"bolt_practice",
 				"close_grip",
+				"conn_arcana_runed_steel_2",
+				"conn_arcana_runed_steel_3",
+				"conn_arcana_runed_steel_4",
+				"conn_arcana_runed_steel_5",
 				"conn_might_runed_steel_1",
 				"conn_might_runed_steel_2",
 				"conn_might_runed_steel_3",
@@ -6073,23 +6088,28 @@
 				"runed_steel_elemental_weapon_m1",
 				"runed_steel_elemental_weapon_m2",
 				"runed_steel_grip_greatsword",
-				"runed_steel_grip_hammer",
-				"runed_steel_grip_magic",
-				"runed_steel_grip_spear",
-				"runed_steel_guard_edge_conduit_1",
 				"runed_steel_spellstrike_cluster_m1",
-				"runed_steel_spellstrike_cluster_m2",
-				"runed_steel_spellstrike_cluster_m3",
 				"runed_steel_spellstrike_cluster_m4",
 				"runed_steel_spellstrike_cluster_m5",
+				"runed_steel_x1",
 				"spirit_t1",
 				"spirit_t2",
 				"spirit_t3",
-				"tempered_ink"
+				"tempered_ink",
+				"twofold_edge"
 			],
 			"skills": [
 				{
 					"id": "clean_stroke",
+					"runes": [
+						{
+							"id": "heavy_hand",
+							"tier": 3
+						}
+					]
+				},
+				{
+					"id": "wide_reap",
 					"runes": []
 				},
 				{
@@ -6104,10 +6124,6 @@
 							"tier": 3
 						}
 					]
-				},
-				{
-					"id": "rending_cut",
-					"runes": []
 				}
 			],
 			"loop": [],
@@ -6405,18 +6421,18 @@
 			"kind": "reference",
 			"ref": "hybrid",
 			"card": "swiftquill",
-			"weapon": "blade",
+			"weapon": "greatsword",
 			"gear": "hybrid",
 			"tree": [
 				"arc_practice",
 				"arcana_rime_m1",
+				"arcana_rime_m2",
+				"arcana_rime_m3",
 				"arcana_rime_m5",
 				"arcana_rune_lore_m1",
 				"arcana_rune_lore_m5",
 				"arcana_t2",
 				"arcana_t3",
-				"bastion_might_s2",
-				"bastion_might_s3",
 				"bastion_might_s4",
 				"bastion_might_s5",
 				"bastion_might_s6",
@@ -6450,25 +6466,34 @@
 				"prism_snarecraft_cluster_m5",
 				"runed_steel_elemental_weapon_m1",
 				"runed_steel_elemental_weapon_m2",
+				"runed_steel_elemental_weapon_m4",
+				"runed_steel_elemental_weapon_m5",
 				"runed_steel_grip_greatsword",
 				"runed_steel_grip_hammer",
 				"runed_steel_grip_magic",
 				"runed_steel_grip_spear",
-				"runed_steel_guard_edge_conduit_1",
 				"runed_steel_spellstrike_cluster_m1",
-				"runed_steel_spellstrike_cluster_m2",
-				"runed_steel_spellstrike_cluster_m3",
-				"runed_steel_spellstrike_cluster_m4",
 				"runed_steel_spellstrike_cluster_m5",
 				"runed_steel_x1",
+				"runed_steel_x2",
+				"runed_steel_x3",
+				"shatter_lore",
 				"shot_practice",
-				"spellstrike",
 				"tempered_ink",
 				"twofold_edge"
 			],
 			"skills": [
 				{
 					"id": "clean_stroke",
+					"runes": [
+						{
+							"id": "heavy_hand",
+							"tier": 3
+						}
+					]
+				},
+				{
+					"id": "wide_reap",
 					"runes": []
 				},
 				{
@@ -6483,10 +6508,6 @@
 							"tier": 3
 						}
 					]
-				},
-				{
-					"id": "rending_cut",
-					"runes": []
 				}
 			],
 			"loop": [],

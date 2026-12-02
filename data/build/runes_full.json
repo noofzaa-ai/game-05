@@ -63,7 +63,7 @@
 			"consumes": ["still"], "produces": [], "fx": {"more": [0.4, 0.5, 0.6], "windup": 0.5}, "sim": "full"},
 		"twin_charge": {"name": "Twin Charge", "category": "tempo", "attr": "flick", "ink": 2, "needs_any": ["damaging", "movement", "buff", "heal", "shield", "warcry"],
 			"consumes": ["flow"], "produces": [], "fx": {"charges": 2, "cd_mul": 1.4, "flow_refill": 2}, "sim": "approx",
-			"note": "needs base cooldown >= 10 s in the doc; the lab lets it on any skill (E36 puts it on Feint Step, cd 6) and reports it"},
+			"note": "needs base cooldown >= 10 s in the doc; the sim does not enforce the cooldown floor (no catalogued engine uses it since E36 moved to Gathered Breath, 2026-12-02)"},
 		"opening_stroke": {"name": "Opening Stroke", "category": "tempo", "attr": "flick", "ink": 1, "needs_any": [],
 			"consumes": ["wave_start"], "produces": [], "fx": {"opening": [0.4, 0.6, 0.8]}, "sim": "full"},
 		"delayed_seal": {"name": "Delayed Seal", "category": "tempo", "attr": "wit", "ink": 1, "needs_all": ["damaging"], "needs_any": ["single", "melee", "projectile"],

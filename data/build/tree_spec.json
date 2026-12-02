@@ -54,7 +54,7 @@
 				{"id": "grips_of_weight", "name": "Grips of Weight", "word": "Grip", "slot": "P1", "grips": true,
 					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["attack"]}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["attack"]}]],
 					"notables": [
-						{"id": "hewing_grip", "name": "Hewing Grip", "grip": "heavy", "role": "bridge", "consumes": ["gathered"], "produces": ["grit"], "text": "Heavy hits that hit 3 or more enemies give 1 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["heavy"]}]},
+						{"id": "hewing_grip", "name": "Hewing Grip", "grip": "heavy", "role": "bridge", "consumes": ["gathered"], "produces": ["grit"], "text": "Heavy hits that hit 2 or more enemies give 1 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["heavy"]}]},
 						{"id": "close_grip", "name": "Close Grip", "grip": "close", "role": "bridge", "consumes": ["block", "evade"], "produces": ["grit"], "text": "Blocks and evades give 1 grit (ICD 1 s).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["melee"]}]},
 						{"id": "planted_grip", "name": "Planted Grip", "grip": "far", "role": "bridge", "consumes": ["still"], "produces": ["stagger"], "text": "While still, projectiles stagger on hit (15%).", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["projectile"], "while": ["still"]}]}
 					]},
@@ -62,13 +62,13 @@
 					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["heavy"]}], [{"stat": "area", "kind": "increased", "value": 0.06, "tags": ["heavy"]}]],
 					"notables": [
 						{"id": "ground_shaker", "name": "Ground Shaker", "role": "enabler", "consumes": ["hit"], "produces": ["stagger"], "text": "Area melee hits stagger 25% of the time.", "mods": [{"stat": "area", "kind": "increased", "value": 0.10, "tags": ["melee"]}]},
-						{"id": "second_tremor", "name": "Second Tremor", "role": "bridge", "consumes": ["consume"], "produces": ["gathered"], "text": "Consuming stagger releases a shockwave (r2) that pulls enemies 1 m.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["area"]}]},
+						{"id": "second_tremor", "name": "Second Tremor", "role": "bridge", "consumes": ["consume"], "produces": ["gathered"], "text": "Consuming stagger releases a shockwave (r3) that pulls enemies 2 m and gathers them.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["area"]}]},
 						{"id": "stone_patience", "name": "Stone Patience", "role": "payoff", "consumes": ["stagger"], "produces": [], "text": "Staggered enemies take 15% more from heavy hits; your staggers last 30% longer.", "mods": [{"stat": "damage", "kind": "more", "value": 0.15, "tags": ["heavy"], "against": ["stagger"]}]}
 					]},
 				{"id": "grit_cluster", "name": "Grit", "word": "Grit", "slot": "P4",
 					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["melee"]}], [{"stat": "max_hp", "kind": "add", "value": 15}]],
 					"notables": [
-						{"id": "iron_reserve", "name": "Iron Reserve", "role": "enabler", "consumes": ["hurt"], "produces": ["grit"], "text": "Max grit +2; a hit for more than 8% of max HP gives 1 grit.", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.06}]},
+						{"id": "iron_reserve", "name": "Iron Reserve", "role": "enabler", "consumes": ["hurt"], "produces": ["grit"], "text": "Max grit +2; a hit for more than 8% of max HP gives 1 grit; up to 2 grit carries over to the next wave.", "mods": [{"stat": "max_hp", "kind": "increased", "value": 0.06}]},
 						{"id": "spent_fury", "name": "Spent Fury", "role": "bridge", "consumes": ["grit"], "produces": ["stagger"], "text": "Spending 3 or more grit at once staggers everything the skill hits.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["melee", "area"]}]},
 						{"id": "blood_tithe", "name": "Blood Tithe", "role": "bridge", "consumes": ["low_hp"], "produces": ["grit"], "text": "While low_hp, gain 1 grit every 2 s.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.15, "while": ["low_hp"]}]}
 					]},
@@ -272,7 +272,7 @@
 					"line": [[{"stat": "element_bonus", "kind": "add", "value": 4, "type": "storm"}], [{"stat": "damage", "kind": "increased", "value": 0.07, "tags": ["melee", "fire"]}]],
 					"notables": [
 						{"id": "runic_edge", "name": "Runic Edge", "role": "bridge", "consumes": ["hit"], "produces": ["shock"], "text": "Heavy hits inscribe a rune; the 4th rune bursts as storm and shocks.", "mods": [{"stat": "element_bonus", "kind": "add", "value": 8, "type": "storm"}]},
-						{"id": "tempered_ink", "name": "Tempered Ink", "role": "convert", "consumes": [], "produces": [], "text": "35% of ATK counts as MATK and 35% of PEN as MPEN.", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.35}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.35}]},
+						{"id": "tempered_ink", "name": "Tempered Ink", "role": "convert", "consumes": [], "produces": [], "text": "ATK counts as MATK and PEN as MPEN (100%): your spell parts scale from your weapon.", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 1.0}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 1.0}]},
 						{"id": "quenching_strike", "name": "Quenching Strike", "role": "bridge", "consumes": ["burn"], "produces": ["consume"], "text": "Melee hits consume burn on the target for PEN +40 on that hit (Arcana's fire feeds Might's PEN).", "mods": [{"stat": "pen", "kind": "add", "value": 40, "tags": ["melee"], "against": ["burn"]}]}
 					]}
 			],
@@ -322,7 +322,7 @@
 				{"id": "windwalk_cluster", "name": "Windwalk", "word": "Moonlit", "side": "grace",
 					"line": [[{"stat": "crit_rate", "kind": "add", "value": 2, "tags": ["projectile"]}], [{"stat": "shield_power", "kind": "increased", "value": 0.04}]],
 					"notables": [
-						{"id": "moonlit_arrow", "name": "Moonlit Arrow", "role": "bridge", "consumes": ["crit"], "produces": ["shielded"], "text": "Crits shield the nearest ally for 3% (ICD 1 s).", "mods": [{"stat": "crit_rate", "kind": "add", "value": 5, "tags": ["projectile"]}]},
+						{"id": "moonlit_arrow", "name": "Moonlit Arrow", "role": "bridge", "consumes": ["crit"], "produces": ["shielded"], "text": "Crits shield you and the nearest ally for 3% (ICD 1 s).", "mods": [{"stat": "crit_rate", "kind": "add", "value": 5, "tags": ["projectile"]}]},
 						{"id": "lifted_step", "name": "Lifted Step", "role": "bridge", "consumes": ["evade"], "produces": ["ward"], "text": "Evading while shielded gives 1 ward.", "mods": [{"stat": "shield_power", "kind": "increased", "value": 0.10}]}
 					]}
 			],
@@ -347,7 +347,7 @@
 					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["single"]}], [{"stat": "crit_rate", "kind": "add", "value": 2, "tags": ["melee"]}]],
 					"notables": [
 						{"id": "headhunter", "name": "Headhunter", "role": "bridge", "consumes": ["kill"], "produces": ["flow", "grit"], "text": "Killing a marked elite or boss add gives 3 flow and 3 grit.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "against": ["elite"]}]},
-						{"id": "duelists_rhythm", "name": "Duelist's Rhythm", "role": "bridge", "consumes": ["hit"], "produces": ["stagger"], "text": "Every 3rd hit on the same single target staggers it.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["single"]}]},
+						{"id": "duelists_rhythm", "name": "Duelist's Rhythm", "role": "bridge", "consumes": ["hit"], "produces": ["stagger"], "text": "Every 3rd single-target hit you land staggers its target.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.10, "tags": ["single"]}]},
 						{"id": "execution_eye", "name": "Execution Eye", "role": "bridge", "consumes": ["stagger"], "produces": ["crit"], "text": "Staggered or broken enemies below 35% HP are crit by your hits.", "mods": [{"stat": "crit_rate", "kind": "add", "value": 10, "against": ["stagger"]}]}
 					]}
 			],
@@ -380,7 +380,7 @@
 						{"id": "stone_psalm", "name": "Stone Psalm", "role": "bridge", "consumes": ["broken"], "produces": ["mend"], "text": "Hits from broken enemies on allies heal those allies 1%.", "mods": [{"stat": "heal_power", "kind": "increased", "value": 0.08}]}
 					]}
 			],
-			"keystone": {"id": "heart_of_the_wall", "name": "Heart of the Wall", "side": "might", "consumes": ["hit"], "produces": ["mend"], "text": "Heals and shields scale from max HP; Weight counts as Heart for requirements.", "price": "ATK-based damage is 30% less.", "loop": "Weight (HP) -> heal power -> mend -> grit (Penitent Blow)", "mods": [{"stat": "damage", "kind": "more", "value": -0.3, "tags": ["attack"]}]},
+			"keystone": {"id": "heart_of_the_wall", "name": "Heart of the Wall", "side": "might", "consumes": ["hit"], "produces": ["mend"], "text": "Heals and shields scale from max HP; Weight counts as Heart for requirements; your hits heal the most-hurt ally for 1% of your max HP (once per second).", "price": "ATK-based damage is 30% less.", "loop": "Weight (HP) -> heal power -> mend -> grit (Penitent Blow)", "mods": [{"stat": "damage", "kind": "more", "value": -0.3, "tags": ["attack"]}]},
 			"socket": {"id": "bastion_socket", "name": "Inkstone Socket (Bastion)", "side": "might", "where": "centre-facing half"}
 		},
 		"prism": {
@@ -404,7 +404,7 @@
 						{"id": "prismatic_eye", "name": "Prismatic Eye", "role": "convert", "consumes": ["crit"], "produces": ["ailment"], "text": "50% of crit rate counts toward ailment chance.", "mods": [{"stat": "status_chance", "kind": "add", "value": 8}]}
 					]}
 			],
-			"keystone": {"id": "hoarfrost_ground", "name": "Hoarfrost Ground", "side": "arcana", "consumes": ["kill"], "produces": ["chill", "freeze"], "text": "Zones and traps chill; frozen enemies shatter on death for 10% of their max HP in r2.", "price": "Skills that are not zones or traps deal 20% less.", "loop": "kill -> chill -> freeze -> kill (pack chain)", "mods": [{"stat": "damage", "kind": "more", "value": -0.2, "not_tags": ["zone", "trap"]}]},
+			"keystone": {"id": "hoarfrost_ground", "name": "Hoarfrost Ground", "side": "arcana", "consumes": ["kill", "consume"], "produces": ["chill", "freeze"], "text": "Zones and traps chill; a frozen enemy that dies or has its freeze consumed shatters for 10% of its max HP in r2, freezing the chilled enemies it hits.", "price": "Skills that are not zones or traps deal 20% less.", "loop": "consume / kill -> shatter -> freeze -> consume (pack chain)", "mods": [{"stat": "damage", "kind": "more", "value": -0.2, "not_tags": ["zone", "trap"]}]},
 			"socket": {"id": "prism_socket", "name": "Inkstone Socket (Prism)", "side": "grace", "where": "centre-facing half"}
 		}
 	},

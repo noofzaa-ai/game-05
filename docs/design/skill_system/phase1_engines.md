@@ -91,11 +91,12 @@ are the build's support (defence, setup, filler).
 ### E01 Shatterline
 - **Home card:** Inkwright | **Weapon:** Staff | **Axis span:** A (1-axis)
 - **Skills:** Frost Lance, Shatter Word, Hail Well, Ink Veil
-- **Runes:** Frostbite on Frost Lance, Spark on Consume (new) on Frost Lance
+- **Runes:** Frostbite on Hail Well, Spark on Consume (new) on Frost Lance
 - **Key nodes:** Shatter Lore, Cold Margin, Deep Well
-- **Loop:** Frost Lance (`cast` -> `hit`) -> Frostbite (`hit` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> Spark on Consume (new) (`consume` -> `cast`) -> back to the start
+- **Loop:** Hail Well (`cast` -> `hit`) -> Frostbite (`hit` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> Spark on Consume (new) (`consume` -> `cast`) -> back to the start
+- **Judged in:** orc_wave (bosses freeze 0.4 s only: the loop is a pack engine)
 - **Points to assemble (band-4 weapon, cap 50) G / I / V / S:** 21 / 11 / 21 / 31; band 3 at cap 30: 21 / 11 / 21 / 31
-- Manual Shatter Word consumes the freeze, which fires the triggered Frost Lance; pure Arcana reference engine.
+- Hail Well with Frostbite freezes, Shatter Word cashes the freeze, the consume fires the triggered Frost Lance whose chill starts the next freeze; pure Arcana reference engine. (2026-12-02: Frostbite moved from the triggered-only Frost Lance, which could never build 3 chills, to the pulsing Hail Well.)
 
 ### E02 Cold Eye Archer
 - **Home card:** Swiftquill | **Weapon:** Longbow | **Axis span:** A+G (opposite)
@@ -243,12 +244,12 @@ are the build's support (defence, setup, filler).
 
 ### E18 Heavy Spear
 - **Home card:** Gravestroke | **Weapon:** Spear | **Axis span:** M (1-axis)
-- **Skills:** Ink Cyclone, Long Thrust, Rising Stroke, Taunting Gong
+- **Skills:** Ink Cyclone, Long Thrust, Mountain Fall, Wide Reap
 - **Runes:** Wide Stroke on Ink Cyclone, Gathered Breath on Long Thrust
 - **Key nodes:** Heavy Brush (keystone), Second Tremor, Hewing Grip, Iron Reserve
 - **Loop:** Heavy Brush (`hit` -> `consume`) -> Second Tremor (`consume` -> `gathered`) -> Hewing Grip (`gathered` -> `grit`) -> Ink Cyclone (`grit` -> `hit`) -> back to the start
 - **Points to assemble (band-4 weapon, cap 50) G / I / V / S:** 24 / 34 / 34 / 24; band 3 at cap 30: 24 / 34 / 34 / 24
-- Heavy Brush makes every heavy hit a consume; the tremors gather, the grip turns crowds into grit for longer spins.
+- Heavy Brush makes every heavy hit a consume; the tremors gather, the grip turns crowds into grit for longer spins. (2026-12-02: the build had no `heavy` skill, so Heavy Brush never fired; Mountain Fall and Wide Reap replace Rising Stroke and Taunting Gong.)
 
 ### E19 Running Red
 - **Home card:** Swiftquill | **Weapon:** Greatsword | **Axis span:** M+G (adjacent)
@@ -300,9 +301,9 @@ are the build's support (defence, setup, filler).
 - **Skills:** Shatter Word, Snare Seal, Hail Well, Frost Lance
 - **Runes:** Frostbite on Hail Well, Burst Tip on Frost Lance
 - **Key nodes:** Hoarfrost Ground (keystone), Snarecraft, Cold Sight, Cold Margin
-- **Loop:** Hoarfrost Ground (`kill` -> `freeze`) -> Shatter Word (`freeze` -> `kill`) -> back to the start
+- **Loop:** Hoarfrost Ground (`consume` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> back to the start
 - **Points to assemble (band-4 weapon, cap 50) G / I / V / S:** 39 / 31 / 39 / 41; band 3 at cap 30: 39 / 31 / 39 / 41
-- Zones and traps chill, shattered kills freeze the next: a pack-clearing chain on the Prism Bridge.
+- Zones and traps chill; Shatter Word consumes a freeze, the shatter freezes the chilled neighbours for the next Word: a pack-clearing chain on the Prism Bridge. (2026-12-02: the payoff moved from the kill to the consume; kills rarely landed on the Word.)
 
 ### E25 Gong and Charge
 - **Home card:** Vowkeeper | **Weapon:** Sword & shield | **Axis span:** S (1-axis)
@@ -315,12 +316,12 @@ are the build's support (defence, setup, filler).
 
 ### E26 Open Gate Choir
 - **Home card:** Vowkeeper | **Weapon:** Tome/orb | **Axis span:** S (1-axis)
-- **Skills:** Stroke Flurry, Rallying Cry, Ink Veil, Mending Ink
+- **Skills:** Stroke Flurry, Rallying Cry, Ink Veil, Binding Thread
 - **Runes:** Relay on Stroke Flurry, Shared Ink on Ink Veil
 - **Key nodes:** Open Gate (re-designed, no gauge) (keystone), Shared Tempo, Rallying Drill, Layered Veil
 - **Loop:** Relay (`cast` -> `ally_cast`) -> Open Gate (re-designed, no gauge) (`ally_cast` -> `ward`) -> Shared Tempo (`ward` -> `hasted`) -> Stroke Flurry (`hasted` -> `cast`) -> back to the start
 - **Points to assemble (band-4 weapon, cap 50) G / I / V / S:** 34 / 25 / 27 / 37; band 3 at cap 30: 34 / 24 / 24 / 34
-- Squad engine: casts relay to allies, ally casts build ward that every hero can spend as haste.
+- Squad engine: casts relay to allies, ally casts build ward that every hero can spend as haste. Binding Thread is the build's own ward spender (2026-12-02: the loop had no spender before).
 
 ### E27 Iron Hymn
 - **Home card:** Gravestroke | **Weapon:** Hammer | **Axis span:** M+S (opposite)
@@ -406,11 +407,11 @@ are the build's support (defence, setup, filler).
 ### E36 Quicksilver Dance
 - **Home card:** Swiftquill | **Weapon:** Dagger | **Axis span:** S+G (adjacent)
 - **Skills:** Venom Nick, Feint Step, Ink Step, Vein Needle
-- **Runes:** Venom on Venom Nick, Twin Charge on Feint Step
+- **Runes:** Venom on Venom Nick, Gathered Breath on Vein Needle
 - **Key nodes:** Quicksilver (keystone), Wind Step, Loose String, Lifted Step
 - **Loop:** Quicksilver (`evade` -> `cast`) -> Venom Nick (`cast` -> `evade`) -> back to the start
 - **Points to assemble (band-4 weapon, cap 50) G / I / V / S:** 29 / 39 / 34 / 29; band 3 at cap 30: 29 / 39 / 34 / 29
-- Each evade refreshes the shortest cooldown; each refreshed Venom Nick evades again (ICD 3 s). Grace into Wayfarer.
+- Each evade refreshes the shortest cooldown; each refreshed Venom Nick evades again (ICD 3 s). Grace into Wayfarer. (2026-12-02: Twin Charge needs base cooldown >= 10 s and no dagger skill here has one; Gathered Breath on Vein Needle replaces it.)
 
 ### E37 Last Light Hunt
 - **Home card:** Swiftquill | **Weapon:** Sword & shield | **Axis span:** M+G (adjacent)

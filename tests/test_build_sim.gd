@@ -10,8 +10,9 @@ const Fight := preload("res://logic/build/sim/sim_fight.gd")
 const Vocab := preload("res://logic/build/vocab.gd")
 const PassiveTree := preload("res://logic/build/tree.gd")
 
-## Engines that must close: a floor (measured 34-36 of 40 with 2 seeds), not all 40 (open content issues listed).
-const MIN_ENGINES_CLOSED := 30
+## Engines that must close: all 40 since 2026-12-02 (40/40 measured with 2 seeds; the Build Lab reports >= 75% of 8
+## fights for each in its intended scenario). A content change that opens a loop fails here.
+const MIN_ENGINES_CLOSED := 40
 const ENGINE_SEEDS := 2
 const BUDGET_MS_PER_FIGHT := 600
 

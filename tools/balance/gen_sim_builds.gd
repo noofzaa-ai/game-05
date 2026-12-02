@@ -100,7 +100,7 @@ func _engine_build(e: Dictionary, skills_full: Dictionary) -> Dictionary:
 			pack = true
 	return {"id": str(e["id"]).to_lower() + "_" + str(e["name"]).to_lower().replace(" ", "_").replace("'", ""), "engine": e["id"],
 		"name": e["name"], "kind": "engine", "axis_kind": e["kind"], "axes": e["axes"], "card": card, "weapon": weapon,
-		"gear": gear, "tree": tree, "skills": skills, "loop": e["loop"], "scenario": "orc_wave" if pack else "orc_boss",
+		"gear": gear, "tree": tree, "skills": skills, "loop": e["loop"], "scenario": str(e.get("scenario", "orc_wave" if pack else "orc_boss")),
 		"points": tree.size()}
 
 
@@ -214,12 +214,14 @@ func _reference(card: String, kind: String) -> Dictionary:
 			skills = [{"id": "ember_bolt", "runes": []}, {"id": "frost_lance", "runes": []}, {"id": "chain_spark", "runes": []},
 				{"id": "cinder_field", "runes": []}]
 		"hybrid":
-			weapon = "blade"
-			want = ["pen", "mpen", "atk", "damage"]
+			# same greatsword + Heavy Hand base as the pure references; two of the four skills carry a spell part
+			# (Ebb Cut is dual-set, Chain Spark becomes a blade+spell strike with Edge Cast); the tree pays the Runed Steel
+			# detour for Tempered Ink (ATK/PEN count as MATK/MPEN) and the Twofold Edge Confluence.
+			want = ["pen", "atk", "damage"]
 			gear = "hybrid"
-			targets = ["tempered_ink"]
-			skills = [{"id": "clean_stroke", "runes": []}, {"id": "ebb_cut", "runes": []}, {"id": "chain_spark", "runes": [{"id": "edge_cast", "tier": 3}]},
-				{"id": "rending_cut", "runes": []}]
+			targets = ["tempered_ink", "twofold_edge"]
+			skills = [{"id": "clean_stroke", "runes": [{"id": "heavy_hand", "tier": 3}]}, {"id": "wide_reap", "runes": []},
+				{"id": "ebb_cut", "runes": []}, {"id": "chain_spark", "runes": [{"id": "edge_cast", "tier": 3}]}]
 	var req: Dictionary = (cat["weapon_req"][weapon]["band3"] as Dictionary).duplicate()
 	return {"id": "ref_%s_%s" % [card, kind], "name": "Pure %s (%s)" % [kind, card], "kind": "reference", "ref": kind,
 		"card": card, "weapon": weapon, "gear": gear, "tree": _grow(card, targets, req, want, POINTS), "skills": skills,

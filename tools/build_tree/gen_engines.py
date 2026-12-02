@@ -96,6 +96,8 @@ def main():
             ("skills", [sk_by.get(s, s) for s in e["skills"]]), ("runes", rune_on), ("tree", tree_ids),
             ("loop", loop), ("doc_cost50", e["cost50"]),
         ]))
+        if e.get("judged_in"):  # optional "**Judged in:** orc_wave" line: the Build Lab scenario of the loop check
+            out_en[-1]["scenario"] = e["judged_in"].split()[0]
     if errors:
         print("\n".join(errors))
         return 1

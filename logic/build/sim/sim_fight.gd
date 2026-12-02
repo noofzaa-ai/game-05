@@ -268,7 +268,7 @@ func _next_wave() -> void:
 	for h in heroes:
 		if not h["alive"]:
 			continue
-		h["res"]["grit"] = 0
+		h["res"]["grit"] = mini(int(h["res"]["grit"]), int(h["flags"].get("grit_keep", 0)))
 		for k in h["skills"]:
 			k["energy"] = 0.0
 		h["zones"] = []
@@ -287,8 +287,8 @@ func _check_wave() -> void:
 		wave_times.append(t - wave_start_t)
 		for h in heroes:
 			if h["alive"]:
-				# grit is lost at wave end
-				h["res"]["grit"] = 0
+				# grit is lost at wave end (Iron Reserve keeps some: flag grit_keep)
+				h["res"]["grit"] = mini(int(h["res"]["grit"]), int(h["flags"].get("grit_keep", 0)))
 		if wave + 1 >= (scenario["waves"] as Array).size():
 			done = true
 			won = true
@@ -574,7 +574,7 @@ func _pilot(h: Dictionary, e: Dictionary) -> Variant:
 			var have := _consume_ready(h, k, c, e)
 			if have:
 				bonus += float(P["consume_bonus"])
-			elif Vocab.HOOK_ENEMY_STATES.has(c) and not held_one and float(k["held"]) < float(P["hold_s"]) and _applier_soon(h, c, k):
+			elif Vocab.HOOK_ENEMY_STATES.has(c) and not held_one and float(k["held"]) < float(d.get("hold_s", P["hold_s"])) and _applier_soon(h, c, k):
 				hold = true
 			elif Vocab.HOOK_RESOURCES.has(c) and c != "energy":
 				# spenders wait for >= spend_min (or cap) when the squad makes that resource; a boss under 20% gets it all
@@ -1107,6 +1107,9 @@ func _cast(h: Dictionary, k: Dictionary, triggered: bool, opts: Dictionary) -> v
 	if not triggered:
 		h["lock"] = lock
 	casts["%d|%s" % [int(h["i"]), k["id"]]] = int(casts.get("%d|%s" % [int(h["i"]), k["id"]], 0)) + 1
+	if log_events and trace.size() < 4000:
+		trace.append("%.1f h%d CAST %s%s grit=%d flow=%d ward=%d enemies=%d" % [t, int(h["i"]), k["id"], " (triggered)" if triggered else "",
+			int(h["res"]["grit"]), int(h["res"]["flow"]), int(h["res"]["ward"]), enemies.filter(func(x): return x["alive"]).size()])
 	var ctx := {"cast_id": cid, "skill": k, "triggered": triggered, "ins": {"cast": true}, "outs": {"cast": true},
 		"label": str(k["id"]), "targets": {}, "mul": 1.0, "crit_add": 0.0, "pen_add": 0.0, "forced_crit": false,
 		"extra_hits": 0, "radius_add": 0.0, "chain_add": 0, "pierce_add": 0, "stun": 0.0, "dur_add": 0.0,
@@ -1864,6 +1867,9 @@ func _gives_per_cast(h: Dictionary, k: Dictionary, ctx: Dictionary) -> void:
 					var amt := n / int(g["per_targets"]) if int(g["per_targets"]) > 1 else n
 					if g.has("cap"):
 						amt = mini(amt, int(g["cap"]))
+					# "at least N when the cast read <hook>" (Wide Reap: 1 grit whenever it hits a gathered target)
+					if g.has("min_if") and ctx["ins"].has(str(g["min_if"])):
+						amt = maxi(amt, int(g.get("min", 1)))
 					if amt > 0:
 						_gain(h, s, amt, "skill:" + str(k["id"]))
 						ctx["outs"][s] = true
@@ -2879,7 +2885,7 @@ func _proc_do(h: Dictionary, p: Dictionary, ctx: Dictionary) -> bool:
 					tl = heroes.filter(func(o): return o["alive"])
 				"allies_near":
 					tl = heroes.filter(func(o): return o["alive"] and (o["pos"] as Vector2).distance_to(h["pos"]) <= 6.0)
-				"nearest_ally":
+				"nearest_ally", "self_and_nearest":
 					var best = null
 					var bd := 1e9
 					for o in heroes:
@@ -2887,6 +2893,8 @@ func _proc_do(h: Dictionary, p: Dictionary, ctx: Dictionary) -> bool:
 							bd = (o["pos"] as Vector2).distance_to(h["pos"])
 							best = o
 					tl = [best] if best != null else [h]
+					if who2 == "self_and_nearest" and best != null:
+						tl.append(h)
 			for o in tl:
 				_gain_shield(h, o, pct2, label)
 				did = true
@@ -2961,7 +2969,11 @@ func _proc_do(h: Dictionary, p: Dictionary, ctx: Dictionary) -> bool:
 		if d.has("burst"):
 			var bd2: Dictionary = d["burst"]
 			if tg != null:
-				for x in _enemies_in(tg["pos"], float(bd2["radius"])):
+				# the shattered enemy itself is hit too when it is still alive (a consumed freeze)
+				var hit_list: Array = _enemies_in(tg["pos"], float(bd2["radius"]))
+				if tg["alive"] and not hit_list.has(tg):
+					hit_list.append(tg)
+				for x in hit_list:
 					if x["alive"]:
 						_deal(h, x, float(tg["max_hp"]) * float(bd2["max_hp_pct"]), label)
 						if bd2.get("freeze_chilled", false) and x["alive"] and _has_state(x, "chill"):

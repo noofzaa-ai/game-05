@@ -575,7 +575,7 @@ def parse_engines():
             "skills": [x.strip() for x in field("Skills").split(",")],
             "runes": [x.strip() for x in field("Runes").split(",")],
             "nodes": [x.strip() for x in field("Key nodes").split(",")],
-            "loop": steps, "loop_raw": loop_line.strip(), "cost50": c50, "cost30": c30,
+            "loop": steps, "loop_raw": loop_line.strip(), "cost50": c50, "cost30": c30, "judged_in": field("Judged in"),
             "note": last[0][2:].strip() if last else "",
         })
         out[-1]["hooks"] = list(dict.fromkeys([x["in"] for x in steps] + [x["out"] for x in steps]))

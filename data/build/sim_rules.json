@@ -1,6 +1,15 @@
 {
 	"_comment": "BUILD LAB fight-simulator constants (logic/build/sim/, tools/balance/build_lab.gd). Pure placeholders until the Boss plays: hero base HP, monster HP/ATK, state magnitudes and durations, pilot weights. Hook semantics (what each enemy state / hero state / resource DOES) live here as numbers so the sim code only implements the words of phase1_connection_grammar.md. Times in seconds, distances in metres, percents in % points.",
 	"tick_hz": 10,
+	"level": {
+		"_comment": "Card-level rules a build plan's `level` (1-50, default 50) applies in the sim and in logic/build/build_plan.gd validation (design_v3 'unlock levels rescaled to cap 50'; tools/game_studio/plan_data.json mirrors them). points = tree budget (Insight 73); sockets_by_level = [level, rune sockets per skill]; tier_level = level that unlocks rune Tier II / III; Ink cap = ink_base + floor(level x ink_per_level) + tree Ink. Runes past the socket count are not socketed (reported).",
+		"points": 57,
+		"points_insight": 73,
+		"sockets_by_level": [[1, 1], [10, 2], [22, 3]],
+		"tier_level": {"2": 12, "3": 28},
+		"ink_base": 4,
+		"ink_per_level": 0.4
+	},
 	"max_fight_s": 180,
 	"hero": {
 		"_comment": "base_hp per gear band (band1..band4); gear max_hp lines and Weight add on top. cast_time = a skill's action lock; basic_interval = time between basic attacks (melee / ranged). move = m/s. engage = melee reach of basics; standoff = how far ranged heroes keep from the nearest enemy.",
@@ -29,12 +38,12 @@
 		"heart": {"heal_inc": 0.001, "def": 0.2, "status_resist": 0.05}
 	},
 	"gear": {
-		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). weapon: the family's main + implicit is added by the sim (physical family -> atk + pen implicit, focus -> matk + mpen implicit). hybrid lines give both stats of a pair at item_stats.hybrid.factor; hybrid_weapon = a rare+ hybrid weapon: its main and implicit become both stats of the pair at that factor (replacing the single-set weapon lines). defence = the light lines every hero wears; tank adds tank_lines.",
+		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). weapon: the family's main + implicit is added by the sim (physical family -> atk + pen implicit, focus -> matk + mpen implicit). hybrid lines give both stats of a pair at item_stats.hybrid.factor; hybrid_weapon = a rare+ hybrid weapon: its main and implicit become both stats of the pair at that factor (replacing the single-set weapon lines). The hybrid PROFILE (2026-12-02) wears plain PEN gear: Tempered Ink (ATK/PEN count 100% as MATK/MPEN) does the conversion, so x0.65 hybrid item lines would only make the build pay twice; hybrid_* lines stay available to other profiles. defence = the light lines every hero wears; tank adds tank_lines.",
 		"profiles": {
 			"pen": {"pen": {"main": 6, "sub": 12}},
 			"crit": {"crit_rate": {"main": 3, "sub": 6}, "crit_damage": {"main": 3, "sub": 6}},
 			"magic": {"mpen": {"main": 6, "sub": 12}},
-			"hybrid": {"hybrid_weapon": {"main": 1}, "hybrid_pen": {"main": 6, "sub": 12}, "hybrid_atk": {"sub": 2}},
+			"hybrid": {"pen": {"main": 6, "sub": 12}},
 			"mixed": {"pen": {"main": 3, "sub": 6}, "crit_rate": {"main": 2, "sub": 4}, "crit_damage": {"main": 1, "sub": 2}},
 			"support": {"pen": {"main": 3, "sub": 6}, "max_hp": {"main": 1, "sub": 3}}
 		},

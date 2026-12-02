@@ -11,7 +11,7 @@
 			"waves": [["mummy", "mummy", "mummy", "mummy", "mummy_archer", "mummy_archer"],
 				["mummy", "mummy", "mummy", "mummy_mage", "mummy_mage", "mummy_knight"],
 				["mummy", "mummy", "mummy", "mummy", "mummy_archer", "mummy_mage", "mummy_knight"]]},
-		"pyramid_boss": {"zone": "pyramid", "kind": "boss", "band": 1, "density": "normal", "hp_mul": 0.6,
+		"pyramid_boss": {"zone": "pyramid", "kind": "boss", "band": 1, "density": "normal", "hp_mul": 0.4,
 			"waves": [["mummy_boss", "mummy_high_wizard"]]},
 		"orc_wave": {"zone": "orc", "kind": "wave", "band": 2, "density": "normal",
 			"waves": [["orc_grunt", "orc_grunt", "orc_grunt", "orc_grunt", "orc_archer", "orc_archer"],
