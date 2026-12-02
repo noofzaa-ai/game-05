@@ -44,7 +44,7 @@ def pick(state, gid):
 
 def spec_item(sp, kind):
     if kind == 'skills':
-        accent = bm.EL[sp['element']] if sp['frame'] != 'utility' else (90, 170, 120)
+        accent = bm.EL[sp['element']] if sp['frame'] != 'utility' else bm.EL['heal']
         return (sp['name'], sp['frame'], accent, None, sp['element'], sp['req'], 0)
     accent = bm.EL[sp['accent']] if sp.get('accent') else bm.CAT[sp['frame']]
     return (sp['name'], sp['frame'], accent, None, None, None, 0)
@@ -78,6 +78,12 @@ def main():
         if os.path.exists(os.path.join(SRC, 'check_full.json')):
             for gid, tries in load_state('full')['icons'].items():
                 state['icons'].setdefault(gid, tries)
+    # redraw rounds that apply on top of everything (e.g. the 2026-12-02 colour scheme): check_recolor*.json
+    for fn in sorted(os.listdir(SRC)):
+        if fn.startswith('check_recolor') and fn.endswith('.json'):
+            for gid, tries in json.load(open(os.path.join(SRC, fn), encoding='utf-8'))['icons'].items():
+                if any(t['ok'] for t in tries.values()):
+                    state['icons'][gid] = tries
     for d in ('skills', 'runes', 'tiers'):
         os.makedirs(os.path.join(FINAL, d), exist_ok=True)
     manifest = {'_note': ('All v1 icons' if full_mode else 'Phase 1 icon subset') + ', REVIEW ONLY (not imported). Frames code-drawn (tools/ui/build_icon_brush_mock.py), '

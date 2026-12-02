@@ -24,6 +24,18 @@
       sel.onchange = () => { const k = sel.dataset.k; st[k] = k === "px" || k === "tier" ? +sel.value : sel.value; draw(); };
     });
     main.appendChild(bar);
+    // colour legend (Boss 2026-12-02 scheme; values from S.cat.icons.palette, written by tools/ui/studio_icons.py)
+    const pal = info.palette || {};
+    const chip = (e) => `<span class="lg-chip"><i style="background:${esc(e.hex)}"></i><b>${esc(e.th)}</b> <span>${esc(e.en)} · <code>${esc(e.hex)}</code></span></span>`;
+    if (pal.elements) {
+      main.appendChild(S.el(`<div class="icon-legend">
+        <div><h4>ธาตุ (สกิล + รูนธาตุ) · Elements</h4>${pal.elements.map(chip).join("")}</div>
+        <div><h4>หมวดรูน · Rune categories</h4>${pal.categories.map(chip).join("")}</div>
+        <div><h4>รูปกรอบ · Frame shapes</h4><p class="lg-note">สกิล: กายภาพ = สี่เหลี่ยมมุมมน · เวท = วงกลม · สองชุด = สี่เหลี่ยมมนมาก · ไม่มีดาเมจ (ฮีล/บัฟ/เคลื่อนที่) = หกเหลี่ยม<br>
+        รูน: Shape = ข้าวหลามตัด · Element = วงกลม · Power = สี่เหลี่ยม · Tempo = หกเหลี่ยมแบน · Affliction = สามเหลี่ยม · Ward = โล่ · Trigger = แปดเหลี่ยม · Legend = ดาว 8 แฉก (ไม่มีระดับ)<br>
+        ระดับรูน I/II/III = จุด 1/2/3 ใต้กรอบ (+ หมุดขอบที่ II, มงกุฎทองที่ III) · ตราอาวุธมุมขวาล่างเฉพาะ 128 px ขึ้นไป</p></div>
+      </div>`));
+    }
     const host = document.createElement("div");
     main.appendChild(host);
 
@@ -31,12 +43,12 @@
       if (!have(r) || r.legend || r.group === "legend") return "";
       const fr = (info.tiers || {})[r.icon.frame];
       const src = fr && fr[String(st.tier)] && fr[String(st.tier)][String(st.px)];
-      return src ? `<img class="icon tier" width="${st.px}" height="${st.px}" src="${esc(src)}" alt="">` : "";
+      return src ? `<img class="icon tier" loading="eager" width="${st.px}" height="${st.px}" src="${esc(src)}" alt="">` : "";
     }
     function cell(r, kind) {
       const tierless = kind === "runes" && (r.legend || r.group === "legend");
       return `<a class="icell" href="#${kind}" title="${esc(r.id)}${have(r) ? "" : " · ยังไม่มีไอคอน"}">
-        <span class="istack" style="width:${st.px}px;height:${st.px}px">${S.iconImg(r.icon, st.px, r.name)}${kind === "runes" ? tierOverlay(r) : ""}</span>
+        <span class="istack" style="width:${st.px}px;height:${st.px}px">${S.iconImg(r.icon, st.px, r.name, true)}${kind === "runes" ? tierOverlay(r) : ""}</span>
         <span class="iname">${esc(r.name)}</span>
         <span class="imeta">${esc(r.icon ? r.icon.frame || "" : "")}${tierless ? " · ไม่มีระดับ" : ""}${have(r) ? "" : " · ยังไม่มี"}</span></a>`;
     }

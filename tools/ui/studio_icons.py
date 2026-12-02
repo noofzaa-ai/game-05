@@ -24,6 +24,22 @@ def copy_small(src, dst):
     return os.path.getsize(dst)
 
 
+def palette():
+    """Frame colour legend, read from the frame code so the page and the icons cannot drift."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.argv = [sys.argv[0], ROOT]
+    import build_icon_brush_mock as bm
+    hx = lambda c: '#%02X%02X%02X' % tuple(c[:3])
+    el = [('neutral', 'ไม่มีธาตุ', 'neutral / ink grey'), ('fire', 'ไฟ', 'fire / orange-red'), ('frost', 'น้ำแข็ง', 'frost / pale sky blue'),
+          ('storm', 'สายฟ้า', 'storm / yellow'), ('blight', 'พิษ', 'blight / acid yellow-green'), ('heal', 'ฮีล/สนับสนุน', 'heal, support / pink')]
+    ca = [('shape', 'Shape', 'teal'), ('element', 'Element', 'its element colour'), ('power', 'Power', 'deep red'),
+          ('tempo', 'Tempo', 'silver-white'), ('affliction', 'Affliction', 'purple'), ('ward', 'Ward', 'bronze'),
+          ('trigger', 'Trigger', 'indigo'), ('legend', 'Legend', 'gold, 8-point star')]
+    return {'elements': [{'id': k, 'th': th, 'en': en, 'hex': hx(bm.EL[k])} for k, th, en in el],
+            'categories': [{'id': k, 'th': th, 'en': en, 'hex': hx(bm.CAT[k])} for k, th, en in ca]}
+
+
 def main():
     man = json.load(open(os.path.join(SRC, 'manifest.json'), encoding='utf-8'))
     for d in ('skills', 'runes', 'tiers'):
@@ -50,6 +66,7 @@ def main():
         total += copy_small(os.path.join(SRC, 'tiers', fn), os.path.join(DST, 'tiers', fn))
         frame, t = frame_t.rsplit('_t', 1)
         out['tiers'].setdefault(frame, {}).setdefault(t, {})[px] = 'img/icons/tiers/' + fn
+    out['palette'] = palette()
     out['bytes'] = total
     json.dump(out, open(os.path.join(DST, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('copied', len(out['skills']), 'skills', len(out['runes']), 'runes', 'bytes', total)

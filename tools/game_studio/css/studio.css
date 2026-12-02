@@ -201,3 +201,11 @@ td img.icon, td .icon-ph { margin: -4px 0; }
 .iname { font-size: 12px; margin-top: 4px; line-height: 1.2; }
 .imeta { font-size: 10px; opacity: .65; }
 .icon-bar label { white-space: nowrap; }
+
+.icon-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 16px; margin: 8px 0 12px;
+  padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-2); }
+.icon-legend h4 { margin: 0 0 4px; font-size: 13px; }
+.lg-chip { display: inline-flex; align-items: center; gap: 5px; margin: 2px 10px 2px 0; font-size: 12px; white-space: nowrap; }
+.lg-chip i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+.lg-chip span { color: var(--ink-3); }
+.lg-note { margin: 0; font-size: 12px; line-height: 1.6; }

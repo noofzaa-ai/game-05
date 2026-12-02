@@ -31033,8 +31033,98 @@
     }
    }
   },
-  "bytes": 872025,
-  "count": 111
+  "bytes": 855945,
+  "count": 111,
+  "palette": {
+   "elements": [
+    {
+     "id": "neutral",
+     "th": "ไม่มีธาตุ",
+     "en": "neutral / ink grey",
+     "hex": "#6E665C"
+    },
+    {
+     "id": "fire",
+     "th": "ไฟ",
+     "en": "fire / orange-red",
+     "hex": "#DE5626"
+    },
+    {
+     "id": "frost",
+     "th": "น้ำแข็ง",
+     "en": "frost / pale sky blue",
+     "hex": "#78BCE6"
+    },
+    {
+     "id": "storm",
+     "th": "สายฟ้า",
+     "en": "storm / yellow",
+     "hex": "#E6BE2A"
+    },
+    {
+     "id": "blight",
+     "th": "พิษ",
+     "en": "blight / acid yellow-green",
+     "hex": "#A4C230"
+    },
+    {
+     "id": "heal",
+     "th": "ฮีล/สนับสนุน",
+     "en": "heal, support / pink",
+     "hex": "#E07A9E"
+    }
+   ],
+   "categories": [
+    {
+     "id": "shape",
+     "th": "Shape",
+     "en": "teal",
+     "hex": "#28968C"
+    },
+    {
+     "id": "element",
+     "th": "Element",
+     "en": "its element colour",
+     "hex": "#78BCE6"
+    },
+    {
+     "id": "power",
+     "th": "Power",
+     "en": "deep red",
+     "hex": "#B02A20"
+    },
+    {
+     "id": "tempo",
+     "th": "Tempo",
+     "en": "silver-white",
+     "hex": "#BCC4CC"
+    },
+    {
+     "id": "affliction",
+     "th": "Affliction",
+     "en": "purple",
+     "hex": "#8C50AA"
+    },
+    {
+     "id": "ward",
+     "th": "Ward",
+     "en": "bronze",
+     "hex": "#B0783A"
+    },
+    {
+     "id": "trigger",
+     "th": "Trigger",
+     "en": "indigo",
+     "hex": "#5050B4"
+    },
+    {
+     "id": "legend",
+     "th": "Legend",
+     "en": "gold, 8-point star",
+     "hex": "#D6A034"
+    }
+   ]
+  }
  },
  "implemented": {
   "cards": {

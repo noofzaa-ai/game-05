@@ -26,12 +26,12 @@
   };
   S.hooks = (arr) => (arr || []).map((h) => S.hookChip(h)).join("");
   // build-system icons (review copies in img/icons; missing ones draw a placeholder frame in CSS)
-  S.iconImg = (ic, px, name) => {
+  S.iconImg = (ic, px, name, eager) => {
     if (!ic) return "";
     if (ic.missing || !ic.files || !ic.files[String(px)]) {
       return `<span class="icon-ph fr-${esc(ic.frame || "attack")}" style="--px:${px}px" title="ยังไม่มีไอคอน (placeholder)"><i></i></span>`;
     }
-    return `<img class="icon" width="${px}" height="${px}" loading="lazy" src="${esc(ic.files[String(px)])}" alt="${esc(name || "")}">`;
+    return `<img class="icon" width="${px}" height="${px}" loading="${eager ? "eager" : "lazy"}" src="${esc(ic.files[String(px)])}" alt="${esc(name || "")}">`;
   };
   S.iconNote = (ic) => ic && !ic.missing
     ? `<span class="st st-review" title="ไอคอนชุดตรวจ ยังไม่อนุมัติเข้าเกม">review · ยังไม่อนุมัติเข้าเกม</span>`

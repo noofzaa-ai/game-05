@@ -1,157 +1,601 @@
 {
  "_note": "Remaining v1 icons (phase1_skills.md + phase1_runes.md minus the Phase 1 subset in icon_specs_phase1.json): 34 skills + 41 runes (incl. 6 Legend). Same fields as icon_specs_phase1.json. frame: attack (phys) / spell (mag) / dual (both sets) / utility (no damage); runes: their category, Legend = legend.",
  "skills": [
-  {"id": "stroke_flurry", "name": "Stroke Flurry", "frame": "attack", "element": "neutral", "req": "weapon", "theme": "neutral",
-   "subject": "a slim cross-guard sword with three fat cream slash arcs stacked beside its blade like a flurry of cuts."},
-  {"id": "rising_stroke", "name": "Rising Stroke", "frame": "attack", "element": "neutral", "req": "weapon", "theme": "neutral",
-   "subject": "a slim cross-guard sword pointing straight up with one fat cream upward arrow-shaped slash rising from below it."},
-  {"id": "drawn_line", "name": "Drawn Line", "frame": "attack", "element": "neutral", "req": "weapon", "theme": "neutral_red",
-   "subject": "one long fat horizontal ink brush line ending in a broad arrowhead, piercing through two small round vermilion target dots."},
-  {"id": "rending_cut", "name": "Rending Cut", "frame": "attack", "element": "neutral", "req": "melee", "theme": "neutral_red",
-   "subject": "a slim cross-guard sword above one wide fat cream crescent slash, with three fat vermilion-red droplets hanging from the slash."},
-  {"id": "tidal_sweep", "name": "Tidal Sweep", "frame": "attack", "element": "neutral", "req": "melee", "theme": "neutral",
-   "subject": "a slim cross-guard sword lying across one big fat curling cream wave that sweeps inward like a hook."},
-  {"id": "dash_cut", "name": "Dash Cut", "frame": "attack", "element": "neutral", "req": "melee", "theme": "neutral",
-   "subject": "a slim cross-guard sword pointing right, with two fat chunky stone-grey chevron arrows attached behind its pommel like a dash."},
-  {"id": "ink_cyclone", "name": "Ink Cyclone", "frame": "attack", "element": "neutral", "req": "two_hand", "theme": "neutral",
-   "subject": "a long two-handed slim cross-guard greatsword at the centre of one fat spinning spiral of black ink and cream, like a whirlwind."},
-  {"id": "twin_flick", "name": "Twin Flick", "frame": "attack", "element": "neutral", "req": "one_hand", "theme": "neutral",
-   "subject": "two short slim cross-guard swords side by side, both pointing up-right in parallel, like two quick thrusts."},
-  {"id": "feint_step", "name": "Feint Step", "frame": "attack", "element": "neutral", "req": "one_hand", "theme": "neutral",
-   "subject": "a chunky cartoon boot stepping sideways with a fat curved cream arrow looping behind it, and a slim cross-guard sword above the arrow."},
-  {"id": "skipping_shield", "name": "Skipping Shield", "frame": "attack", "element": "neutral", "req": "shield", "theme": "neutral",
-   "subject": "a round wooden shield with a grey iron rim flying sideways, with one fat bouncing cream arc arrow under it like a skipping stone."},
-  {"id": "venom_nick", "name": "Venom Nick", "frame": "attack", "element": "blight", "req": "light", "theme": "blight",
-   "subject": "a short chunky dagger with a broad leaf-shaped blade dripping two fat olive-green poison drops."},
-  {"id": "vein_needle", "name": "Vein Needle", "frame": "attack", "element": "neutral", "req": "light", "theme": "neutral_red",
-   "subject": "a short chunky stiletto dagger pointing down into a fat round vermilion drop that is bursting open."},
-  {"id": "long_thrust", "name": "Long Thrust", "frame": "attack", "element": "neutral", "req": "reach", "theme": "neutral",
-   "subject": "a thick wooden spear with a big broad stone-grey spearhead thrusting diagonally up-right, with one fat cream thrust line along it."},
-  {"id": "vaulting_spear", "name": "Vaulting Spear", "frame": "attack", "element": "neutral", "req": "reach", "theme": "neutral",
-   "subject": "a thick wooden spear planted upright with a fat curved cream arc arrow vaulting over its top from right to left."},
-  {"id": "anvil_toll", "name": "Anvil Toll", "frame": "dual", "element": "storm", "req": "blunt", "theme": "storm",
-   "subject": "a big chunky war hammer with a blocky violet-grey head slamming down, two fat yellow ring waves bursting out under it."},
-  {"id": "sundering_peal", "name": "Sundering Peal", "frame": "dual", "element": "storm", "req": "blunt", "theme": "storm",
-   "subject": "a big chunky war hammer with a blocky head striking a round violet bell that has one fat yellow lightning crack."},
-  {"id": "quill_rain", "name": "Quill Rain", "frame": "attack", "element": "neutral", "req": "bow", "theme": "neutral",
-   "subject": "four thick chunky arrows falling straight down in a tight row onto a flat brown ground strip."},
-  {"id": "snap_shot", "name": "Snap Shot", "frame": "attack", "element": "neutral", "req": "bow", "theme": "neutral",
-   "subject": "a big chunky wooden bow tilted back with one thick arrow fired forward and one fat curved cream backflip arrow looping behind the bow."},
-  {"id": "ember_bolt", "name": "Ember Bolt", "frame": "spell", "element": "fire", "req": "none", "theme": "fire",
-   "subject": "a round fireball flying to the right with a short fat flame tail attached behind it; vermilion outer flame, ember-orange inner flame, ochre-yellow core."},
-  {"id": "cinder_field", "name": "Cinder Field", "frame": "spell", "element": "fire", "req": "none", "theme": "fire",
-   "subject": "a wide flat oval patch of glowing embers on the ground with three short chunky flames rising from it."},
-  {"id": "hail_well", "name": "Hail Well", "frame": "spell", "element": "frost", "req": "none", "theme": "frost",
-   "subject": "a fat round ice-blue cloud with three big chunky hailstones falling from it onto a flat frosty ground oval."},
-  {"id": "thunder_seal", "name": "Thunder Seal", "frame": "spell", "element": "storm", "req": "none", "theme": "storm",
-   "subject": "a fat yellow lightning bolt striking down into a round violet seal circle drawn on the ground."},
-  {"id": "rot_bloom", "name": "Rot Bloom", "frame": "spell", "element": "blight", "req": "none", "theme": "blight",
-   "subject": "a big chunky sickly olive flower with five fat round petals and a bog-brown centre dripping one fat drop."},
-  {"id": "withering_word", "name": "Withering Word", "frame": "spell", "element": "blight", "req": "none", "theme": "blight",
-   "subject": "a round olive-green speech bubble with a fat wilting leaf drooping out of it."},
-  {"id": "ink_orb", "name": "Ink Orb", "frame": "spell", "element": "neutral", "req": "none", "theme": "neutral",
-   "subject": "a big round black ink orb with two fat cream swirl stripes on it and one fat cream ring around it."},
-  {"id": "sumi_burst", "name": "Sumi Burst", "frame": "spell", "element": "neutral", "req": "none", "theme": "neutral",
-   "subject": "a big round black ink splash bursting outward with six fat rounded blobs, a cream circle at its centre."},
-  {"id": "mending_ink", "name": "Mending Ink", "frame": "utility", "element": "neutral", "req": "none", "theme": "heal",
-   "subject": "a fat rounded drop of deep jade-teal healing ink with a big cream heart in its middle and one small cream plus sign attached to the drop's upper right side."},
-  {"id": "rallying_cry", "name": "Rallying Cry", "frame": "utility", "element": "neutral", "req": "none", "theme": "power",
-   "subject": "a big chunky ochre war horn with a fat red band, three fat curved sound arcs coming out of its bell."},
-  {"id": "lantern_ground", "name": "Lantern Ground", "frame": "utility", "element": "neutral", "req": "none", "theme": "heal",
-   "subject": "a chunky round paper lantern in deep jade-teal and cream standing on a wide flat cream ground circle."},
-  {"id": "binding_thread", "name": "Binding Thread", "frame": "utility", "element": "neutral", "req": "none", "theme": "heal",
-   "subject": "two fat cream hearts side by side tied together by one thick deep jade-teal thread loop."},
-  {"id": "ink_step", "name": "Ink Step", "frame": "utility", "element": "neutral", "req": "none", "theme": "neutral",
-   "subject": "a chunky cartoon boot leaping right with one fat black ink brush stroke trailing behind it, attached to the heel."},
-  {"id": "brushwind_leap", "name": "Brushwind Leap", "frame": "utility", "element": "neutral", "req": "none", "theme": "heal",
-   "subject": "one fat high arching cream arrow jumping from left to right, landing on a small deep jade-teal heart."},
-  {"id": "snare_seal", "name": "Snare Seal", "frame": "dual", "element": "frost", "req": "none", "theme": "frost",
-   "subject": "a round chunky jaw trap with big blunt teeth, frosted with ice-blue crust, lying flat."},
-  {"id": "spark_mine", "name": "Spark Mine", "frame": "spell", "element": "storm", "req": "none", "theme": "storm",
-   "subject": "a round squat violet mine with a fat yellow lightning bolt emblem on its top and three short stubby legs."}
+  {
+   "id": "stroke_flurry",
+   "name": "Stroke Flurry",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "weapon",
+   "theme": "neutral",
+   "subject": "one slim cross-guard sword in the centre surrounded by four short fat cream tick-shaped slash marks in a ring, like rapid strikes."
+  },
+  {
+   "id": "rising_stroke",
+   "name": "Rising Stroke",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "weapon",
+   "theme": "neutral",
+   "subject": "a slim cross-guard sword pointing straight up with one fat cream upward arrow-shaped slash rising from below it."
+  },
+  {
+   "id": "drawn_line",
+   "name": "Drawn Line",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "weapon",
+   "theme": "neutral_red",
+   "subject": "one long thick horizontal black ink brush stroke as wide as a finger, tapering to a sharp point on the right, slicing through two small round vermilion targets that are split in half."
+  },
+  {
+   "id": "rending_cut",
+   "name": "Rending Cut",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "melee",
+   "theme": "neutral_red",
+   "subject": "a slim cross-guard sword above one wide fat cream crescent slash, with three fat vermilion-red droplets hanging from the slash."
+  },
+  {
+   "id": "tidal_sweep",
+   "name": "Tidal Sweep",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "melee",
+   "theme": "neutral",
+   "subject": "a slim cross-guard sword lying across one big fat curling cream wave that sweeps inward like a hook."
+  },
+  {
+   "id": "dash_cut",
+   "name": "Dash Cut",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "melee",
+   "theme": "neutral",
+   "subject": "a slim cross-guard sword pointing right, with two fat chunky stone-grey chevron arrows attached behind its pommel like a dash."
+  },
+  {
+   "id": "ink_cyclone",
+   "name": "Ink Cyclone",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "two_hand",
+   "theme": "neutral",
+   "subject": "a long two-handed slim cross-guard greatsword at the centre of one fat spinning spiral of black ink and cream, like a whirlwind."
+  },
+  {
+   "id": "twin_flick",
+   "name": "Twin Flick",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "one_hand",
+   "theme": "neutral",
+   "subject": "two short slim cross-guard swords side by side, both pointing up-right in parallel, like two quick thrusts."
+  },
+  {
+   "id": "feint_step",
+   "name": "Feint Step",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "one_hand",
+   "theme": "neutral",
+   "subject": "a chunky cartoon boot stepping sideways with a fat curved cream arrow looping behind it, and a slim cross-guard sword above the arrow."
+  },
+  {
+   "id": "skipping_shield",
+   "name": "Skipping Shield",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "shield",
+   "theme": "neutral",
+   "subject": "a round wooden shield with a grey iron rim flying sideways, with one fat bouncing cream arc arrow under it like a skipping stone."
+  },
+  {
+   "id": "venom_nick",
+   "name": "Venom Nick",
+   "frame": "attack",
+   "element": "blight",
+   "req": "light",
+   "theme": "blight",
+   "subject": "a short chunky dagger with a broad leaf-shaped blade dripping two fat olive-green poison drops."
+  },
+  {
+   "id": "vein_needle",
+   "name": "Vein Needle",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "light",
+   "theme": "neutral_red",
+   "subject": "a short chunky stiletto dagger pointing down into a fat round vermilion drop that is bursting open."
+  },
+  {
+   "id": "long_thrust",
+   "name": "Long Thrust",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "reach",
+   "theme": "neutral",
+   "subject": "a thick wooden spear with a big broad stone-grey spearhead thrusting diagonally up-right, with one fat cream thrust line along it."
+  },
+  {
+   "id": "vaulting_spear",
+   "name": "Vaulting Spear",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "reach",
+   "theme": "neutral",
+   "subject": "a thick wooden spear planted upright with a fat curved cream arc arrow vaulting over its top from right to left."
+  },
+  {
+   "id": "anvil_toll",
+   "name": "Anvil Toll",
+   "frame": "dual",
+   "element": "storm",
+   "req": "blunt",
+   "theme": "storm",
+   "subject": "a big chunky war hammer with a blocky slate-grey head slamming down, two fat storm-yellow ring waves bursting out under it."
+  },
+  {
+   "id": "sundering_peal",
+   "name": "Sundering Peal",
+   "frame": "dual",
+   "element": "storm",
+   "req": "blunt",
+   "theme": "storm",
+   "subject": "a big chunky war hammer with a blocky slate-grey head striking a round storm-yellow bell that has one fat dark crack."
+  },
+  {
+   "id": "quill_rain",
+   "name": "Quill Rain",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "bow",
+   "theme": "neutral",
+   "subject": "four thick chunky arrows falling straight down in a tight row onto a flat brown ground strip."
+  },
+  {
+   "id": "snap_shot",
+   "name": "Snap Shot",
+   "frame": "attack",
+   "element": "neutral",
+   "req": "bow",
+   "theme": "neutral",
+   "subject": "a big chunky wooden bow tilted back with one thick arrow fired forward and one fat curved cream backflip arrow looping behind the bow."
+  },
+  {
+   "id": "ember_bolt",
+   "name": "Ember Bolt",
+   "frame": "spell",
+   "element": "fire",
+   "req": "none",
+   "theme": "fire",
+   "subject": "a round fireball flying to the right with a short fat flame tail attached behind it; vermilion outer flame, ember-orange inner flame, ochre-yellow core."
+  },
+  {
+   "id": "cinder_field",
+   "name": "Cinder Field",
+   "frame": "spell",
+   "element": "fire",
+   "req": "none",
+   "theme": "fire",
+   "subject": "a wide flat oval patch of glowing embers on the ground with three short chunky flames rising from it."
+  },
+  {
+   "id": "hail_well",
+   "name": "Hail Well",
+   "frame": "spell",
+   "element": "frost",
+   "req": "none",
+   "theme": "frost",
+   "subject": "a fat round ice-blue cloud with three big chunky hailstones falling from it onto a flat frosty ground oval."
+  },
+  {
+   "id": "thunder_seal",
+   "name": "Thunder Seal",
+   "frame": "spell",
+   "element": "storm",
+   "req": "none",
+   "theme": "storm",
+   "subject": "a fat storm-yellow lightning bolt striking down into a round slate-grey seal circle drawn on the ground."
+  },
+  {
+   "id": "rot_bloom",
+   "name": "Rot Bloom",
+   "frame": "spell",
+   "element": "blight",
+   "req": "none",
+   "theme": "blight",
+   "subject": "a big chunky acid yellow-green flower with five fat round petals and a dark moss centre dripping one fat drop."
+  },
+  {
+   "id": "withering_word",
+   "name": "Withering Word",
+   "frame": "spell",
+   "element": "blight",
+   "req": "none",
+   "theme": "blight",
+   "subject": "a big acid yellow-green curse sigil shaped like a wide eye with a dark moss pupil and three fat drips hanging from its lower edge."
+  },
+  {
+   "id": "ink_orb",
+   "name": "Ink Orb",
+   "frame": "spell",
+   "element": "neutral",
+   "req": "none",
+   "theme": "neutral",
+   "subject": "a big round black ink orb with two fat cream swirl stripes on it and one fat cream ring around it."
+  },
+  {
+   "id": "sumi_burst",
+   "name": "Sumi Burst",
+   "frame": "spell",
+   "element": "neutral",
+   "req": "none",
+   "theme": "neutral",
+   "subject": "a big round black ink splash bursting outward with six fat rounded blobs, a cream circle at its centre."
+  },
+  {
+   "id": "mending_ink",
+   "name": "Mending Ink",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "heal",
+   "subject": "a fat rounded drop of rose-pink healing ink with a big cream heart in its middle and one small cream plus sign attached to the drop's upper right side."
+  },
+  {
+   "id": "rallying_cry",
+   "name": "Rallying Cry",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "power",
+   "subject": "a big chunky ochre war horn with a fat red band, three fat curved sound arcs coming out of its bell."
+  },
+  {
+   "id": "lantern_ground",
+   "name": "Lantern Ground",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "heal",
+   "subject": "a chunky round paper lantern in rose pink and cream standing on a wide flat cream ground circle."
+  },
+  {
+   "id": "binding_thread",
+   "name": "Binding Thread",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "heal",
+   "subject": "two fat cream hearts side by side tied together by one thick rose-pink thread loop."
+  },
+  {
+   "id": "ink_step",
+   "name": "Ink Step",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "neutral",
+   "subject": "a chunky cartoon boot leaping right with one fat black ink brush stroke trailing behind it, attached to the heel."
+  },
+  {
+   "id": "brushwind_leap",
+   "name": "Brushwind Leap",
+   "frame": "utility",
+   "element": "neutral",
+   "req": "none",
+   "theme": "heal",
+   "subject": "one fat high arching cream arrow jumping from left to right, landing on a small rose-pink heart."
+  },
+  {
+   "id": "snare_seal",
+   "name": "Snare Seal",
+   "frame": "dual",
+   "element": "frost",
+   "req": "none",
+   "theme": "frost",
+   "subject": "a round chunky jaw trap with big blunt teeth, frosted with ice-blue crust, lying flat."
+  },
+  {
+   "id": "spark_mine",
+   "name": "Spark Mine",
+   "frame": "spell",
+   "element": "storm",
+   "req": "none",
+   "theme": "storm",
+   "subject": "a round squat slate-grey mine with a fat storm-yellow lightning bolt emblem on its top and three short stubby legs."
+  }
  ],
  "runes": [
-  {"id": "chain", "name": "Chain", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: three thick teal chain links joined in a diagonal row."},
-  {"id": "boomerang", "name": "Boomerang", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat chunky teal boomerang with one fat curved cream return arrow beside it."},
-  {"id": "burst_tip", "name": "Burst Tip", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat teal arrow whose head bursts into a round chunky star-shaped blast."},
-  {"id": "narrow_stroke", "name": "Narrow Stroke", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: one fat teal circle with two thick ink arrows pressing inward on it from left and right."},
-  {"id": "lingering_ink", "name": "Lingering Ink", "frame": "shape", "theme": "shape",
-   "subject": "a rune sigil: a wide flat teal puddle of ink with three fat bubbles rising from it."},
-  {"id": "blight_ink", "name": "Blight Ink", "frame": "element", "theme": "blight", "accent": "blight",
-   "subject": "a rune sigil: a fat round olive ink drop with a cluster of three round bog-brown poison bubbles inside it."},
-  {"id": "twin_hue", "name": "Twin Hue", "frame": "element", "theme": "prism",
-   "subject": "a rune sigil: one fat round ink drop split down the middle into two halves, left half vermilion, right half ice blue."},
-  {"id": "bleach", "name": "Bleach", "frame": "element", "theme": "element",
-   "subject": "a rune sigil: a fat round blue ink drop with its lower half washed out to pale cream, a fat cream wave line between the halves."},
-  {"id": "heavy_hand", "name": "Heavy Hand", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a big chunky ochre iron weight block with a fat red seal circle on its front."},
-  {"id": "deep_cut", "name": "Deep Cut", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: one fat deep red diagonal gash with a broad cream edge on each side."},
-  {"id": "finisher", "name": "Finisher", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a fat round red seal cracked in half by one big ochre downward chevron."},
-  {"id": "giant_slayer", "name": "Giant Slayer", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: a big chunky ochre crown with one fat red arrow striking down through it."},
-  {"id": "crowd_breaker", "name": "Crowd Breaker", "frame": "power", "theme": "power",
-   "subject": "a rune sigil: three fat round red dots in a cluster with one big ochre ring shock wave around them."},
-  {"id": "gathered_breath", "name": "Gathered Breath", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: one fat amber spiral swirl drawing inward to a round cream dot at its centre."},
-  {"id": "twin_charge", "name": "Twin Charge", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: two fat rounded amber charge bars standing side by side, both full."},
-  {"id": "opening_stroke", "name": "Opening Stroke", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: a fat amber half sun rising over one thick flat ink horizon stroke."},
-  {"id": "delayed_seal", "name": "Delayed Seal", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: a fat round amber seal stamp with a chunky cream hourglass emblem on it."},
-  {"id": "relay", "name": "Relay", "frame": "tempo", "theme": "tempo",
-   "subject": "a rune sigil: two fat amber arrows in a circle passing a round cream dot from one to the other."},
-  {"id": "kindle", "name": "Kindle", "frame": "affliction", "theme": "fire",
-   "subject": "a rune sigil: one fat horizontal black brush stroke with a big, wide, chunky flame sitting on it, the flame as wide as the stroke; vermilion and ember-orange flame with an ochre-yellow core."},
-  {"id": "static", "name": "Static", "frame": "affliction", "theme": "storm",
-   "subject": "a rune sigil: a wide flat violet cloud with two fat short yellow zig-zag sparks under it."},
-  {"id": "open_wound", "name": "Open Wound", "frame": "affliction", "theme": "neutral_red",
-   "subject": "a rune sigil: one wide fat vermilion slash mark with three fat round drops below it."},
-  {"id": "venom", "name": "Venom", "frame": "affliction", "theme": "blight",
-   "subject": "a rune sigil: a wide squat olive flask with a fat bubbling bog-green liquid and two round bubbles above it."},
-  {"id": "jolt", "name": "Jolt", "frame": "affliction", "theme": "affliction",
-   "subject": "a rune sigil: a wide flat plum ground slab with a fat cream impact star burst on its top."},
-  {"id": "undertow", "name": "Undertow", "frame": "affliction", "theme": "affliction",
-   "subject": "a rune sigil: a wide fat plum whirlpool spiral pulling inward, seen from slightly above."},
-  {"id": "ink_leech", "name": "Ink Leech", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a fat round pine-green drop with a cream heart inside, sipped through one thick curved cream straw."},
-  {"id": "provoke", "name": "Provoke", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a big chunky cream fist with one finger beckoning, over a fat pine-green circle."},
-  {"id": "dull_edge", "name": "Dull Edge", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a short slim cross-guard sword whose blade is bent and blunted, wrapped in one fat pine-green ribbon."},
-  {"id": "shared_ink", "name": "Shared Ink", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: one fat pine-green ink drop splitting into two smaller round drops below it."},
-  {"id": "clear_water", "name": "Clear Water", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a fat round pale sage water drop with one thick cream wave line across it."},
-  {"id": "keep_away", "name": "Keep Away", "frame": "ward", "theme": "ward",
-   "subject": "a rune sigil: a fat round pine-green dot with two thick cream arrows pushing outward from it to left and right."},
-  {"id": "on_evade", "name": "Spark on Evade", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a fat curved mustard-gold dodge arrow swerving around a round cream dot, with one chunky vermilion lightning zig-zag on its tip."},
-  {"id": "on_kill", "name": "Spark on Kill", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a fat round mustard-gold target with a big cream X across it and one chunky vermilion lightning zig-zag above."},
-  {"id": "on_affliction", "name": "Spark on Affliction", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a fat round mustard-gold drop with a cream swirl inside and one chunky vermilion lightning zig-zag on its top."},
-  {"id": "on_hurt", "name": "Spark on Hurt", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: a fat cream heart with one crack across it and one chunky vermilion lightning zig-zag springing from the crack, on a fat round mustard-gold disc."},
-  {"id": "on_ally_cast", "name": "Spark on Ally", "frame": "trigger", "theme": "trigger",
-   "subject": "a rune sigil: two fat round mustard-gold dots joined by one thick cream link, with one chunky vermilion lightning zig-zag above the link."},
-  {"id": "thousand_strokes", "name": "Thousand Strokes", "frame": "legend", "theme": "legend",
-   "subject": "a rune sigil: one fat old-gold arrow that splits into three arrowheads fanning out, each passing through a small cream ring."},
-  {"id": "endless_echo", "name": "Endless Echo", "frame": "legend", "theme": "legend",
-   "subject": "a rune sigil: four fat old-gold crescent brush strokes nested one inside the other, fading to pale gold."},
-  {"id": "spreading_rot", "name": "Spreading Rot", "frame": "legend", "theme": "legend_blight",
-   "subject": "a rune sigil: a fat round old-gold seal circle with four fat olive poison drops spreading outward from it."},
-  {"id": "prism", "name": "Prism", "frame": "legend", "theme": "prism",
-   "subject": "a rune sigil: a chunky cream triangular prism splitting one fat ink beam into three fat beams: vermilion, ice blue and violet."},
-  {"id": "chorus", "name": "Chorus", "frame": "legend", "theme": "legend",
-   "subject": "a rune sigil: two fat old-gold bells side by side ringing together, one fat seal-red lightning zig-zag between them."},
-  {"id": "last_seal", "name": "Last Seal", "frame": "legend", "theme": "legend",
-   "subject": "a rune sigil: a fat cream heart held inside a big old-gold seal ring with a thick seal-red ribbon across the bottom."}
+  {
+   "id": "chain",
+   "name": "Chain",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: three thick teal chain links joined in a diagonal row."
+  },
+  {
+   "id": "boomerang",
+   "name": "Boomerang",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat chunky teal boomerang with one fat curved cream return arrow beside it."
+  },
+  {
+   "id": "burst_tip",
+   "name": "Burst Tip",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat teal arrow whose head bursts into a round chunky star-shaped blast."
+  },
+  {
+   "id": "narrow_stroke",
+   "name": "Narrow Stroke",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: one fat teal circle with two thick ink arrows pressing inward on it from left and right."
+  },
+  {
+   "id": "lingering_ink",
+   "name": "Lingering Ink",
+   "frame": "shape",
+   "theme": "shape",
+   "subject": "a rune sigil: a wide flat teal puddle of ink with three fat bubbles rising from it."
+  },
+  {
+   "id": "blight_ink",
+   "name": "Blight Ink",
+   "frame": "element",
+   "theme": "blight",
+   "accent": "blight",
+   "subject": "a rune sigil: a fat round acid yellow-green ink drop with three round dark moss poison bubbles inside it."
+  },
+  {
+   "id": "twin_hue",
+   "name": "Twin Hue",
+   "frame": "element",
+   "theme": "prism",
+   "subject": "a rune sigil: one fat round ink drop split down the middle into two halves, left half vermilion, right half ice blue."
+  },
+  {
+   "id": "bleach",
+   "name": "Bleach",
+   "frame": "element",
+   "theme": "element",
+   "subject": "a rune sigil: a fat round blue ink drop with its lower half washed out to pale cream, a fat cream wave line between the halves."
+  },
+  {
+   "id": "heavy_hand",
+   "name": "Heavy Hand",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a big chunky iron-grey kettlebell weight with one fat deep-red stripe, pressing down onto a cracking ochre slab."
+  },
+  {
+   "id": "deep_cut",
+   "name": "Deep Cut",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a fat deep-red V-shaped wound slash carved into a cream stone block, with two fat deep-red drops below it."
+  },
+  {
+   "id": "finisher",
+   "name": "Finisher",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a fat round red seal cracked in half by one big ochre downward chevron."
+  },
+  {
+   "id": "giant_slayer",
+   "name": "Giant Slayer",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: a big chunky ochre crown with one fat red arrow striking down through it."
+  },
+  {
+   "id": "crowd_breaker",
+   "name": "Crowd Breaker",
+   "frame": "power",
+   "theme": "power",
+   "subject": "a rune sigil: three fat round red dots in a cluster with one big ochre ring shock wave around them."
+  },
+  {
+   "id": "gathered_breath",
+   "name": "Gathered Breath",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: one fat amber spiral swirl drawing inward to a round cream dot at its centre."
+  },
+  {
+   "id": "twin_charge",
+   "name": "Twin Charge",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: two fat round slate-grey charge orbs stacked one above the other, each with a thick cream ring around it."
+  },
+  {
+   "id": "opening_stroke",
+   "name": "Opening Stroke",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: a fat amber half sun rising over one thick flat ink horizon stroke."
+  },
+  {
+   "id": "delayed_seal",
+   "name": "Delayed Seal",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: a fat round amber seal stamp with a chunky cream hourglass emblem on it."
+  },
+  {
+   "id": "relay",
+   "name": "Relay",
+   "frame": "tempo",
+   "theme": "tempo",
+   "subject": "a rune sigil: one thick silver-white relay baton with a cream ribbon tied round it, held up in one chunky cream hand."
+  },
+  {
+   "id": "kindle",
+   "name": "Kindle",
+   "frame": "affliction",
+   "theme": "fire",
+   "subject": "a rune sigil: one fat horizontal black brush stroke with a big, wide, chunky flame sitting on it, the flame as wide as the stroke; vermilion and ember-orange flame with an ochre-yellow core."
+  },
+  {
+   "id": "static",
+   "name": "Static",
+   "frame": "affliction",
+   "theme": "storm",
+   "subject": "a rune sigil: a wide flat slate-grey storm cloud with two fat short storm-yellow zig-zag sparks under it."
+  },
+  {
+   "id": "open_wound",
+   "name": "Open Wound",
+   "frame": "affliction",
+   "theme": "neutral_red",
+   "subject": "a rune sigil: one wide fat vermilion slash mark with three fat round drops below it."
+  },
+  {
+   "id": "venom",
+   "name": "Venom",
+   "frame": "affliction",
+   "theme": "blight",
+   "subject": "a rune sigil: a wide squat olive flask with a fat bubbling bog-green liquid and two round bubbles above it."
+  },
+  {
+   "id": "jolt",
+   "name": "Jolt",
+   "frame": "affliction",
+   "theme": "affliction",
+   "subject": "a rune sigil: a wide flat cream slab cracked in the middle with a fat jagged plum impact burst on top and two small fat round stun circles above it."
+  },
+  {
+   "id": "undertow",
+   "name": "Undertow",
+   "frame": "affliction",
+   "theme": "affliction",
+   "subject": "a rune sigil: a wide fat plum whirlpool spiral pulling inward, seen from slightly above."
+  },
+  {
+   "id": "ink_leech",
+   "name": "Ink Leech",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a fat round pine-green drop with a cream heart inside, sipped through one thick curved cream straw."
+  },
+  {
+   "id": "provoke",
+   "name": "Provoke",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a big chunky cream fist with one finger beckoning, over a fat pine-green circle."
+  },
+  {
+   "id": "dull_edge",
+   "name": "Dull Edge",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a short slim cross-guard sword whose blade is bent and blunted, wrapped in one fat pine-green ribbon."
+  },
+  {
+   "id": "shared_ink",
+   "name": "Shared Ink",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: one fat pine-green ink drop splitting into two smaller round drops below it."
+  },
+  {
+   "id": "clear_water",
+   "name": "Clear Water",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a fat round pale sage water drop with one thick cream wave line across it."
+  },
+  {
+   "id": "keep_away",
+   "name": "Keep Away",
+   "frame": "ward",
+   "theme": "ward",
+   "subject": "a rune sigil: a fat round pine-green dot with two thick cream arrows pushing outward from it to left and right."
+  },
+  {
+   "id": "on_evade",
+   "name": "Spark on Evade",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: a fat curved indigo dodge arrow swerving around a round cream dot, with one chunky vermilion lightning zig-zag on its tip."
+  },
+  {
+   "id": "on_kill",
+   "name": "Spark on Kill",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: a fat round indigo target disc with a big cream X across it and one chunky vermilion lightning zig-zag above."
+  },
+  {
+   "id": "on_affliction",
+   "name": "Spark on Affliction",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: three fat round indigo drops in a tight triangle cluster, with one chunky vermilion lightning zig-zag on top of the cluster."
+  },
+  {
+   "id": "on_hurt",
+   "name": "Spark on Hurt",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: a fat cream heart with one crack across it and one chunky vermilion lightning zig-zag springing from the crack, on a fat round indigo disc."
+  },
+  {
+   "id": "on_ally_cast",
+   "name": "Spark on Ally",
+   "frame": "trigger",
+   "theme": "trigger",
+   "subject": "a rune sigil: two fat round indigo dots joined by one thick cream link, with one chunky vermilion lightning zig-zag above the link."
+  },
+  {
+   "id": "thousand_strokes",
+   "name": "Thousand Strokes",
+   "frame": "legend",
+   "theme": "legend",
+   "subject": "a rune sigil: one fat old-gold arrow that splits into three arrowheads fanning out, each passing through a small cream ring."
+  },
+  {
+   "id": "endless_echo",
+   "name": "Endless Echo",
+   "frame": "legend",
+   "theme": "legend",
+   "subject": "a rune sigil: a fat old-gold infinity loop made of one thick brush stroke, with a small cream crescent inside each loop."
+  },
+  {
+   "id": "spreading_rot",
+   "name": "Spreading Rot",
+   "frame": "legend",
+   "theme": "legend_blight",
+   "subject": "a rune sigil: a fat round old-gold seal circle with four fat olive poison drops spreading outward from it."
+  },
+  {
+   "id": "prism",
+   "name": "Prism",
+   "frame": "legend",
+   "theme": "prism",
+   "subject": "a rune sigil: a chunky cream triangular prism splitting one fat ink beam into three fat beams: vermilion red, sky blue and storm yellow."
+  },
+  {
+   "id": "chorus",
+   "name": "Chorus",
+   "frame": "legend",
+   "theme": "legend",
+   "subject": "a rune sigil: two fat old-gold bells side by side ringing together, one fat seal-red lightning zig-zag between them."
+  },
+  {
+   "id": "last_seal",
+   "name": "Last Seal",
+   "frame": "legend",
+   "theme": "legend",
+   "subject": "a rune sigil: a fat cream heart held inside a big old-gold seal ring with a thick seal-red ribbon across the bottom."
+  }
  ]
 }

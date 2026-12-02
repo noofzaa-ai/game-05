@@ -27,20 +27,47 @@ If the Boss prefers to keep the old painted look, sections 2-4 still apply; only
 | Layer | Encodes | Rule |
 |---|---|---|
 | Frame shape | Damage set | `attack` (phys) = rounded square; `spell` (mag) = circle; two parts with both sets (`ebb_cut`, `anvil_toll`, `sundering_peal`, `snare_seal`) = squircle (between the two); no damage (support, movement, buffs) = hexagon point-up |
-| Accent ring colour | Element | neutral = warm grey, fire = orange-red, frost = sky blue, storm = violet, blight = olive green. Two-part skills use the non-neutral element |
+| Accent ring colour | Element | see 2b: neutral ink grey, fire orange-red, frost pale sky blue, storm yellow, blight acid yellow-green; no-damage (heal / support / movement) skills = pink. Two-part skills use the non-neutral element |
 | Element pip (top-left) | Element, colour-blind safe | shape + colour: fire = triangle, frost = diamond, storm = bolt, blight = drop. Neutral = no pip |
-| Weapon badge (bottom-right) | `requires` | `none` = no badge; `weapon` (adaptive) = sword + small bolt dot; `melee` = sword; `one_hand` = sword + "1"; `two_hand` = sword + "2"; `shield` = shield; `bow` = bow; `light` = dagger; `reach` = spear; `blunt` = hammer; `focus` = staff. Badges are a shared set of 11 small drawings |
+| Weapon badge (bottom-right) | `requires` | `none` = no badge; `weapon` (adaptive) = sword + small bolt dot; `melee` = sword; `one_hand` = short sword + buckler; `two_hand` = long sword + long grip; `shield` = shield; `bow` = bow; `light` = dagger; `reach` = spear; `blunt` = hammer; `focus` = orb on a tome. Badges show only at 64 px and up (128/256); at 48 px the weapon goes in the tooltip. Badges are a shared set of 11 small drawings |
 | Glyph | The skill's action | the delivery shown as a verb: leap+crater, fan of arrows, chained spark, drop of healing ink |
 | Attribute gate (12 skills) | Not on the icon | shown as a text line in the tooltip and a lock state on the card; adding a 4th corner mark would crowd 48 px |
 
 Delivery (single, area, line, dash ...) is told by the glyph, not the frame: 13 deliveries are too many shapes to learn.
+
+## 2b. Colour scheme (Boss approved 2026-12-02)
+
+Frame washes (code: `tools/ui/build_icon_brush_mock.py` `EL` / `CAT`) and glyph palettes (`tools/ui/icon_prompts.py`
+`PALETTES`). The wash sits between the black ink rim and the cream field, so the rim carries the contrast on both
+dark (#2E2824) and paper (#E2D6BA); the colour only has to differ from its neighbours. Muted ink-wash saturation; no
+colour is closer than 180 (RGB distance) to the #00FF00 key. Purple is used only by Affliction, yellow mainly by storm
+(Trigger moved to indigo, Tempo to silver), green only by blight (heal is pink, Ward is bronze).
+
+| Group | Meaning | Frame wash | Glyph tones (prompt palette) |
+|---|---|---|---|
+| Element | neutral | ink grey `#6E665C` | stone grey `#928068`, light stone `#C4BCAE`, wood brown `#904F1F` |
+| Element | fire | orange-red `#DE5626` (unchanged) | vermilion `#D03719`, ember `#EB6F1C`, ochre `#F4BE33` |
+| Element | frost | pale sky blue `#78BCE6` | ice blue `#2B93D7`, pale sky `#97D1F3`, snow `#E4F1F6` |
+| Element | storm | yellow `#E6BE2A` | storm yellow `#E6BE2A`, slate grey `#6E6A78`, pale yellow `#F6E08A` |
+| Element | blight | acid yellow-green `#A4C230` | acid yellow-green `#A4C230`, dark moss `#5E7020`, pale lime `#D8E89A` |
+| Skill | heal / support / no damage | pink `#E07A9E` | rose pink `#E07A9E`, pale pink `#F4BCD0`, cream `#F7E5BB` |
+| Rune | Shape | teal `#28968C` (unchanged) | ink teal `#139085`, pale teal `#7FCCC0`, stone grey |
+| Rune | Element | its element colour (Ember = fire, Frost = frost, Storm = storm, Blight = blight; Twin Hue / Bleach fall back to frost blue) | per element |
+| Rune | Power | deep red `#B02A20` | deep red `#B02A20`, brick `#942712`, ochre `#E29C1B`, iron grey `#7C7470` |
+| Rune | Tempo | silver-white `#BCC4CC` | silver `#BCC4CC`, slate `#7C8894`, cream |
+| Rune | Affliction | purple `#8C50AA` | plum `#843F95`, pale plum `#BD8FC8`, vermilion (glyphs keep their effect's element colour, e.g. Kindle fire) |
+| Rune | Ward | bronze `#B0783A` | bronze `#B0783A`, pale bronze `#DDB27A`, pine green `#2E844B` |
+| Rune | Trigger | indigo `#5050B4` | indigo `#5050B4`, pale indigo `#A8A8DC`, vermilion spark `#D03719` (the shared trigger mark) |
+| Rune | Legend | gold `#D6A034` + 8-point star (unchanged) | old gold `#CF9419`, pale gold `#F7D683`, seal red `#BF2C17` |
+
+The Game Studio Icons tab shows this legend (values read from the frame code by `tools/ui/studio_icons.py`).
 
 ## 3. Rune icons (61)
 
 | Layer | Encodes | Rule |
 |---|---|---|
 | Frame shape | Category | Shape = diamond, Element = circle, Power = square, Tempo = hexagon flat-top, Affliction = triangle, Ward = shield, Trigger = octagon, Legend = 8-point star with a gold rim |
-| Accent ring colour | Category | Shape teal, Element blue, Power red, Tempo amber, Affliction purple, Ward green, Trigger yellow, Legend gold. Element runes may swap to their element colour (Ember Ink = fire orange) since the glyph already says it |
+| Accent ring colour | Category | see 2b: Shape teal, Element = its element colour, Power deep red, Tempo silver-white, Affliction purple, Ward bronze, Trigger indigo, Legend gold |
 | Glyph | The effect | one sigil drawn with ink strokes: Fork = arrow splitting in a Y, Kindle = stroke catching flame, Spark on Crit = crit star throwing a spark |
 | Tier | I / II / III | **one base image per rune + 3 shared overlays per frame shape**: I = one pip under the frame; II = two pips + two ink studs on the rim; III = three gold pips, gold studs and a gold crest on top. Count of pips carries the tier without colour |
 | Legend | no tiers | star frame, gold rim, no pips |
@@ -224,6 +251,21 @@ Result: 83 calls (77 images + 6 HTTP 504), all 75 pass (2 used their retry: risi
 Legend runes use the gold star frame and no tier overlay. New themes: `element` (Bleach), `prism` (Twin Hue, Prism),
 `legend_blight` (Spreading Rot). Phase 2 weapon badges drawn in code: light (dagger), reach (spear), blunt (hammer),
 focus (orb on a tome); one_hand is a short sword + buckler.
+
+### Colour scheme redraw (Boss 2026-12-02)
+Frames re-rendered in code with section 2b colours (0 calls). Glyphs redrawn (`gen recolor`, `check_recolor.json`,
+34 calls: 32 images + 2 HTTP 504, all 32 pass; `build_icon_phase1.py` applies `check_recolor*.json` on top):
+- storm violet -> yellow/slate: chain_spark, thunder_seal, storm_ink, sundering_peal, anvil_toll, spark_mine, static, prism
+- heal jade -> pink: mending_ink, ink_veil, lantern_ground, binding_thread, brushwind_leap
+- blight olive -> acid yellow-green: blight_ink, rot_bloom, withering_word (also polish: now a dripping curse eye)
+- trigger yellow -> indigo: on_crit, on_consume (now a crescent mouth swallowing a drop), on_affliction (now three
+  drops, distinct from on_consume), on_evade, on_kill, on_hurt, on_ally_cast
+- tempo amber -> silver/slate: echo (crescent + paler echo copy), twin_charge (two stacked orbs), relay (baton)
+- polish: drawn_line, deep_cut (V wound), heavy_hand (kettlebell), jolt, stroke_flurry (sword in a ring of tick
+  slashes), endless_echo (infinity loop, distinct from Echo)
+Not redrawn (budget): Tempo glyphs still amber (gathered_breath, opening_stroke, delayed_seal) and Ward glyphs still
+pine green (ink_leech, brush_shield, provoke, shared_ink, clear_water, keep_away) inside the new silver / bronze
+frames; spreading_rot keeps its olive drops; venom keeps an olive flask. They read, but are off-scheme (~10 calls).
 
 ## 6. Glyph prompt template (Codex)
 

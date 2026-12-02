@@ -25,10 +25,22 @@ INK = (30, 25, 22)
 CREAM = (240, 228, 200)
 PAPER = (236, 222, 190)
 GOLD = (214, 160, 52)
-EL = {'neutral': (140, 128, 112), 'fire': (222, 86, 38), 'frost': (70, 160, 222),
-      'storm': (140, 96, 226), 'blight': (112, 162, 44)}
-CAT = {'shape': (40, 150, 140), 'element': (70, 130, 220), 'power': (200, 60, 50), 'tempo': (222, 160, 40),
-       'affliction': (140, 80, 170), 'ward': (70, 146, 80), 'trigger': (226, 186, 40), 'legend': GOLD}
+# Colour scheme (Boss 2026-12-02). Washes sit between the black ink rim and the cream field, so the rim gives the
+# contrast on dark and on paper. Hex in docs/design/skill_system/icon_style.md section 2b.
+EL = {'neutral': (110, 102, 92),     # #6E665C ink grey
+      'fire': (222, 86, 38),         # #DE5626 orange-red (unchanged)
+      'frost': (120, 188, 230),      # #78BCE6 pale sky blue
+      'storm': (230, 190, 42),       # #E6BE2A yellow
+      'blight': (164, 194, 48),      # #A4C230 acid yellow-green
+      'heal': (224, 122, 158)}       # #E07A9E pink (heal / support / no-damage skills)
+CAT = {'shape': (40, 150, 140),      # #28968C teal (unchanged)
+       'element': (120, 188, 230),   # element runes use their own element colour (spec 'accent'); this is the fallback
+       'power': (176, 42, 32),       # #B02A20 deep red
+       'tempo': (188, 196, 204),     # #BCC4CC silver-white
+       'affliction': (140, 80, 170), # #8C50AA purple (the only purple)
+       'ward': (176, 120, 58),       # #B0783A bronze
+       'trigger': (80, 80, 180),     # #5050B4 indigo
+       'legend': GOLD}               # #D6A034 gold + 8-point star (unchanged)
 
 
 # ---------------------------------------------------------------- noise / canvas helpers

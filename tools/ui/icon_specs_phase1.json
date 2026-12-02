@@ -116,7 +116,7 @@
    "element": "storm",
    "req": "none",
    "theme": "storm",
-   "subject": "three big round storm-violet orbs in a tight diagonal row, overlapping slightly, joined by two short, fat, wide zig-zag lightning bolts in yellow."
+   "subject": "three big round slate-grey orbs in a tight diagonal row, overlapping slightly, joined by two short, fat, wide zig-zag lightning bolts in storm yellow."
   },
   {
    "id": "shatter_word",
@@ -134,7 +134,7 @@
    "element": "neutral",
    "req": "none",
    "theme": "heal",
-   "subject": "a round soap-bubble-like shield sphere of translucent-looking deep jade-teal ink with a thick ink outline and a few cream ink swirls on its surface, a small cream heart floating in its centre; perfectly round, no flat base, no face, no hood, no figure."
+   "subject": "a round bubble-like shield sphere of rose-pink ink with a thick ink outline and a few cream ink swirls on its surface, a small cream heart floating in its centre; perfectly round, no flat base, no face, no hood, no figure."
   },
   {
    "id": "taunting_gong",
@@ -218,7 +218,7 @@
    "frame": "element",
    "theme": "storm",
    "accent": "storm",
-   "subject": "a rune sigil: a fat round storm-violet ink drop with one thick yellow zig-zag lightning bolt inside it."
+   "subject": "a rune sigil: a fat round slate-grey ink drop with one thick storm-yellow zig-zag lightning bolt inside it."
   },
   {
    "id": "steady_hand",
@@ -246,7 +246,7 @@
    "name": "Echo",
    "frame": "tempo",
    "theme": "tempo",
-   "subject": "a rune sigil: two identical fat amber crescent brush strokes, one just behind the other, the rear one paler amber."
+   "subject": "a rune sigil: one fat slate-grey crescent brush stroke with a paler silver-white copy of the same crescent just behind it, slightly offset, like an echo."
   },
   {
    "id": "frostbite",
@@ -281,14 +281,14 @@
    "name": "Spark on Crit",
    "frame": "trigger",
    "theme": "trigger",
-   "subject": "a rune sigil: a big fat four-pointed mustard-gold star, and one chunky vermilion lightning zig-zag attached to its upper right point."
+   "subject": "a rune sigil: a big fat four-pointed indigo star with a cream centre, and one chunky vermilion lightning zig-zag attached to its upper right point."
   },
   {
    "id": "on_consume",
    "name": "Spark on Consume",
    "frame": "trigger",
    "theme": "trigger",
-   "subject": "a rune sigil: a fat round ink drop being drawn into a thick mustard-gold spiral swirl, with one chunky vermilion lightning zig-zag attached to its top."
+   "subject": "a rune sigil: a fat cream ink drop being swallowed by a thick indigo crescent-shaped mouth, with one chunky vermilion lightning zig-zag above it."
   }
  ]
 }

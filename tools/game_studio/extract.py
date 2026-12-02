@@ -919,7 +919,7 @@ def attach_icons(skills, runes):
     note("icons: %d of %d skill/rune rows have a review icon (tools/game_studio/img/icons, not approved for the game)"
          % (have, len(skills) + len(runes)))
     return {"status": man.get("status", "review"), "status_th": man.get("status_th", ""), "tiers": man.get("tiers", {}),
-            "bytes": man.get("bytes", 0), "count": have}
+            "bytes": man.get("bytes", 0), "count": have, "palette": man.get("palette", {})}
 
 
 def main():

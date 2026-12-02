@@ -49,25 +49,25 @@ PALETTES_R3 = {  # rounds 1-3 (too dull per Boss)
     'trigger': {'mustard gold': '#D7AE2E', 'pale gold': '#F0DA8A', 'vermilion red': '#C8442A'},
     'legend': {'old gold': '#C7962F', 'pale gold': '#EED69A', 'seal red': '#B8402F'},
 }
-PALETTES = {  # Phase 1 batch (Boss 2026-12-01): one saturation step above round 3, no neon
-    # element themes (match the frame washes in build_icon_brush_mock.py)
+PALETTES = {  # Boss 2026-12-02 colour scheme (frames: build_icon_brush_mock.EL / CAT). Earlier sets: PALETTES_R3.
+    # element themes
     'neutral': {'stone grey': '#928068', 'light stone': '#C4BCAE', 'wood brown': '#904F1F'},
     'fire': {'vermilion red': '#D03719', 'ember orange': '#EB6F1C', 'warm ochre yellow': '#F4BE33'},
-    'frost': {'ice blue': '#2B93D7', 'pale frost blue': '#97D1F3', 'snow white-blue': '#E4F1F6'},
-    'storm': {'storm violet': '#6D3AD0', 'deep indigo': '#3B2694', 'lightning ochre yellow': '#F4CA23'},
-    'blight': {'sickly olive': '#7E9A1C', 'bog green-brown': '#566420', 'pale bile yellow': '#D1C764'},
+    'frost': {'ice blue': '#2B93D7', 'pale sky blue': '#97D1F3', 'snow white-blue': '#E4F1F6'},
+    'storm': {'storm yellow': '#E6BE2A', 'storm slate grey': '#6E6A78', 'pale lightning yellow': '#F6E08A'},
+    'blight': {'acid yellow-green': '#A4C230', 'dark moss': '#5E7020', 'pale lime': '#D8E89A'},
+    'heal': {'rose pink': '#E07A9E', 'pale pink': '#F4BCD0', 'warm cream': '#F7E5BB'},
     'neutral_red': {'stone grey': '#928068', 'wood brown': '#904F1F', 'vermilion red': '#D03719'},
     'element': {'ink blue': '#3C78D8', 'pale blue': '#A6C4F0', 'warm cream': '#F7E5BB'},
-    'prism': {'vermilion red': '#D03719', 'ice blue': '#2B93D7', 'storm violet': '#6D3AD0'},
-    'legend_blight': {'old gold': '#CF9419', 'sickly olive': '#7E9A1C', 'pale gold': '#F7D683'},
-    'heal': {'deep jade teal': '#188470', 'soft sea teal': '#57B59C', 'warm cream': '#F7E5BB'},
+    'prism': {'vermilion red': '#D03719', 'sky blue': '#2B93D7', 'storm yellow': '#E6BE2A'},
+    'legend_blight': {'old gold': '#CF9419', 'acid yellow-green': '#A4C230', 'pale gold': '#F7D683'},
     # rune category themes
     'shape': {'ink teal': '#139085', 'pale teal': '#7FCCC0', 'stone grey': '#928068'},
-    'power': {'seal red': '#BF2C17', 'brick': '#942712', 'warm ochre': '#E29C1B'},
-    'tempo': {'amber': '#E2981B', 'pale amber': '#F7C75A', 'stone grey': '#928068'},
+    'power': {'deep red': '#B02A20', 'brick': '#942712', 'warm ochre': '#E29C1B', 'iron grey': '#7C7470'},
+    'tempo': {'silver white': '#BCC4CC', 'slate grey': '#7C8894', 'warm cream': '#F7E5BB'},
     'affliction': {'plum purple': '#843F95', 'pale plum': '#BD8FC8', 'vermilion red': '#D03719'},
-    'ward': {'pine green': '#2E844B', 'pale sage': '#9BCA97', 'warm cream': '#F7E5BB'},
-    'trigger': {'mustard gold': '#E0B01B', 'pale gold': '#F7DA6D', 'vermilion red': '#D03719'},
+    'ward': {'bronze': '#B0783A', 'pale bronze': '#DDB27A', 'pine green': '#2E844B'},
+    'trigger': {'indigo': '#5050B4', 'pale indigo': '#A8A8DC', 'vermilion red': '#D03719'},
     'legend': {'old gold': '#CF9419', 'pale gold': '#F7D683', 'seal red': '#BF2C17'},
 }
 

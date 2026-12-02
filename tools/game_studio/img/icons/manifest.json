@@ -154,7 +154,7 @@
   "chain_spark": {
    "name": "Chain Spark",
    "frame": "spell",
-   "glyph": "chain_spark_glyph_p1_a1",
+   "glyph": "chain_spark_glyph_recolor_a1",
    "check_ok": true,
    "element": "storm",
    "req": "none",
@@ -178,7 +178,7 @@
   "ink_veil": {
    "name": "Ink Veil",
    "frame": "utility",
-   "glyph": "ink_veil_glyph_p1c_a1",
+   "glyph": "ink_veil_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -202,7 +202,7 @@
   "stroke_flurry": {
    "name": "Stroke Flurry",
    "frame": "attack",
-   "glyph": "stroke_flurry_glyph_full_a1",
+   "glyph": "stroke_flurry_glyph_recolor_a2",
    "check_ok": true,
    "element": "neutral",
    "req": "weapon",
@@ -226,7 +226,7 @@
   "drawn_line": {
    "name": "Drawn Line",
    "frame": "attack",
-   "glyph": "drawn_line_glyph_full_a1",
+   "glyph": "drawn_line_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "weapon",
@@ -370,7 +370,7 @@
   "anvil_toll": {
    "name": "Anvil Toll",
    "frame": "dual",
-   "glyph": "anvil_toll_glyph_full_a1",
+   "glyph": "anvil_toll_glyph_recolor_a1",
    "check_ok": true,
    "element": "storm",
    "req": "blunt",
@@ -382,7 +382,7 @@
   "sundering_peal": {
    "name": "Sundering Peal",
    "frame": "dual",
-   "glyph": "sundering_peal_glyph_full_a1",
+   "glyph": "sundering_peal_glyph_recolor_a1",
    "check_ok": true,
    "element": "storm",
    "req": "blunt",
@@ -454,7 +454,7 @@
   "thunder_seal": {
    "name": "Thunder Seal",
    "frame": "spell",
-   "glyph": "thunder_seal_glyph_full_a1",
+   "glyph": "thunder_seal_glyph_recolor_a1",
    "check_ok": true,
    "element": "storm",
    "req": "none",
@@ -466,7 +466,7 @@
   "rot_bloom": {
    "name": "Rot Bloom",
    "frame": "spell",
-   "glyph": "rot_bloom_glyph_full_a1",
+   "glyph": "rot_bloom_glyph_recolor_a1",
    "check_ok": true,
    "element": "blight",
    "req": "none",
@@ -478,7 +478,7 @@
   "withering_word": {
    "name": "Withering Word",
    "frame": "spell",
-   "glyph": "withering_word_glyph_full_a1",
+   "glyph": "withering_word_glyph_recolor_a1",
    "check_ok": true,
    "element": "blight",
    "req": "none",
@@ -514,7 +514,7 @@
   "mending_ink": {
    "name": "Mending Ink",
    "frame": "utility",
-   "glyph": "mending_ink_glyph_full_a1",
+   "glyph": "mending_ink_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -538,7 +538,7 @@
   "lantern_ground": {
    "name": "Lantern Ground",
    "frame": "utility",
-   "glyph": "lantern_ground_glyph_full_a1",
+   "glyph": "lantern_ground_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -550,7 +550,7 @@
   "binding_thread": {
    "name": "Binding Thread",
    "frame": "utility",
-   "glyph": "binding_thread_glyph_full_a1",
+   "glyph": "binding_thread_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -574,7 +574,7 @@
   "brushwind_leap": {
    "name": "Brushwind Leap",
    "frame": "utility",
-   "glyph": "brushwind_leap_glyph_full_a1",
+   "glyph": "brushwind_leap_glyph_recolor_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -598,7 +598,7 @@
   "spark_mine": {
    "name": "Spark Mine",
    "frame": "spell",
-   "glyph": "spark_mine_glyph_full_a1",
+   "glyph": "spark_mine_glyph_recolor_a1",
    "check_ok": true,
    "element": "storm",
    "req": "none",
@@ -720,7 +720,7 @@
   "storm_ink": {
    "name": "Storm Ink",
    "frame": "element",
-   "glyph": "storm_ink_glyph_p1_a1",
+   "glyph": "storm_ink_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -768,7 +768,7 @@
   "echo": {
    "name": "Echo",
    "frame": "tempo",
-   "glyph": "echo_glyph_p1_a1",
+   "glyph": "echo_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -828,7 +828,7 @@
   "on_crit": {
    "name": "Spark on Crit",
    "frame": "trigger",
-   "glyph": "on_crit_glyph_p1_a1",
+   "glyph": "on_crit_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -840,7 +840,7 @@
   "on_consume": {
    "name": "Spark on Consume",
    "frame": "trigger",
-   "glyph": "on_consume_glyph_p1_a1",
+   "glyph": "on_consume_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -912,7 +912,7 @@
   "blight_ink": {
    "name": "Blight Ink",
    "frame": "element",
-   "glyph": "blight_ink_glyph_full_a1",
+   "glyph": "blight_ink_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -948,7 +948,7 @@
   "heavy_hand": {
    "name": "Heavy Hand",
    "frame": "power",
-   "glyph": "heavy_hand_glyph_full_a1",
+   "glyph": "heavy_hand_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -960,7 +960,7 @@
   "deep_cut": {
    "name": "Deep Cut",
    "frame": "power",
-   "glyph": "deep_cut_glyph_full_a1",
+   "glyph": "deep_cut_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1020,7 +1020,7 @@
   "twin_charge": {
    "name": "Twin Charge",
    "frame": "tempo",
-   "glyph": "twin_charge_glyph_full_a1",
+   "glyph": "twin_charge_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1056,7 +1056,7 @@
   "relay": {
    "name": "Relay",
    "frame": "tempo",
-   "glyph": "relay_glyph_full_a1",
+   "glyph": "relay_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1080,7 +1080,7 @@
   "static": {
    "name": "Static",
    "frame": "affliction",
-   "glyph": "static_glyph_full_a2",
+   "glyph": "static_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1116,7 +1116,7 @@
   "jolt": {
    "name": "Jolt",
    "frame": "affliction",
-   "glyph": "jolt_glyph_full_a2",
+   "glyph": "jolt_glyph_recolor_a2",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1212,7 +1212,7 @@
   "on_evade": {
    "name": "Spark on Evade",
    "frame": "trigger",
-   "glyph": "on_evade_glyph_full_a1",
+   "glyph": "on_evade_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1224,7 +1224,7 @@
   "on_kill": {
    "name": "Spark on Kill",
    "frame": "trigger",
-   "glyph": "on_kill_glyph_full_a1",
+   "glyph": "on_kill_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1236,7 +1236,7 @@
   "on_affliction": {
    "name": "Spark on Affliction",
    "frame": "trigger",
-   "glyph": "on_affliction_glyph_full_a1",
+   "glyph": "on_affliction_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1248,7 +1248,7 @@
   "on_hurt": {
    "name": "Spark on Hurt",
    "frame": "trigger",
-   "glyph": "on_hurt_glyph_full_a1",
+   "glyph": "on_hurt_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1260,7 +1260,7 @@
   "on_ally_cast": {
    "name": "Spark on Ally",
    "frame": "trigger",
-   "glyph": "on_ally_cast_glyph_full_a1",
+   "glyph": "on_ally_cast_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1284,7 +1284,7 @@
   "endless_echo": {
    "name": "Endless Echo",
    "frame": "legend",
-   "glyph": "endless_echo_glyph_full_a1",
+   "glyph": "endless_echo_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1308,7 +1308,7 @@
   "prism": {
    "name": "Prism",
    "frame": "legend",
-   "glyph": "prism_glyph_full_a1",
+   "glyph": "prism_glyph_recolor_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1442,5 +1442,95 @@
    }
   }
  },
- "bytes": 872025
+ "palette": {
+  "elements": [
+   {
+    "id": "neutral",
+    "th": "ไม่มีธาตุ",
+    "en": "neutral / ink grey",
+    "hex": "#6E665C"
+   },
+   {
+    "id": "fire",
+    "th": "ไฟ",
+    "en": "fire / orange-red",
+    "hex": "#DE5626"
+   },
+   {
+    "id": "frost",
+    "th": "น้ำแข็ง",
+    "en": "frost / pale sky blue",
+    "hex": "#78BCE6"
+   },
+   {
+    "id": "storm",
+    "th": "สายฟ้า",
+    "en": "storm / yellow",
+    "hex": "#E6BE2A"
+   },
+   {
+    "id": "blight",
+    "th": "พิษ",
+    "en": "blight / acid yellow-green",
+    "hex": "#A4C230"
+   },
+   {
+    "id": "heal",
+    "th": "ฮีล/สนับสนุน",
+    "en": "heal, support / pink",
+    "hex": "#E07A9E"
+   }
+  ],
+  "categories": [
+   {
+    "id": "shape",
+    "th": "Shape",
+    "en": "teal",
+    "hex": "#28968C"
+   },
+   {
+    "id": "element",
+    "th": "Element",
+    "en": "its element colour",
+    "hex": "#78BCE6"
+   },
+   {
+    "id": "power",
+    "th": "Power",
+    "en": "deep red",
+    "hex": "#B02A20"
+   },
+   {
+    "id": "tempo",
+    "th": "Tempo",
+    "en": "silver-white",
+    "hex": "#BCC4CC"
+   },
+   {
+    "id": "affliction",
+    "th": "Affliction",
+    "en": "purple",
+    "hex": "#8C50AA"
+   },
+   {
+    "id": "ward",
+    "th": "Ward",
+    "en": "bronze",
+    "hex": "#B0783A"
+   },
+   {
+    "id": "trigger",
+    "th": "Trigger",
+    "en": "indigo",
+    "hex": "#5050B4"
+   },
+   {
+    "id": "legend",
+    "th": "Legend",
+    "en": "gold, 8-point star",
+    "hex": "#D6A034"
+   }
+  ]
+ },
+ "bytes": 855945
 }
