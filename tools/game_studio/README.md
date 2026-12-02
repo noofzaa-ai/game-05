@@ -39,6 +39,7 @@ use the bundled browser instead.
 | `shots.py` | Screenshot and JS-error check. |
 | `js/icons.js` | Icons gallery (dark/paper, 48/128, rune tier I/II/III). |
 | `img/icons/` | **Review copies** of the build-system icons (8-bit PNG, 48 + 128 px, tier overlays, `manifest.json`), made by `python -I tools/ui/studio_icons.py` from `art_source/codex_review/build_icons/final/`. Not approved for the game; not in `art/`. `img/.gdignore` keeps Godot from importing them. |
+| `js/build_lab.js`, `build_lab.json` | **Build Lab** tab: latest headless fight-sim results (engine loops closed, crit/PEN/magic/hybrid, cross-axis vs pure, outliers, per-build drill-down with damage pies and hook flow). `build_lab.json` is a committed snapshot written by `python tools/game_studio/extract.py` (or `--lab` for only this) from `build/build_lab/results.json` of `godot --headless --path . --script res://tools/balance/build_lab.gd` (~4.5 min). The page never runs Godot; it shows the command to copy. |
 | `shots_icons.py` | Screenshots of Skills / Runes / Icons to `build/catalog_shots/icons_*.png` + JS-error check. |
 
 ## Data priority

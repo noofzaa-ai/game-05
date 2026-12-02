@@ -119,6 +119,9 @@
    "detail": ["why", "hybrid_grips", "skills_usable"],
    "filters": []},
 
+  {"id": "build_lab", "th": "ห้องทดลองบิลด์", "en": "Build Lab", "status": "live", "renderer": "build_lab",
+   "sources": ["build_lab.json (python tools/game_studio/extract.py from build/build_lab/results.json)", "tools/balance/build_lab.gd", "logic/build/sim/", "data/build/sim_builds.json"]},
+
   {"id": "damage", "th": "ความเสียหาย & ค่าสเตต", "en": "Damage & stats", "status": "live", "renderer": "damage",
    "sources": ["logic/build/damage.gd (mirrored in js/damage.js)", "data/build/rules.json", "data/build/item_stats.json", "data/build/monster_defense.json", "docs/design/skill_system/stats_items_monsters.md"]},
 

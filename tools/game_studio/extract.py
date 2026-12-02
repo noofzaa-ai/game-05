@@ -922,7 +922,49 @@ def attach_icons(skills, runes):
             "bytes": man.get("bytes", 0), "count": have, "palette": man.get("palette", {})}
 
 
+LAB_IN = ROOT / "build" / "build_lab" / "results.json"
+LAB_OUT = Path(__file__).resolve().parent / "build_lab.json"
+
+
+def build_lab_snapshot():
+    """Build Lab section: a compact copy of the latest tools/balance/build_lab.gd results (build/ is gitignored, so the
+    studio reads this committed snapshot). Keeps per-build rows (DPS, TTK, taken, win, loop, damage by source, hooks,
+    triggers, casts, piece links) and the summary blocks. Skipped (old snapshot kept) when no lab run exists."""
+    if not LAB_IN.exists():
+        note("build lab: no build/build_lab/results.json yet (run tools/balance/build_lab.gd); kept the old snapshot")
+        return
+    rep = json.loads(LAB_IN.read_text(encoding="utf-8"))
+    builds = json.loads((DATA / "sim_builds.json").read_text(encoding="utf-8"))
+    keep = ["id", "scenario", "kind", "ref", "engine", "name", "card", "weapon", "gear", "axes", "axis_kind", "intended",
+            "seeds", "wins", "win_rate", "ttk", "taken", "deaths", "damage", "squad_damage", "share", "dps", "dps_ratio",
+            "loop_rate", "loop_steps", "by_source", "produced", "consumed", "triggers", "casts", "trigger_rejected"]
+    rows = []
+    for r in rep["rows"]:
+        row = {k: r.get(k) for k in keep}
+        row["links"] = {k: v for k, v in r.get("links", {}).items() if not k.endswith(">cast") or k.startswith("rune")}
+        for k in ["dps", "ttk", "taken", "damage", "squad_damage", "share", "dps_ratio", "win_rate", "loop_rate"]:
+            if isinstance(row.get(k), float):
+                row[k] = round(row[k], 3)
+        for k in ["by_source", "produced", "consumed", "triggers", "casts", "loop_steps", "links"]:
+            row[k] = {a: round(b, 2) for a, b in (row.get(k) or {}).items()}
+        rows.append(row)
+    snap = {"generated_by": "tools/game_studio/extract.py from build/build_lab/results.json (tools/balance/build_lab.gd)",
+            "command": rep.get("command", ""), "runtime_ms": rep.get("runtime_ms"), "fights": rep.get("fights"),
+            "seeds": rep.get("seeds"), "engine_seeds": rep.get("engine_seeds"), "scenarios": rep.get("scenarios"),
+            "outliers": rep.get("outliers"), "engines": rep.get("engines"), "axis": rep.get("axis"), "cross": rep.get("cross"),
+            "hooks": rep.get("hooks"), "approx": rep.get("approx"), "unmet": rep.get("unmet"),
+            "build_ids": builds.get("order", []), "loops": {k: v.get("loop", []) for k, v in builds["builds"].items()},
+            "trees": {k: len(v.get("tree", [])) for k, v in builds["builds"].items()},
+            "skills": {k: v.get("skills", []) for k, v in builds["builds"].items()}, "rows": rows}
+    LAB_OUT.write_text(json.dumps(snap, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("wrote", LAB_OUT, "rows", len(rows))
+
+
 def main():
+    if "--lab" in sys.argv:
+        build_lab_snapshot()
+        return 0
+    build_lab_snapshot()
     grammar = parse_grammar()
     hook_ids = {h["id"] for h in grammar["hooks"]}
     skills = parse_skills()

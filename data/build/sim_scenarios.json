@@ -1,0 +1,29 @@
+{
+	"_comment": "BUILD LAB scenarios (logic/build/sim/, tools/balance/build_lab.gd): zone x {wave, boss}. band = gear band index of the zone (item_stats bands, monster_defense bands); waves = monster ids of data/build/monster_defense.json, spawned in a pack at geometry.spawn_distance; density = pack spacing (sim_rules.density); hp_mul scales every monster's HP (boss pairs). Engine scenario = the one a catalogued engine is judged in (sim_builds.json engine.scenario). Numbers are placeholders until the Boss plays.",
+	"scenarios": {
+		"goblin_wave": {"zone": "goblin", "kind": "wave", "band": 0, "density": "normal",
+			"waves": [["goblin", "goblin", "goblin", "goblin", "goblin_archer", "goblin_archer"],
+				["goblin", "goblin", "goblin", "goblin_mage", "goblin_mage", "goblin_knight"],
+				["goblin", "goblin", "goblin", "goblin", "goblin_archer", "goblin_mage", "goblin_knight"]]},
+		"goblin_boss": {"zone": "goblin", "kind": "boss", "band": 0, "density": "normal",
+			"waves": [["goblin_chief", "goblin", "goblin"]]},
+		"pyramid_wave": {"zone": "pyramid", "kind": "wave", "band": 1, "density": "tight",
+			"waves": [["mummy", "mummy", "mummy", "mummy", "mummy_archer", "mummy_archer"],
+				["mummy", "mummy", "mummy", "mummy_mage", "mummy_mage", "mummy_knight"],
+				["mummy", "mummy", "mummy", "mummy", "mummy_archer", "mummy_mage", "mummy_knight"]]},
+		"pyramid_boss": {"zone": "pyramid", "kind": "boss", "band": 1, "density": "normal", "hp_mul": 0.6,
+			"waves": [["mummy_boss", "mummy_high_wizard"]]},
+		"orc_wave": {"zone": "orc", "kind": "wave", "band": 2, "density": "normal",
+			"waves": [["orc_grunt", "orc_grunt", "orc_grunt", "orc_grunt", "orc_archer", "orc_archer"],
+				["orc_grunt", "orc_grunt", "orc_grunt", "orc_mage", "orc_mage", "orc_archer"],
+				["orc_grunt", "orc_grunt", "orc_grunt", "orc_grunt", "orc_archer", "orc_mage", "orc_mage"]]},
+		"orc_boss": {"zone": "orc", "kind": "boss", "band": 2, "density": "normal",
+			"waves": [["orc_warlock", "orc_grunt", "orc_grunt"]]},
+		"grove_wave": {"zone": "grove", "kind": "wave", "band": 3, "density": "loose",
+			"waves": [["grove_sapling", "grove_sapling", "grove_sapling", "grove_sapling", "grove_sapling"],
+				["grove_sapling", "grove_sapling", "grove_sapling", "grove_guardian", "grove_sapling"],
+				["grove_sapling", "grove_sapling", "grove_sapling", "grove_sapling", "grove_guardian", "grove_guardian"]]},
+		"grove_boss": {"zone": "grove", "kind": "boss", "band": 3, "density": "normal",
+			"waves": [["grove_warden", "grove_sapling", "grove_sapling"]]}
+	}
+}
