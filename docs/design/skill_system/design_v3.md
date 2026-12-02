@@ -528,6 +528,7 @@ with the v2 recommendation unless the Boss objects.
 - Insight points (16, account-wide) are KEPT. Source: quests, in a future quest system (not designed yet). Until quests exist, Insight stays 0 and only level + every-5th-level points apply (57 at cap 50).
 - Boss answers on §Decisions (2026-11-30): D1 ADR / new logic/build module = YES, go. D2 squad = 3 equal cards (as today). D3 ultimates = REMOVED (no ultimate slot/pool/gauge; open: what happens to the 16 ult effects). D4 race heads = free cosmetic styles, yes. D6 default outfit follows the CARD. D7 card names = Boss asked what they mean (pending). D9 detour price bands = recommended values.
 - Boss 2026-11-30: old skills and the 16 ultimate effects need not be preserved — new skills may be made from scratch ("just make new ones, why care"). Reuse old assets only where convenient. Start Phase 0 now.
+- starts on inner ring; cost from route design, not distance (Boss 2026-12-02). The 4 card starts sit on a small ring around the Still Pool facing out to their axes; path-cost bands unchanged, enforced by one door per start, no links between start areas, gated bridge spines to the centre, few doorways and long connector chains (`phase1_tree_full.md` §2.0).
 
 ## v3.1 changes (Boss decisions 2026-11-30, authoritative over the sections above)
 Phase 0 is built on these; ADR: `docs/adr/0002-build-system.md` (the ADR number 0002 was free; §11's `0002-build-module.md` is that file).

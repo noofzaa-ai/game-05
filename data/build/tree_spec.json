@@ -8,12 +8,9 @@
 		"spine": 6,
 		"bridge_wheel_at": 2,
 		"socket_radius": 3,
-		"axis_slots": {
-			"P1": {"angle": -13, "r": 292},
-			"P2": {"angle": 13, "r": 292},
-			"P3": {"angle": -24, "r": 405},
-			"P4": {"angle": 0, "r": 418},
-			"P5": {"angle": 24, "r": 405}
+		"geometry": {
+			"_comment": "Drawing positions only (tree units, polar r/deg from the Still Pool centre). Path costs come from the edges, never from these numbers: the 4 starts sit on a small inner ring right around the centre and still pay the full bands. See phase1_tree_full.md section 2.",
+			"start_r": 240, "threshold_step": 36, "P1": [455, -19], "P2": [455, 19], "P3": [705, -22], "P4": [770, 2], "P5": [705, 22], "spine_gate_r": 178, "spine_ctrl": [300, 30], "bridge_wheel": [20, 22], "rim_ring": [655, 11], "rim_face": [575, 3], "rim_confluence_r": 775, "rim_grip_r": 615, "connector_ctrl": [400, 40], "tidy_margin": 6, "grip_fan_out": 0.9, "rim_spur": -40, "grip_fan_gap": 50
 		},
 		"axis_roads": [["P1", "P3", 2], ["P2", "P5", 2], ["P3", "P4", 1], ["P5", "P4", 1], ["T3", "P4", 3], ["P1", "P2", 1]]
 	},

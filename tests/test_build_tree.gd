@@ -123,6 +123,53 @@ func _path_costs(ctx) -> void:
 	var ms := PassiveTree.path_cost(data, "start_might", "start_spirit")
 	var ma := PassiveTree.path_cost(data, "start_might", "start_arcana")
 	ctx.check("start to start is the long way (opposite %d, adjacent %d, both >= 18)" % [ms, ma], ms >= 18 and ma >= 18)
+	_inner_ring(ctx)
+
+
+## Boss 2026-12-02: the 4 starts sit on a small inner ring near the centre (PoE2-style) and cost comes from ROUTE
+## design, not distance. Locks: starts within 35% of the tree radius; each start has one door (its Threshold); the
+## nearest foreign start area is physically close but >= 18 points away; the Still Pool is right next to every start
+## yet >= 10 points away; on average a foreign node near a start is no cheaper than the bands.
+func _inner_ring(ctx) -> void:
+	var rmax := 0.0
+	for id in data.nodes:
+		rmax = maxf(rmax, _pos(id).length())
+	var ok_r := true
+	var ok_door := true
+	var near_ok := true
+	var report := []
+	for card in CARDS:
+		var st: String = "start_" + CARDS[card]
+		ok_r = ok_r and _pos(st).length() <= 0.35 * rmax
+		ok_door = ok_door and data.edges[st].size() == 1 and str(data.nodes[data.edges[st][0]].get("role", "")) == "threshold"
+		var d: Dictionary = PassiveTree.distances(data, [st])["dist"]
+		var near_pool := 1 << 30
+		var near_n := 0
+		var near_sum := 0
+		var near_min := 1 << 30
+		for id in data.nodes:
+			var n: Dictionary = data.nodes[id]
+			if n["region"] == CARDS[card] or str(n["kind"]) == "start":
+				continue
+			if (_pos(id) - _pos(st)).length() > 0.35 * rmax:
+				continue
+			near_n += 1
+			near_sum += int(d[id])
+			near_min = mini(near_min, int(d[id]))
+			if n["region"] == "still_pool":
+				near_pool = mini(near_pool, int(d[id]))
+		var mean := float(near_sum) / maxf(1.0, near_n)
+		report.append("%s: %d foreign nodes within 35%% radius, cheapest %d, mean %.1f, nearest Still Pool node %d" % [card, near_n, near_min, mean, near_pool])
+		near_ok = near_ok and near_n >= 30 and near_min >= 4 and mean >= 9.0 and near_pool >= 10
+	print("    inner ring: " + "; ".join(report))
+	ctx.check("starts sit on the inner ring (<= 35% of the tree radius)", ok_r)
+	ctx.check("each start has exactly one door: its Threshold (no direct link between start areas)", ok_door)
+	ctx.check("close is not cheap: >= 30 foreign nodes near each start, none under 4 points, mean >= 9, Still Pool >= 10", near_ok)
+
+
+func _pos(id: String) -> Vector2:
+	var p: Array = data.nodes[id]["pos"]
+	return Vector2(float(p[0]), float(p[1]))
 
 
 # ---------------------------------------------------------------- shortcuts

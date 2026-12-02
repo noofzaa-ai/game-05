@@ -55,6 +55,13 @@ def unit(v):
     return (v[0] / n, v[1] / n)
 
 
+def seg_cross(p1, p2, p3, p4):
+    """Proper intersection of segments p1p2 and p3p4 (shared endpoints do not count)."""
+    def o(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    return o(p1, p2, p3) * o(p1, p2, p4) < 0 and o(p3, p4, p1) * o(p3, p4, p2) < 0
+
+
 def add(a, b, k=1.0):
     return (a[0] + b[0] * k, a[1] + b[1] * k)
 
@@ -149,20 +156,22 @@ class Tree:
         own = self.attr[ax]
         av = self.av
         L = self.spec["layout"]
-        # start + Threshold (start sits outward, the Threshold walks inward to the hub T3)
-        st = self.node("start_" + ax, "start", s["start_name"], ax, polar(560, A), axis=ax)
+        G = L["geometry"]
+        # start + Threshold: the start sits on the small inner ring next to the Still Pool, facing OUT; the Threshold
+        # walks outward (away from the centre and the neighbouring starts) to the hub T3. It is the start's only door.
+        st = self.node("start_" + ax, "start", s["start_name"], ax, polar(G["start_r"], A), axis=ax)
         t_ids = []
-        for i, r in enumerate([530, 500, 470]):
+        for i, r in enumerate([G["start_r"] + G["threshold_step"] * (k + 1) for k in range(3)]):
             t_ids.append(self.node("%s_t%d" % (ax, i + 1), "small", s["threshold_names"][i], ax, polar(r, A), axis=ax,
                                    role="threshold", attributes=self.attrs({own: av["threshold"]}),
                                    mods=self.spec["threshold_lines"][i]))
         self.path([st] + t_ids)
         t3 = t_ids[-1]
-        # wheel centres (P1/P2 flank the start; P3/P5 outer flanks; P4 outer centre)
-        centres = {"P1": polar(565, A - 16), "P2": polar(565, A + 16), "P3": polar(705, A - 21),
-                   "P4": polar(760, A + 2), "P5": polar(705, A + 21)}
+        # wheel centres (P1/P2 flank the hub T3; P3/P5 outer flanks; P4 outer centre), all outward of the start
+        centres = {k: polar(G[k][0], A + G[k][1]) for k in ("P1", "P2", "P3", "P4", "P5")}
         mirror = {"P1": -1, "P2": 1, "P3": -1, "P4": 1, "P5": 1}
-        face = {"P1": self.pos(t3), "P2": self.pos(t3), "P4": polar(470, A + 4),
+        t3r = to_polar(self.pos(t3))[0]
+        face = {"P1": self.pos(t3), "P2": self.pos(t3), "P4": polar(t3r, A + 4),
                 "P3": centres["P1"], "P5": centres["P2"]}
         # road/guard smalls: assigned one pattern each in a fixed order (roads first, then keystone guards)
         pat_iter = iter(AXIS_ROAD_PATTERN)
@@ -197,16 +206,31 @@ class Tree:
         roads = {}
         ports = {("P1", "P2"): ("m2", "m2"), ("P1", "P3"): ("m3", "m1"), ("P2", "P5"): ("m3", "m1"),
                  ("T3", "P4"): (None, "m1"), ("P3", "P4"): ("m3", "m2"), ("P5", "P4"): ("m3", "m5")}
+        # The central spoke T3 -> P4 passes THROUGH the P1-P2 cross road's node (a "+" junction drawn as a node, so
+        # the spoke never crosses the cross road): T3 - X - spoke... - P4, X also joins P1 m2 and P2 m2.
+        cross_id = "%s_road_p1_p2_1" % ax
+        cross_pos = lerp(self.pos(wheels["P1"][0][1]), self.pos(wheels["P2"][0][1]), 0.5)
         for a, b, n in L["axis_roads"]:
             pa, pb = ports[(a, b)]
             aid = t3 if a == "T3" else wheels[a][0][int(pa[1]) - 1]
             bid = wheels[b][0][int(pb[1]) - 1]
             items = [patterned("%s_road_%s_%s_%d" % (ax, a.lower(), b.lower(), i + 1)) for i in range(n)]
-            ctrl = polar(560, A + 5) if a == "T3" else None
-            ids = self.chain(items, self.pos(aid), self.pos(bid), ax, ctrl=ctrl, axis=ax,
-                             attributes=self.attrs({own: av["axis_small"]}))
-            self.path([aid] + ids + [bid])
-            roads["%s-%s" % (a, b)] = ids
+            if (a, b) == ("P1", "P2"):
+                assert n == 1
+                ids = self.chain(items, cross_pos, cross_pos, ax, axis=ax, attributes=self.attrs({own: av["axis_small"]}))
+            elif a == "T3":
+                ids = self.chain(items, cross_pos, self.pos(bid), ax, axis=ax,
+                                 attributes=self.attrs({own: av["axis_small"]}))
+            else:
+                ids = self.chain(items, self.pos(aid), self.pos(bid), ax, axis=ax,
+                                 attributes=self.attrs({own: av["axis_small"]}))
+            roads["%s-%s" % (a, b)] = (aid, ids, bid)
+        for key, (aid, ids, bid) in roads.items():
+            if key == "T3-P4":
+                self.path([aid, cross_id] + ids + [bid])
+            else:
+                self.path([aid] + ids + [bid])
+        roads = {k: v[1] for k, v in roads.items()}
         # notables
         for slot, (ids, centre, cl) in wheels.items():
             if cl.get("grips"):
@@ -258,12 +282,35 @@ class Tree:
         own = self.attr[ax]
         av = self.av
         groups = self.spec["grip_groups"]
+        G_FAN_GAP = self.spec["layout"]["geometry"]["grip_fan_gap"]
         weapons = self.spec["weapons"]
         for nb in cl["notables"]:
             g = groups[nb["grip"]]
             via = ring_ids[int(g["via"][1]) - 1]
             vp = self.pos(via)
-            d = unit((vp[0] - centre[0], vp[1] - centre[1]))
+            # fan direction: away from the wheel centre, bent outward (radially) so no fan points back at the hub
+            loc = unit((vp[0] - centre[0], vp[1] - centre[1]))
+            d = unit(add(loc, unit(vp), self.spec["layout"]["geometry"]["grip_fan_out"]))
+            # ...then turned (deterministic 3-degree sweep) to the direction whose fan crosses the fewest existing
+            # edges and keeps clear of existing nodes, so the fan never lies across a road
+            base = math.atan2(d[1], d[0])
+            nw = len(g["weapons"])
+            best = None
+            for step in range(-50, 51):
+                cand = base + rad(3 * step)
+                dd = (math.cos(cand), math.sin(cand))
+                tip = add(vp, dd, 66)
+                segs = []
+                for i in range(nw):
+                    gp = add(add(vp, dd, 33), (-dd[1], dd[0]), (i - (nw - 1) / 2.0) * 26)
+                    segs += [(vp, gp), (gp, tip)]
+                hits = sum(1 for e in self.edges if via not in e for sa, sb in segs
+                           if seg_cross(sa, sb, self.pos(e[0]), self.pos(e[1])))
+                clear = min(math.hypot(q["pos"][0] - tip[0], q["pos"][1] - tip[1]) for q in self.nodes.values())
+                score = hits * 100 + max(0.0, G_FAN_GAP - clear) + abs(step) * 0.2
+                if best is None or score < best[0] - 1e-9:
+                    best = (score, dd)
+            d = best[1]
             npos = add(vp, d, 66)
             self.node(nb["id"], "notable", nb["name"], ax, npos, axis=ax, cluster=cl["id"], role=nb["role"],
                       attributes=self.attrs({own: av["axis_notable"]}), mods=nb.get("mods", []), text=nb["text"],
@@ -296,12 +343,13 @@ class Tree:
             diff = (self.spec["axes"][ax]["angle"] - R + 540) % 360 - 180
             return 1 if diff > 0 else -1
 
+        G = self.spec["layout"]["geometry"]
         rings = {}
         for cl in r["clusters"]:
             ax = cl["side"]
             sg = side_sign(ax)
-            centre = polar(640, R + sg * 11)
-            face = polar(560, R + sg * 3)
+            centre = polar(G["rim_ring"][0], R + sg * G["rim_ring"][1])
+            face = polar(G["rim_face"][0], R + sg * G["rim_face"][1])
             names = ["%s %s" % (cl["word"], w) for w in self.spec["strokes"]]
             ids, c = self.ring("%s_%s" % (rid, cl["id"]), centre, face, -sg, names, cl["line"], rid, cl["id"], at2,
                                axes=[a0, a1])
@@ -326,7 +374,7 @@ class Tree:
                 items.append(("conn_%s_%s_%d" % (ax, rid, k + 1), "%s Trail %s" % (r["name"], ROMAN[k]),
                               {"kind": "travel", "role": "connector", "mods": line, "choice": choice}))
             toward = -side_sign(ax)  # from the axis toward the rim
-            ctrl = polar(470, A + toward * 26)
+            ctrl = polar(G["connector_ctrl"][0], A + toward * G["connector_ctrl"][1])
             out = self.chain(items, self.pos(t3), self.pos(ids[0]), "conn_%s_%s" % (ax, rid), ctrl=ctrl,
                              axes=[a0, a1], attributes=self.attrs({self.attr[a0]: self.av["connector"],
                                                                   self.attr[a1]: self.av["connector"]}))
@@ -356,7 +404,7 @@ class Tree:
         it = iter(road_items)
         pa = self.pos(rings[conf_side][0][3])
         pb = self.pos(rings[other][0][3])
-        mid = polar(760, R)
+        mid = polar(G["rim_confluence_r"], R)
         x1 = next(it)
         x1id = self.node("%s_x1" % rid, "small", x1[0], rid, lerp(pa, mid, 0.5), axes=[a0, a1], attributes=at2, **x1[1])
         conf_id = self.node(cf["id"], "confluence", cf["name"], rid, mid, axes=[a0, a1], cluster=cf["cluster"],
@@ -378,7 +426,7 @@ class Tree:
             line["kit"] = list(w["grip_kit"])
             items.append(("%s_grip_%s" % (rid, wid), "%s %s Grip" % (r["name"], w["name"]),
                           {"role": "grip", "mods": [line], "weapons": [wid]}))
-        out = self.chain(items, pa, pb, rid, ctrl=polar(600, R), axes=[a0, a1], attributes=at2)
+        out = self.chain(items, pa, pb, rid, ctrl=polar(G["rim_grip_r"], R), axes=[a0, a1], attributes=at2)
         self.path([rings[a0][0][4]] + out + [rings[a1][0][4]])
         # keystones: spur of 3 guards off m3 of their side
         for ks in r["keystones"]:
@@ -388,11 +436,11 @@ class Tree:
             for g in range(3):
                 nm, ff = next(it)
                 gid = "%s_guard_%s_%d" % (rid, ks["id"], g + 1)
-                self.node(gid, "small", nm, rid, self.out_of(anchor, c, 30 * (g + 1), spread=24 * sg), axes=[a0, a1],
+                self.node(gid, "small", nm, rid, self.out_of(anchor, c, 30 * (g + 1), spread=G["rim_spur"] * sg), axes=[a0, a1],
                           attributes=at2, **ff)
                 self.link(prev, gid)
                 prev = gid
-            self.node(ks["id"], "keystone", ks["name"], rid, self.out_of(anchor, c, 124, spread=24 * sg),
+            self.node(ks["id"], "keystone", ks["name"], rid, self.out_of(anchor, c, 124, spread=G["rim_spur"] * sg),
                       axes=[a0, a1], mods=ks.get("mods", []), text=ks["text"], price=ks["price"], loop=ks["loop"],
                       **self.hooks(ks))
             self.link(prev, ks["id"])
@@ -405,6 +453,7 @@ class Tree:
         at2 = self.attrs({self.attr[a0]: self.av["hybrid_small"], self.attr[a1]: self.av["hybrid_small"]})
         at3 = self.attrs({self.attr[a0]: self.av["hybrid_notable"], self.attr[a1]: self.av["hybrid_notable"]})
         n = self.spec["layout"]["spine"]
+        G = self.spec["layout"]["geometry"]
         gates = {}
         dual_k = 0
         weapons = list(b["grip_weapons"])
@@ -413,9 +462,13 @@ class Tree:
             A = self.spec["axes"][side]["angle"]
             cl = clusters[side]
             ids = []
+            # the spine leaves the hub T3 (outward of the start) and curls back AROUND the start to a gate just inside
+            # it: the centre is physically next to the start but 6 nodes + 3 Threshold away (always curls clockwise)
+            t3p = self.pos(t3_of[side]["t3"])
+            gate_p = polar(G["spine_gate_r"], A)
+            ctrl = polar(G["spine_ctrl"][0], A + G["spine_ctrl"][1])
             for i in range(n):
-                r = 470 - (470 - 190) * (i + 1) / n
-                p = polar(r, A + (3 if 0 < i < n - 1 else 0))
+                p = quad(t3p, ctrl, gate_p, (i + 1) / n)
                 nid = "%s_%s_s%d" % (bid, side, i + 1)
                 if i in b["grip_spine_index"]:
                     wid = weapons.pop(0)
@@ -440,7 +493,7 @@ class Tree:
             host = ids[self.spec["layout"]["bridge_wheel_at"] - 1]
             hp = self.pos(host)
             hr, hd = to_polar(hp)
-            centre = polar(hr - 8, hd + 15)
+            centre = polar(hr + G["bridge_wheel"][0], hd + G["bridge_wheel"][1])
             names = ["%s %s" % (cl["word"], w) for w in self.spec["strokes"]]
             ring, c = self.ring("%s_%s" % (bid, cl["id"]), centre, hp, 1, names, cl["line"], bid, cl["id"], at2,
                                 axes=[a0, a1], radius=26)
@@ -507,11 +560,11 @@ class Tree:
                 guard_n[nm] = guard_n.get(nm, 0) + 1
                 extra = all4x if li == 1 else all4
                 gid = "pool_guard_%s_%d" % (ks["id"], g + 1)
-                self.node(gid, "small", "%s %s" % (nm, ROMAN[guard_n[nm] - 1]), "still_pool", polar(64 - 16 * g, ang),
+                self.node(gid, "small", "%s %s" % (nm, ROMAN[guard_n[nm] - 1]), "still_pool", polar(68 - 13 * g, ang),
                           role="ink" if li == 0 else "attributes", attributes=extra, mods=pl["guard_lines"][li])
                 self.link(prev, gid)
                 prev = gid
-            self.node(ks["id"], "keystone", ks["name"], "still_pool", polar(30, ang), role=ks.get("role"),
+            self.node(ks["id"], "keystone", ks["name"], "still_pool", polar(44, ang), role=ks.get("role"),
                       mods=ks.get("mods", []), text=ks["text"], price=ks["price"], loop=ks["loop"], **self.hooks(ks))
             self.link(prev, ks["id"])
         assert next(guard_seq, None) is None
@@ -520,6 +573,79 @@ class Tree:
             self.node(so["id"], "socket", so["name"], "still_pool", polar(92, ang + 20),
                       text="Inkstone socket: " + so["where"] + ".")
             self.link(inner[so["inner"]], so["id"])
+
+    # ---------------------------------------------------------------- drawing tidy (positions only)
+    def tidy(self, rounds=80):
+        """Deterministic overlap removal for the drawing: pushes apart nodes whose discs overlap (plus a margin) and
+        nodes that sit on a foreign edge. Starts and Thresholds stay fixed. Never touches edges."""
+        R = {"start": 15, "small": 6, "travel": 4.5, "notable": 11, "confluence": 13, "keystone": 14, "socket": 9.5}
+        margin = self.spec["layout"]["geometry"]["tidy_margin"]
+        ids = list(self.nodes)
+        fixed = {i for i in ids if self.nodes[i]["kind"] == "start" or self.nodes[i].get("role") == "threshold"}
+        P = {i: list(self.nodes[i]["pos"]) for i in ids}
+        rad_ = {i: R[self.nodes[i]["kind"]] for i in ids}
+        nb = {i: set() for i in ids}
+        for a, b in self.edges:
+            nb[a].add(b)
+            nb[b].add(a)
+        for _ in range(rounds):
+            moved = 0.0
+            for x in range(len(ids)):
+                i = ids[x]
+                for y in range(x + 1, len(ids)):
+                    j = ids[y]
+                    dx, dy = P[j][0] - P[i][0], P[j][1] - P[i][1]
+                    want = rad_[i] + rad_[j] + margin
+                    if abs(dx) > want or abs(dy) > want:
+                        continue
+                    d = math.hypot(dx, dy)
+                    if d >= want:
+                        continue
+                    if d < 1e-6:
+                        dx, dy, d = 1.0, 0.0, 1.0
+                    push = (want - d) / 2.0
+                    ux, uy = dx / d, dy / d
+                    fi, fj = i in fixed, j in fixed
+                    if fi and fj:
+                        continue
+                    ki, kj = (0.0, 2.0) if fi else ((2.0, 0.0) if fj else (1.0, 1.0))
+                    P[i][0] -= ux * push * ki; P[i][1] -= uy * push * ki
+                    P[j][0] += ux * push * kj; P[j][1] += uy * push * kj
+                    moved += push
+            for a, b in self.edges:
+                ax_, ay_ = P[a]
+                bx_, by_ = P[b]
+                ex, ey = bx_ - ax_, by_ - ay_
+                L2 = ex * ex + ey * ey or 1.0
+                for k in ids:
+                    if k == a or k == b or k in fixed:
+                        continue
+                    px, py = P[k]
+                    if (px < min(ax_, bx_) - 20 or px > max(ax_, bx_) + 20 or py < min(ay_, by_) - 20
+                            or py > max(ay_, by_) + 20):
+                        continue
+                    u = ((px - ax_) * ex + (py - ay_) * ey) / L2
+                    if u <= 0.05 or u >= 0.95:
+                        continue
+                    cx, cy = ax_ + u * ex, ay_ + u * ey
+                    d = math.hypot(px - cx, py - cy)
+                    want = rad_[k] + margin * 0.75
+                    if d >= want:
+                        continue
+                    if d < 1e-6:
+                        nx, ny = -ey / math.sqrt(L2), ex / math.sqrt(L2)
+                    else:
+                        nx, ny = (px - cx) / d, (py - cy) / d
+                    P[k][0] += nx * (want - d)
+                    P[k][1] += ny * (want - d)
+                    moved += want - d
+            if moved < 0.5:
+                break
+        for i in ids:
+            n = self.nodes[i]
+            n["pos"] = [round(P[i][0], 1), round(P[i][1], 1)]
+            r, d = to_polar(P[i])
+            n["polar"] = [round(r, 1), round(d, 1)]
 
     # ---------------------------------------------------------------- whole tree
     def build(self):
@@ -532,6 +658,7 @@ class Tree:
         for bid in self.spec["bridges"]:
             gates.update(self.build_bridge(bid, t3))
         self.build_pool(gates)
+        self.tidy()
         return self
 
 

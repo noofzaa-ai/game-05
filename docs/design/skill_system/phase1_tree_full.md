@@ -7,6 +7,8 @@ placeholders until the Boss plays. Hooks and attributes: `phase1_connection_gram
 ## สรุปสำหรับ Boss (ภาษาไทย)
 - ต้นไม้ครบ 543 จุดแล้ว: โหนดเล็ก 366 + ทางเดิน 40, โหนดเด่น 90 + Confluence 6, คีย์สโตน 25, ช่อง Inkstone 12, จุดเริ่ม 4
 - ทุกโหนดมีค่าจริง (ค่าแกน Weight/Wit/Heart/Flick + ค่าสเตตแบบมีแท็ก) โหนดเด่นเกือบทั้งหมดเป็น "กินตะขอหนึ่ง ให้อีกตะขอหนึ่ง"
+- **ผังใหม่ (Boss 2026-12-02):** จุดเริ่ม 4 การ์ดอยู่วงในติดศูนย์กลาง (แบบ PoE2) หันออกไปทางแกนของตัวเอง ใกล้กันแต่ไม่ถูก:
+  ราคามาจาก "การออกแบบเส้นทาง" ไม่ใช่ระยะ (ประตูเดียวต่อจุดเริ่ม, ไม่มีเส้นเชื่อมระหว่างจุดเริ่ม, ศูนย์กลางเข้าได้ทางสะพานเท่านั้น)
 - วัดบนกราฟจริงแล้ว: แกนตัวเอง 5, ลูกผสมข้างบ้าน 11, ศูนย์กลาง 11, แกนตรงข้าม 18, ลูกผสมไกล 24 แต้ม (ตรงแถบที่ Boss กำหนด)
 - ไม่มีทางลัด: Inkstone เป็นปลายทางเดี่ยว ไม่เพิ่มเส้น, แต่ละภูมิภาคเข้าได้หลายทาง (ตัดโหนดไหนก็ยังมีทางอื่น แต่แพงกว่า)
 - วงจรบิลด์ 40 แบบในแคตตาล็อก: การ์ดละ 39-40 แบบทำได้ใน 57 แต้ม (เลเวล 50) และ 17-19 แบบใน 34 แต้ม (เลเวล 30)
@@ -17,7 +19,7 @@ placeholders until the Boss plays. Hooks and attributes: `phase1_connection_gram
 |---|---|
 | `data/build/tree_spec.json` | **Hand-authored.** Every notable, keystone, Confluence, socket: id, name, effect text, mods, hooks, price, loop, grip group, keystone guard length; per-cluster lead-in lines; per-axis defence / stat-set / verb small lines and names; hybrid dual/extra/grip lines; connector lines; Still Pool content; layout constants. |
 | `tools/build_tree/gen_tree.py` | **Deterministic generator** (no randomness, fixed insertion order, rounded floats). Places the spec on the fixed layout (§2), fills attribute grants, measures region links, socket radii and the path-cost table, writes `tree.json`. `--check` fails if `tree.json` is stale. |
-| `data/build/tree.json` | **Generated.** `meta` (path costs), `regions` (19), `nodes` (543, one line each), `edges` (625). |
+| `data/build/tree.json` | **Generated.** `meta` (path costs), `regions` (19), `nodes` (543, one line each), `edges` (629). |
 | `data/build/tree_test.json` | The old Phase 0 20-node test tree, still used by `test_build_skills.gd` / `test_build_data.gd` (`BuildData.load_from(dir, BuildData.TEST_TREE)`). |
 | `tools/build_tree/gen_engines.py` | Exports the 50 design skills, 61 design runes (hooks, kit needs, attribute gates), weapon kits/requirements and the 40 engines of `phase1_engines.md` to `data/build/engines_catalogue.json` (the diversity-test fixture, §5.9). |
 | `tests/test_build_tree.gd` | Counts, bands, shortcuts, routes, grips, keystones, attributes, diversity test. |
@@ -46,6 +48,62 @@ bridge, payoff, enabler, amplifier, convert, ink, energy, attributes) · `attrib
   incl. attribute and Confluence needs, phase1_engines §5.4). Nothing may add an edge.
 
 ## 2. Layout (what the generator builds)
+
+### 2.0 Inner-ring starts; cost from route design, not distance (Boss 2026-12-02)
+The 4 card starts sit on a small inner ring right around the Still Pool (r = 240 of an 886 tree radius, 27%; before:
+r = 560, 64%), each facing outward toward its axis (Might N, Arcana E, Spirit S, Grace W). The tree grows outward from
+there. Starts are physically side by side (339 units between neighbours, 480 across) but the **graph** keeps every
+band. Positions are drawing-only (`layout.geometry` in the spec); path costs come only from edges.
+```
+                        . . . MIGHT core (outer wheels P3 P4 P5, keystones) . . .
+          HUNT ===trail(5)=== P1 ---+--- P2 ===trail(5)=== RUNED STEEL
+                               \    |    /
+                                 T3 (hub)          <- the ONLY door: [M] -> T1 -> T2 -> T3, walking outward
+                                 T2   \
+                                 T1    s1..s5  Bastion spine curls back AROUND the start
+                                [M]      |
+     GRACE ..T3-T2-T1-[G]   s6 gate . . s6 gate . . s6 gate   [A]-T1-T2-T3.. ARCANA
+                             (Prism)  ( STILL POOL )  (Prism)
+                                        s6 gate
+                                [S]      |
+                                 T1    s1..s5  Bastion spine from Spirit's T3
+                                 T2   /
+                                 T3 (hub)
+                               /    |    \
+      WAYFARER ===trail(5)=== P1 ---+--- P2 ===trail(5)=== SLOW INK
+                        . . . SPIRIT core (outer) . . .
+ [M] [A] [S] [G] = Gravestroke, Inkwright, Vowkeeper, Swiftquill starts on the inner ring. No edge between any two of
+ them or their Thresholds; the Still Pool sits between them but only the four s6 gates open into it.
+```
+**Routing rules that make "close" expensive** (Boss: "close does not mean cheap"):
+1. **One door per start.** A start has exactly one edge, to its own Threshold, and the Threshold walks **outward**,
+   away from the centre and the neighbouring starts (test lock).
+2. **No direct links between start areas.** Neighbouring starts are 339 units apart with only empty space and their
+   own spines between them; start to start costs 19-20 points (opposite 19, adjacent 20).
+3. **The centre is next to every start but gated.** The Still Pool is reached only through a bridge spine: from the
+   hub T3 (3 points out) the spine runs 6 nodes and **curls back around the start** to a gate just inside it. On
+   screen the gate is ~60 units from the start; on the graph it is 9 points. First Pool node 10, first notable 11. The
+   Pool has 8 doorways in total (2 per gate) and no other entry.
+4. **Few doorways between regions.** 28 inter-region edges in the whole tree. A core has exactly 3 exits (two rim
+   trails leaving its flank wheels P1/P2, and its bridge spine); a rim hybrid has exactly 2 entries (one 5-node
+   connector from each of its axes); a far hybrid or a foreign core is reachable only through a foreign region.
+5. **Long connector chains.** Every rim trail is 5 travel nodes with no side branches (test), so an adjacent hybrid
+   costs 11 although its nearest node is a short hop on screen.
+6. **Multiple routes per region, each priced** (unchanged): cutting any node on a card's shortest route to a region
+   still leaves another, dearer route (test).
+
+Measured "close is not cheap" (new test lock): within 35% of the tree radius of each start there are 53-56 foreign
+nodes (before: ~27); the cheapest is 4 points (the first bridge node), the mean 10.7-11.1, the nearest Still Pool node 10.
+
+**Drawing changes inside a core (no cost change):** wheels P1/P2 flank the hub T3 (r 455), P3/P5 (r 705) and P4 (r 770)
+sit outward; grip fans turn (3-degree sweep) to the direction that crosses no edge; the central spoke T3 -> P4 now
+passes through the P1-P2 cross-road small (a "+" junction drawn as one node, +1 edge per axis) so the two roads never
+cross; a deterministic tidy pass pushes overlapping discs apart (starts and Thresholds fixed). Result: 0 overlapping
+nodes, 0 nodes lying on a foreign edge, 5 edge crossings, all inside the Still Pool where the two bridge crossings
+meet (before: 29 crossings, 65 overlaps). The Game Studio tree tab puts each card label on the free side of its start
+(the spine curls round the other side), Still Pool keystone labels sideways, and bridge names beside their wheel.
+
+### 2.1 Region structure (unchanged topology)
 ```
  axis region (74) = start -> Threshold T1-T2-T3 (hub)
                     T3 -> wheel P1 (m1) and wheel P2 (m1)         (P1/P2 flank the start, 2 points from it)
@@ -102,7 +160,7 @@ Region-level map (no spokes from the centre to the rims; a far hybrid is reached
 | keystone | 25 | 25 |
 | socket | 12 | 12 |
 | **total** | **543** | **543** |
-Edges 625. Regions: 4 axes x 74, 4 rims x 30, 8 connectors x 5, 2 bridges x 30, Still Pool 27. Clusters 35.
+Edges 629 (625 before the inner-ring layout; +1 per axis for the "+" junction, §2.0). Regions: 4 axes x 74, 4 rims x 30, 8 connectors x 5, 2 bridges x 30, Still Pool 27. Clusters 35.
 Notable roles: 84 bridges + 3 enablers (all consume one hook and produce another: 87 of 96 = 91%), 4 conditional
 payoffs, 3 amplifiers, 2 converts.
 Small patterns per axis region (51 + 3 Threshold): 25 lead-ins, 8 grip (one per weapon), 8 defence, 6 stat-set,
@@ -125,7 +183,22 @@ nearest keystone in `tree.json` `meta.path_costs`.
 | Swiftquill (Grace) | 19 | 18 | 18 | **5** | 24 | 24 | 11 | 11 | 17 | 7 | 11 |
 Bands (design +-2): own core 5 (yes), adjacent hybrid 10 (11), centre 11 (11), opposite core 18 (18), far hybrid 22
 (24), own bridge 7 (7). The adjacent foreign core is 18 (design 17): it is reached through the bridge+centre as fast as
-through the rim. Own keystones 10-12; nearest foreign keystones 19-29. Start to start: opposite 19, adjacent 20.
+through the rim. Own keystones 10-13; nearest foreign keystones 19-29. Start to start: opposite 19, adjacent 20.
+
+**Inner-ring layout (2026-12-02): every first-payoff number above is unchanged** (re-measured on the new graph; the
+only cost change is Might's own nearest keystone 12 -> 13 and foreign routes to Might's P4 keystone +1, from the "+"
+junction). Entry / first payoff / nearest keystone per card:
+| Region (band) | Gravestroke | Inkwright | Vowkeeper | Swiftquill |
+|---|---|---|---|---|
+| own core | 1/5/13 | 1/5/10 | 1/5/10 | 1/5/10 |
+| adjacent hybrids | 10/11/16 (both) | 10/11/16 (both) | 10/11/16 (both) | 10/11/16 (both) |
+| centre (Still Pool) | 10/11/14 | 10/11/14 | 10/11/14 | 10/11/14 |
+| own bridge | 4/7/9 | 4/7/9 | 4/7/18 | 4/7/18 |
+| adjacent cores | 17/18/23 (both) | Might 17/18/27, Spirit 17/18/24 | 17/18/24 (both) | Might 17/19/27, Spirit 17/18/23 |
+| opposite core | 16/18/23 | 16/18/23 | 16/18/26 | 16/18/23 |
+| other bridge | 11/17/19 | 11/17/19 | 11/17/19 | 11/17/19 |
+| far hybrids | 23/24/29 (both) | 23/24/29 (both) | 23/24/29 (both) | 23/24/29 (both) |
+Targets: own core ~5 (5), adjacent hybrid ~10-11 (11), centre ~11 (11), opposite core ~18 (18), far hybrid ~22-24 (24).
 
 ## 6. Diversity test results (phase1_engines.md §5)
 | Check | Result | Lock |
@@ -134,13 +207,18 @@ through the rim. Own keystones 10-12; nearest foreign keystones 19-29. Start to 
 | Loop enumeration (hook cycles length 2-5 per weapon family, signature = hooks + keystones) | **1667** signatures, 1108 hook families, effective diversity exp(H) 842 (~0.2 s) | >= 30 |
 | 40 catalogued engines close their loops with the real pieces (skills incl. implicit `cast`/`hit`, runes incl. implicit `hit`/trigger `energy`, tree hooks from tree.json) | 40 / 40 | yes |
 | Two-axis / opposite-axis engines (axes from the regions of their tree pieces) | 31 / 15 | >= 6 / >= 2 |
-| Engines each card reaches within **57** points (band-4 weapon + gated skills, greedy Steiner on the real graph) | Gravestroke 40, Inkwright 40, Vowkeeper 39, Swiftquill 40 | >= 15 |
-| Within **34** points (cap 30, band-3 weapon) | 18 / 19 / 18 / 17 | >= 10 |
+| Engines each card reaches within **57** points (band-4 weapon + gated skills, greedy Steiner on the real graph) | Gravestroke 40, Inkwright 40, Vowkeeper 39, Swiftquill 39 (inner ring; was 40/40/39/40) | >= 15 |
+| Within **34** points (cap 30, band-3 weapon) | 17 / 19 / 17 / 17 (inner ring; was 18/19/18/17) | >= 10 |
 | Each weapon in >= 4 engines over >= 3 axes | pass | yes |
 | No piece in > 25% of engines | top: Cold Margin 4/40 (10%) | yes |
 | Keystones that close a loop through other pieces | 24 / 25 (Crossed Brushes = amplifier, reported) | yes |
 Real-graph costs per engine (G/I/V/S) are printed by the test; examples: E17 Quake Reaper 13/27/26/27, E27 Iron Hymn
 22/28/22/28, E01 Shatterline 25/11/25/24, E32 Inlaid Needle 44/38/60/43 (the one engine out of Vowkeeper's reach).
+
+Build Lab after the inner-ring regeneration (default run, 56 builds x 8 scenarios, 1624 fights): engine loops closed
+in any scenario 37/40 (same), closed in >= 50% of intended fights 33/40 (same), mean intended closure 0.828 (same), win
+rate 0.994 (same). Median DPS ratio vs scenario median: 1-axis 0.79 -> 0.83, adjacent 0.90 -> 0.91, opposite
+0.98 -> 0.96. 22 of 56 sim builds swapped 1-12 filler nodes (mostly the new "+" junction small); no engine lost a piece.
 
 ## 7. Deviations from phase1_tree.md and why
 1. **Notable/Confluence split** is 90 + 6 (Wall of Mercy and Painted Arrow are Confluences inside bridge clusters, as

@@ -104,31 +104,47 @@
     s += `</g><g class="labels">`;
     R.nodes.forEach((n) => {
       if (n.k === "start") return;
+      // Still Pool keystones sit close together in the middle: label them sideways, away from the centre line
+      if (n.k === "keystone" && n.r === "still_pool") {
+        const side = n.x < 0 ? -1 : 1;
+        s += `<text class="lb lb-${n.k}" x="${n.x + side * 18}" y="${n.y}" dy=".35em" text-anchor="${side < 0 ? "end" : "start"}">${esc(n.n)}</text>`;
+        return;
+      }
       s += `<text class="lb lb-${n.k}" x="${n.x}" y="${n.y + (RADIUS[n.k] || 5) + 2}" dy=".9em" text-anchor="middle">${esc(n.n)}</text>`;
     });
     Object.entries(R.regions).forEach(([rid, rg]) => {
       if (rg.kind === "connector" || !regC[rid]) return;
-      // bridges cross the centre: label one spine half (its 3rd node) instead of the centroid
-      const ns = rg.kind === "bridge" ? regC[rid].filter((n) => /_s3$/.test(n.id)).slice(0, 1) : regC[rid];
+      // bridges cross the centre: label the side wheel of one half (its 5 ring nodes) instead of the centroid
+      const ns = rg.kind === "bridge" ? regC[rid].filter((n) => /_m\d$/.test(n.id)).slice(0, 5) : regC[rid];
       let [cx, cy] = centroid(ns.length ? ns : regC[rid]);
       let anchor = "middle";
-      if (rg.kind === "axis") { // axis name sits outward of its start, clear of the card label
+      if (rg.kind === "bridge") { // beside its wheel, on the side away from the bridge keystone/notables
+        const ks = regC[rid].filter((n) => n.k !== "small");
+        const [kx, ky] = centroid(ks.filter((n) => Math.hypot(n.x - cx, n.y - cy) < 90).concat([{ x: cx, y: cy + 1 }]));
+        const d = Math.hypot(cx - kx, cy - ky) || 1;
+        cx += ((cx - kx) / d) * 58; cy += ((cy - ky) / d) * 58;
+      }
+      if (rg.kind === "centre") cy -= 92; // above the pool keystones, below the north start's Threshold
+      if (rg.kind === "axis") { // starts sit on the inner ring: the axis name sits on its spoke, past the Threshold hub
         const st = byId[CARD_START[rg.card]] || R.nodes.find((n) => n.k === "start" && n.ax === ax[0]);
         const d = Math.hypot(st.x, st.y) || 1;
         cx = st.x + (st.x / d) * 150; cy = st.y + (st.y / d) * 150;
-        if (Math.abs(st.y) < 1) { cx = st.x + (st.x / d) * 40; cy = st.y + 48; anchor = st.x > 0 ? "start" : "end"; } // E/W: below, reading outward
+        if (Math.abs(st.y) < 1) { cy += 34; anchor = st.x > 0 ? "start" : "end"; cx += (st.x > 0 ? 1 : -1) * 6; } // E/W: under the spoke
       }
       const ax = rg.axes || [], col = ax.length === 1 ? AXCOL[ax[0]] : ax.length === 2 ? mix(AXCOL[ax[0]], AXCOL[ax[1]]) : "#4a3f33";
       const sub = rg.kind === "axis" ? axisInfo(ax[0]).th : rg.kind === "centre" ? "ศูนย์กลาง" : ax.map((a) => axisInfo(a).th).join("+");
-      s += `<text class="rg rg-${rg.kind}" x="${cx}" y="${rg.kind === "centre" ? cy - 175 : cy}" dy="${rg.kind === "axis" ? ".35em" : 0}" text-anchor="${anchor}" fill="${col}">${esc(rg.name)}<tspan class="rg-sub" dx=".4em">${esc(sub)}</tspan></text>`;
+      s += `<text class="rg rg-${rg.kind}" x="${cx}" y="${cy}" dy="${rg.kind === "axis" ? ".35em" : 0}" text-anchor="${anchor}" fill="${col}">${esc(rg.name)}<tspan class="rg-sub" dx=".4em">${esc(sub)}</tspan></text>`;
     });
-    // card labels beside each start, towards the ring's inside (always visible)
+    // card labels beside each start (always visible). Starts sit on the inner ring; the bridge spine curls round
+    // one side of the start (toward +angle), so the label goes on the other side (-angle tangent).
     c.cards.forEach((cd) => {
       const n = byId[CARD_START[cd.id]], ai = axisInfo(cd.axis);
       const out = Math.hypot(n.x, n.y) || 1, ox = n.x / out, oy = n.y / out;
-      // N/S starts: label towards the ring's inside; E/W starts: label above the start (the inside holds the bridge)
-      const lx = n.x, ly = Math.abs(oy) > 0.5 ? n.y - oy * 100 : n.y - 62;
-      s += `<text class="clb" data-card="${cd.id}" x="${lx}" y="${ly}" text-anchor="middle" fill="${AXCOL[cd.axis]}">${esc(cd.name)}<tspan x="${lx}" dy="1.15em" class="clb-sub">${esc(ai.th)} · ${esc(ai.attr_name)}</tspan></text>`;
+      const tx_ = oy, ty_ = -ox; // -angle tangent (screen y points down)
+      const vertical = Math.abs(ty_) > 0.5;
+      const lx = n.x + tx_ * (vertical ? 0 : 44), ly = n.y + ty_ * (vertical ? 58 : 0) + (vertical && ty_ > 0 ? 6 : -6);
+      const anchor = vertical ? "middle" : tx_ > 0 ? "start" : "end";
+      s += `<text class="clb" data-card="${cd.id}" x="${lx}" y="${ly}" text-anchor="${anchor}" fill="${AXCOL[cd.axis]}">${esc(cd.name)}<tspan x="${lx}" dy="1.15em" class="clb-sub">${esc(ai.th)} · ${esc(ai.attr_name)}</tspan></text>`;
     });
     s += `</g></g></svg>`;
     stage.insertAdjacentHTML("beforeend", s);
