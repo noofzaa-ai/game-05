@@ -55,6 +55,9 @@
     const axisInfo = (id) => c.axes.find((a) => a.id === id) || { id, name: id, th: "", attr_name: "" };
     const cardAxis = (card) => (c.cards.find((x) => x.id === card) || {}).axis || byId[CARD_START[card]].ax;
     const counts = R.counts;
+    // deep link "#plan=zb1...." (app.js routes it here): the plan editor (js/plan.js) imports it
+    const planArg = arg && /^plan=/.test(arg) ? arg.slice(5) : null;
+    if (planArg) arg = null;
 
     main.appendChild(S.el(`<p class="lead">ต้นไม้เต็ม <b>${R.nodes.length} จุด</b> · ${R.edges.length} เส้น จาก <code>data/build/tree.json</code>. เลือกการ์ด = ดูจุดเริ่ม + ค่าเดิน · <b>โหมดวางแผน</b> = กดโหนดเพื่อลงแต้มตามเส้นทางสั้นสุด · ลาก = แพน, ล้อเมาส์/สองนิ้ว = ซูม</p>`));
     const wrap = S.el(`<div class="tree-full">
@@ -72,6 +75,8 @@
       <div class="legend tf-legend" id="tf-legend"></div>
     </div>`);
     main.appendChild(wrap);
+    const planHost = S.el(`<section class="pl" id="pl" aria-label="build plan"></section>`);
+    main.appendChild(planHost);
     const stage = wrap.querySelector(".tree-stage"), panel = wrap.querySelector(".tf-panel"), hoverBox = wrap.querySelector(".tf-hover"), hud = wrap.querySelector(".tf-hud");
     const selCard = wrap.querySelector("#tf-card"), selCol = wrap.querySelector("#tf-col"), q = wrap.querySelector("#tf-q");
     const planBtn = wrap.querySelector("#tf-plan");
@@ -370,11 +375,13 @@
       const u = used(), b = budget();
       hud.innerHTML = `<b class="${u > b ? "over" : ""}">${u}/${b}</b> ${ATTR_ORDER.map(([a, ax]) => `<span style="color:${AXCOL[ax]}">${a[0].toUpperCase() + a.slice(1, 3)} ${at[a] || 0}</span>`).join(" ")}`;
     }
+    const listeners = [];
     function refresh() {
       drawHud();
       drawCard();
       drawPlan();
       renderPanel(drawSelection());
+      listeners.forEach((f) => f());
     }
 
     // ---- zoom / pan (transform the viewport group); labels keep a readable screen size via --inv
@@ -510,13 +517,7 @@
     wrap.querySelector("#tf-zoomcard").addEventListener("click", () => focusCard(350));
     selCol.addEventListener("change", paint);
     selCard.addEventListener("change", () => setCard(selCard.value));
-    planBtn.addEventListener("click", () => {
-      planning = !planning;
-      planBtn.setAttribute("aria-pressed", String(planning));
-      planBtn.classList.toggle("on", planning);
-      clearHover();
-      refresh();
-    });
+    planBtn.addEventListener("click", () => { setPlanning(!planning); refresh(); });
     q.addEventListener("input", () => {
       const t = q.value.trim().toLowerCase();
       R.nodes.forEach((n) => nodeEl[n.id].classList.toggle("hit", !!t && (n.n.toLowerCase().includes(t) || n.id.includes(t) || (n.c || []).concat(n.p || []).includes(t))));
@@ -547,6 +548,43 @@
           keystones: [...plan].filter((id) => byId[id].k === "keystone"), selected };
       },
     };
+
+    // API for the plan editor (js/plan.js): the tree part of a build plan is this view's per-card allocation
+    function setPlanning(on) {
+      planning = !!on;
+      planBtn.setAttribute("aria-pressed", String(planning));
+      planBtn.classList.toggle("on", planning);
+      clearHover();
+    }
+    S.treeApi = {
+      card: () => card,
+      start: (cd) => CARD_START[cd || card],
+      nodes: () => [...plan].filter((id) => id !== CARD_START[card]).sort(),
+      used: () => used(),
+      budget: () => budget(),
+      insight: () => insight,
+      attrs: () => { const at = {}; plan.forEach((id) => Object.entries(byId[id].at || {}).forEach(([a, v]) => (at[a] = (at[a] || 0) + v))); return at; },
+      node: (id) => byId[id],
+      setInsight: (v) => { if (insight !== !!v) { insight = !!v; refresh(); } },
+      setCard: (cd) => { if (CARD_START[cd]) setCard(cd); },
+      // replace a card's allocation; unknown / other-start / disconnected ids are dropped (returned)
+      load: (cd, ids, ins, showPlan) => {
+        if (!CARD_START[cd]) return { dropped: ids || [] };
+        const want = (ids || []).map(String);
+        const ok = want.filter((id) => byId[id] && byId[id].k !== "start");
+        const set = connectedPart(new Set([CARD_START[cd], ...ok]), CARD_START[cd]);
+        const dropped = want.filter((id) => id !== CARD_START[cd] && !set.has(id));
+        (history[cd] = history[cd] || []).push([...(cd === card ? plan : planOf(cd))]);
+        storePlan(cd, set);
+        if (ins != null) insight = !!ins;
+        if (showPlan) setPlanning(true);
+        if (cd !== card) setCard(cd); else { plan = planOf(card); planBfs = null; refresh(); }
+        return { dropped };
+      },
+      setPlanning: (on) => { setPlanning(on); refresh(); },
+      onChange: (fn) => listeners.push(fn),
+    };
+    if (S.planEditor) S.planEditor(planHost, S.treeApi, planArg);
 
     // initial: arg = a node id (deep link) or a card id
     if (arg && CARD_START[arg]) { card = arg; plan = planOf(card); selCard.value = card; }
