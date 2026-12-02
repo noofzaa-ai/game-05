@@ -406,6 +406,10 @@ svg .hit:hover { filter: brightness(1.12); }
   .pl-dlg { max-height: calc(100vh - 8px); width: calc(100vw - 16px); }
   .pl-dlg-in { max-height: calc(100vh - 12px); }
 }
+#pl, .tree-full { scroll-margin-top: 52px; } /* clear the sticky tab bar on jumps */
+.tree-tools .pl-jump { padding: 0 10px; font-weight: 600; display: none; }
+.pl h3 .pl-jump-tree { display: none; font-family: var(--font); font-size: 12px; font-weight: 600; vertical-align: middle; margin-left: 8px; }
+@media (max-width: 900px) { .tree-tools .pl-jump, .pl h3 .pl-jump-tree { display: inline-block; } }
 /* ==== end BUILD PLAN ==== */
 
 /* ---- build-system icons (review set) ---- */

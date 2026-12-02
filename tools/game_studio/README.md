@@ -33,8 +33,9 @@ you set the rest:
 
 1. **Card + tree**: pick the card above the tree, press ✎ and click nodes (Insight = 73-point budget).
 2. **Weapon kit** (8 kits; dashed tiles marked *Phase 2* are design-only weapons), **gear band** 1-4, card **level**
-   (only for the preview: rune sockets 1/2/3 at L1/L10/L22, Tier II L12, Tier III L28, Ink `4 + floor(L x 0.4)`; not in
-   the share code, the sim uses L50).
+   1-50 (rune sockets 1/2/3 at L1/L10/L22, Tier II L12, Tier III L28, Ink `4 + floor(L x 0.4)`). It is the optional
+   `level` field of the plan (right after `insight`), left out of the code at the default 50 so older codes stay valid.
+   On a phone, "↓ ไปที่แผนบิลด์" in the tree toolbar jumps to the editor ("↑ กลับไปต้นไม้" goes back).
 3. **4 skill slots**: the picker lists usable skills first; skills whose attribute requirement is not met are shown
    greyed with the reason (the practice-yard sim still runs them and reports it); skills the weapon cannot use are hidden
    behind "show unusable".

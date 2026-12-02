@@ -26,7 +26,7 @@
     pasteTitle: "วางโค้ดแชร์หรือลิงก์", pastePh: "zb1.… หรือ http://127.0.0.1:8793/#plan=zb1.…", importBtn: "นำเข้าเป็นแผนใหม่", cancel: "ยกเลิก",
     importedAs: (n) => `นำเข้าแล้วเป็น "${n}"`, sharedName: "แผนที่แชร์มา",
     weapon: "อาวุธ (kit)", phase2: "Phase 2", phase2Tip: "อาวุธ Phase 2: ยังเป็นแบบ (ไม่มีโมเดล/ท่า) ซิมใช้แท็ก kit ตามเอกสาร",
-    band: "แถบเกียร์ (gear band)", bandZone: (z) => `≈ โซน ${z}`, level: "เลเวลการ์ด", levelTip: "ช่องรูน 1 (L1) / 2 (L10) / 3 (L22) · Tier II L12 · Tier III L28 · Ink 4 + floor(L×0.4). ไม่อยู่ในโค้ดแชร์: ซิมใช้ L50",
+    band: "แถบเกียร์ (gear band)", bandZone: (z) => `≈ โซน ${z}`, level: "เลเวลการ์ด", levelTip: "ช่องรูน 1 (L1) / 2 (L10) / 3 (L22) · Tier II L12 · Tier III L28 · Ink 4 + floor(L×0.4). อยู่ในโค้ดแชร์ (level, ค่าเริ่ม 50)",
     insight: "Insight (งบ 73)", scenario: "ฉากที่ตั้งใจ (ไม่บังคับ)", none: "ไม่ระบุ",
     points: "แต้มต้นไม้", attrs: "ค่าแกน", ink: "Ink", inkOver: (n) => `เกิน ${n}`,
     skills: "สกิล 4 ช่อง", addSkill: "+ เลือกสกิล", change: "เปลี่ยน", remove: "เอาออก", emptySlot: "ช่องว่าง",
@@ -46,7 +46,7 @@
     win: "ชนะ", ttk: "เวลาเคลียร์", taken: "ดาเมจที่รับ/ไฟต์", dps: "DPS", deaths: "ตาย", noWin: "ไม่ชนะ",
     pieSkill: "ดาเมจตามสกิล / รูน / โหนด", pieLayer: "ดาเมจตามชั้น", hooks: "ตะขอที่ทำงาน (ต่อไฟต์)", produced: "ผลิต", consumed: "ใช้",
     triggers: "ทริกเกอร์", loop: "ขั้นของวงจร", issues: "ปัญหาที่ซิมรายงาน", noIssues: "ซิมไม่รายงานปัญหา", noData: "ไม่มีข้อมูล",
-    scenRow: "ฉาก", resultOf: (n) => `ผลซิม: ${n}`,
+    scenRow: "ฉาก", toPlan: "ไปที่แผนบิลด์", toTree: "กลับไปต้นไม้", resultOf: (n) => `ผลซิม: ${n}`,
   };
 
   // ------------------------------------------------------------ codec (mirror of logic/build/build_plan.gd)
@@ -64,8 +64,12 @@
   };
   // canonical v1 object: fixed key order, sorted unique nodes, runes only for chosen skills, empty optionals dropped
   function canon(p) {
-    const o = { v: 1, card: String(p.card || ""), weapon_kit: String(p.weapon_kit || ""), gear_band: Math.max(1, Math.min(4, p.gear_band | 0 || 1)),
-      insight: !!p.insight, nodes: [...new Set((p.nodes || []).map(String))].sort(), skills: (p.skills || []).map(String).slice(0, 4), runes: {} };
+    const o = { v: 1, card: String(p.card || ""), weapon_kit: String(p.weapon_kit || ""), gear_band: Math.max(1, Math.min(4, p.gear_band | 0 || 1)), insight: !!p.insight };
+    const lv = Math.max(1, Math.min(50, p.level | 0 || 50));
+    if (lv !== 50) o.level = lv; // optional, right after insight; omitted at the default 50 so older codes stay identical
+    o.nodes = [...new Set((p.nodes || []).map(String))].sort();
+    o.skills = (p.skills || []).map(String).slice(0, 4);
+    o.runes = {};
     o.skills.forEach((sid) => {
       const l = (p.runes || {})[sid];
       if (l && l.length) o.runes[sid] = l.map((r) => ({ id: String(r.id), tier: Math.max(1, Math.min(3, r.tier | 0 || 1)) }));
@@ -93,6 +97,7 @@
     if (typeof o.card !== "string" || typeof o.weapon_kit !== "string") return { error: "ไม่มี card / weapon_kit" };
     if (!Number.isInteger(o.gear_band) || o.gear_band < 1 || o.gear_band > 4) return { error: "gear_band ต้องเป็น 1-4" };
     if (typeof o.insight !== "boolean") return { error: "insight ต้องเป็น true/false" };
+    if (o.level != null && (!Number.isInteger(o.level) || o.level < 1 || o.level > 50)) return { error: "level ต้องเป็น 1-50" };
     if (!isStrList(o.nodes) || !isStrList(o.skills) || o.skills.length > 4) return { error: "nodes / skills ไม่ถูกรูปแบบ" };
     if (!o.runes || typeof o.runes !== "object" || Array.isArray(o.runes)) return { error: "runes ต้องเป็นออบเจกต์" };
     for (const [k, l] of Object.entries(o.runes)) {
@@ -179,12 +184,14 @@
     Object.values(D.scenarios).forEach((s) => (bandZone[s.band + 1] = s.zone));
     const zones = [...new Set(Object.values(D.scenarios).map((s) => s.zone))];
     const store = loadStore();
+    const lvOf = (e) => e.plan.level || 50;
+    store.plans.forEach((e) => { if (e.level && e.level !== 50 && !e.plan.level) e.plan.level = e.level; delete e.level; e.plan = canon(e.plan); });
     let ui = { compare: "", zone: "", kind: "boss", seeds: 5, showAll: false, results: null, busy: false, status: null };
     const cur = () => store.plans.find((p) => p.id === store.cur);
     const defaultWeapon = (card) => ({ greatsword: "greatsword", magic: "magic", blade: "blade", longbow: "longbow" })[(cardRow[card] || {}).default_weapon] ||
       ((D.presets && Object.values(D.presets).find((b) => b.card === card)) || {}).weapon || "greatsword";
     function newEntry(name, plan, level) {
-      const e = { id: uid(), name, level: level || 50, updated: Date.now(), plan: canon(plan) };
+      const e = { id: uid(), name, updated: Date.now(), plan: canon(Object.assign({}, plan, level && !plan.level ? { level } : {})) };
       store.plans.push(e); store.cur = e.id; saveStore(store);
       return e;
     }
@@ -270,7 +277,7 @@
       return out;
     }
     function validate(e) {
-      const p = e.plan, lv = e.level || 50, items = [];
+      const p = e.plan, lv = lvOf(e), items = [];
       const add = (sev, text) => items.push({ sev, text });
       const kit = D.kits[p.weapon_kit] || [];
       const attrs = attrsOf(p.nodes), { flags, treeInk } = flagsOf(p.nodes);
@@ -338,6 +345,12 @@
       return b ? `${b.name} (Build Lab)` : null;
     }
 
+    const tools = document.querySelector(".tree-tools");
+    if (tools && !tools.querySelector(".pl-jump")) {
+      const jb = S.el(`<button type="button" class="pl-jump" title="${T.toPlan}">↓ ${T.toPlan}</button>`);
+      jb.addEventListener("click", () => host.scrollIntoView({ block: "start", behavior: "smooth" }));
+      tools.insertBefore(jb, tools.querySelector(".tf-zoom"));
+    }
     // ---------- initial plan: link > saved current > the tree's state
     let flash = "";
     if (planArg) {
@@ -383,7 +396,7 @@
       const link = location.origin + location.pathname + "#plan=" + code;
       const cd = cardRow[p.card] || {};
       const attrBars = ["weight", "wit", "heart", "flick"].map((a) => `<span class="pl-attr c-${ATTR_AXIS[a]}"><b>${v.attrs[a] || 0}</b> ${ATTR_NAME[a]}</span>`).join("");
-      let h = `<h3>${T.title}</h3><p class="lead">${T.lead}</p>`;
+      let h = `<h3>${T.title} <button type="button" class="pl-jump-tree" title="${T.toTree}">↑ ${T.toTree}</button></h3><p class="lead">${T.lead}</p>`;
       if (flash) h += `<p class="note pl-flash" role="status">${esc(flash)}</p>`;
       // saved plans + share
       h += `<div class="pl-top">
@@ -408,7 +421,7 @@
         }).join("")}</fieldset>
         <div class="pl-row pl-nums">
           <fieldset class="pl-band"><legend>${T.band}</legend>${[1, 2, 3, 4].map((b) => `<label class="${p.gear_band === b ? "on" : ""}"><input type="radio" name="pl-band" value="${b}"${p.gear_band === b ? " checked" : ""}>${b}</label>`).join("")}<small>${esc(T.bandZone(bandZone[p.gear_band] || "?"))}</small></fieldset>
-          <label title="${esc(T.levelTip)}">${T.level} <select id="pl-level">${Array.from({ length: 50 }, (_, i) => i + 1).map((l) => `<option${l === e.level ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+          <label title="${esc(T.levelTip)}">${T.level} <select id="pl-level">${Array.from({ length: 50 }, (_, i) => i + 1).map((l) => `<option${l === lvOf(e) ? " selected" : ""}>${l}</option>`).join("")}</select></label>
           <label class="pl-chk"><input type="checkbox" id="pl-insight"${p.insight ? " checked" : ""}> ${T.insight}</label>
           <label>${T.scenario} <select id="pl-scen"><option value="">${T.none}</option>${Object.keys(D.scenarios).map((s) => `<option${p.scenario === s ? " selected" : ""}>${s}</option>`).join("")}</select></label>
         </div>
@@ -419,7 +432,7 @@
         </div>
       </div>`;
       // skills
-      h += `<div class="pl-box"><h4>${T.skills} <small class="src">ช่องรูน ${v.sockets} · ขั้นสูงสุด ${ROMAN[v.tcap]} (L${e.level})</small></h4><div class="pl-skills">`;
+      h += `<div class="pl-box"><h4>${T.skills} <small class="src">ช่องรูน ${v.sockets} · ขั้นสูงสุด ${ROMAN[v.tcap]} (L${lvOf(e)})</small></h4><div class="pl-skills">`;
       const maxSkills = v.flags.max_skills || D.rules.max_skills;
       for (let i = 0; i < 4; i++) {
         const sid = p.skills[i];
@@ -583,6 +596,7 @@
     // ---------- events
     function wire(e, v, simSel) {
       const p = e.plan, $ = (s) => host.querySelector(s), $$ = (s) => host.querySelectorAll(s);
+      $(".pl-jump-tree").addEventListener("click", () => document.querySelector(".tree-full").scrollIntoView({ block: "start", behavior: "smooth" }));
       $("#pl-name").addEventListener("change", (ev) => { e.name = ev.target.value.trim() || e.name; touch(); render(); });
       $$(".pl-open").forEach((b) => b.addEventListener("click", () => {
         if (b.dataset.id === store.cur) return;
@@ -591,7 +605,7 @@
       }));
       $$(".pl-dupl").forEach((b) => b.addEventListener("click", () => {
         const src = store.plans.find((x) => x.id === b.dataset.id);
-        const ne = newEntry(src.name + " (สำเนา)", JSON.parse(JSON.stringify(src.plan)), src.level);
+        const ne = newEntry(src.name + " (สำเนา)", JSON.parse(JSON.stringify(src.plan)));
         pushToTree(ne, true); flash = ""; render();
       }));
       $$(".pl-del").forEach((b) => b.addEventListener("click", () => {
@@ -622,7 +636,7 @@
       $("#pl-code").addEventListener("focus", (ev) => ev.target.select());
       $$("input[name=pl-kit]").forEach((r) => r.addEventListener("change", () => { p.weapon_kit = r.value; touch(); render(); }));
       $$("input[name=pl-band]").forEach((r) => r.addEventListener("change", () => { p.gear_band = +r.value; ui.zone = ""; touch(); render(); }));
-      $("#pl-level").addEventListener("change", (ev) => { e.level = +ev.target.value; touch(); render(); });
+      $("#pl-level").addEventListener("change", (ev) => { p.level = +ev.target.value; touch(); render(); });
       $("#pl-insight").addEventListener("change", (ev) => { p.insight = ev.target.checked; touch(); api.setInsight(p.insight); render(); });
       $("#pl-scen").addEventListener("change", (ev) => { p.scenario = ev.target.value || undefined; ui.zone = ""; touch(); render(); });
       $$(".pl-add-skill").forEach((b) => b.addEventListener("click", () => pickSkill(e, v, +b.dataset.i)));
@@ -737,7 +751,7 @@
 
     // test hook for tools/game_studio/shots_plan.py
     window.__plan = {
-      state: () => { const e = cur(); return { name: e.name, plan: canon(e.plan), code: encode(e.plan), level: e.level, checks: validate(e).items, saved: store.plans.length, runner: ui.status }; },
+      state: () => { const e = cur(); return { name: e.name, plan: canon(e.plan), code: encode(e.plan), level: lvOf(e), checks: validate(e).items, saved: store.plans.length, runner: ui.status }; },
       decode, encode,
       addSkill: (sid) => { const e = cur(); if (e.plan.skills.length < 4 && !e.plan.skills.includes(sid)) e.plan.skills.push(sid); touch(); render(); },
       addRune: (sid, rid, tier) => { const e = cur(); (e.plan.runes[sid] = e.plan.runes[sid] || []).push({ id: rid, tier: tier || 1 }); touch(); render(); },

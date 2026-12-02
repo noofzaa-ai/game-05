@@ -76,6 +76,19 @@ def main():
             page.evaluate("window.__plan.addRune('frost_lance', 'fork', 1)")  # fits (projectile)
             page.evaluate("window.__plan.addRune('ink_veil', 'ember_ink', 1)")  # misfit: not damaging -> warning
             page.select_option("#pl .pl-squad[data-i='0']", "partner_wall"); page.wait_for_timeout(80)
+            # level: default 50 is left out of the code; 30 goes in right after insight
+            check("level" not in page.evaluate("window.__plan.state().plan"), f"{label}: level 50 omitted")
+            page.select_option("#pl-level", "30"); page.wait_for_timeout(80)
+            keys = list(page.evaluate("window.__plan.state().plan").keys())
+            check(keys[:6] == ["v", "card", "weapon_kit", "gear_band", "insight", "level"], f"{label}: level after insight {keys}")
+            if phone:  # jump buttons (phone only)
+                page.evaluate("scrollTo(0, 0)")
+                page.click(".tree-tools .pl-jump"); page.wait_for_timeout(700)
+                check(abs(page.evaluate("document.querySelector('#pl').getBoundingClientRect().top")) < 80, f"{label}: jump to plan")
+                shot("jump_to_plan")
+                page.click("#pl .pl-jump-tree"); page.wait_for_timeout(700)
+                check(abs(page.evaluate("document.querySelector('.tree-full').getBoundingClientRect().top")) < 80, f"{label}: jump back to tree")
+                shot("jump_tree_btn")
             st = page.evaluate("window.__plan.state()")
             report[f"{label}/built"] = {"code_len": len(st["code"]), "plan": st["plan"], "checks": [c["sev"] + ": " + c["text"] for c in st["checks"]]}
             check(len(st["plan"]["skills"]) == 4, f"{label}: 4 skills")
