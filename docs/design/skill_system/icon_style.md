@@ -266,6 +266,10 @@ Frames re-rendered in code with section 2b colours (0 calls). Glyphs redrawn (`g
 Not redrawn (budget): Tempo glyphs still amber (gathered_breath, opening_stroke, delayed_seal) and Ward glyphs still
 pine green (ink_leech, brush_shield, provoke, shared_ink, clear_water, keep_away) inside the new silver / bronze
 frames; spreading_rot keeps its olive drops; venom keeps an olive flask. They read, but are off-scheme (~10 calls).
+Fixed 2026-12-02 (`gen recolor2`, `check_recolor2.json`, 13 calls, all pass first try): Tempo -> silver/slate
+(gathered_breath, opening_stroke, delayed_seal), Ward -> bronze (ink_leech, brush_shield, provoke, shared_ink,
+clear_water, keep_away; Ward glyph palette's pine green replaced by dark bronze `#6E4A26`), blight details -> acid
+yellow-green (spreading_rot, venom), plus jolt (purple impact star) and rallying_cry (cream horn, pink band).
 
 ## 6. Glyph prompt template (Codex)
 

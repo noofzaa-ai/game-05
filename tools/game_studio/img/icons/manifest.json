@@ -526,7 +526,7 @@
   "rallying_cry": {
    "name": "Rallying Cry",
    "frame": "utility",
-   "glyph": "rallying_cry_glyph_full_a1",
+   "glyph": "rallying_cry_glyph_recolor2_a1",
    "check_ok": true,
    "element": "neutral",
    "req": "none",
@@ -816,7 +816,7 @@
   "brush_shield": {
    "name": "Brush Shield",
    "frame": "ward",
-   "glyph": "brush_shield_glyph_p1b_a1",
+   "glyph": "brush_shield_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1008,7 +1008,7 @@
   "gathered_breath": {
    "name": "Gathered Breath",
    "frame": "tempo",
-   "glyph": "gathered_breath_glyph_full_a1",
+   "glyph": "gathered_breath_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1032,7 +1032,7 @@
   "opening_stroke": {
    "name": "Opening Stroke",
    "frame": "tempo",
-   "glyph": "opening_stroke_glyph_full_a1",
+   "glyph": "opening_stroke_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1044,7 +1044,7 @@
   "delayed_seal": {
    "name": "Delayed Seal",
    "frame": "tempo",
-   "glyph": "delayed_seal_glyph_full_a1",
+   "glyph": "delayed_seal_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1104,7 +1104,7 @@
   "venom": {
    "name": "Venom",
    "frame": "affliction",
-   "glyph": "venom_glyph_full_a1",
+   "glyph": "venom_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1116,7 +1116,7 @@
   "jolt": {
    "name": "Jolt",
    "frame": "affliction",
-   "glyph": "jolt_glyph_recolor_a2",
+   "glyph": "jolt_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1140,7 +1140,7 @@
   "ink_leech": {
    "name": "Ink Leech",
    "frame": "ward",
-   "glyph": "ink_leech_glyph_full_a1",
+   "glyph": "ink_leech_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1152,7 +1152,7 @@
   "provoke": {
    "name": "Provoke",
    "frame": "ward",
-   "glyph": "provoke_glyph_full_a1",
+   "glyph": "provoke_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1176,7 +1176,7 @@
   "shared_ink": {
    "name": "Shared Ink",
    "frame": "ward",
-   "glyph": "shared_ink_glyph_full_a1",
+   "glyph": "shared_ink_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1188,7 +1188,7 @@
   "clear_water": {
    "name": "Clear Water",
    "frame": "ward",
-   "glyph": "clear_water_glyph_full_a1",
+   "glyph": "clear_water_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1200,7 +1200,7 @@
   "keep_away": {
    "name": "Keep Away",
    "frame": "ward",
-   "glyph": "keep_away_glyph_full_a1",
+   "glyph": "keep_away_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1296,7 +1296,7 @@
   "spreading_rot": {
    "name": "Spreading Rot",
    "frame": "legend",
-   "glyph": "spreading_rot_glyph_full_a1",
+   "glyph": "spreading_rot_glyph_recolor2_a1",
    "check_ok": true,
    "element": null,
    "req": null,
@@ -1532,5 +1532,5 @@
    }
   ]
  },
- "bytes": 855945
+ "bytes": 857367
 }

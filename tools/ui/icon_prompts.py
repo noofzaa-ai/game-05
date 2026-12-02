@@ -66,7 +66,7 @@ PALETTES = {  # Boss 2026-12-02 colour scheme (frames: build_icon_brush_mock.EL 
     'power': {'deep red': '#B02A20', 'brick': '#942712', 'warm ochre': '#E29C1B', 'iron grey': '#7C7470'},
     'tempo': {'silver white': '#BCC4CC', 'slate grey': '#7C8894', 'warm cream': '#F7E5BB'},
     'affliction': {'plum purple': '#843F95', 'pale plum': '#BD8FC8', 'vermilion red': '#D03719'},
-    'ward': {'bronze': '#B0783A', 'pale bronze': '#DDB27A', 'pine green': '#2E844B'},
+    'ward': {'bronze': '#B0783A', 'pale bronze': '#DDB27A', 'dark bronze': '#6E4A26'},
     'trigger': {'indigo': '#5050B4', 'pale indigo': '#A8A8DC', 'vermilion red': '#D03719'},
     'legend': {'old gold': '#CF9419', 'pale gold': '#F7D683', 'seal red': '#BF2C17'},
 }

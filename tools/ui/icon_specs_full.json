@@ -250,8 +250,8 @@
    "frame": "utility",
    "element": "neutral",
    "req": "none",
-   "theme": "power",
-   "subject": "a big chunky ochre war horn with a fat red band, three fat curved sound arcs coming out of its bell."
+   "theme": "heal",
+   "subject": "a big chunky cream war horn with a fat rose-pink band, three fat curved rose-pink sound arcs coming out of its bell."
   },
   {
    "id": "lantern_ground",
@@ -406,7 +406,7 @@
    "name": "Gathered Breath",
    "frame": "tempo",
    "theme": "tempo",
-   "subject": "a rune sigil: one fat amber spiral swirl drawing inward to a round cream dot at its centre."
+   "subject": "a rune sigil: one fat silver-white spiral swirl drawing inward to a round slate-grey dot at its centre."
   },
   {
    "id": "twin_charge",
@@ -420,14 +420,14 @@
    "name": "Opening Stroke",
    "frame": "tempo",
    "theme": "tempo",
-   "subject": "a rune sigil: a fat amber half sun rising over one thick flat ink horizon stroke."
+   "subject": "a rune sigil: a fat silver-white half sun with slate-grey rays rising over one thick flat black ink horizon stroke."
   },
   {
    "id": "delayed_seal",
    "name": "Delayed Seal",
    "frame": "tempo",
    "theme": "tempo",
-   "subject": "a rune sigil: a fat round amber seal stamp with a chunky cream hourglass emblem on it."
+   "subject": "a rune sigil: a fat round slate-grey seal stamp with a chunky silver-white hourglass emblem on it."
   },
   {
    "id": "relay",
@@ -462,14 +462,14 @@
    "name": "Venom",
    "frame": "affliction",
    "theme": "blight",
-   "subject": "a rune sigil: a wide squat olive flask with a fat bubbling bog-green liquid and two round bubbles above it."
+   "subject": "a rune sigil: a wide squat glass flask full of acid yellow-green bubbling liquid with two round pale-lime bubbles above it."
   },
   {
    "id": "jolt",
    "name": "Jolt",
    "frame": "affliction",
    "theme": "affliction",
-   "subject": "a rune sigil: a wide flat cream slab cracked in the middle with a fat jagged plum impact burst on top and two small fat round stun circles above it."
+   "subject": "a rune sigil: one big fat plum-purple impact star with four thick broad points, sitting on a wide flat cream slab with one crack."
   },
   {
    "id": "undertow",
@@ -483,14 +483,14 @@
    "name": "Ink Leech",
    "frame": "ward",
    "theme": "ward",
-   "subject": "a rune sigil: a fat round pine-green drop with a cream heart inside, sipped through one thick curved cream straw."
+   "subject": "a rune sigil: a fat round bronze drop with a cream heart inside, sipped through one thick curved cream straw."
   },
   {
    "id": "provoke",
    "name": "Provoke",
    "frame": "ward",
    "theme": "ward",
-   "subject": "a rune sigil: a big chunky cream fist with one finger beckoning, over a fat pine-green circle."
+   "subject": "a rune sigil: a big chunky cream fist with one finger beckoning, over a fat round bronze disc."
   },
   {
    "id": "dull_edge",
@@ -504,21 +504,21 @@
    "name": "Shared Ink",
    "frame": "ward",
    "theme": "ward",
-   "subject": "a rune sigil: one fat pine-green ink drop splitting into two smaller round drops below it."
+   "subject": "a rune sigil: one fat bronze ink drop splitting into two smaller round pale-bronze drops below it."
   },
   {
    "id": "clear_water",
    "name": "Clear Water",
    "frame": "ward",
    "theme": "ward",
-   "subject": "a rune sigil: a fat round pale sage water drop with one thick cream wave line across it."
+   "subject": "a rune sigil: a fat round pale-bronze water drop with one thick cream wave line across it and a dark bronze outline band."
   },
   {
    "id": "keep_away",
    "name": "Keep Away",
    "frame": "ward",
    "theme": "ward",
-   "subject": "a rune sigil: a fat round pine-green dot with two thick cream arrows pushing outward from it to left and right."
+   "subject": "a rune sigil: a fat round bronze dot with two thick cream arrows pushing outward from it to left and right."
   },
   {
    "id": "on_evade",
@@ -574,7 +574,7 @@
    "name": "Spreading Rot",
    "frame": "legend",
    "theme": "legend_blight",
-   "subject": "a rune sigil: a fat round old-gold seal circle with four fat olive poison drops spreading outward from it."
+   "subject": "a rune sigil: a fat round old-gold seal circle with four fat acid yellow-green poison drops spreading outward from it."
   },
   {
    "id": "prism",
