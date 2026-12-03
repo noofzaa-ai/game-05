@@ -1,0 +1,202 @@
+{
+  "id": "elder_grove_kit_01",
+  "version": 1,
+  "source_file": "elder_grove_props.fbx",
+  "source_bytes": 133980268,
+  "source_triangles": 1748143,
+  "triangles": 14599,
+  "glb_bytes": 776032,
+  "albedo": [
+    "elder_kit_albedo.png",
+    1024
+  ],
+  "data_maps": "none (flat cel: metallic 0, roughness 1)",
+  "pieces": {
+    "standing_stone": {
+      "source_meshes": [
+        "part_0"
+      ],
+      "source_triangles": 87444,
+      "triangles": 400,
+      "size_godot_whd": [
+        0.926,
+        1.909,
+        0.601
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.9,
+      "fit_scale": 10.456
+    },
+    "fallen_log": {
+      "source_meshes": [
+        "part_1"
+      ],
+      "source_triangles": 86810,
+      "triangles": 700,
+      "size_godot_whd": [
+        2.612,
+        0.849,
+        1.475
+      ],
+      "fit_axis": "x",
+      "fit_metres": 2.6,
+      "fit_scale": 15.21
+    },
+    "stump": {
+      "source_meshes": [
+        "part_2"
+      ],
+      "source_triangles": 140004,
+      "triangles": 1200,
+      "size_godot_whd": [
+        1.489,
+        1.405,
+        1.056
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.4,
+      "fit_scale": 9.916
+    },
+    "corner_tree": {
+      "source_meshes": [
+        "part_3"
+      ],
+      "source_triangles": 141514,
+      "triangles": 2600,
+      "size_godot_whd": [
+        5.071,
+        4.607,
+        2.867
+      ],
+      "fit_axis": "z",
+      "fit_metres": 4.6,
+      "fit_scale": 28.723
+    },
+    "cliff_edge": {
+      "source_meshes": [
+        "part_4"
+      ],
+      "source_triangles": 100528,
+      "triangles": 700,
+      "size_godot_whd": [
+        3.994,
+        1.508,
+        1.31
+      ],
+      "fit_axis": "x",
+      "fit_metres": 4.0,
+      "fit_scale": 20.758
+    },
+    "root_wall": {
+      "source_meshes": [
+        "part_5"
+      ],
+      "source_triangles": 63362,
+      "triangles": 600,
+      "size_godot_whd": [
+        1.986,
+        0.588,
+        0.481
+      ],
+      "fit_axis": "x",
+      "fit_metres": 2.0,
+      "fit_scale": 12.123
+    },
+    "vine_gate": {
+      "source_meshes": [
+        "part_6"
+      ],
+      "source_triangles": 86128,
+      "triangles": 2200,
+      "size_godot_whd": [
+        4.397,
+        3.445,
+        0.948
+      ],
+      "fit_axis": "x",
+      "fit_metres": 4.4,
+      "fit_scale": 25.96
+    },
+    "stone_lantern": {
+      "source_meshes": [
+        "part_7"
+      ],
+      "source_triangles": 116314,
+      "triangles": 900,
+      "size_godot_whd": [
+        1.017,
+        1.496,
+        0.891
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "fit_scale": 8.99
+    },
+    "stone_lantern_b": {
+      "source_meshes": [
+        "part_8"
+      ],
+      "source_triangles": 101848,
+      "triangles": 900,
+      "size_godot_whd": [
+        1.017,
+        1.501,
+        0.831
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "fit_scale": 9.185
+    },
+    "moss_shrine": {
+      "source_meshes": [
+        "part_12",
+        "part_13"
+      ],
+      "source_triangles": 281005,
+      "triangles": 1599,
+      "size_godot_whd": [
+        2.604,
+        1.822,
+        2.037
+      ],
+      "fit_axis": "x",
+      "fit_metres": 2.6,
+      "fit_scale": 14.748
+    },
+    "glowcap_a": {
+      "source_meshes": [
+        "part_9",
+        "part_15",
+        "part_17"
+      ],
+      "source_triangles": 262388,
+      "triangles": 1400,
+      "size_godot_whd": [
+        1.253,
+        1.504,
+        0.911
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "fit_scale": 8.302
+    },
+    "glowcap_b": {
+      "source_meshes": [
+        "part_10",
+        "part_11",
+        "part_14",
+        "part_16"
+      ],
+      "source_triangles": 280798,
+      "triangles": 1400,
+      "size_godot_whd": [
+        1.69,
+        1.493,
+        1.395
+      ],
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "fit_scale": 10.217
+    }
+  }
+}
