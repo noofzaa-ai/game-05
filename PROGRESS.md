@@ -2,6 +2,11 @@
 
 อัปเดตล่าสุด: 2026-11-29 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
 
+## ▶ 2026-12-03 — Elder Grove kit (Boss FBX) เข้า 3 แมพแล้ว (ยังไม่ deploy)
+- ทำตาม assets_spec.md: ต้นฉบับอยู่ art_source/props/elder_grove/ (gitignore), ชุดเกม art/props/elder_grove/ (11 ชิ้น, color1024/normal512/MR512, ปรับสีเข้าโทน grove ใน derivative); ต้นไม้ใหญ่/พื้น/ของแบนยังเป็น procedural เพราะ kit ไม่มี
+- ข้อสังเกต: gl_compatibility แสดง texel ตามค่าที่เก็บ แต่ vertex color linear แสดงเป็น lin(สี) ดังนั้นสีเป้าของ texture ต้องเทียบกับสีที่แสดงจริง ไม่ใช่ palette sRGB ของตัวสร้าง
+- ดาวน์โหลดต่อเครื่อง +1.56 MB (build ท้องถิ่น f563e7a2c697 -> db8db1097508)
+
 ## ▶ ล่าสุด (2026-11-28/29) — staging web `e7511614344a` (HEAD 480c44fc, ยังไม่ push ตั้งแต่ da03b382)
 - ขึ้นแล้ว: combo moment (slow-mo ออฟไลน์, กล้อง, เส้นหมึก, ป้าย, ตัวเลขม่วง), orc boss VFX (ink-dry dissolve, sigil, impact hold; full-screen ink flash ปิดแล้ว), phone VFX trim, HUD flash ramp, camera punch ease, camera shake แบบโยกนุ่ม + hit tint ค่อยๆ (แก้จอกระพริบบนมือถือ/Safari; Chrome ไม่เคยเป็น)
 - เสียง: ElevenLabs ผ่าน 11router (`$ELEVENLABS_ROUTER_TOKEN`, สคริปต์ tools/audio/elevenlabs_*.py) แทนเกือบทั้งหมด; เพลง stage/hub/boss ยังเป็นของเดิม (music API 402 บัญชีฟรี); งบเสียง 10 MB (Boss); ไลเซนส์เชิงพาณิชย์ยังไม่ยืนยัน (Boss: เรื่องเครดิตไม่ใช่หน้าที่เรา)

@@ -2,40 +2,81 @@
   "elder_grove_gate": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 18,
+    "kit_pieces": {
+      "corner_tree": 2,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2,
+      "vine_gate": 1
+    },
     "lights": 2,
-    "mesh_bytes": 325653,
-    "scene_bytes": 2483,
-    "triangles": 24770,
+    "mesh_bytes": 271920,
+    "scene_bytes": 7693,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared colour1024/normal512/MR512 (not per map)",
+    "triangles": 65720,
     "triangles_by_mesh": {
-      "dressing": 13462,
-      "floor": 3736,
-      "kit": 7572
+      "dressing": 12634,
+      "floor": 3714,
+      "kit": 2672,
+      "kit_pieces": 46700
     }
   },
   "elder_grove_heart": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 18,
+    "kit_pieces": {
+      "corner_tree": 3,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2
+    },
     "lights": 2,
-    "mesh_bytes": 323435,
-    "scene_bytes": 2510,
-    "triangles": 24310,
+    "mesh_bytes": 288517,
+    "scene_bytes": 7658,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared colour1024/normal512/MR512 (not per map)",
+    "triangles": 67272,
     "triangles_by_mesh": {
-      "dressing": 14278,
-      "floor": 3896,
-      "kit": 6136
+      "dressing": 14026,
+      "floor": 3874,
+      "kit": 2672,
+      "kit_pieces": 46700
     }
   },
   "elder_grove_shrine": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 18,
+    "kit_pieces": {
+      "corner_tree": 2,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2,
+      "vine_gate": 1
+    },
     "lights": 2,
-    "mesh_bytes": 328430,
-    "scene_bytes": 2494,
-    "triangles": 24976,
+    "mesh_bytes": 273428,
+    "scene_bytes": 7651,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared colour1024/normal512/MR512 (not per map)",
+    "triangles": 66058,
     "triangles_by_mesh": {
-      "dressing": 13588,
-      "floor": 3816,
-      "kit": 7572
+      "dressing": 12892,
+      "floor": 3794,
+      "kit": 2672,
+      "kit_pieces": 46700
     }
   }
 }

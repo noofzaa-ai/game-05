@@ -13,8 +13,13 @@ extends SceneTree
 ##             ring / flagstone path / stepping stones) lie on the board under 0.1 m.
 ##   Dressing  1 surface: the root-and-rotting-log walls north/east/west, hanging roots on the cliff, mossy stones, ferns,
 ##             grass and flowers (the verdant_reach painted props merged), low mushrooms on the open front.
-##   Kit       1 surface: the giant elder tree, corner trees, the vine arch gate, the mossy stone shrine, glow caps; flat
-##             vertex colours, no texture.
+##   Kit       1 surface: the giant elder tree, flat vertex colours, no texture (the generated kit has no elder tree yet).
+##   KitPieces the Elder Grove kit (art/props/elder_grove, tools/blender/build_elder_grove_kit.py): corner trees, the
+##             vine gate, the moss shrine, stone lanterns, standing stones, wall-end stumps, a fallen log, glow caps.
+##             Goblin Base pattern (assets_spec.md): ONE shared mesh .res per piece (art/props/elder_grove/meshes/, the
+##             shared colour 1024 / normal 512 / MR 512 material), referenced by every map's .tscn, never re-embedded.
+##             Placed as MeshInstance3D nodes, not MultiMesh: client/arena_props.gd hide_scene hides every
+##             MultiMeshInstance3D of an arena board's art scene.
 ## Day light: 2-3 warm lantern lights at the shrine (light_lantern markers), no shadows; the rest is baked.
 ## Monster ids are a placeholder fixture (the elder family does not exist yet): the zone's journey will bring the real
 ## waves onto the spots in list order (melee x4, knight, melee, archer, mage), like the orc board.
@@ -22,6 +27,12 @@ extends SceneTree
 const DIRT_TEX := "res://art/maps/goblin_base/painted/dirt.png"
 const GRASS_TEX := "res://art/maps/goblin_base/painted/grass.png"
 const PROP_DIR := "res://art/maps/verdant_reach/props/"
+const KIT_DIR := "res://art/props/elder_grove/"
+const KIT_PARTS := "res://art_source/props/elder_grove/kit_parts/"  ## authoring glbs (gitignored source side)
+const KIT_COLOUR := KIT_DIR + "shared/elder_colour.png"
+const KIT_NORMAL := KIT_DIR + "shared/elder_normal.png"
+const KIT_MR := KIT_DIR + "shared/elder_mr.png"
+const KIT_MESH_DIR := KIT_DIR + "meshes/"
 const SCENE_DIR := "res://art/maps/elder_grove/"
 const MESH_DIR := "res://art/maps/elder_grove/meshes/"
 const MAP_DIR := "res://data/maps/"
@@ -85,7 +96,7 @@ static func layouts() -> Dictionary:
 			"name": "Elder Grove · Moss Shrine", "seed": 37,
 			"design": "The old moss shrine of the Grove Warden sits on a stepped stone dais in the middle of the north wall, lit by two stone lanterns and green runes; the elder tree rises from the north-east corner and a small vine arch opens the west wall. Stepping stones circle the middle of the board, flat roots cross it, ferns and mushrooms on the open front cliff.",
 			"elder": [9.6, -6.4, 0.78], "trees": [[-10.2, -6.4, 0.8], [10.6, 3.4, 0.55]],
-			"arch": [-10.9, -1.4, 90.0], "shrine": [0.0, -6.4, 0.0, 1.15], "inlay": "stepping",
+			"arch": [-10.7, -1.4, 90.0], "shrine": [0.0, -6.4, 0.0, 1.15], "inlay": "stepping",
 		},
 	}
 
@@ -188,6 +199,8 @@ static func sunlit(color: Color, x: float, z: float, amount: float = 0.35) -> Co
 
 var _dress: Acc
 var _kit: Acc
+var _pieces: Dictionary = {}  ## kit piece id -> {"mesh": shared ArrayMesh (.res), "row": manifest row}
+var _placed: Array = []  ## this map's kit pieces: [id, Transform3D]
 var _glow: Acc
 var _rng: RandomNumberGenerator
 var _props: Dictionary = {}  ## verdant prop name -> surface arrays
@@ -207,7 +220,77 @@ func _load_props() -> bool:
 			return false
 		_props[name] = (meshes[0] as MeshInstance3D).mesh.surface_get_arrays(0)
 		scene.free()
+	return _load_kit()
+
+
+## The Elder Grove kit (art/props/elder_grove/manifest.json): each authoring glb's one surface (bottom-centred, +Z front,
+## game scale, UV into the shared set, COLOR_0 contact shade).
+func _load_kit() -> bool:
+	var manifest = JSON.parse_string(FileAccess.get_file_as_string(KIT_DIR + "manifest.json"))
+	if not manifest is Dictionary:
+		printerr("missing ", KIT_DIR, "manifest.json (run tools/blender/build_elder_grove_kit.py)")
+		return false
+	for row in manifest.parts:
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(ProjectSettings.globalize_path(KIT_PARTS + str(row.id) + ".glb"), state) != OK:
+			printerr("missing kit part ", row.id)
+			return false
+		var scene := doc.generate_scene(state)
+		var found := scene.find_children("*", "MeshInstance3D", true, false)
+		if scene is MeshInstance3D:
+			found = [scene]
+		if found.is_empty():
+			scene.free()
+			return false
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, (found[0] as MeshInstance3D).mesh.surface_get_arrays(0))
+		mesh.surface_set_material(0, _kit_material())
+		scene.free()
+		var path := KIT_MESH_DIR + str(row.id) + ".res"
+		var saved := _save_mesh(mesh, path)
+		if saved == null:
+			return false
+		row["runtime_bytes"] = FileAccess.get_file_as_bytes(path).size()
+		_pieces[str(row.id)] = {"mesh": saved, "row": row}
+	var f := FileAccess.open(KIT_DIR + "manifest.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(manifest, "  ") + "\n")
+	f.close()
 	return true
+
+
+static var _shared_kit_material: StandardMaterial3D
+
+
+## The kit's one material: the shared colour 1024 / normal 512 / MR 512 set; COLOR_0 (the contact shade) multiplies.
+static func _kit_material() -> StandardMaterial3D:
+	if _shared_kit_material == null:
+		var tex := StandardMaterial3D.new()
+		tex.resource_name = "elder_kit"
+		tex.albedo_texture = load(KIT_COLOUR)
+		tex.normal_enabled = true
+		tex.normal_texture = load(KIT_NORMAL)
+		tex.roughness_texture = load(KIT_MR)
+		tex.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		tex.roughness = 1.0
+		tex.metallic = 0.0
+		tex.metallic_specular = 0.08
+		tex.vertex_color_use_as_albedo = true
+		tex.vertex_color_is_srgb = false  # (glTF COLOR_0 is linear)
+		_shared_kit_material = tex
+	return _shared_kit_material
+
+
+## One kit piece on this map (yaw in degrees, uniform scale): a MeshInstance3D of the shared .res mesh.
+func _piece(id: String, x: float, z: float, yaw_deg: float, s: float, y: float = EDGE_Y - 0.03) -> void:
+	_placed.append([id, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(Vector3.ONE * s), Vector3(x, y, z))])
+
+
+## The light anchor of a kit piece (manifest "lights", piece space) placed like _piece.
+func _piece_light(id: String, x: float, z: float, yaw_deg: float, s: float, lift: float = 0.35) -> Vector3:
+	var lights: Array = _pieces[id]["row"].get("lights", [])
+	var local := Vector3(0, 0.8, 0) if lights.is_empty() else Vector3(lights[0][0], lights[0][1], lights[0][2])
+	return Vector3(x, EDGE_Y, z) + Basis(Vector3.UP, deg_to_rad(yaw_deg)) * (local * s) + Vector3(0, lift, 0)
 
 
 ## ---- floor -------------------------------------------------------------------------------------------------------
@@ -475,7 +558,7 @@ var _gap := Vector2(INF, INF)  ## the vine arch's foot centre: the root wall lea
 
 
 func _in_gap(p: Vector2, pad: float = 0.0) -> bool:
-	return p.distance_to(_gap) < 1.35 + pad
+	return p.distance_to(_gap) < 2.3 + pad  # (the kit's vine gate is 4.4 m wide)
 
 
 func _root_wall(a: Vector2, b: Vector2, h: float, inner: Vector2) -> void:
@@ -536,9 +619,8 @@ func _dressing(id: String, layout: Dictionary) -> void:
 	_root_wall(Vector2(-WALL_X - 0.3, WALL_N), Vector2(WALL_X + 0.3, WALL_N), 2.6, Vector2(0, 1))
 	for side in [-1.0, 1.0]:
 		_root_wall(Vector2(side * WALL_X, WALL_N + 0.6), Vector2(side * WALL_X, WALL_END), 2.2, Vector2(-side, 0))
-		# The wall's end at the open front: a big hollow stump with a moss crown (x beyond the board: allowed tall).
-		_cyl(_dress, Vector3(side * WALL_X, EDGE_Y + 1.0, WALL_END + 0.6), 0.62, 0.5, 2.2, 9, BARK)
-		_blob(_dress, Vector3(side * WALL_X, EDGE_Y + 2.1, WALL_END + 0.6), 0.62, Vector3(1.0, 0.5, 1.0), MOSS_CAP, 9, 4)
+		# The wall's end at the open front: the kit's rotting stump (x beyond the board: allowed tall).
+		_piece("stump", side * WALL_X, WALL_END + 0.6, -side * 35.0, 1.2)
 	# Hanging roots under the island's front and side lips (below the floor: never block the view).
 	for k in 30:
 		var t := float(k) / 29.0
@@ -643,98 +725,50 @@ func _elder(x: float, z: float, s: float) -> void:
 		_glow.fan(p, 0.18, lin(Color(1.0, 0.92, 0.55, 0.85)), lin(Color(1.0, 0.85, 0.4, 0.0)), 8, Basis(Vector3.RIGHT, PI * 0.5))
 
 
-## A smaller grove tree (corner / side): trunk + 3-4 canopy clouds.
+## A smaller grove tree (corner / side): the kit's corner tree, turned so its long canopy runs along the wall.
 func _tree(x: float, z: float, s: float) -> void:
-	var base := Vector3(x, EDGE_Y - 0.1, z)
-	var h := 3.6 * s
-	_limb(_kit, base, base + Vector3(0.1, h, -0.15) * Vector3(s, 1, s), 0.42 * s, 0.26 * s, 9, BARK)
-	for k in 4:
-		var a := TAU * float(k) / 4.0 + _rng.randf()
-		var dir := Vector3(cos(a), 0, sin(a))
-		_limb(_kit, base + dir * 0.2 * s + Vector3(0, 0.35 * s, 0), base + dir * 0.9 * s, 0.18 * s, 0.05 * s, 5, ROOT)
-	var top := base + Vector3(0.1 * s, h, -0.15 * s)
-	for c in [[0, 1.0, 0, 1.5], [-1.1, 0.4, 0.2, 1.1], [1.1, 0.5, -0.2, 1.1], [0.2, 0.3, -0.9, 1.1]]:
-		_canopy(top + Vector3(c[0], c[1], c[2]) * s, float(c[3]) * s, Vector3(1.2, 0.8, 1.1), LEAF.lerp(LEAF_DARK, _rng.randf() * 0.4))
+	var yaw := 90.0 if absf(x) > W + 1.5 and absf(z) < D else _rng.randf_range(-20.0, 20.0)
+	_piece("corner_tree", x, z, yaw, s * 1.05)
 
 
-## The vine arch gate: two mossy stone-and-wood posts and an arch of twisted vines with leaf clusters hanging.
+## The vine gate: the kit's arch of twisted vines and mossy stone posts (4.4 m wide, 3 m opening), a soft glow under
+## its keystone.
 func _arch(x: float, z: float, yaw_deg: float) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(yaw_deg))
-	var o := Vector3(x, EDGE_Y, z)
-	var half := 1.6
-	var rise := 3.1
-	for side in [-1.0, 1.0]:
-		var foot := o + b * Vector3(side * half, 0, 0)
-		_box(_kit, foot.x, EDGE_Y - 0.1, foot.z, 0.75, 0.5, 0.75, STONE_DARK, yaw_deg)
-		_cyl(_kit, foot + Vector3(0, 0.55, 0), 0.42, 0.42, 0.25, 8, STONE.lerp(MOSS_CAP, 0.3))
-	# two twisted vine strands along the arch
-	for strand in 2:
-		var prev := Vector3.ZERO
-		var steps := 12
-		for k in steps + 1:
-			var t := float(k) / steps
-			var a := PI * t
-			var twist := sin(t * TAU * 2.0 + strand * PI) * 0.12
-			var local := Vector3(-cos(a) * half, 0.5 + sin(a) * (rise - 0.5), twist)
-			var p := o + b * local
-			if k > 0:
-				_limb(_kit, prev, p, 0.16, 0.16, 6, VINE.lerp(ROOT, 0.45 + strand * 0.25))
-			prev = p
-	# leaf clusters and hanging tendrils along the arch
-	for k in 9:
-		var t := (float(k) + 0.5) / 9.0
-		var a := PI * t
-		var p := o + b * Vector3(-cos(a) * half, 0.5 + sin(a) * (rise - 0.5) + 0.1, 0)
-		_canopy(p, 0.34 + _rng.randf() * 0.12, Vector3(1.2, 0.8, 1.0), LEAF.lerp(LEAF_GOLD, _rng.randf() * 0.35))
-		if k % 2 == 1:
-			var hang := 0.5 + _rng.randf() * 0.6
-			_box(_kit, p.x, p.y - hang, p.z, 0.05, hang, 0.05, VINE, yaw_deg)
-		if k == 4:
-			_glow.fan(p + b * Vector3(0, -0.45, 0.2), 0.35, lin(Color(0.75, 1.0, 0.6, 0.6)), lin(Color(0.6, 1.0, 0.5, 0.0)), 10, b * Basis(Vector3.RIGHT, PI * 0.5))
+	_piece("vine_gate", x, z, yaw_deg, 1.0)
+	var p := Vector3(x, EDGE_Y, z) + b * Vector3(0, 2.75, 0.35)
+	_glow.fan(p, 0.35, lin(Color(0.75, 1.0, 0.6, 0.6)), lin(Color(0.6, 1.0, 0.5, 0.0)), 10, b * Basis(Vector3.RIGHT, PI * 0.5))
 
 
-## The mossy stone shrine: a stepped dais, a mossy stone idol with a green rune, two stone lanterns (real warm lights).
+## The moss shrine: the kit's stepped dais and rune stone (its painted rune gets a soft green glow), the kit's standing
+## stones round the back, two kit stone lanterns in front (real warm lights at their painted windows).
 func _shrine(x: float, z: float, yaw_deg: float, s: float) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(yaw_deg))
 	var o := Vector3(x, EDGE_Y, z)
 	var at := func(lx: float, lz: float) -> Vector3: return o + b * (Vector3(lx, 0, lz) * s)
-	var p0: Vector3 = at.call(0.0, 0.0)
-	_box(_kit, p0.x, EDGE_Y - 0.08, p0.z, 2.6 * s, 0.26, 1.7 * s, STONE_DARK, yaw_deg)
-	_box(_kit, p0.x, EDGE_Y + 0.18, p0.z, 2.0 * s, 0.22, 1.25 * s, STONE, yaw_deg)
-	_blob(_kit, p0 + Vector3(0, 0.42, 0), 0.9 * s, Vector3(1.1, 0.18, 0.7), MOSS_CAP, 10, 3)
-	# the idol: stacked weathered stones, a moss crown
-	var idol: Vector3 = at.call(0.0, -0.25)
-	_box(_kit, idol.x, EDGE_Y + 0.4, idol.z, 0.7 * s, 0.9 * s, 0.5 * s, STONE, yaw_deg)
-	_box(_kit, idol.x, EDGE_Y + 0.4 + 0.9 * s, idol.z, 0.55 * s, 0.55 * s, 0.42 * s, STONE.lightened(0.06), yaw_deg)
-	_blob(_kit, idol + Vector3(0, 0.4 + 1.48 * s, 0), 0.4 * s, Vector3(1.1, 0.5, 0.9), MOSS_CAP, 8, 4)
-	var face := idol + b * Vector3(0, 0.4 + 0.95 * s, 0.26 * s)
-	_glow.fan(face, 0.16 * s, lin(Color(0.7, 1.0, 0.75, 0.95)), lin(Color(0.5, 1.0, 0.6, 0.0)), 8, b * Basis(Vector3.RIGHT, PI * 0.5))
-	_glow.fan(face + b * Vector3(0, -0.4 * s, 0), 0.12 * s, lin(Color(0.7, 1.0, 0.75, 0.85)), lin(Color(0.5, 1.0, 0.6, 0.0)), 8, b * Basis(Vector3.RIGHT, PI * 0.5))
-	# standing stones round the back
-	for k in 4:
-		var a := PI * (0.15 + 0.7 * float(k) / 3.0)
-		var sp: Vector3 = at.call(cos(a) * 1.55, -sin(a) * 1.0 - 0.2)
-		var h := (0.9 + _rng.randf() * 0.5) * s
-		_box(_kit, sp.x, EDGE_Y - 0.05, sp.z, 0.32 * s, h, 0.26 * s, STONE.lerp(STONE_DARK, _rng.randf()), yaw_deg + _rng.randf_range(-10, 10))
-		_blob(_kit, sp + Vector3(0, h - 0.05, 0), 0.2 * s, Vector3(1.0, 0.4, 0.8), MOSS_CAP, 6, 3)
-	# two stone lanterns in front, lit
+	_piece("moss_shrine", x, z, yaw_deg, s * 0.85)
+	# the rune is painted on the stone's front face (the kit piece faces +Z): a faint glow over it
+	var face := o + b * Vector3(0, 1.05 * s, 1.03 * s * 0.85)
+	_glow.fan(face, 0.22 * s, lin(Color(0.7, 1.0, 0.75, 0.75)), lin(Color(0.5, 1.0, 0.6, 0.0)), 10, b * Basis(Vector3.RIGHT, PI * 0.5))
+	for k in 3:
+		var a := PI * (0.2 + 0.6 * float(k) / 2.0)
+		var sp: Vector3 = at.call(cos(a) * 1.7, -sin(a) * 1.15 - 0.3)
+		_piece("standing_stone", sp.x, sp.z, yaw_deg + _rng.randf_range(-25, 25), s * (0.55 + _rng.randf() * 0.2))
 	for side in [-1.0, 1.0]:
-		var lp: Vector3 = at.call(side * 1.25, 0.95)
-		_cyl(_kit, lp + Vector3(0, 0.35, 0), 0.12, 0.1, 0.7, 6, STONE)
-		_box(_kit, lp.x, EDGE_Y + 0.68, lp.z, 0.34, 0.26, 0.34, STONE.lightened(0.05), yaw_deg)
-		_cyl(_kit, lp + Vector3(0, 1.02, 0), 0.3, 0.02, 0.22, 6, STONE_DARK, Basis.IDENTITY, true)
-		_glow.fan(lp + Vector3(0, 0.82, 0), 0.5, lin(Color(1.0, 0.85, 0.45, 0.6)), lin(Color(1.0, 0.75, 0.3, 0.0)), 12)
-		_glow.fan(lp + Vector3(0, 0.82, 0), 0.14, lin(Color(1.0, 0.95, 0.7, 1.0)), lin(Color(1.0, 0.9, 0.6, 0.6)), 8, Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.FORWARD, 0.0))
-		_lights.append(lp + Vector3(0, 1.2, 0))
+		var lp: Vector3 = at.call(side * 1.45, 1.05)
+		var ls := 0.72
+		_piece("stone_lantern", lp.x, lp.z, yaw_deg, ls)
+		var window := _piece_light("stone_lantern", lp.x, lp.z, yaw_deg, ls, 0.0)
+		_glow.fan(window + Vector3(0, 0.02, 0), 0.45, lin(Color(1.0, 0.85, 0.45, 0.55)), lin(Color(1.0, 0.75, 0.3, 0.0)), 12)
+		_lights.append(window + Vector3(0, 0.4, 0))
 
 
-## Glow caps: small bright teal mushrooms on the side margins.
+## Glow caps on the side margins: the kit's two clusters, small (they stay under the wall line, never on the board).
 func _glow_caps() -> void:
-	for k in 10:
+	for k in 6:
 		var side := -1.0 if k % 2 == 0 else 1.0
-		var at := Vector3(side * _rng.randf_range(W + 0.5, W + 2.4), EDGE_Y, _rng.randf_range(-D, D))
-		_cyl(_kit, at + Vector3(0, 0.1, 0), 0.03, 0.025, 0.2, 4, CAP_CREAM)
-		_blob(_kit, at + Vector3(0, 0.22, 0), 0.12, Vector3(1.0, 0.55, 1.0), Color(0.45, 0.92, 0.80), 6, 2)  # (no halo disc: the ink hull would ring it dark)
+		var at := Vector3(side * _rng.randf_range(W + 0.9, W + 2.2), EDGE_Y, _rng.randf_range(-D + 0.5, D))
+		_piece("glowcap_a" if k % 3 != 2 else "glowcap_b", at.x, at.z, _rng.randf() * 360.0, 0.32 + _rng.randf() * 0.12)
 
 
 func _kit_and_glow(layout: Dictionary) -> void:
@@ -747,6 +781,11 @@ func _kit_and_glow(layout: Dictionary) -> void:
 	var sh: Array = layout.shrine
 	_shrine(float(sh[0]), float(sh[1]), float(sh[2]), float(sh[3]))
 	_glow_caps()
+	# a hollow fallen log on the back margin, away from the elder tree, the gate gap and the shrine
+	var lx: float = -6.0 if float(e[0]) >= 0.0 else 6.0
+	if absf(lx - float(sh[0])) < 3.0 and float(sh[1]) < -5.0:
+		lx = -lx
+	_piece("fallen_log", lx, -D - 1.35, 8.0 if lx < 0.0 else 172.0, 0.85)
 
 
 func _kit_mesh() -> ArrayMesh:
@@ -838,6 +877,7 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	_rng.seed = int(layout.seed)
 	_dress = Acc.new()
 	_kit = Acc.new()
+	_placed = []
 	_glow = Acc.new()
 	_lights = []
 	_dressing(id, layout)
@@ -867,6 +907,22 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_instance(root_node, "Dressing", dress_mesh)
 	_instance(root_node, "Kit", kit_mesh)
+	var pieces_node := Node3D.new()
+	pieces_node.name = "KitPieces"
+	root_node.add_child(pieces_node)
+	pieces_node.owner = root_node
+	var piece_tris := 0
+	var counts := {}
+	for entry in _placed:
+		var piece_id: String = entry[0]
+		counts[piece_id] = int(counts.get(piece_id, 0)) + 1
+		var node := MeshInstance3D.new()
+		node.name = "%s_%d" % [piece_id, counts[piece_id]]
+		node.mesh = _pieces[piece_id]["mesh"]
+		node.transform = entry[1]
+		pieces_node.add_child(node)
+		node.owner = root_node
+		piece_tris += int(_pieces[piece_id]["row"]["triangles"])
 	for k in _lights.size():
 		_marker(root_node, "light_lantern%d" % k, _lights[k])
 	_marker(root_node, "spawn", Vector3(-5.6, 0.05, 0.0))
@@ -896,7 +952,10 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	var bytes := 0
 	for suffix in ["_floor.res", "_dressing.res", "_kit.res"]:
 		bytes += FileAccess.get_file_as_bytes(MESH_DIR + id + suffix).size()
-	return {"triangles": tris, "triangles_by_mesh": per_mesh, "draw_surfaces": surfaces, "mesh_bytes": bytes,
+	per_mesh["kit_pieces"] = piece_tris
+	return {"triangles": tris + piece_tris, "triangles_by_mesh": per_mesh, "draw_surfaces": surfaces,
+		"kit_piece_draws": _placed.size(), "kit_pieces": counts, "mesh_bytes": bytes,
+		"shared_kit": "art/props/elder_grove/meshes/*.res + shared colour1024/normal512/MR512 (not per map)",
 		"scene_bytes": FileAccess.get_file_as_bytes(scene_path).size(), "lights": _lights.size(), "cover": 0}
 
 

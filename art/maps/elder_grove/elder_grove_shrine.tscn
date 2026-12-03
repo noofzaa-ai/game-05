@@ -1,54 +1,137 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_floor.res" id="1_2v68y"]
-[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_dressing.res" id="2_2vcdn"]
-[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_kit.res" id="3_wox15"]
+[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_floor.res" id="1_jlxt6"]
+[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_dressing.res" id="2_wotq6"]
+[ext_resource type="ArrayMesh" path="res://art/maps/elder_grove/meshes/elder_grove_shrine_kit.res" id="3_w3ah0"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/stump.res" id="4_m34e8"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/corner_tree.res" id="5_isvem"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/vine_gate.res" id="6_6i3id"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/moss_shrine.res" id="7_pbx7q"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/standing_stone.res" id="8_8dvw6"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/stone_lantern.res" id="9_plwnr"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/glowcap_a.res" id="10_ladfg"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/glowcap_b.res" id="11_lcpuk"]
+[ext_resource type="ArrayMesh" path="res://art/props/elder_grove/meshes/fallen_log.res" id="12_bqt28"]
 
-[node name="elder_grove_shrine" type="Node3D" unique_id=1351217014]
+[node name="elder_grove_shrine" type="Node3D" unique_id=1481988329]
 metadata/floating_island = true
 metadata/elder_grove = true
 metadata/motes = PackedVector3Array(9.6, 3.5, -5.2, -10.2, 2.2, -5.6, 10.6, 2.2, 4.2, -9.5, 1, 0, 9.5, 1, 0)
 
-[node name="PyramidFloor" type="MeshInstance3D" parent="." unique_id=1281940221]
+[node name="PyramidFloor" type="MeshInstance3D" parent="." unique_id=1917595638]
 cast_shadow = 0
-mesh = ExtResource("1_2v68y")
+mesh = ExtResource("1_jlxt6")
 metadata/toon_no_outline = true
 
-[node name="Dressing" type="MeshInstance3D" parent="." unique_id=593524227]
-mesh = ExtResource("2_2vcdn")
+[node name="Dressing" type="MeshInstance3D" parent="." unique_id=1296376952]
+mesh = ExtResource("2_wotq6")
 
-[node name="Kit" type="MeshInstance3D" parent="." unique_id=189288866]
-mesh = ExtResource("3_wox15")
+[node name="Kit" type="MeshInstance3D" parent="." unique_id=485062070]
+mesh = ExtResource("3_w3ah0")
 
-[node name="light_lantern0" type="Node3D" parent="." unique_id=481139642]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4375, 1.34, -5.3075)
+[node name="KitPieces" type="Node3D" parent="." unique_id=976761988]
 
-[node name="light_lantern1" type="Node3D" parent="." unique_id=13342460]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4375, 1.34, -5.3075)
+[node name="stump_1" type="MeshInstance3D" parent="KitPieces" unique_id=251899130]
+transform = Transform3D(0.9829825, 0, 0.6882918, 0, 1.2, 0, -0.6882918, 0, 0.9829825, -11, 0.11, 7)
+mesh = ExtResource("4_m34e8")
 
-[node name="spawn" type="Node3D" parent="." unique_id=392985533]
+[node name="stump_2" type="MeshInstance3D" parent="KitPieces" unique_id=372335824]
+transform = Transform3D(0.9829825, 0, -0.6882918, 0, 1.2, 0, 0.6882918, 0, 0.9829825, 11, 0.11, 7)
+mesh = ExtResource("4_m34e8")
+
+[node name="corner_tree_1" type="MeshInstance3D" parent="KitPieces" unique_id=876228284]
+transform = Transform3D(0.8392176, 0, 0.03624607, 0, 0.84, 0, -0.03624607, 0, 0.8392176, -10.2, 0.11, -6.4)
+mesh = ExtResource("5_isvem")
+
+[node name="corner_tree_2" type="MeshInstance3D" parent="KitPieces" unique_id=290853631]
+transform = Transform3D(-2.5243326e-08, 0, 0.5775, 0, 0.5775, 0, -0.5775, 0, -2.5243326e-08, 10.6, 0.11, 3.4)
+mesh = ExtResource("5_isvem")
+
+[node name="vine_gate_1" type="MeshInstance3D" parent="KitPieces" unique_id=1509853018]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.7, 0.11, -1.4)
+mesh = ExtResource("6_6i3id")
+
+[node name="moss_shrine_1" type="MeshInstance3D" parent="KitPieces" unique_id=1994411751]
+transform = Transform3D(0.9775, 0, 0, 0, 0.9775, 0, 0, 0, 0.9775, 0, 0.11, -6.4)
+mesh = ExtResource("7_pbx7q")
+
+[node name="standing_stone_1" type="MeshInstance3D" parent="KitPieces" unique_id=384603020]
+transform = Transform3D(0.790095, 0, 0.20205449, 0, 0.81552196, 0, -0.20205449, 0, 0.790095, 1.5816282, 0.11, -7.522346)
+mesh = ExtResource("8_8dvw6")
+
+[node name="standing_stone_2" type="MeshInstance3D" parent="KitPieces" unique_id=1885382913]
+transform = Transform3D(0.6978696, 0, 0.13550714, 0, 0.71090376, 0, -0.13550714, 0, 0.6978696, 1.1970526e-16, 0.11, -8.0675)
+mesh = ExtResource("8_8dvw6")
+
+[node name="standing_stone_3" type="MeshInstance3D" parent="KitPieces" unique_id=1253844443]
+transform = Transform3D(0.6143871, 0, 0.17441627, 0, 0.63866466, 0, -0.17441627, 0, 0.6143871, -1.5816282, 0.11, -7.522346)
+mesh = ExtResource("8_8dvw6")
+
+[node name="stone_lantern_1" type="MeshInstance3D" parent="KitPieces" unique_id=235632107]
+transform = Transform3D(0.72, 0, 0, 0, 0.72, 0, 0, 0, 0.72, -1.6675, 0.11, -5.1925)
+mesh = ExtResource("9_plwnr")
+
+[node name="stone_lantern_2" type="MeshInstance3D" parent="KitPieces" unique_id=575610011]
+transform = Transform3D(0.72, 0, 0, 0, 0.72, 0, 0, 0, 0.72, 1.6675, 0.11, -5.1925)
+mesh = ExtResource("9_plwnr")
+
+[node name="glowcap_a_1" type="MeshInstance3D" parent="KitPieces" unique_id=1352417870]
+transform = Transform3D(0.27412271, 0, -0.29861966, 0, 0.40536028, 0, 0.29861966, 0, 0.27412271, -9.190108, 0.11, 0.47132683)
+mesh = ExtResource("10_ladfg")
+
+[node name="glowcap_a_2" type="MeshInstance3D" parent="KitPieces" unique_id=1666385879]
+transform = Transform3D(0.051854666, 0, -0.4275538, 0, 0.43068683, 0, 0.4275538, 0, 0.051854666, 9.784311, 0.11, 4.216255)
+mesh = ExtResource("10_ladfg")
+
+[node name="glowcap_b_1" type="MeshInstance3D" parent="KitPieces" unique_id=257780609]
+transform = Transform3D(0.3124559, 0, 0.1889194, 0, 0.36512905, 0, -0.1889194, 0, 0.3124559, -9.392714, 0.11, 1.2420597)
+mesh = ExtResource("11_lcpuk")
+
+[node name="glowcap_a_3" type="MeshInstance3D" parent="KitPieces" unique_id=89524822]
+transform = Transform3D(-0.07690825, 0, 0.42119473, 0, 0.42815873, 0, -0.42119473, 0, -0.07690825, 9.967768, 0.11, -1.6189353)
+mesh = ExtResource("10_ladfg")
+
+[node name="glowcap_a_4" type="MeshInstance3D" parent="KitPieces" unique_id=1943058770]
+transform = Transform3D(0.3816321, 0, 0.040916953, 0, 0.38381928, 0, -0.040916953, 0, 0.3816321, -10.109583, 0.11, -1.26085)
+mesh = ExtResource("10_ladfg")
+
+[node name="glowcap_b_2" type="MeshInstance3D" parent="KitPieces" unique_id=816622701]
+transform = Transform3D(0.3597746, 0, 0.013195505, 0, 0.3600165, 0, -0.013195505, 0, 0.3597746, 8.915458, 0.11, 3.7907586)
+mesh = ExtResource("11_lcpuk")
+
+[node name="fallen_log_1" type="MeshInstance3D" parent="KitPieces" unique_id=1095977464]
+transform = Transform3D(0.84172785, 0, 0.118297145, 0, 0.85, 0, -0.118297145, 0, 0.84172785, -6, 0.11, -5.85)
+mesh = ExtResource("12_bqt28")
+
+[node name="light_lantern0" type="Node3D" parent="." unique_id=1585876303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6977401, 1.1268001, -5.1680202)
+
+[node name="light_lantern1" type="Node3D" parent="." unique_id=775402562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.63726, 1.1268001, -5.1680202)
+
+[node name="spawn" type="Node3D" parent="." unique_id=53532309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.05, 0)
 
-[node name="enemy_0" type="Node3D" parent="." unique_id=1860953950]
+[node name="enemy_0" type="Node3D" parent="." unique_id=2114147604]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.05, -3.4)
 
-[node name="enemy_1" type="Node3D" parent="." unique_id=1807251058]
+[node name="enemy_1" type="Node3D" parent="." unique_id=641973272]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.05, -1.13)
 
-[node name="enemy_2" type="Node3D" parent="." unique_id=1213837640]
+[node name="enemy_2" type="Node3D" parent="." unique_id=1535840402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.05, 1.13)
 
-[node name="enemy_3" type="Node3D" parent="." unique_id=342635397]
+[node name="enemy_3" type="Node3D" parent="." unique_id=1620147082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.05, 3.4)
 
-[node name="enemy_4" type="Node3D" parent="." unique_id=1546867202]
+[node name="enemy_4" type="Node3D" parent="." unique_id=718641230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.05, -3.4)
 
-[node name="enemy_5" type="Node3D" parent="." unique_id=163076901]
+[node name="enemy_5" type="Node3D" parent="." unique_id=1314645848]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.05, 3.4)
 
-[node name="enemy_6" type="Node3D" parent="." unique_id=241485865]
+[node name="enemy_6" type="Node3D" parent="." unique_id=6000833]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0.05, -3.4)
 
-[node name="enemy_7" type="Node3D" parent="." unique_id=131933375]
+[node name="enemy_7" type="Node3D" parent="." unique_id=953105426]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0.05, 3.4)

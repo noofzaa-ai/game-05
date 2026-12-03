@@ -16,10 +16,14 @@ const EnemyBars := preload("res://client/enemy_bars.gd")
 const MAPS := ["elder_grove_heart", "elder_grove_gate", "elder_grove_shrine"]
 const TWIN := "goblin_base_courtyard"
 const MESH_DIR := "res://art/maps/elder_grove/meshes/"
-const TEXTURES := ["res://art/maps/goblin_base/painted/dirt.png", "res://art/maps/goblin_base/painted/grass.png"]
-const MAX_SURFACES := 6
+const TEXTURES := ["res://art/maps/goblin_base/painted/dirt.png", "res://art/maps/goblin_base/painted/grass.png",
+	"res://art/props/elder_grove/shared/elder_colour.png"]  ## + the Elder Grove kit's one shared colour (2026-12-03)
+const KIT_MESH_DIR := "res://art/props/elder_grove/meshes/"
+const KIT_SHARED := ["res://art/props/elder_grove/shared/elder_colour.png", "res://art/props/elder_grove/shared/elder_normal.png", "res://art/props/elder_grove/shared/elder_mr.png"]
+const MAX_SURFACES := 6  ## the map's own merged meshes (floor 3, dressing 1, kit 1)
+const MAX_KIT_PIECE_DRAWS := 24  ## kit piece instances (one draw each, shared meshes)
 const MIN_TRIS := 22000
-const MAX_TRIS := 25500
+const MAX_TRIS := 75000  ## 2026-12-03: + the Elder Grove kit (~47k per map, measured gate 168k primitives / 188 draw calls at phone size, budgets 210k-330k)
 const MAX_MESH_BYTES := 450000
 const MAX_SCENE_BYTES := 10000
 const MAX_LIGHTS := 4
@@ -83,9 +87,17 @@ func _check_scene(ctx, map) -> void:
 	if ground == null or dressing == null or kit == null:
 		holder.free()
 		return
-	var meshes := scene.find_children("*", "MeshInstance3D", true, false)
-	ctx.check("%s: its 3 meshes are external .res files under art/maps/elder_grove/meshes" % map.id, meshes.size() == 3 and meshes.all(func(n): return (n as MeshInstance3D).mesh.resource_path.begins_with(MESH_DIR)))
-	ctx.check("%s: no MultiMesh" % map.id, scene.find_children("*", "MultiMeshInstance3D", true, false).is_empty())
+	var all_meshes := scene.find_children("*", "MeshInstance3D", true, false)
+	var meshes := all_meshes.filter(func(n): return (n as MeshInstance3D).mesh.resource_path.begins_with(MESH_DIR))
+	var pieces_node := scene.get_node_or_null("KitPieces")
+	var pieces: Array = pieces_node.get_children() if pieces_node != null else []
+	ctx.check("%s: its 3 merged meshes are external .res files under art/maps/elder_grove/meshes" % map.id, meshes.size() == 3)
+	ctx.check("%s: every other mesh is a shared Elder Grove kit piece (art/props/elder_grove/meshes, not re-embedded) (%d pieces)" % [map.id, pieces.size()],
+		all_meshes.size() == 3 + pieces.size() and pieces.size() > 0 and pieces.size() <= MAX_KIT_PIECE_DRAWS
+		and pieces.all(func(n): return n is MeshInstance3D and (n as MeshInstance3D).mesh.resource_path.begins_with(KIT_MESH_DIR)))
+	var kit_textures_ok := pieces.all(_shares_kit_set)
+	ctx.check("%s: the kit pieces share one colour 1024 / normal 512 / MR 512 set, no metal" % map.id, kit_textures_ok)
+	ctx.check("%s: no MultiMesh (arena_props.hide_scene would hide it)" % map.id, scene.find_children("*", "MultiMeshInstance3D", true, false).is_empty())
 	ctx.check("%s: the flat floor has no ink outline and casts no shadow" % map.id, bool(ground.get_meta("toon_no_outline", false)) and ground.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	var surfaces := 0
 	var tris := 0
@@ -101,9 +113,13 @@ func _check_scene(ctx, map) -> void:
 				textures[material.albedo_texture.resource_path] = true
 			if node != ground and material != null and material.blend_mode == BaseMaterial3D.BLEND_MODE_ADD:
 				glow_on_kit = true
-	ctx.check("%s: phone-light (%d draw surfaces <= %d, %d tris in %d..%d)" % [map.id, surfaces, MAX_SURFACES, tris, MIN_TRIS, MAX_TRIS], surfaces <= MAX_SURFACES and tris >= MIN_TRIS and tris <= MAX_TRIS)
-	ctx.check("%s: only the goblin painted dirt and grass, no new texture %s" % [map.id, textures.keys()], textures.keys().all(func(t): return TEXTURES.has(t)))
-	ctx.check("%s: the trees, arch and shrine are flat colours (kit: one untextured surface)" % map.id,
+	for node in pieces:
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+		tris += (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		textures[(mesh.surface_get_material(0) as StandardMaterial3D).albedo_texture.resource_path] = true
+	ctx.check("%s: phone-light (%d merged surfaces <= %d, %d kit piece draws, %d tris in %d..%d)" % [map.id, surfaces, MAX_SURFACES, pieces.size(), tris, MIN_TRIS, MAX_TRIS], surfaces <= MAX_SURFACES and tris >= MIN_TRIS and tris <= MAX_TRIS)
+	ctx.check("%s: only the goblin painted dirt and grass and the kit's shared colour %s" % [map.id, textures.keys()], textures.keys().all(func(t): return TEXTURES.has(t)))
+	ctx.check("%s: the procedural kit (the elder tree) stays flat colours (one untextured surface)" % map.id,
 		kit.mesh.get_surface_count() == 1 and (kit.mesh.surface_get_material(0) as StandardMaterial3D).albedo_texture == null)
 	ctx.check("%s: the additive glow rides on the outline-free floor mesh, never on an inked mesh (dark rings)" % map.id, not glow_on_kit)
 	var lights := scene.find_children("*", "OmniLight3D", true, false)
@@ -125,8 +141,21 @@ func _check_scene(ctx, map) -> void:
 			for v in ((mesh_node as MeshInstance3D).mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				if absf(v.x) < map.half_width - 0.05 and absf(v.z) < map.half_depth - 0.05 and v.y > 0.1:
 					stray += 1
+	for node in pieces:  # (kit pieces: placed by their transform, in the scene's space)
+		var xf: Transform3D = (node as Node3D).transform
+		for v in ((node as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w: Vector3 = xf * v
+			if absf(w.x) < map.half_width - 0.05 and absf(w.z) < map.half_depth - 0.05 and w.y > 0.1:
+				stray += 1
 	ctx.check("%s: nothing stands on (or hangs over) the board, roots and stones are flat (%d stray vertices)" % [map.id, stray], stray == 0)
 	holder.free()
+
+
+static func _shares_kit_set(node: Node) -> bool:
+	var m := (node as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+	return (m != null and m.albedo_texture != null and m.albedo_texture.resource_path == KIT_SHARED[0]
+		and m.normal_texture != null and m.normal_texture.resource_path == KIT_SHARED[1]
+		and m.roughness_texture != null and m.roughness_texture.resource_path == KIT_SHARED[2] and m.metallic == 0.0)
 
 
 ## Island like the orc / pyramid boards: walls north/east/west, an open cliff in front, the footprint of the goblin island.
