@@ -148,13 +148,32 @@
     main.appendChild(et);
     // ---- drill-down host
     const dh = S.el(`<div class="panel lab-drill" id="lab-drill"></div>`);
-    // ---- axis comparison
-    main.appendChild(S.el(`<h3>คริต vs PEN vs เวท vs ไฮบริด (บิลด์อ้างอิงล้วน เฉลี่ย 4 การ์ด, DPS เทียบ PEN ล้วน)</h3>`));
-    const sc = Object.keys(L.axis).sort();
-    main.appendChild(S.el(`<div class="tablewrap"><table><thead><tr><th>ฉาก</th><th class="num">PEN</th><th class="num">คริต</th><th class="num">เวท</th><th class="num">ไฮบริด</th></tr></thead><tbody>${sc.map((s) => {
-      const a = L.axis[s];
-      return `<tr><td>${esc(s)}</td><td class="num">1.00 <span class="src">(${f0(a.pen)})</span></td>${ratioCell(a.crit_ratio)}${ratioCell(a.magic_ratio)}${ratioCell(a.hybrid_ratio)}</tr>`;
-    }).join("")}</tbody></table></div>`));
+    // ---- 3 x 2 build grid: attack set (physical / magic / hybrid) x item edge (pierce / keen), per scenario
+    const sc = [...new Set(L.rows.map((r) => r.scenario))].sort();
+    if (L.grid && L.grid.scenarios) {
+      const G = L.grid;
+      const ATT = [["physical", "กายภาพ physical"], ["magic", "เวท magic"], ["hybrid", "ไฮบริด hybrid"]];
+      const EDGE = [["pierce", "เจาะ pierce"], ["keen", "คริ keen"]];
+      const cell = (x) => {
+        if (!x) return `<td class="num">-</td>`;
+        const r = +x.ratio, cls = r >= 1.15 ? "g-hi2" : r > 1.02 ? "g-hi" : r <= 0.85 ? "g-lo2" : r < 0.98 ? "g-lo" : "g-eq";
+        const cards = x.by_card ? Object.entries(x.by_card).map(([k, v]) => `${S.cardName(k)} ${f2(v)}`).join(" · ") : "";
+        return `<td class="num lab-g ${cls}" title="DPS ${f0(x.dps)}${cards ? " · " + esc(cards) : ""}"><b>${f2(r)}</b> <span class="lab-gw">(${pct(x.win)})</span></td>`;
+      };
+      const order = Object.keys(G.scenarios).sort((a, b) => (a.startsWith("avg_") ? 0 : 1) - (b.startsWith("avg_") ? 0 : 1) || a.localeCompare(b));
+      const tables = order.map((s) => {
+        const g = G.scenarios[s];
+        const title = s.startsWith("avg_") ? `เฉลี่ยทุกฉาก ${s.slice(4)}${g.of ? ` (${g.of} ฉาก)` : ""}` : s;
+        return `<div class="lab-grid${s.startsWith("avg_") ? " avg" : ""}"><h4>${esc(title)}</h4><table><thead><tr><th>โจมตี \\ ขอบ</th>${EDGE.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
+          ${ATT.map(([a, t]) => `<tr><th scope="row">${t}</th>${EDGE.map(([e]) => cell(g.cells[a + "_" + e])).join("")}</tr>`).join("")}
+          <tr class="lab-gu"><th scope="row">keen ขาดคริ (under-capped)</th><td class="num src">-</td>${cell(g.undercapped_keen)}</tr></tbody></table></div>`;
+      }).join("");
+      main.appendChild(S.el(`<section><h3>ตาราง 3×2: แกนโจมตี × ขอบไอเทม (บิลด์อ้างอิงล้วน เฉลี่ย 4 การ์ด, DPS เทียบ ${esc(G.base || "physical_pierce")} = 1.00)</h3>
+        <p class="src">ไอเทมแต่ละชิ้นเป็น pierce หรือ keen อย่างใดอย่างหนึ่ง (Boss 2026-12-03) · ตัวเลข = DPS ×ฐาน · (วงเล็บ) = อัตราชนะ · สี: เขียว = สูงกว่า 1.00, แดง = ต่ำกว่า (เข้ม = ห่างเกิน 15%) · ชี้เซลล์ = DPS และค่าต่อการ์ด · ${esc(G.note || "")}</p>
+        <div class="lab-grids">${tables}</div></section>`));
+    } else if (L.axis) {
+      main.appendChild(S.el(`<p class="note">snapshot นี้ยังไม่มีบล็อก grid (รัน build_lab.gd ใหม่แล้ว <code>python tools/game_studio/extract.py --lab</code>)</p>`));
+    }
     main.appendChild(S.el(`<h3>ข้ามแกน vs แกนเดียว (วงจรทุกฉาก)</h3>`));
     main.appendChild(S.el(`<div class="tablewrap"><table><thead><tr><th>ชนิด</th><th class="num">แถว</th><th class="num">DPS ×มัธยฐาน</th><th class="num">ชนะเฉลี่ย</th><th class="num">ดาเมจรับ (มัธยฐาน)</th><th class="num">ปิดวงเฉลี่ย</th></tr></thead><tbody>${Object.entries(L.cross).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="num">${x.builds_x_scenarios}</td>${ratioCell(x.median_dps_ratio)}<td class="num">${pct(x.mean_win)}</td><td class="num">${f0(x.median_taken)}</td><td class="num">${pct(x.mean_loop_rate)}</td></tr>`).join("")}</tbody></table></div>`));
     // ---- all builds table, filterable by scenario

@@ -7,6 +7,7 @@ a starting plan) and the scenarios. Re-run after any data/build change:
 The planner's checks are a PREVIEW; the fight sim (tools/balance/build_lab.gd --plan=) is authoritative.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,6 +19,12 @@ OUT = Path(__file__).resolve().parent / "plan_data.json"
 RUNE_STAGE = {"shape": 0, "element": 1, "power": 2, "tempo": 2, "affliction": 3, "ward": 4, "trigger": 5}
 RUNE_CATEGORIES = ["shape", "element", "power", "tempo", "affliction", "ward", "trigger"]
 FLAG_KEYS = {"extra_rune", "extra_rune_cats", "max_skills", "rune_req_less", "weight_as_heart", "manual_trigger"}
+
+
+def gd_list(text, name):
+    """A `const NAME: Array[String] = [...]` list from logic/build/build_plan.gd (the plan rules' source)."""
+    m = re.search(r"const %s: Array\[String\] = \[(.*?)\]" % name, text, re.S)
+    return re.findall(r'"([^"]+)"', m.group(1)) if m else []
 
 
 def load(name):
@@ -36,6 +43,10 @@ def main():
     rules = load("rules.json")
     sim_rules = load("sim_rules.json")
 
+    bp = (ROOT / "logic" / "build" / "build_plan.gd").read_text(encoding="utf-8")
+    crit_nodes, hybrid_nodes = gd_list(bp, "CRIT_NODES"), gd_list(bp, "HYBRID_NODES")
+    if not crit_nodes:
+        print("WARN: CRIT_NODES not found in logic/build/build_plan.gd (edge auto-derivation will say pierce)")
     out_skills = {}
     for sid, s in skills.items():
         els = []
@@ -85,6 +96,7 @@ def main():
             "rune_stage": RUNE_STAGE, "rune_categories": RUNE_CATEGORIES, "types": rules["damage"]["types"],
             "max_fight_s": sim_rules.get("max_fight_s", 180),
         },
+        "edge": {"crit_nodes": crit_nodes, "hybrid_nodes": hybrid_nodes, "focus_kits": gd_list(bp, "FOCUS_KITS") or ["magic", "tome"]},
         "kits": cat["weapon_kits"], "weapons_now": sorted(kits_now), "weapon_req": cat["weapon_req"],
         "skills": out_skills, "runes": out_runes, "nodes": nodes,
         "partners": [{"id": p["id"], "name": p["name"], "card": p["card"], "weapon": p["weapon"]} for p in builds["partners"]],

@@ -23,6 +23,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "build" / "catalog_shots"))
     ap.add_argument("--prefix", default="plan")
     ap.add_argument("--channel", default="chrome")
+    ap.add_argument("--real-sim", action="store_true", help="require a real runner result (runner on 8794 with --plan CLI)")
     ap.add_argument("--no-fake-runner", dest="fake_runner", action="store_false", help="skip the faked-runner results check")
     ap.add_argument("--sim-wait", type=int, default=240000, help="ms to wait for a runner result")
     a = ap.parse_args()
@@ -81,6 +82,12 @@ def main():
             page.select_option("#pl-level", "30"); page.wait_for_timeout(80)
             keys = list(page.evaluate("window.__plan.state().plan").keys())
             check(keys[:6] == ["v", "card", "weapon_kit", "gear_band", "insight", "level"], f"{label}: level after insight {keys}")
+            # edge: auto (omitted) -> keen picked: key right after gear_band; derived text shown in auto
+            check(page.is_visible("#pl .pl-edge small"), f"{label}: derived edge shown in auto")
+            page.click("#pl input[name=pl-edge][value=keen]", force=True); page.wait_for_timeout(80)
+            keys = list(page.evaluate("window.__plan.state().plan").keys())
+            check(keys[:6] == ["v", "card", "weapon_kit", "gear_band", "edge", "insight"], f"{label}: edge after gear_band {keys}")
+            shot("edge", "#pl .pl-set")
             if phone:  # jump buttons (phone only)
                 page.evaluate("scrollTo(0, 0)")
                 page.click(".tree-tools .pl-jump"); page.wait_for_timeout(700)
@@ -147,8 +154,16 @@ def main():
             except Exception as e:  # noqa: BLE001
                 fails.append(f"{label}: sim did not finish: {e}")
             res = page.evaluate("window.__plan.results()")
+            if a.real_sim:
+                runs = (res or {}).get("runs", [])
+                check(res and not res.get("fallback") and runs and all((r.get("result") or {}).get("rows") for r in runs),
+                      f"{label}: REAL runner sim rendered rows {[(r.get('name'), (r.get('error') or '')[:200]) for r in runs]}")
+                check(page.is_visible("#pl-simout .pl-kpi"), f"{label}: real sim KPI block visible")
             report[f"{label}/sim"] = {"fallback": bool(res and res.get("fallback")), "runner": page.evaluate("window.__plan.state().runner"),
-                                     "runs": [{"name": r.get("name"), "error": (r.get("error") or "")[:300], "has_result": bool(r.get("result"))} for r in (res or {}).get("runs", [])]}
+                                     "runs": [{"name": r.get("name"), "error": (r.get("error") or "")[:300], "has_result": bool(r.get("result")),
+                                               "rows": [(x.get("scenario"), x.get("win_rate"), x.get("ttk"), round(x.get("dps") or 0), x.get("gear")) for x in (r.get("result") or {}).get("rows", [])],
+                                               "issues": (r.get("result") or {}).get("issues", [])[:8], "code_back": (r.get("result") or {}).get("code") == r.get("code")}
+                                              for r in (res or {}).get("runs", [])]}
             shot("sim", "#pl .pl-sim")
             # 6. results UI against a fake runner (real build_lab rows) when the real one cannot sim yet
             if a.fake_runner and (not res or res.get("fallback")):

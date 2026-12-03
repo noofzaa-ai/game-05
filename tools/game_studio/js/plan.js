@@ -46,6 +46,9 @@
     win: "ชนะ", ttk: "เวลาเคลียร์", taken: "ดาเมจที่รับ/ไฟต์", dps: "DPS", deaths: "ตาย", noWin: "ไม่ชนะ",
     pieSkill: "ดาเมจตามสกิล / รูน / โหนด", pieLayer: "ดาเมจตามชั้น", hooks: "ตะขอที่ทำงาน (ต่อไฟต์)", produced: "ผลิต", consumed: "ใช้",
     triggers: "ทริกเกอร์", loop: "ขั้นของวงจร", issues: "ปัญหาที่ซิมรายงาน", noIssues: "ซิมไม่รายงานปัญหา", noData: "ไม่มีข้อมูล",
+    edge: "ขอบเกียร์ (edge)", edgePierce: "เจาะ pierce", edgeKeen: "คริ keen", edgeAuto: "auto",
+    edgeRule: "ไอเทมแต่ละชิ้นเป็น pierce (PEN/MPEN) หรือ keen (คริ) อย่างใดอย่างหนึ่ง ไม่มีทั้งสองอย่าง ฮีโร่จึงมีขอบเดียว",
+    edgeDerived: (e, why) => `auto = ${e} (${why})`, attackAxis: "แกนโจมตี",
     scenRow: "ฉาก", toPlan: "ไปที่แผนบิลด์", toTree: "กลับไปต้นไม้", resultOf: (n) => `ผลซิม: ${n}`,
   };
 
@@ -64,7 +67,9 @@
   };
   // canonical v1 object: fixed key order, sorted unique nodes, runes only for chosen skills, empty optionals dropped
   function canon(p) {
-    const o = { v: 1, card: String(p.card || ""), weapon_kit: String(p.weapon_kit || ""), gear_band: Math.max(1, Math.min(4, p.gear_band | 0 || 1)), insight: !!p.insight };
+    const o = { v: 1, card: String(p.card || ""), weapon_kit: String(p.weapon_kit || ""), gear_band: Math.max(1, Math.min(4, p.gear_band | 0 || 1)) };
+    if (p.edge === "pierce" || p.edge === "keen") o.edge = p.edge; // optional, right after gear_band; omitted = derived by the sim
+    o.insight = !!p.insight;
     const lv = Math.max(1, Math.min(50, p.level | 0 || 50));
     if (lv !== 50) o.level = lv; // optional, right after insight; omitted at the default 50 so older codes stay identical
     o.nodes = [...new Set((p.nodes || []).map(String))].sort();
@@ -96,6 +101,7 @@
     const isStrList = (a) => Array.isArray(a) && a.every((x) => typeof x === "string");
     if (typeof o.card !== "string" || typeof o.weapon_kit !== "string") return { error: "ไม่มี card / weapon_kit" };
     if (!Number.isInteger(o.gear_band) || o.gear_band < 1 || o.gear_band > 4) return { error: "gear_band ต้องเป็น 1-4" };
+    if (o.edge != null && o.edge !== "pierce" && o.edge !== "keen") return { error: "edge ต้องเป็น pierce หรือ keen" };
     if (typeof o.insight !== "boolean") return { error: "insight ต้องเป็น true/false" };
     if (o.level != null && (!Number.isInteger(o.level) || o.level < 1 || o.level > 50)) return { error: "level ต้องเป็น 1-50" };
     if (!isStrList(o.nodes) || !isStrList(o.skills) || o.skills.length > 4) return { error: "nodes / skills ไม่ถูกรูปแบบ" };
@@ -214,6 +220,16 @@
       nodes.forEach((id) => { const n = D.nodes[id]; if (!n) return; ink += n.ink || 0; Object.assign(fl, n.flags || {}); });
       return { flags: fl, treeInk: ink };
     }
+    // mirror of logic/build/build_plan.gd edge_of / attack_of
+    function edgeOf(p) {
+      if (p.edge === "pierce" || p.edge === "keen") return { edge: p.edge, why: "เลือกเอง" };
+      const hit = p.nodes.find((id) => D.edge.crit_nodes.includes(id));
+      return hit ? { edge: "keen", why: `มีโหนดสายคริ ${(api.node(hit) || {}).n || hit}` } : { edge: "pierce", why: "ไม่มีโหนดสายคริ" };
+    }
+    function attackOf(p) {
+      if (D.edge.focus_kits.includes(p.weapon_kit)) return "magic";
+      return p.nodes.some((id) => D.edge.hybrid_nodes.includes(id)) ? "hybrid" : "physical";
+    }
     const socketsAt = (lv) => D.rules.sockets_by_level.reduce((n, [l, k]) => (lv >= l ? k : n), 0);
     const tierCapAt = (lv) => (lv >= D.rules.tier_level["3"] ? 3 : lv >= D.rules.tier_level["2"] ? 2 : 1);
     const inkCapAt = (lv) => D.rules.ink_base + Math.floor(lv * D.rules.ink_per_level);
@@ -266,8 +282,8 @@
         seen[rd.category] = true;
         const f = fits(rd, tags, kit);
         info.fit = f;
-        if (f && f.hard) { out.errors.push(`${d.name}: ${rd.name} ${f.why}`); return; }
-        if (f) out.warns.push(`${d.name}: ${rd.name} ไม่เข้ากับสกิล (${f.why}) ซิมใส่ให้แต่รายงานเป็นปัญหาเนื้อหา`);
+        // build_plan_format.md 3: for a plan, a kit or tag misfit is an error and the rune is NOT socketed
+        if (f) { out.errors.push(`${d.name}: ${rd.name} ${f.hard ? f.why : "ไม่เข้ากับสกิล (" + f.why + ")"} ซิมไม่ใส่รูนนี้`); return; }
         (rd.add_tags || []).forEach((t) => tags.includes(t) || tags.push(t));
         if (rd.convert && !rd.no_convert) conv[rd.convert] = (conv[rd.convert] || 0) + tierVal(rd.convert_value, info.tier);
         if (r.id === "prism") prism = true;
@@ -335,6 +351,8 @@
       if (approx.length) add("info", `ซิมจำลองแบบประมาณ (approx/pending): ${[...new Set(approx)].join(", ")}`);
       (p.squad || []).forEach((sq) => { if (!squadLabel(sq)) add("warn", `คู่หูที่ไม่รู้จัก: ${sq.slice(0, 24)}`); });
       if (p.scenario && !D.scenarios[p.scenario]) add("warn", `ไม่รู้จักฉาก ${p.scenario}`);
+      const ed = edgeOf(p);
+      add("info", `เกียร์ขอบ ${ed.edge}${p.edge ? "" : " (auto: " + ed.why + ")"} · แกนโจมตี ${attackOf(p)}`);
       return { items, attrs, eff, flags, ink, inkCap, sockets, maxR, tcap, per, used, budget, kit };
     }
     function squadLabel(sq) {
@@ -421,10 +439,12 @@
         }).join("")}</fieldset>
         <div class="pl-row pl-nums">
           <fieldset class="pl-band"><legend>${T.band}</legend>${[1, 2, 3, 4].map((b) => `<label class="${p.gear_band === b ? "on" : ""}"><input type="radio" name="pl-band" value="${b}"${p.gear_band === b ? " checked" : ""}>${b}</label>`).join("")}<small>${esc(T.bandZone(bandZone[p.gear_band] || "?"))}</small></fieldset>
+          <fieldset class="pl-band pl-edge"><legend>${T.edge}</legend>${[["pierce", T.edgePierce], ["keen", T.edgeKeen], ["", T.edgeAuto]].map(([k, lab]) => `<label class="${(p.edge || "") === k ? "on" : ""}"><input type="radio" name="pl-edge" value="${k}"${(p.edge || "") === k ? " checked" : ""}>${esc(lab)}</label>`).join("")}<small>${p.edge ? "" : esc(T.edgeDerived(edgeOf(p).edge, edgeOf(p).why))}</small></fieldset>
           <label title="${esc(T.levelTip)}">${T.level} <select id="pl-level">${Array.from({ length: 50 }, (_, i) => i + 1).map((l) => `<option${l === lvOf(e) ? " selected" : ""}>${l}</option>`).join("")}</select></label>
           <label class="pl-chk"><input type="checkbox" id="pl-insight"${p.insight ? " checked" : ""}> ${T.insight}</label>
           <label>${T.scenario} <select id="pl-scen"><option value="">${T.none}</option>${Object.keys(D.scenarios).map((s) => `<option${p.scenario === s ? " selected" : ""}>${s}</option>`).join("")}</select></label>
         </div>
+        <p class="src pl-edge-rule">${T.edgeRule} · ${T.attackAxis}: <b>${attackOf(p)}</b> (อาวุธ focus = magic, โหนดไฮบริด = hybrid)</p>
         <div class="pl-meters">
           <div><span>${T.points}</span><b class="${v.used > v.budget ? "over" : ""}">${v.used}/${v.budget}</b><span class="tf-bar"><i style="width:${Math.min(100, (100 * v.used) / v.budget)}%"></i></span></div>
           <div><span>${T.ink}</span><b class="${v.ink > v.inkCap ? "over" : ""}">${v.ink}/${v.inkCap}</b><span class="tf-bar pl-ink${v.ink > v.inkCap ? " over" : ""}"><i style="width:${Math.min(100, (100 * v.ink) / Math.max(1, v.inkCap))}%"></i></span>${v.ink > v.inkCap ? `<span class="tf-warn">${T.inkOver(v.ink - v.inkCap)}</span>` : ""}</div>
@@ -628,13 +648,15 @@
         const runes = {};
         b.skills.forEach((s) => { if (s.runes.length) runes[s.id] = s.runes.map((r) => ({ id: r.id, tier: r.tier || 3 })); });
         const band = b.scenario && D.scenarios[b.scenario] ? D.scenarios[b.scenario].band + 1 : 1;
-        importPlan({ v: 1, card: b.card, weapon_kit: b.weapon, gear_band: band, insight: false, nodes: b.tree, skills: b.skills.map((s) => s.id), runes, scenario: b.scenario || undefined }, b.name);
+        const edge = String(b.gear).startsWith("keen") ? "keen" : b.gear === "pierce" ? "pierce" : undefined;
+        importPlan({ v: 1, card: b.card, weapon_kit: b.weapon, gear_band: band, edge, insight: false, nodes: b.tree, skills: b.skills.map((s) => s.id), runes, scenario: b.scenario || undefined }, b.name);
       });
       $("#pl-copy-code").addEventListener("click", (ev) => { const code = encode(p); $("#pl-code").select(); copyText(code, ev.currentTarget); });
       $("#pl-copy-link").addEventListener("click", (ev) => copyText(location.origin + location.pathname + "#plan=" + encode(p), ev.currentTarget));
       $("#pl-paste").addEventListener("click", pastePicker);
       $("#pl-code").addEventListener("focus", (ev) => ev.target.select());
       $$("input[name=pl-kit]").forEach((r) => r.addEventListener("change", () => { p.weapon_kit = r.value; touch(); render(); }));
+      $$("input[name=pl-edge]").forEach((r) => r.addEventListener("change", () => { p.edge = r.value || undefined; touch(); render(); }));
       $$("input[name=pl-band]").forEach((r) => r.addEventListener("change", () => { p.gear_band = +r.value; ui.zone = ""; touch(); render(); }));
       $("#pl-level").addEventListener("change", (ev) => { p.level = +ev.target.value; touch(); render(); });
       $("#pl-insight").addEventListener("change", (ev) => { p.insight = ev.target.checked; touch(); api.setInsight(p.insight); render(); });

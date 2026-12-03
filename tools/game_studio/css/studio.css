@@ -410,6 +410,8 @@ svg .hit:hover { filter: brightness(1.12); }
 .tree-tools .pl-jump { padding: 0 10px; font-weight: 600; display: none; }
 .pl h3 .pl-jump-tree { display: none; font-family: var(--font); font-size: 12px; font-weight: 600; vertical-align: middle; margin-left: 8px; }
 @media (max-width: 900px) { .tree-tools .pl-jump, .pl h3 .pl-jump-tree { display: inline-block; } }
+.pl-edge label { min-width: 64px; padding: 0 8px; }
+.pl-edge-rule { margin: 4px 0 0; }
 /* ==== end BUILD PLAN ==== */
 
 /* ---- build-system icons (review set) ---- */
@@ -471,4 +473,18 @@ td.lab-r.lo { color: var(--arcana); font-weight: 700; }
 .lab-hooks .bar.c { background: var(--might); }
 .lab-cmd { background: var(--paper-2); padding: 6px 8px; border-radius: 4px; overflow-x: auto; font-size: 12px; white-space: pre; }
 .lab-approx { font-size: 12.5px; }
+.lab-grids { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.lab-grid { border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; background: rgba(255,255,255,.45); min-width: 0; }
+.lab-grid.avg { border: 2px solid var(--ink); }
+.lab-grid h4 { margin: 0 0 4px; font-family: var(--serif); }
+.lab-grid table { font-size: 12.5px; }
+.lab-grid th[scope=row] { font-weight: 600; white-space: nowrap; background: none; cursor: default; position: static; }
+.lab-grid thead th { cursor: default; }
+td.lab-g b { font-variant-numeric: tabular-nums; }
+.lab-gw { color: var(--ink-3); font-size: 11px; }
+td.lab-g.g-hi2 { background: #b7dfc4; } td.lab-g.g-hi { background: #e3f2ea; }
+td.lab-g.g-lo2 { background: #f4b9ae; } td.lab-g.g-lo { background: #fde8e4; }
+td.lab-g.g-hi2 b::before, td.lab-g.g-hi b::before { content: "▲ "; font-size: 9px; color: var(--data); }
+td.lab-g.g-lo2 b::before, td.lab-g.g-lo b::before { content: "▼ "; font-size: 9px; color: var(--might); }
+tr.lab-gu th, tr.lab-gu td { border-top: 1px dashed var(--rule); font-style: italic; }
 @media (max-width: 700px) { .lab-pie-row { flex-direction: column; align-items: flex-start; } }
