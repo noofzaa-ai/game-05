@@ -1,7 +1,9 @@
 # Damage model v2: stats, items, monster defences (draft)
 
 Status: Boss approved the PEN/CRIT model 2026-12-01 (inspired by a player-made damage calculator sheet), with the
-same-day additions: **physical vs magic stat sets** and **physical is not an element** (elements are
+same-day additions: **physical vs magic stat sets** and **physical is not an element**. **Build axes (Boss 2026-12-03):**
+ATTACK = physical / magic / hybrid (both allowed); BEAT-DEFENCE = **pierce (PEN) XOR keen (crit), no hybrid**, forced by
+gear: every item rolls one edge (section 3) (elements are
 neutral / fire / frost / storm / blight). Code: `logic/build/damage.gd` (formula), `logic/build/stat_tables.gd`
 (loaders), `logic/build/balance_check.gd` (calculator). Data: `data/build/rules.json` (damage block),
 `data/build/item_stats.json`, `data/build/monster_defense.json`. Tests: `tests/test_build_damage.gd`,
@@ -99,39 +101,63 @@ orc_camp (20), band4 elder_tree (30, not built). Values = epic mid roll; a roll 
 | element_resist % / status_resist % | 12-24 / 10-16 | 3-6 / 2.5-4 | |
 | attack_speed % / move_speed % | 6-12 | 1.5-3 | |
 
-Slots (main stat choices; every slot rolls substats from the whole list minus its main):
-- **weapon**: ATK or MATK main + PEN or MPEN implicit (hybrid weapons rare+).
+### Item edge: pierce XOR keen (Boss 2026-12-03, `item_stats.json edges`, enforced by `stat_tables.gd check_item` /
+`roll_item` and tested in `tests/test_build_balance.gd`)
+
+Every item rolls **one edge when it drops** (weights pierce 1 : keen 1, every slot and rarity):
+
+| Edge | Its defence-beating family (the ONLY one that can appear on the item) | Weapon implicit |
+|---|---|---|
+| **pierce** | `pen`, `mpen`, `element_pen` | PEN (physical weapon) / MPEN (focus) |
+| **keen** | `crit_rate`, `crit_damage` | crit_rate (8 / 9 / 10 / 11 per band) |
+
+- The main, the weapon implicit, every substat and every hybrid line of the item come from its edge's family or from
+  edge-free stats. A PEN-type line and a crit-type line **never share an item** (a load/roll error, tested over every
+  slot x rarity x band).
+- **Attack lines are edge-free**: ATK / MATK and the ATK+MATK hybrid line roll on both edges, so the physical / magic /
+  hybrid choice stays independent of pierce / keen. The PEN+MPEN hybrid line is pierce-only; a PEN+crit pair is a load
+  error.
+- Defence and utility stats (DEF, MDEF, HP, crit_resist, crit_guard, ...) are edge-free: a keen item can still roll DEF.
+- Every slot offers at least one main per edge (necklace / earring / bracelet / back: PEN, MPEN *or* crit; ring:
+  element_pen on pierce, flat_damage / resists on either).
+- Why the gear forces the choice: a hero fills 6 offence mains + 12 subs; the keen path only pays at ~100% crit chance
+  (below), so splitting the slots between edges lands under both caps. Edge is shown on the item (UI: tag colour).
+
+Slots (main stat choices; every slot rolls substats from the whole list minus its main and the other edge's family):
+- **weapon**: ATK or MATK main + the edge's implicit (pierce: PEN/MPEN, keen: crit_rate) (ATK+MATK hybrid weapons rare+).
 - **necklace, earring, bracelet, back** (offence jewellery): PEN / MPEN / crit_rate / crit_damage (+ damage_bonus,
   status_chance, attack_speed, element_bonus by slot).
 - **ring**: element_pen / flat_damage / element_resist / status_resist.
 - **shirt, pants, armband, offhand**: DEF / MDEF / max_hp (+ crit_resist, damage_reduction, flat_reduction).
 - **shoes**: move_speed / crit_guard / damage_reduction.
-- **Hybrid lines** (rare+): one line gives both stats of a pair (ATK+MATK or PEN+MPEN) at x0.65 each.
+- **Hybrid lines** (rare+): one line gives both stats of a pair (ATK+MATK, or PEN+MPEN on pierce items) at x0.65
+  each. Never PEN+crit.
 
-So gear choice matters: a jewellery slot is PEN *or* MPEN *or* crit, never all; a weapon commits to a set.
+So gear choice matters: an item is pierce *or* keen, a jewellery slot is PEN *or* MPEN *or* crit, a weapon commits to a
+set and an edge.
 
 **Path points** (tree nodes + one Power rune along a committed path, per band; `budget.path_points`): the same points
-buy PEN +12 / 16 / 20 / 24 (MPEN on the magic path) or crit_rate +10 / 12 / 15 / 18; a half-and-half build gets half
-of each. The Phase 0 tree has one source (Keen Eye +3 crit_rate); Phase 1 tree/runes must provide the rest.
+buy PEN +12 / 16 / 20 / 24 (MPEN on the magic path) on the pierce path or crit_rate +10 / 12 / 15 / 18 on the keen path. The Phase 0 tree has one source (Keen Eye +3 crit_rate); Phase 1 tree/runes must provide the rest.
 
-**Crit sources per band vs boss crit_guard** (focused crit build = 3 crit_rate mains + 6 subs + path points + base 5):
+**Crit sources per band vs boss crit_guard** (keen build = 3 crit_rate mains + 6 subs + the keen weapon implicit + path
+points + base 5):
 
 | Band | Mains 3 x | Subs 6 x | Path | Total crit_rate | Avg boss guard | Band boss guard | Chance on every boss |
 |---|---|---|---|---|---|---|---|
-| band1 | 66 | 36 | 10 | **117** | 10 | 10 (Goblin Chief) | 100% |
-| band2 | 72 | 42 | 12 | **131** | 20 | 20 (Pharaoh / Wizard) | 100% |
-| band3 | 81 | 45 | 15 | **146** | 30 | 0 (Orc Warlock) | 100% |
-| band4 | 90 | 51 | 18 | **164** | 40 | 50 (Grove Warden) | 100% |
+| band1 | 66 | 36 | 10 (+8 implicit) | **125** | 10 | 10 (Goblin Chief) | 100% |
+| band2 | 72 | 42 | 12 (+9 implicit) | **140** | 20 | 20 (Pharaoh / Wizard) | 100% |
+| band3 | 81 | 45 | 15 (+10 implicit) | **156** | 30 | 0 (Orc Warlock) | 100% |
+| band4 | 90 | 51 | 18 (+11 implicit) | **175** | 40 | 50 (Grove Warden) | 100% |
 
-Margin over 100 + guard on the average boss: 7 / 11 / 16 / 24 (Grove Warden: 14). A crit player may swap about one
+Margin over 100 + guard on the average boss: 15 / 20 / 26 / 35 (Grove Warden: 25). A crit player may swap about one
 crit_rate sub for crit_damage and keep 100%, not more. A PEN build sits at the base 5% (0% after guard).
 
 **Crit is all-or-nothing (Boss 2026-12-01, intended):** crit_damage only pays on crits, and a crit build only matches a
 PEN build when it crits on (nearly) every hit, because its non-crit hits have almost no PEN (weapon implicit only) and
 DEF crushes them. Measured on the average boss: every crit line in crit_damage, no crit_rate (0% after guard) =
 **x0.06-0.11** of pure PEN (dead); half the crit_rate lines moved to crit_damage (~67% chance) = **x0.83-0.88**; the
-full crit build (100%) = x1.00. So crit_damage items are worthless without crit_rate, and half-and-half PEN/crit
-(66-68% chance, half PEN) lands at x0.40-0.59.
+full crit build (100%) = x1.00. So crit_damage items are worthless without crit_rate. Half-and-half PEN/crit is no
+longer possible at all (every item is one edge).
 
 **Refine / enhance / sets mapped to the new stats:** enhancement +8%/level keeps scaling the main stat (now ATK/MATK,
 PEN/MPEN, DEF/MDEF, crit...); refine keeps its +1.3%/level but applies to the item's DEF/MDEF and ATK/MATK lines only
@@ -188,25 +214,31 @@ lower DEF/MDEF but very crit-proof. Normals and elites vary by role (mages high 
 
 ## 5. Balance check (`tools/balance/build_balance.gd`, locked by `tests/test_build_balance.gd`)
 
-Same slot budget for every build: weapon (main + implicit) + 6 offence mains + 12 offence subs, epic mid rolls, +
-path points. pen = 6 PEN mains + 12 PEN subs + PEN points; crit = 3+3 crit_rate/crit_damage mains, 6+6 subs + crit
-points; mixed = half and half (half of each path's points); magic = the pen build on a focus (MATK/MPEN); hybrid = the
-pen build + the tree's hybrid keystone (ATK and PEN also count 100% as MATK/MPEN) paying the detour as 10% less damage,
-half attacks, half spells (each hit its own set, as in the per-part model). Expected damage per hit (no RNG), ratio
-to pure PEN (re-run 2026-12-01 after the crit rework):
+**The 3 x 2 build grid (Boss 2026-12-03):** ATTACK {physical, magic, hybrid} x EDGE {pierce, keen}. Same slot budget
+for every cell: weapon (main + its edge's implicit) + 6 offence mains + 12 offence subs, epic mid rolls, + path points.
+pierce = 6 PEN mains + 12 PEN subs + PEN points (MPEN on a focus); keen = 3+3 crit_rate/crit_damage mains, 6+6 subs, the
+crit_rate weapon implicit + crit points; magic = a focus (MATK + MPEN or crit lines); hybrid = the physical gear of its
+edge + the tree's hybrid keystone (ATK and PEN also count 100% as MATK/MPEN) paying the detour as 10% less damage, half
+attacks, half spells (each hit its own set, per-part model). No PEN+crit cell exists (items are one edge). Expected
+damage per hit (no RNG), ratio to physical_pierce (2026-12-03):
 
-| Target | crit (chance) | mixed | magic | hybrid |
-|---|---|---|---|---|
-| band1 average | 1.00 (100%) | 0.59 | 1.00 | 0.90 |
-| band2 average | 1.00 (100%) | 0.53 | 1.00 | 0.90 |
-| band3 average | 1.00 (100%) | 0.46 | 1.00 | 0.90 |
-| band4 average | 1.00 (100%) | 0.40 | 1.00 | 0.90 |
-| Goblin Chief | 1.00 (100%) | 0.59 | 1.00 | 0.90 (PEN / crit / magic within 10%) |
-| Mummy Pharaoh | 1.53 (100%) | 0.69 | **2.28** | 1.48 |
-| Mummy High Wizard | 0.67 (100%) | 0.41 | 0.44 | 0.65 (PEN wins) |
-| Pyramid pair (kill both) | 1.10 | 0.57 | 1.00 | **1.48** |
-| Orc Warlock | **1.99** (100%) | 1.19 | 1.00 | 0.90 |
-| Grove Warden | 0.71 (100%, crit_resist 60) | 0.29 | 1.00 | 0.90 (PEN/MPEN win) |
+| Target | physical pierce | physical keen | magic pierce | magic keen | hybrid pierce | hybrid keen |
+|---|---|---|---|---|---|---|
+| band1-4 average (each) | 1.00 | 1.00 (100%) | 1.00 | 1.00 (100%) | 0.90 | 0.90 (100%) |
+| Goblin Chief | 1.00 | 1.00 | 1.00 | 1.00 | 0.90 | 0.90 (no favourite: 4 single-set cells equal) |
+| Mummy Pharaoh (physical wall) | 1.00 | 1.53 | **2.28** | 1.53 | 1.48 | 1.38 |
+| Mummy High Wizard (magic wall) | **1.00** | 0.67 | 0.44 | 0.67 | 0.65 | 0.60 |
+| Pyramid pair (kill both) | 1.00 | 1.10 | 1.00 | 1.10 | **1.48** | 0.99 |
+| Orc Warlock (no crit cover) | 1.00 | **1.99** | 1.00 | **1.99** | 0.90 | 1.79 |
+| Grove Warden (crit-proof) | **1.00** | 0.71 | **1.00** | 0.71 | 0.90 | 0.64 |
+
+Keen chance on every boss = 100% (guard beaten at every band); pierce cells sit at 0% after guard. Under-capped keen
+(half the crit_rate lines on crit_damage, 49-53% chance): **x0.71-0.74**; crit_damage only: x0.06-0.11. Keen collapses
+without the cap, so a keen hero must spend most offence lines on crit_rate: the gear edge forces the commitment.
+
+Finding (formula, Boss decision): a crit ignores DEF/MDEF, so in the expected model **magic keen = physical keen** on
+every target and **hybrid keen never gains from mixed defences** (pair 0.99 < physical keen 1.10): the attack axis only
+matters on the pierce side. The sim grid below differs because skills, partial crits and non-crit parts differ.
 
 The Grove Warden still beats crit builds although crits land 100%: crit_resist 60 cuts crit A. Now that guard can
 always be beaten by a focused build, crit_resist is what makes a boss crit-proof.
@@ -224,8 +256,32 @@ main + 2 subs + 1 crit_guard main + 2 subs; damage hero = 1 DEF main + 2 subs, n
 Without monster crits a damage hero took x1.05-1.17 from a boss; boss crits add +0.10-0.25 to that, while a tank's
 crit_guard/crit_resist hold its increase to +0.03-0.16. The tank takes 0.47-0.68x what the damage hero takes.
 
-Observations: half-and-half PEN/crit is clearly worse than focusing (the knee makes PEN superlinear, crit is
-all-or-nothing), the intended "commit" pressure; hybrid sits at 90% on even bosses and wins mixed-defence fights.
+Observations: the edge forces pierce XOR keen at the item level; on even bosses all four single-set cells tie and
+hybrid pays 10%; each wall boss favours its intended cells and the mixed-defence pair favours hybrid pierce.
+
+### Build Lab grid (fight sim, `tools/balance/build_lab.gd`, 24 reference builds + 4 under-capped keen probes)
+
+2026-12-03, 6 seeds per reference per scenario (`--ref_seeds`), mean DPS of the 4 cards / physical_pierce mean DPS,
+(win rate). Refreshed into `tools/game_studio/build_lab.json` (`grid`).
+
+| Scenario | physical_pierce | physical_keen | magic_pierce | magic_keen | hybrid_pierce | hybrid_keen | under-capped keen |
+|---|---|---|---|---|---|---|---|
+| avg_boss | 1.00 (94%) | 1.40 (100%) | 1.24 (100%) | 1.54 (100%) | 1.02 (97%) | 1.32 (97%) | 1.09 (94%) |
+| avg_wave | 1.00 (100%) | 0.73 (100%) | 0.96 (100%) | 0.72 (100%) | 1.07 (100%) | 0.79 (100%) | 0.56 (100%) |
+| goblin_boss | 1.00 (100%) | 1.06 (100%) | 0.94 (100%) | 1.04 (100%) | 1.02 (100%) | 1.01 (100%) | 0.82 (100%) |
+| goblin_wave | 1.00 (100%) | 0.90 (100%) | 0.90 (100%) | 0.91 (100%) | 1.05 (100%) | 1.03 (100%) | 0.81 (100%) |
+| grove_boss | 1.00 (100%) | 0.67 (100%) | 0.84 (100%) | 0.69 (100%) | 0.73 (92%) | 0.52 (92%) | 0.38 (96%) |
+| grove_wave | 1.00 (100%) | 0.56 (100%) | 1.02 (100%) | 0.56 (100%) | 1.02 (100%) | 0.59 (100%) | 0.36 (100%) |
+| orc_boss | 1.00 (97%) | 2.06 (100%) | 0.89 (100%) | 2.00 (100%) | 0.90 (97%) | 1.88 (97%) | 1.93 (100%) |
+| orc_wave | 1.00 (100%) | 0.52 (100%) | 0.72 (100%) | 0.49 (100%) | 1.13 (100%) | 0.58 (100%) | 0.41 (100%) |
+| pyramid_boss | 1.00 (79%) | 1.81 (100%) | 2.28 (100%) | 2.42 (100%) | 1.43 (100%) | 1.86 (100%) | 1.22 (79%) |
+| pyramid_wave | 1.00 (100%) | 0.93 (100%) | 1.19 (100%) | 0.91 (100%) | 1.09 (100%) | 0.95 (100%) | 0.67 (100%) |
+
+Read: goblin_boss (the average boss) keeps all 6 cells within 0.94-1.06; Pharaoh+Wizard pair: magic and hybrid win,
+physical pierce weakest; Orc Warlock: every keen cell ~2x; Grove Warden: physical pierce wins, keen 0.67-0.69. Off target
+(open): keen is weak on WAVES (0.49-0.93: crits overkill normals and leave AoE no faster); hybrid is ~1.0 not 0.85-0.95 on
+the even boss (Twofold Edge +20% more pays the detour back); the under-capped keen probe only collapses where the boss has
+crit_guard (orc_boss guard 0: 1.93 vs keen 2.06).
 
 ## 6. Open questions for the Boss
 1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).
@@ -238,3 +294,6 @@ all-or-nothing), the intended "commit" pressure; hybrid sits at 90% on even boss
 7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree
    only has Keen Eye (+3).
 8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders.
+9. Edge (2026-12-03): edge weights 1 : 1 at every slot and rarity, keen weapon implicit crit_rate 8-11, and whether
+   crits should keep ignoring DEF/MDEF completely (today keen makes the attack axis irrelevant: magic keen = physical
+   keen in expected damage, hybrid keen never benefits from mixed defences).

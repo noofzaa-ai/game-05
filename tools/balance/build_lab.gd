@@ -3,10 +3,13 @@ extends SceneTree
 ## (goblin / pyramid / orc / grove x wave / boss), N seeds each, with the 2 fixed partners, through
 ## logic/build/sim/. Writes build/build_lab/results.json + build/build_lab/summary.md:
 ## time-to-kill, damage taken, survival, DPS by skill / rune / tree, hook produced / consumed counts, trigger counts,
-## engine loops that closed, outliers (> 1.5x or < 0.6x the median), crit vs PEN vs magic vs hybrid, cross-axis vs pure.
+## engine loops that closed, outliers (> 1.5x or < 0.6x the median), the 3 x 2 reference GRID ({physical, magic,
+## hybrid} x {pierce, keen}, DPS relative to physical+pierce, mean over the 4 cards, + win rate; + the under-capped keen
+## probe row), cross-axis vs pure.
 ##   godot --headless --path . --script res://tools/balance/build_lab.gd
 ##   ... -- --build=e01_shatterline --zone=orc --kind=boss --seeds=10 --out=build/build_lab/one
-## Defaults: all builds, all 8 scenarios, 3 seeds per scenario + 8 seeds in each engine's intended scenario.
+## Defaults: all builds, all 8 scenarios, 3 seeds per scenario + 8 seeds in each engine's intended scenario + 6 seeds
+## for every grid reference / probe in every scenario (--ref_seeds=N).
 ##
 ## PLAN MODE (Game Studio "sim this build"; format docs/design/skill_system/build_plan_format.md):
 ##   ... -- --plan=<zb1 code | path to a plan .json> [--partners=<id|code>,<id|code>] [--zone=orc] [--kind=boss]
@@ -47,6 +50,7 @@ func _init() -> void:
 		scen = scen.filter(func(s): return str(c.scenarios[s]["kind"]) == str(args["kind"]))
 	var seeds := int(args.get("seeds", 3))
 	var engine_seeds := int(args.get("engine_seeds", 8))
+	var ref_seeds := int(args.get("ref_seeds", 6))
 	var out_dir := str(args.get("out", "build/build_lab"))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://" + out_dir))
 	var partners: Array = []
@@ -71,6 +75,8 @@ func _init() -> void:
 		var b: Dictionary = c.builds[id]
 		for s in scen:
 			var n := seeds
+			if str(b.get("kind", "")) in ["reference", "probe"]:
+				n = maxi(seeds, ref_seeds)
 			if str(b.get("scenario", "")) == s:
 				n = maxi(seeds, engine_seeds)
 			var band := int(c.scenarios[s]["band"])
@@ -78,6 +84,8 @@ func _init() -> void:
 			fights += n
 			agg["kind"] = b.get("kind", "")
 			agg["ref"] = b.get("ref", "")
+			agg["attack"] = b.get("attack", "")
+			agg["edge"] = b.get("edge", b.get("gear", ""))
 			agg["engine"] = b.get("engine", "")
 			agg["name"] = b.get("name", id)
 			agg["card"] = b["card"]
@@ -95,6 +103,7 @@ func _init() -> void:
 	report["fights"] = fights
 	report["seeds"] = seeds
 	report["engine_seeds"] = engine_seeds
+	report["ref_seeds"] = ref_seeds
 	report["generated"] = "tools/balance/build_lab.gd"
 	report["command"] = "godot --headless --path . --script res://tools/balance/build_lab.gd -- %s" % " ".join(OS.get_cmdline_user_args())
 	var f := FileAccess.open("res://%s/results.json" % out_dir, FileAccess.WRITE)
@@ -216,28 +225,18 @@ func _report(c, rows: Array, unmet: Dictionary, compile_errors: Array) -> Dictio
 			e["never"] = (r["loop_steps"] as Dictionary).keys().filter(func(k): return float(r["loop_steps"][k]) <= 0.0)
 			e["dps_ratio"] = r["dps_ratio"]
 			e["win_rate"] = r["win_rate"]
-	# axis comparison: references per card in each boss scenario
-	var refs := {}
-	for r in rows:
-		if str(r["kind"]) != "reference":
-			continue
-		var key := "%s|%s" % [r["scenario"], r["ref"]]
-		if not refs.has(key):
-			refs[key] = []
-		refs[key].append(float(r["dps"]))
+	var grid := _grid(rows)
+	# legacy 4-column view (pen / crit / magic / hybrid) for older readers: physical_pierce / physical_keen /
+	# magic_pierce / hybrid_pierce cells of the grid
 	var axis_cmp := {}
-	for key in refs:
-		var p: PackedStringArray = str(key).split("|")
-		if not axis_cmp.has(p[0]):
-			axis_cmp[p[0]] = {}
-		var sum := 0.0
-		for v in refs[key]:
-			sum += float(v)
-		axis_cmp[p[0]][p[1]] = sum / float((refs[key] as Array).size())
-	for s in axis_cmp:
-		var base := float(axis_cmp[s].get("pen", 1.0))
-		for k in axis_cmp[s].keys():
-			axis_cmp[s][k + "_ratio"] = float(axis_cmp[s][k]) / maxf(0.001, base)
+	for s in grid["scenarios"]:
+		var g: Dictionary = grid["scenarios"][s]["cells"]
+		var a := {}
+		for pair in [["pen", "physical_pierce"], ["crit", "physical_keen"], ["magic", "magic_pierce"], ["hybrid", "hybrid_pierce"]]:
+			if g.has(pair[1]):
+				a[pair[0]] = g[pair[1]]["dps"]
+				a[pair[0] + "_ratio"] = g[pair[1]]["ratio"]
+		axis_cmp[s] = a
 	# cross-axis vs pure: engines by axis kind, DPS ratio and closure in all scenarios
 	var cross := {}
 	for r in rows:
@@ -275,8 +274,91 @@ func _report(c, rows: Array, unmet: Dictionary, compile_errors: Array) -> Dictio
 	for id in c.procs:
 		if str(c.procs[id].get("sim", "")) != "full":
 			approx["nodes"][id] = {"sim": c.procs[id]["sim"], "note": c.procs[id].get("note", "")}
-	return {"rows": rows, "scenarios": scen_stats, "outliers": outliers, "engines": engines, "axis": axis_cmp,
+	return {"rows": rows, "scenarios": scen_stats, "outliers": outliers, "engines": engines, "axis": axis_cmp, "grid": grid,
 		"cross": cross_out, "hooks": hooks, "unmet": unmet, "compile_errors": compile_errors, "approx": approx}
+
+
+const GRID_ATTACKS: Array[String] = ["physical", "magic", "hybrid"]
+const GRID_EDGES: Array[String] = ["pierce", "keen"]
+
+
+## The 3 x 2 reference grid per scenario: cell = attack_edge; ratio = the cell's mean DPS over the 4 cards / the
+## physical_pierce mean DPS (ratio of means: one card's death does not blow up the cell; per-card ratios in by_card); dps = mean DPS; win = mean win rate. "undercapped_keen" = the probe builds (physical keen with
+## most crit_rate lines spent on crit_damage) vs physical_pierce. "avg_boss" / "avg_wave" = the mean of the boss / wave
+## scenarios' cell ratios. {cells, scenarios: {s: {kind, cells: {cell: {ratio, dps, win, cards}}, undercapped_keen}}}.
+func _grid(rows: Array) -> Dictionary:
+	var by := {}
+	var kinds := {}
+	for r in rows:
+		var k := str(r["kind"])
+		if k != "reference" and k != "probe":
+			continue
+		var cell := str(r["ref"]) if k == "reference" else "undercapped_keen"
+		var s := str(r["scenario"])
+		kinds[s] = str(r["scenario"]).ends_with("_boss")
+		if not by.has(s):
+			by[s] = {}
+		if not by[s].has(cell):
+			by[s][cell] = {}
+		by[s][cell][str(r["card"])] = r
+	var cells: Array = []
+	for a in GRID_ATTACKS:
+		for e in GRID_EDGES:
+			cells.append("%s_%s" % [a, e])
+	var out := {}
+	for s in by:
+		var base: Dictionary = by[s].get("physical_pierce", {})
+		var sc := {"kind": "boss" if kinds[s] else "wave", "cells": {}}
+		for cell in cells + ["undercapped_keen"]:
+			var per: Dictionary = by[s].get(cell, {})
+			if per.is_empty():
+				continue
+			var dps: Array = []
+			var bdps: Array = []
+			var win: Array = []
+			var by_card := {}
+			for card in per:
+				var r: Dictionary = per[card]
+				dps.append(float(r["dps"]))
+				win.append(float(r["win_rate"]))
+				if base.has(card):
+					bdps.append(float(base[card]["dps"]))
+					by_card[card] = float(r["dps"]) / maxf(0.001, float(base[card]["dps"]))
+			var row := {"ratio": _mean(dps) / maxf(0.001, _mean(bdps)), "dps": _mean(dps), "win": _mean(win), "cards": per.size(), "by_card": by_card}
+			if cell == "undercapped_keen":
+				sc["undercapped_keen"] = row
+			else:
+				sc["cells"][cell] = row
+		out[s] = sc
+	for kind in ["boss", "wave"]:
+		var agg := {"kind": kind, "cells": {}}
+		var n := 0
+		for s in out:
+			if out[s]["kind"] != kind:
+				continue
+			n += 1
+			for cell in out[s]["cells"]:
+				if not agg["cells"].has(cell):
+					agg["cells"][cell] = {"ratio": 0.0, "dps": 0.0, "win": 0.0, "cards": 0}
+				for key in ["ratio", "win"]:
+					agg["cells"][cell][key] += float(out[s]["cells"][cell][key])
+			if out[s].has("undercapped_keen"):
+				if not agg.has("undercapped_keen"):
+					agg["undercapped_keen"] = {"ratio": 0.0, "dps": 0.0, "win": 0.0, "cards": 0}
+				for key in ["ratio", "win"]:
+					agg["undercapped_keen"][key] += float(out[s]["undercapped_keen"][key])
+		if n == 0:
+			continue
+		for cell in agg["cells"]:
+			for key in ["ratio", "win"]:
+				agg["cells"][cell][key] /= float(n)
+		if agg.has("undercapped_keen"):
+			for key in ["ratio", "win"]:
+				agg["undercapped_keen"][key] /= float(n)
+		agg["of"] = n
+		out["avg_" + kind] = agg
+	return {"cells": cells, "base": "physical_pierce", "scenarios": out,
+		"note": "ratio = cell mean DPS over the 4 cards / physical_pierce mean DPS in the scenario (by_card = per-card ratios); win = mean win rate; undercapped_keen = physical keen with most crit_rate lines on crit_damage (crit chance < 100%); avg_boss / avg_wave = mean of the boss / wave scenarios"}
 
 
 func _mean(list: Array) -> float:
@@ -310,14 +392,20 @@ func _markdown(c, rep: Dictionary) -> String:
 		L.append("| %s %s | %s | %s | %s | %s | %.0f%% | %.2f | %.0f%% | %s |" % [e["engine"], e["name"], e["card"], e["weapon"], e["axis_kind"], e["intended"],
 			100.0 * float(e["closed_intended"]), float(e.get("dps_ratio", 0.0)), 100.0 * float(e.get("win_rate", 0.0)), ", ".join(e["never"]) if not (e["never"] as Array).is_empty() else "-"])
 	L.append("")
-	L.append("## Crit vs PEN vs magic vs hybrid (pure reference builds, mean of 4 cards, DPS relative to pure PEN)")
-	L.append("| Scenario | PEN | crit | magic | hybrid |")
-	L.append("|---|---|---|---|---|")
-	var ks: Array = rep["axis"].keys()
-	ks.sort()
-	for s in ks:
-		var a: Dictionary = rep["axis"][s]
-		L.append("| %s | 1.00 (%.0f) | %.2f | %.2f | %.2f |" % [s, float(a.get("pen", 0)), float(a.get("crit_ratio", 0)), float(a.get("magic_ratio", 0)), float(a.get("hybrid_ratio", 0))])
+	L.append("## Build grid: attack {physical, magic, hybrid} x edge {pierce, keen} (reference builds; mean DPS of 4 cards / physical+pierce mean DPS; win rate)")
+	L.append("| Scenario | " + " | ".join(rep["grid"]["cells"]) + " | under-capped keen |")
+	L.append("|---|" + "---|".repeat((rep["grid"]["cells"] as Array).size() + 1))
+	var gk: Array = rep["grid"]["scenarios"].keys()
+	gk.sort()
+	for s in gk:
+		var g: Dictionary = rep["grid"]["scenarios"][s]
+		var line := "| %s |" % s
+		for cell in rep["grid"]["cells"]:
+			var x: Dictionary = g["cells"].get(cell, {})
+			line += (" %.2f (%.0f%%) |" % [float(x["ratio"]), 100.0 * float(x["win"])]) if not x.is_empty() else " - |"
+		var u: Dictionary = g.get("undercapped_keen", {})
+		line += (" %.2f (%.0f%%) |" % [float(u["ratio"]), 100.0 * float(u["win"])]) if not u.is_empty() else " - |"
+		L.append(line)
 	L.append("")
 	L.append("## Cross-axis vs pure (engines, all scenarios)")
 	L.append("| Axis kind | rows | median DPS / scenario median | mean win | median damage taken | mean loop-closed rate |")

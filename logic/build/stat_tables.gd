@@ -1,6 +1,7 @@
 extends RefCounted
 ## Damage model v2 DRAFT tables (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md):
-##   data/build/item_stats.json       gear bands, rarities, per-stat main/sub/implicit values, slot rolls, hybrid lines
+##   data/build/item_stats.json       gear bands, rarities, per-stat main/sub/implicit values, slot rolls, hybrid lines,
+##                                    EDGES (Boss 2026-12-03: every item is pierce XOR keen; check_item / roll_item)
 ##   data/build/monster_defense.json  defensive profiles: band average x family x rank x monster override
 ## Strict loaders (same rule as build_data.gd: an unknown key / stat / id or a wrong value is a load error) and the
 ## helpers the balance check uses: profile() turns a monster id into a damage.gd target block, gear_stats() turns a
@@ -26,6 +27,8 @@ const MODIFIER_KEYS: Array[String] = ["mul_def", "mul_mdef", "add_crit_resist", 
 const MONSTER_ATTACK: Array[String] = ["pen", "mpen", "crit_rate", "crit_damage"]
 const FAVOURS: Array[String] = ["pen", "crit", "magic", "hybrid", "none"]
 const RANKS: Array[String] = ["normal", "elite", "boss"]
+## The beat-defence axis (Boss 2026-12-03): no hybrid. pierce = PEN family, keen = crit family; one per item.
+const EDGES: Array[String] = ["pierce", "keen"]
 
 
 ## Returns {items, errors}.
@@ -47,7 +50,7 @@ static func load_monsters(path: String = MONSTER_PATH, types: Array = Vocab.DAMA
 
 
 static func check_items(d: Dictionary, errors: Array[String], types: Array = Vocab.DAMAGE_TYPES) -> void:
-	_keys(d, ["version", "bands", "rarities", "roll_spread", "stats", "hybrid", "slots", "budget"], "item_stats", errors, true)
+	_keys(d, ["version", "bands", "rarities", "roll_spread", "stats", "hybrid", "edges", "slots", "budget"], "item_stats", errors, true)
 	var bands = d.get("bands")
 	var n := 0
 	if not bands is Array or bands.is_empty():
@@ -127,6 +130,7 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 				errors.append("item_stats.hybrid.rarities: unknown rarity %s" % r)
 	else:
 		errors.append("item_stats.hybrid must be an object")
+	_check_edges(d, stats, errors)
 	var slots = d.get("slots")
 	if slots is Dictionary:
 		for sid in slots:
@@ -145,6 +149,14 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 		for sid in SLOTS:
 			if not slots.has(sid):
 				errors.append("item_stats.slots is missing %s" % sid)
+		# every slot can drop with either edge: at least one main that is not the other edge's family
+		if errors.is_empty():
+			for sid in slots:
+				if str(sid).begins_with("_") or not slots[sid] is Dictionary:
+					continue
+				for e in EDGES:
+					if allowed_mains(d, str(sid), e).is_empty():
+						errors.append("item_stats.slots.%s: no main stat a %s item may roll" % [sid, e])
 	else:
 		errors.append("item_stats.slots must be an object")
 	var budget = d.get("budget")
@@ -182,6 +194,194 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 			errors.append("item_stats.budget: crit_subs must use exactly offense_subs lines (fair comparison)")
 	else:
 		errors.append("item_stats.budget must be an object")
+
+
+## The edges block: both families present, disjoint, offence stats only, never ATK/MATK (the attack axis is
+## edge-free); weights > 0; weapon_implicit per edge and set names a stat of that edge's family with implicit values;
+## hybrid pairs never cross edges.
+static func _check_edges(d: Dictionary, stats: Dictionary, errors: Array[String]) -> void:
+	var ed = d.get("edges")
+	if not ed is Dictionary:
+		errors.append("item_stats.edges must be an object")
+		return
+	_keys(ed, ["families", "weights", "weapon_implicit"], "item_stats.edges", errors, true)
+	var fam = ed.get("families", {})
+	if not fam is Dictionary:
+		errors.append("item_stats.edges.families must be an object")
+		return
+	_keys(fam, EDGES, "item_stats.edges.families", errors, true)
+	var seen := {}
+	for e in EDGES:
+		var list = fam.get(e, [])
+		if not list is Array or list.is_empty():
+			errors.append("item_stats.edges.families.%s must be a non-empty list" % e)
+			continue
+		for st in list:
+			if ["atk", "matk"].has(str(st)):
+				errors.append("item_stats.edges.families.%s: %s is an attack stat (the attack axis is edge-free)" % [e, st])
+			elif not stats.has(st):
+				errors.append("item_stats.edges.families.%s: %s is not in stats" % [e, st])
+			elif str(stats[st].get("group", "")) != "offense":
+				errors.append("item_stats.edges.families.%s: %s is not an offence stat" % [e, st])
+			if seen.has(st):
+				errors.append("item_stats.edges.families: %s is in both edges (an item must be pierce XOR keen)" % st)
+			seen[st] = e
+	for need in [["pen", "pierce"], ["mpen", "pierce"], ["crit_rate", "keen"], ["crit_damage", "keen"]]:
+		if str(seen.get(need[0], "")) != need[1]:
+			errors.append("item_stats.edges.families: %s must be %s" % need)
+	var w = ed.get("weights", {})
+	if not w is Dictionary:
+		errors.append("item_stats.edges.weights must be an object")
+	else:
+		_keys(w, EDGES, "item_stats.edges.weights", errors, true)
+		for e in EDGES:
+			if not _num(w.get(e)) or float(w.get(e, 0)) <= 0:
+				errors.append("item_stats.edges.weights.%s must be > 0" % e)
+	var wi = ed.get("weapon_implicit", {})
+	if not wi is Dictionary:
+		errors.append("item_stats.edges.weapon_implicit must be an object")
+	else:
+		_keys(wi, EDGES, "item_stats.edges.weapon_implicit", errors, true)
+		for e in EDGES:
+			var per = wi.get(e, {})
+			if not per is Dictionary:
+				errors.append("item_stats.edges.weapon_implicit.%s must be an object" % e)
+				continue
+			_keys(per, ["physical", "magic"], "item_stats.edges.weapon_implicit." + e, errors, true)
+			for set in ["physical", "magic"]:
+				var st := str(per.get(set, ""))
+				if not (fam.get(e, []) as Array).has(st):
+					errors.append("item_stats.edges.weapon_implicit.%s.%s: %s is not a %s stat" % [e, set, st, e])
+				elif not stats.has(st) or not (stats[st] as Dictionary).has("implicit"):
+					errors.append("item_stats.edges.weapon_implicit.%s.%s: %s has no implicit values" % [e, set, st])
+	var hyb = d.get("hybrid", {})
+	if hyb is Dictionary:
+		for pair in hyb.get("pairs", []):
+			if pair is Array and pair.size() == 2 and str(seen.get(pair[0], "")) != str(seen.get(pair[1], "")):
+				errors.append("item_stats.hybrid.pairs: %s crosses edges (PEN-type and crit-type never share an item)" % [pair])
+
+
+## The edge a stat belongs to ("pierce" / "keen"), "" when edge-free (attack, defence, utility ...).
+static func edge_of_stat(items: Dictionary, stat: String) -> String:
+	var fam: Dictionary = items.get("edges", {}).get("families", {})
+	for e in EDGES:
+		if (fam.get(e, []) as Array).has(stat):
+			return e
+	return ""
+
+
+static func other_edge(edge: String) -> String:
+	return "keen" if edge == "pierce" else "pierce"
+
+
+## Main stats slot `slot` may roll on an item of edge `edge` (the other edge's family removed).
+static func allowed_mains(items: Dictionary, slot: String, edge: String) -> Array:
+	var out: Array = []
+	for st in items["slots"][slot].get("main", []):
+		if edge_of_stat(items, str(st)) != other_edge(edge):
+			out.append(st)
+	return out
+
+
+## Substat pool of a `slot` item of edge `edge` with main `main`: every stat except the main and the other edge's family.
+static func allowed_subs(items: Dictionary, slot: String, edge: String, main: String) -> Array:
+	var out: Array = []
+	var ids: Array = items["stats"].keys()
+	ids.sort()
+	for st in ids:
+		if str(st) == main or edge_of_stat(items, str(st)) == other_edge(edge):
+			continue
+		out.append(st)
+	return out
+
+
+## THE ITEM RULE (Boss 2026-12-03): an item {slot, edge, main, implicit?, subs: [stat | [stat, stat] (hybrid line)]}
+## is pierce XOR keen: every defence-beating line follows its edge. Returns error strings ([] = a legal item).
+static func check_item(items: Dictionary, item: Dictionary) -> Array:
+	var edge := str(item.get("edge", ""))
+	if not EDGES.has(edge):
+		return ["item edge must be one of %s (got '%s')" % [EDGES, edge]]
+	var slot := str(item.get("slot", ""))
+	if not items["slots"].has(slot) or slot.begins_with("_"):
+		return ["unknown slot %s" % slot]
+	var errs: Array = []
+	var lines: Array = []
+	var main := str(item.get("main", ""))
+	if not (items["slots"][slot].get("main", []) as Array).has(main):
+		errs.append("%s cannot roll main %s" % [slot, main])
+	lines.append(main)
+	if item.has("implicit"):
+		var imp := str(item["implicit"])
+		if not (items["slots"][slot].get("implicit", []) as Array).has(imp):
+			errs.append("%s has no implicit %s" % [slot, imp])
+		lines.append(imp)
+	for s in item.get("subs", []):
+		if s is Array:
+			lines.append_array(s)
+		else:
+			lines.append(s)
+	for st in lines:
+		var e := edge_of_stat(items, str(st))
+		if e != "" and e != edge:
+			errs.append("%s item carries %s (a %s line): PEN-type and crit-type lines never share an item" % [edge, st, e])
+	return errs
+
+
+## The edge of gear lines {stat: ...}: "pierce" / "keen" / "" (no edge line) / "both" (illegal: one edge per item, and
+## a sim gear profile is one edge per hero).
+static func edge_of_lines(items: Dictionary, lines: Dictionary) -> String:
+	var found := ""
+	for st in lines:
+		var e := edge_of_stat(items, str(st))
+		if e == "":
+			continue
+		if found != "" and found != e:
+			return "both"
+		found = e
+	return found
+
+
+## THE GEAR GENERATOR: one item of `slot` / `rarity` at band index `band`, rolled with `rng`. The edge is rolled first
+## (edges.weights) unless `edge` is given; main, weapon implicit (edges.weapon_implicit by the main's set) and substats
+## come only from what that edge allows. Values = mid x (1 +- roll_spread) x rarity roll_mul.
+## Returns {slot, rarity, edge, main, implicit?, subs, values: {stat: value}}.
+static func roll_item(items: Dictionary, slot: String, rarity: String, band: int, rng: RandomNumberGenerator, edge: String = "") -> Dictionary:
+	var ed: Dictionary = items["edges"]
+	if edge == "":
+		var total := 0.0
+		for e in EDGES:
+			total += float(ed["weights"][e])
+		var r := rng.randf() * total
+		edge = EDGES[EDGES.size() - 1]
+		for e in EDGES:
+			r -= float(ed["weights"][e])
+			if r < 0.0:
+				edge = e
+				break
+	var rar := {}
+	for x in items["rarities"]:
+		if str(x["id"]) == rarity:
+			rar = x
+	var mul := float(rar.get("roll_mul", 1.0))
+	var spread := float(items["roll_spread"])
+	var mains := allowed_mains(items, slot, edge)
+	var main := str(mains[rng.randi_range(0, mains.size() - 1)])
+	var out := {"slot": slot, "rarity": rarity, "edge": edge, "main": main, "subs": [], "values": {}}
+	out["values"][main] = value(items, main, "main", band) * mul * (1.0 + spread * (rng.randf() * 2.0 - 1.0))
+	if not (items["slots"][slot].get("implicit", []) as Array).is_empty():
+		var set := "magic" if str(items["stats"][main].get("set", "")) == "magic" else "physical"
+		var imp := str(ed["weapon_implicit"][edge][set])
+		out["implicit"] = imp
+		out["values"][imp] = float(out["values"].get(imp, 0.0)) + value(items, imp, "implicit", band) * mul * (1.0 + spread * (rng.randf() * 2.0 - 1.0))
+	var pool := allowed_subs(items, slot, edge, main)
+	for i in int(rar.get("substats", 0)):
+		if pool.is_empty():
+			break
+		var st := str(pool[rng.randi_range(0, pool.size() - 1)])
+		pool.erase(st)
+		out["subs"].append(st)
+		out["values"][st] = float(out["values"].get(st, 0.0)) + value(items, st, "sub", band) * mul * (1.0 + spread * (rng.randf() * 2.0 - 1.0))
+	return out
 
 
 static func check_monsters(d: Dictionary, errors: Array[String], types: Array = Vocab.DAMAGE_TYPES) -> void:

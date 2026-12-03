@@ -1,5 +1,6 @@
 extends SceneTree
-## Damage model v2 balance table (Boss 2026-12-01): pure PEN / pure crit / mixed / pure magic / hybrid builds from
+## Damage model v2 balance table (Boss 2026-12-01; axes 2026-12-03): the 3 x 2 grid {physical, magic, hybrid} x
+## {pierce, keen} from
 ## data/build/item_stats.json against every band's average boss, every boss profile and every boss pair in
 ## data/build/monster_defense.json (expected damage per hit, ratio to pure PEN), the crit path's all-or-nothing
 ## variants, the spellblade part split, and how hard monsters (crits included) hit players.
@@ -28,21 +29,23 @@ func _init() -> void:
 			var s: Dictionary = b["stats"][n]
 			line += " | %s %.2f (pen %d mpen %d cr %d cd %d)" % [n, b["avg"][n], s["pen"], s["mpen"], s["crit_rate"], s["crit_damage"]]
 		print(line)
-	print("== crit chance on the band's average boss (crit_guard) and the crit path's all-or-nothing variants")
+	print("== crit chance on the band's average boss (crit_guard) and the keen path's all-or-nothing variants")
 	for b in r["bands"]:
 		var v: Dictionary = b["variants"]
-		print("%s guard %d: crit build %d%%, mixed %d%%, PEN build %d%% | crit_dmg_only x%.2f (%d%%) | half the crit_rate lines -> crit_damage x%.2f (%d%%)" % [
-			b["band"], b["boss_guard"], b["crit_chance"]["crit"], b["crit_chance"]["mixed"], b["crit_chance"]["pen"],
-			v["crit_dmg_only"]["ratio"], v["crit_dmg_only"]["chance"], v["crit_half_rate"]["ratio"], v["crit_half_rate"]["chance"]])
+		var cc := ""
+		for n in Balance.BUILDS:
+			cc += "%s %d%% " % [n, b["crit_chance"][n]]
+		print("%s guard %d: %s| crit_dmg_only x%.2f (%d%%) | under-capped keen (half the crit_rate lines -> crit_damage) x%.2f (%d%%)" % [
+			b["band"], b["boss_guard"], cc, v["crit_dmg_only"]["ratio"], v["crit_dmg_only"]["chance"], v["crit_half_rate"]["ratio"], v["crit_half_rate"]["chance"]])
 	print("== bosses (ratio vs pure PEN; favours = intended winner; crit build rate - boss guard = chance)")
 	for id in r["bosses"]:
 		var x: Dictionary = r["bosses"][id]
-		print("%-18s %s favours %-6s winner %-6s %s | cr %d - guard %d -> %d%% (crit_resist %d)" % [id, x["band"], x["favours"], x["winner"], _fmt(x["ratios"]),
+		print("%-18s %s favours %-6s winner %-15s %s | cr %d - guard %d -> %d%% (crit_resist %d)" % [id, x["band"], x["favours"], x["winner"], _fmt(x["ratios"]),
 			x["crit_rate"], x["crit_guard"], x["crit_chance"], x["crit_resist"]])
 	print("== boss pairs (kill both)")
 	for id in r["pairs"]:
 		var x: Dictionary = r["pairs"][id]
-		print("%-18s favours %-6s winner %-6s %s" % [id, x["favours"], x["winner"], _fmt(x["ratios"])])
+		print("%-18s favours %-6s winner %-15s %s" % [id, x["favours"], x["winner"], _fmt(x["ratios"])])
 	print("== monsters hitting players (expected pair A of a monster hit incl. crits; 1.0 = unmitigated)")
 	for d in r["defense"]:
 		for who in ["boss", "normal"]:

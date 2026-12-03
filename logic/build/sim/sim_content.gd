@@ -152,6 +152,23 @@ func _validate() -> void:
 		var n: Dictionary = data.nodes[id]
 		if (not (n.get("consumes", []) as Array).is_empty() or not (n.get("produces", []) as Array).is_empty()) and not procs.has(id):
 			errors.append("sim_procs: node %s has hooks but no sim entry" % id)
+	# gear profiles: one edge each (Boss 2026-12-03: PEN-type and crit-type lines never share a hero's gear)
+	var gp: Dictionary = rules.get("gear", {}).get("profiles", {})
+	for pid in gp:
+		if not items.has("edges"):
+			break
+		if Tables.edge_of_lines(items, gp[pid]) == "both":
+			errors.append("sim_rules.gear.profiles.%s mixes PEN-type and crit-type lines (one edge per hero)" % pid)
+		for st in gp[pid]:
+			if not items.get("stats", {}).has(str(st)):
+				errors.append("sim_rules.gear.profiles.%s: unknown stat %s" % [pid, st])
+	for id in builds:
+		var gid := str(builds[id].get("gear", ""))
+		if not gp.has(gid):
+			errors.append("sim_builds.%s: unknown gear profile '%s' (%s)" % [id, gid, gp.keys()])
+	for p in partners:
+		if not gp.has(str(p.get("gear", ""))):
+			errors.append("sim_builds partner %s: unknown gear profile '%s'" % [p.get("id", ""), p.get("gear", "")])
 	for id in scenarios:
 		for w in scenarios[id].get("waves", []):
 			for m in w:
@@ -172,7 +189,7 @@ func kit_of(weapon: String) -> Array:
 	return k if not k.is_empty() else data.kit_of(weapon)
 
 
-## build: {card, weapon, tree: [ids], skills: [{id, runes: [{id, tier?}]}], gear: profile id}; band: 0..3.
+## build: {card, weapon, tree: [ids], skills: [{id, runes: [{id, tier?}]}], gear: profile id (pierce / keen / support)}; band: 0..3.
 ## Returns a hero sheet {ok, errors, unmet, ...} (see sim_fight.gd Hero.setup).
 func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	var errs: Array[String] = []
@@ -253,7 +270,7 @@ func compile_hero(build: Dictionary, band: int) -> Dictionary:
 			ink_cap += int(m.get("value", 0))
 	if ink > ink_cap:
 		unmet.append("ink %d > cap %d" % [ink, ink_cap])
-	var sheet := gear_sheet(str(build.get("gear", "pen")), weapon, band)
+	var sheet := gear_sheet(str(build.get("gear", "pierce")), weapon, band)
 	return {"ok": errs.is_empty(), "errors": errs, "unmet": unmet, "card": card, "weapon": weapon, "kit": kit,
 		"focus": FOCUS_WEAPONS.has(weapon), "ranged": RANGED_WEAPONS.has(weapon), "attrs": attrs, "mods": mods,
 		"flags": flags, "procs": hero_procs, "skills": compiled, "sheet": sheet, "pending": pending_nodes, "ink": ink,
@@ -305,41 +322,43 @@ func attribute_mods(attrs: Dictionary) -> Array:
 	return out
 
 
-## The hero's gear block at band index `band`: weapon main + implicit + the profile's lines + the defence lines
-## (epic mid rolls, data/build/item_stats.json). Hybrid lines give both stats of a pair at hybrid.factor.
+## The hero's gear block at band index `band`: weapon main (ATK, MATK on a focus) + the implicit of the profile's EDGE
+## (item_stats.edges.weapon_implicit) + the profile's lines + the light defence lines (epic mid rolls,
+## data/build/item_stats.json). One edge per hero (Boss 2026-12-03): pierce / keen / support (a pierce kit). PEN lines
+## follow the weapon's set (MPEN on a focus).
 func gear_sheet(profile: String, weapon: String, band: int) -> Dictionary:
 	var g: Dictionary = rules["gear"]
-	var lines: Dictionary = (g["profiles"].get(profile, g["profiles"]["pen"]) as Dictionary).duplicate(true)
+	if not g["profiles"].has(profile):
+		profile = "pierce"
+	var lines: Dictionary = (g["profiles"][profile] as Dictionary).duplicate(true)
 	var focus := FOCUS_WEAPONS.has(weapon)
+	var set := "magic" if focus else "physical"
+	var edge := profile_edge(profile)
 	var out := {}
 	var add := func(stat: String, v: float): out[stat] = float(out.get(stat, 0.0)) + v
-	var factor := float(items.get("hybrid", {}).get("factor", 0.65))
-	if lines.has("hybrid_weapon"):
-		lines.erase("hybrid_weapon")
-		for s in ["atk", "matk"]:
-			add.call(s, factor * Tables.value(items, s, "main", band))
-		for s in ["pen", "mpen"]:
-			add.call(s, factor * Tables.value(items, s, "implicit", band))
-	else:
-		add.call("matk" if focus else "atk", Tables.value(items, "matk" if focus else "atk", "main", band))
-		add.call("mpen" if focus else "pen", Tables.value(items, "mpen" if focus else "pen", "implicit", band))
+	add.call("matk" if focus else "atk", Tables.value(items, "matk" if focus else "atk", "main", band))
+	var imp := str(items["edges"]["weapon_implicit"][edge][set])
+	add.call(imp, Tables.value(items, imp, "implicit", band))
 	for stat in lines:
+		var st := str(stat)
+		if focus and st == "pen":
+			st = "mpen"
 		for kind in lines[stat]:
-			var n := float(lines[stat][kind])
-			if stat == "hybrid_pen" or stat == "hybrid_atk":
-				var pair: Array = ["pen", "mpen"] if stat == "hybrid_pen" else ["atk", "matk"]
-				for s in pair:
-					add.call(s, n * factor * Tables.value(items, s, kind, band))
-			else:
-				add.call(stat, n * Tables.value(items, stat, kind, band))
+			add.call(st, float(lines[stat][kind]) * Tables.value(items, st, kind, band))
 	for stat in g["defence"]:
 		for kind in g["defence"][stat]:
 			add.call(stat, float(g["defence"][stat][kind]) * Tables.value(items, stat, kind, band))
-	if profile == "tank" or profile == "support":
+	if profile == "support":
 		for stat in g["tank"]:
 			for kind in g["tank"][stat]:
 				add.call(stat, float(g["tank"][stat][kind]) * Tables.value(items, stat, kind, band) * 0.5)
 	return out
+
+
+## The edge of a gear profile (its PEN-type or crit-type lines; a profile with neither is pierce: PEN implicit).
+func profile_edge(profile: String) -> String:
+	var e := Tables.edge_of_lines(items, rules["gear"]["profiles"].get(profile, {}))
+	return e if Tables.EDGES.has(e) else "pierce"
 
 
 ## Rune tier the hero meets: III at 35, II at 15 of the rune attribute (Legend: attr 30 + attr2 15), Deep Well -5.

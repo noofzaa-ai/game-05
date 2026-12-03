@@ -1,6 +1,6 @@
 # Build plan format v1 (share codes, "sim this build")
 
-Status: v1, 2026-12-02. Owners: combat-designer (format, GDScript codec, sim) and ux-ui-designer (Game Studio editor).
+Status: v1, 2026-12-02; optional `edge` added 2026-12-03 (backward compatible: codes without it are unchanged). Owners: combat-designer (format, GDScript codec, sim) and ux-ui-designer (Game Studio editor).
 Codecs that MUST stay byte-identical: `logic/build/build_plan.gd` (GDScript, authoritative) and
 `tools/game_studio/js/plan.js` (`canon` / `encode` / `decode`). `tests/test_build_plan.gd` locks the fixtures below.
 
@@ -12,24 +12,29 @@ Codecs that MUST stay byte-identical: `logic/build/build_plan.gd` (GDScript, aut
 | `card` | string | yes | `gravestroke` / `inkwright` / `vowkeeper` / `swiftquill` (tree start = the card's start) |
 | `weapon_kit` | string | yes | weapon family: `blade`, `greatsword`, `longbow`, `magic`, `dagger`, `spear`, `hammer`, `tome` (the last 4 are Phase 2 design kits; the sim uses their kit tags) |
 | `gear_band` | int 1-4 | yes | gear band (band 1 goblin, 2 pyramid, 3 orc, 4 grove); also the weapon requirement band |
+| `edge` | string | no (default: derived) | the beat-defence edge of the hero's gear (Boss 2026-12-03: every item is pierce XOR keen, so a hero is one edge): `pierce` = PEN/MPEN gear, `keen` = crit gear. Omitted = derived (see below). Any other value is rejected |
 | `insight` | bool | yes | Insight points: tree budget 73 instead of 57 |
 | `level` | int 1-50 | no (default 50) | card level: rune sockets 1/2/3 at L1/L10/L22, rune Tier II at L12 and III at L28, Ink cap 4 + floor(L x 0.4) (+ tree Ink). Omitted at 50 |
 | `nodes` | [string] | yes | allocated tree node ids (start excluded), must connect to the card start through allocated nodes |
 | `skills` | [string] | yes | up to 4 skill ids (data/build/skills_full.json), slot order = pilot order on ties |
 | `runes` | {skill_id: [{id, tier}]} | yes | runes per chosen skill in the player's socket order, `tier` 1-3 = the tier asked for |
-| `squad` | [string] | no | up to 2 partners; each a partner preset id (`partner_wall`, `partner_blade`), a Build Lab build id (`e04_restless_storm`, `ref_inkwright_magic` ...) or a full `zb1.` code. Missing = the 2 fixed Build Lab partners |
+| `squad` | [string] | no | up to 2 partners; each a partner preset id (`partner_wall`, `partner_blade`), a Build Lab build id (`e04_restless_storm`, `ref_inkwright_magic_pierce` ...) or a full `zb1.` code. Missing = the 2 fixed Build Lab partners |
 | `scenario` | string | no | the scenario the plan is meant for (`orc_boss` ...); the result row of that scenario has `intended: true` |
 
-The v1 format has no gear field: the sim derives the gear profile (`build_plan.gd gear_of`): a focus kit (`magic`,
-`tome`) -> magic; a hybrid node (Tempered Ink, Edge Conduit, Twofold Edge) on a physical kit -> hybrid; a crit-path node
--> crit; else pen. Gear is epic mid rolls at `gear_band` (sim_rules.json gear).
+Gear = the plan's EDGE (`build_plan.gd edge_of` / `gear_of`): `edge` when given, else derived: a crit-path tree node
+(`CRIT_NODES`: Cold Eye, Fine Line, Still Breath, ...) -> `keen`, else `pierce`. The ATTACK axis is not a gear field:
+the weapon kit sets it (focus `magic` / `tome` -> MATK + MPEN lines, physical kits -> ATK + PEN) and a hybrid node
+(Tempered Ink, Edge Conduit, Twofold Edge) converts ATK/PEN for spell parts (`attack_of` reports
+physical / magic / hybrid). Gear is epic mid rolls at `gear_band` (sim_rules.json gear profiles `pierce` / `keen`; the
+weapon implicit follows the edge: PEN/MPEN or crit_rate).
 
 ## 2. Canonical form and share code
 
 Canonical object (`canon`), in this exact key order:
-`v, card, weapon_kit, gear_band, insight, level (only when != 50), nodes, skills, runes, squad (only when non-empty),
-scenario (only when non-empty)`.
+`v, card, weapon_kit, gear_band, edge (only when "pierce" or "keen"), insight, level (only when != 50), nodes, skills,
+runes, squad (only when non-empty), scenario (only when non-empty)`.
 
+- `edge`: kept only when exactly `"pierce"` or `"keen"`; anything else is dropped by `canon` (and rejected by strict decode).
 - `gear_band`, `level`, rune `tier` are integers, clamped (1-4, 1-50, 1-3); non-numbers fall back to 1 / 50 / 1.
 - `nodes`: strings, de-duplicated, sorted (code-point order).
 - `skills`: first 4 kept, order kept.
@@ -41,7 +46,7 @@ padding**. Minified = no spaces (`JSON.stringify(o)` in JS; `JSON.stringify(o, "
 an int). Decode accepts padding, a bare code, `#plan=<code>` or a full link (`http://127.0.0.1:8793/#plan=zb1...`).
 
 Strict decode (both codecs): code <= 12000 characters, base64url charset, valid UTF-8 JSON object, `v == 1`, `card` and
-`weapon_kit` strings, `gear_band` int 1-4, `insight` bool, `level` absent or int 1-50, `nodes` / `skills` string lists
+`weapon_kit` strings, `gear_band` int 1-4, `edge` absent or `"pierce"` / `"keen"`, `insight` bool, `level` absent or int 1-50, `nodes` / `skills` string lists
 (<= 4 skills), `runes` an object of lists of `{id: string, tier: int 1-3}`, `squad` absent or a string list, `scenario`
 absent or a string. Anything else is rejected with a message; the result is the canonical object.
 
@@ -93,7 +98,8 @@ Each issue is `{sev, msg}` (result files: the string `"<sev>: <msg>"`). `error` 
   `level` cap (capped, warn), tier above what the rune attribute allows (Tier II 15 / III 35 of its attribute, Deep Well
   -5; works at the lower tier, warn), Legend attributes 30 + 15 (warn);
 - Ink: sum of rune Ink <= 4 + floor(level x 0.4) + tree Ink (warn);
-- squad entries resolvable (warn, default partner used); scenario known (warn); the derived gear profile (info).
+- squad entries resolvable (warn, default partner used); scenario known (warn); the gear edge (chosen or derived) and
+  the attack set (info).
 
 ## 4. Sim CLI (`tools/balance/build_lab.gd`)
 
@@ -125,7 +131,7 @@ godot --headless --path <repo> --script res://tools/balance/build_lab.gd -- --pl
   "scenarios": ["goblin_boss", ...], "seeds": 3, "fights": 24, "runtime_ms": 3100, "command": "godot ...",
   "rows": [ {                     // one per scenario, same shape as a build_lab.gd results.json row
     "id": "plan", "kind": "plan", "name": "Plan", "scenario": "orc_boss", "band": 3, "intended": true,
-    "card", "weapon", "gear", "engine", "axes": [], "axis_kind": "", "ref": "",
+    "card", "weapon", "gear" (= the edge: pierce / keen), "engine", "axes": [], "axis_kind": "", "ref": "",
     "seeds", "wins", "win_rate", "ttk" (median clear time of won fights, s; -1 = never won), "deaths" (fights the plan
     hero died in), "taken" (damage taken per fight), "damage", "squad_damage", "share", "dps",
     "by_source": {skill id | "rune:<id>" | "tree:<id>" | "dot:..." | "basic": damage per fight},

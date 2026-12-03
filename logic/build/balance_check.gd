@@ -1,71 +1,86 @@
 extends RefCounted
-## Damage model v2 balance sanity (Boss 2026-12-01): builds a max-PEN, max-crit, mixed, pure-magic and hybrid hero
-## from data/build/item_stats.json (epic mid rolls, the same slot budget for each) and measures their EXPECTED damage
-## per hit (damage.gd expected(): no RNG) against every band's average boss and every boss profile in
-## data/build/monster_defense.json, plus boss pairs (time to kill both, each with equal HP). Ratios are relative to the
-## pure PEN build. Used by tests/test_build_balance.gd (locks the targets) and tools/balance/build_balance.gd (prints).
+## Damage model v2 balance sanity (Boss 2026-12-01; build axes 2026-12-03): the 3 x 2 BUILD GRID
+##   ATTACK axis {physical, magic, hybrid} x BEAT-DEFENCE axis {pierce (PEN gear), keen (crit gear)}
+## built from data/build/item_stats.json (epic mid rolls, the same slot budget for each). Every item has one edge, so a
+## hero is pierce XOR keen: there is no PEN+crit "mixed" build. Measures EXPECTED damage per hit (damage.gd expected(),
+## no RNG) against every band's average boss and every boss profile in data/build/monster_defense.json, plus boss
+## pairs (time to kill both, equal HP). Ratios are relative to physical_pierce. Used by tests/test_build_balance.gd
+## (locks the targets) and tools/balance/build_balance.gd (prints).
 ## Pure rules: no nodes, no client, no GameState.
 
 const Damage := preload("res://logic/build/damage.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 
-const BUILDS: Array[String] = ["pen", "crit", "mixed", "magic", "hybrid"]
+const ATTACKS: Array[String] = ["physical", "magic", "hybrid"]
+const EDGES: Array[String] = ["pierce", "keen"]
+const BUILDS: Array[String] = ["physical_pierce", "physical_keen", "magic_pierce", "magic_keen", "hybrid_pierce", "hybrid_keen"]
+const BASE := "physical_pierce"
 
 
-## The attacker blocks of the 5 builds at band index `band`: {name: {stats, spell_share}}. spell_share = the fraction
-## of its hits that are spells (the rest are attacks).
-static func builds(items: Dictionary, band: int) -> Dictionary:
+## Weapon + jewellery lines of one grid cell's gear (attack x edge) at the budget; every line is of the cell's edge.
+## Hybrid wears physical gear (Tempered Ink converts it).
+static func cell_lines(items: Dictionary, attack: String, edge: String) -> Dictionary:
 	var bud: Dictionary = items["budget"]
 	var m := int(bud["offense_mains"])
 	var s := int(bud["offense_subs"])
-	var pts_pen := float(bud["path_points"]["pen"][band])
-	var pts_cr := float(bud["path_points"]["crit_rate"][band])
-	var phys_weapon := {"atk": {"main": 1}, "pen": {"implicit": 1}}
-	var pen := Tables.gear_stats(items, band, _merge(phys_weapon, {"pen": {"main": m, "sub": s}}))
-	pen["pen"] = float(pen["pen"]) + pts_pen
-	var crit_lines := phys_weapon.duplicate(true)
-	for st in bud["crit_mains"]:
-		crit_lines[st] = {"main": int(bud["crit_mains"][st]), "sub": int(bud["crit_subs"].get(st, 0))}
-	var crit := Tables.gear_stats(items, band, crit_lines)
-	crit["crit_rate"] = float(crit["crit_rate"]) + pts_cr
-	var half_m := m / 2
-	var half_s := s / 2
-	var mixed := Tables.gear_stats(items, band, _merge(phys_weapon, {"pen": {"main": half_m, "sub": half_s},
-		"crit_rate": {"main": m - half_m - 1, "sub": s - half_s - 2}, "crit_damage": {"main": 1, "sub": 2}}))
-	mixed["pen"] = float(mixed["pen"]) + pts_pen * 0.5
-	mixed["crit_rate"] = float(mixed["crit_rate"]) + pts_cr * 0.5
-	var magic := Tables.gear_stats(items, band, {"matk": {"main": 1}, "mpen": {"implicit": 1, "main": m, "sub": s}})
-	magic["mpen"] = float(magic["mpen"]) + pts_pen
-	var share := float(bud["hybrid_share"])
-	var hybrid := pen.duplicate()
-	hybrid["mods"] = [
-		{"stat": "stat_as", "from": "atk", "to": "matk", "value": share},
-		{"stat": "stat_as", "from": "pen", "to": "mpen", "value": share},
-		{"stat": "damage", "kind": "more", "value": float(bud["hybrid_detour_more"])},
-	]
-	return {
-		"pen": {"stats": pen, "spell_share": 0.0},
-		"crit": {"stats": crit, "spell_share": 0.0},
-		"mixed": {"stats": mixed, "spell_share": 0.0},
-		"magic": {"stats": magic, "spell_share": 1.0},
-		"hybrid": {"stats": hybrid, "spell_share": 0.5},
-	}
+	var set := "magic" if attack == "magic" else "physical"
+	var lines := {}
+	lines["matk" if set == "magic" else "atk"] = {"main": 1}
+	if edge == "pierce":
+		lines["mpen" if set == "magic" else "pen"] = {"main": m, "sub": s}
+	else:
+		for st in bud["crit_mains"]:
+			lines[st] = {"main": int(bud["crit_mains"][st]), "sub": int(bud["crit_subs"].get(st, 0))}
+	var imp := str(items["edges"]["weapon_implicit"][edge][set])
+	var l: Dictionary = (lines.get(imp, {}) as Dictionary).duplicate()
+	l["implicit"] = 1
+	lines[imp] = l
+	return lines
 
 
-## Crit-path diagnostics at band index `band` (Boss 2026-12-01: the crit path is all-or-nothing):
-##   crit_dmg_only  every crit line spent on crit_damage, no crit_rate (only the base 5%): crit damage is dead weight
-##   crit_half_rate the crit build with half its crit_rate lines moved to crit_damage (chance well under 100%)
+## The attacker blocks of the 6 grid cells at band index `band`: {cell: {stats, spell_share, attack, edge}}.
+## spell_share = the fraction of hits that are spells. Hybrid = the physical gear of its edge + the tree's hybrid
+## keystone (Tempered Ink: ATK/PEN count as MATK/MPEN at hybrid_share) + hybrid_detour_more, half attacks, half spells.
+static func builds(items: Dictionary, band: int) -> Dictionary:
+	var bud: Dictionary = items["budget"]
+	var out := {}
+	for edge in EDGES:
+		var pts := float(bud["path_points"]["pen" if edge == "pierce" else "crit_rate"][band])
+		for attack in ATTACKS:
+			var st := Tables.gear_stats(items, band, cell_lines(items, attack, edge))
+			if edge == "pierce":
+				var k := "mpen" if attack == "magic" else "pen"
+				st[k] = float(st[k]) + pts
+			else:
+				st["crit_rate"] = float(st["crit_rate"]) + pts
+			var share := 1.0 if attack == "magic" else 0.0
+			if attack == "hybrid":
+				share = 0.5
+				var hs := float(bud["hybrid_share"])
+				st["mods"] = [
+					{"stat": "stat_as", "from": "atk", "to": "matk", "value": hs},
+					{"stat": "stat_as", "from": "pen", "to": "mpen", "value": hs},
+					{"stat": "damage", "kind": "more", "value": float(bud["hybrid_detour_more"])},
+				]
+			out["%s_%s" % [attack, edge]] = {"stats": st, "spell_share": share, "attack": attack, "edge": edge}
+	return out
+
+
+## Keen-path diagnostics at band index `band` (the crit path is all-or-nothing, Boss 2026-12-01), physical keen gear:
+##   crit_dmg_only  every crit line spent on crit_damage (crit_rate = base 5 + the keen weapon implicit only)
+##   crit_half_rate half the crit_rate lines moved to crit_damage (an UNDER-CAPPED keen build, chance < 100%)
 static func crit_variants(items: Dictionary, band: int) -> Dictionary:
 	var bud: Dictionary = items["budget"]
 	var m := int(bud["offense_mains"])
 	var s := int(bud["offense_subs"])
-	var phys_weapon := {"atk": {"main": 1}, "pen": {"implicit": 1}}
-	var only := Tables.gear_stats(items, band, _merge(phys_weapon, {"crit_damage": {"main": m, "sub": s}}))
+	var imp := str(items["edges"]["weapon_implicit"]["keen"]["physical"])
+	var weapon := {"atk": {"main": 1}, imp: {"implicit": 1}}
+	var only := Tables.gear_stats(items, band, _merge(weapon, {"crit_damage": {"main": m, "sub": s}}))
 	var cm: Dictionary = bud["crit_mains"]
 	var cs: Dictionary = bud["crit_subs"]
-	var rm := int(cm["crit_rate"]) / 2
-	var rs := int(cs["crit_rate"]) / 2
-	var half := Tables.gear_stats(items, band, _merge(phys_weapon, {"crit_rate": {"main": int(cm["crit_rate"]) - rm, "sub": int(cs["crit_rate"]) - rs},
+	var rm := (int(cm["crit_rate"]) + 1) / 2
+	var rs := (int(cs["crit_rate"]) + 1) / 2
+	var half := Tables.gear_stats(items, band, _merge(weapon, {"crit_rate": {"main": int(cm["crit_rate"]) - rm, "sub": int(cs["crit_rate"]) - rs},
 		"crit_damage": {"main": int(cm["crit_damage"]) + rm, "sub": int(cs["crit_damage"]) + rs}}))
 	half["crit_rate"] = float(half["crit_rate"]) + float(bud["path_points"]["crit_rate"][band])
 	return {"crit_dmg_only": {"stats": only, "spell_share": 0.0}, "crit_half_rate": {"stats": half, "spell_share": 0.0}}
@@ -111,7 +126,7 @@ static func pair_rate(build: Dictionary, a: Dictionary, b: Dictionary, rules: Di
 
 ## The full report: {bands: [{band, avg: {build: ratio}, stats: {build: {pen, mpen, crit_rate, crit_damage}}}],
 ## bosses: {id: {band, favours, ratios: {build: ratio}, winner}}, pairs: {id: {favours, ratios, winner}},
-## defense: [{band, tank_a, light_a}]}. Ratios are relative to the pure PEN build.
+## defense: [{band, tank_a, light_a}]}. Cells = BUILDS (3 x 2 grid); ratios are relative to physical_pierce.
 static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -> Dictionary:
 	var band_ids: Array = []
 	for b in items["bands"]:
@@ -129,15 +144,15 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 			var st: Dictionary = bs[n]["stats"]
 			stats[n] = {"pen": st.get("pen", 0.0), "mpen": st.get("mpen", 0.0), "crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)),
 				"crit_damage": float(rules.get("base_crit_damage", 150.0)) + float(st.get("crit_damage", 0.0))}
-		var pen_avg := expected(bs["pen"], avg, rules)
+		var pen_avg := expected(bs[BASE], avg, rules)
 		var variants := {}
 		var cv := crit_variants(items, i)
 		for n in cv:
 			variants[n] = {"ratio": expected(cv[n], avg, rules) / pen_avg, "chance": _chance(cv[n]["stats"], avg, rules)}
 		out["bands"].append({"band": band_ids[i], "avg": _ratios(bs, func(b): return expected(b, avg, rules)), "stats": stats,
-			"crit_chance": {"crit": _chance(bs["crit"]["stats"], avg, rules), "mixed": _chance(bs["mixed"]["stats"], avg, rules), "pen": _chance(bs["pen"]["stats"], avg, rules)},
+			"crit_chance": _chances(bs, avg, rules),
 			"boss_guard": float(avg["crit_guard"]), "variants": variants,
-			"a_pen": float(Damage.expected({"power": 1.0, "tags": ["attack"]}, bs["pen"]["stats"], avg, rules)["expected"]) / float(bs["pen"]["stats"]["atk"])})
+			"a_pen": float(Damage.expected({"power": 1.0, "tags": ["attack"]}, bs[BASE]["stats"], avg, rules)["expected"]) / float(bs[BASE]["stats"]["atk"])})
 		out["defense"].append(_defense(items, monsters, rules, i, band_ids[i]))
 	for id in monsters["monsters"]:
 		var mon: Dictionary = monsters["monsters"][id]
@@ -148,8 +163,8 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 		var r := _ratios(bs, func(b): return expected(b, prof, rules))
 		out["bosses"][id] = {"band": prof["band"], "favours": str(mon.get("favours", "none")), "ratios": r, "winner": _winner(r),
 			"crit_guard": float(prof["crit_guard"]), "crit_resist": float(prof["crit_resist"]),
-			"crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(bs["crit"]["stats"]["crit_rate"]),
-			"crit_chance": _chance(bs["crit"]["stats"], prof, rules)}
+			"crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(bs["physical_keen"]["stats"]["crit_rate"]),
+			"crit_chance": _chance(bs["physical_keen"]["stats"], prof, rules), "chances": _chances(bs, prof, rules)}
 	for id in monsters.get("pairs", {}):
 		if str(id).begins_with("_"):
 			continue
@@ -207,6 +222,29 @@ static func _intake(a: Dictionary, target: Dictionary, rules: Dictionary) -> flo
 	return float(Damage.expected({"power": 1.0, "tags": ["attack"]}, a, target, rules)["expected"])
 
 
+## Crit chance % of every cell on `target`.
+static func _chances(bs: Dictionary, target: Dictionary, rules: Dictionary) -> Dictionary:
+	var out := {}
+	for n in BUILDS:
+		out[n] = _chance(bs[n]["stats"], target, rules)
+	return out
+
+
+## Does grid cell `cell` match a `favours` word of monster_defense.json (pen / crit / magic / hybrid / none)?
+## pen = physical_pierce (PEN), crit = any keen cell, magic = any magic cell, hybrid = any hybrid cell.
+static func favours_cell(favours: String, cell: String) -> bool:
+	match favours:
+		"pen":
+			return cell == "physical_pierce"
+		"crit":
+			return cell.ends_with("_keen")
+		"magic":
+			return cell.begins_with("magic_")
+		"hybrid":
+			return cell.begins_with("hybrid_")
+	return false
+
+
 ## The final crit chance % of attacker stats `st` on `target` (clamped 0..crit_rate_max).
 static func _chance(st: Dictionary, target: Dictionary, rules: Dictionary) -> float:
 	return clampf(float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)) - float(target.get("crit_guard", 0.0)),
@@ -214,7 +252,7 @@ static func _chance(st: Dictionary, target: Dictionary, rules: Dictionary) -> fl
 
 
 static func _ratios(bs: Dictionary, f: Callable) -> Dictionary:
-	var base := float(f.call(bs["pen"]))
+	var base := float(f.call(bs[BASE]))
 	var r := {}
 	for n in BUILDS:
 		r[n] = float(f.call(bs[n])) / base

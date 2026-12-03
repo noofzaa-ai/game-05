@@ -662,7 +662,7 @@ def parse_stats():
     mvp = []
     for tb in tbs:
         h = tb["header"]
-        if h[:2] == ["Target", "crit (chance)"]:
+        if h[:2] in (["Target", "crit (chance)"], ["Target", "physical pierce"]):
             balance = [dict(r) for r in tb["rows"]]
         elif h[:2] == ["Boss", "DEF"]:
             boss_doc = [dict(r) for r in tb["rows"]]
@@ -926,6 +926,26 @@ LAB_IN = ROOT / "build" / "build_lab" / "results.json"
 LAB_OUT = Path(__file__).resolve().parent / "build_lab.json"
 
 
+def _round_grid(g):
+    """The 3 x 2 build grid (attack x edge) of the lab report, numbers rounded."""
+    if not g:
+        return None
+    out = {"cells": g.get("cells", []), "base": g.get("base", ""), "note": g.get("note", ""), "scenarios": {}}
+    for s, sc in g.get("scenarios", {}).items():
+        row = {"kind": sc.get("kind"), "cells": {}}
+        if "of" in sc:
+            row["of"] = sc["of"]
+        for c, x in sc.get("cells", {}).items():
+            row["cells"][c] = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in x.items() if k != "by_card"}
+            if x.get("by_card"):
+                row["cells"][c]["by_card"] = {k: round(v, 3) for k, v in x["by_card"].items()}
+        if sc.get("undercapped_keen"):
+            u = sc["undercapped_keen"]
+            row["undercapped_keen"] = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in u.items() if k != "by_card"}
+        out["scenarios"][s] = row
+    return out
+
+
 def build_lab_snapshot():
     """Build Lab section: a compact copy of the latest tools/balance/build_lab.gd results (build/ is gitignored, so the
     studio reads this committed snapshot). Keeps per-build rows (DPS, TTK, taken, win, loop, damage by source, hooks,
@@ -935,7 +955,7 @@ def build_lab_snapshot():
         return
     rep = json.loads(LAB_IN.read_text(encoding="utf-8"))
     builds = json.loads((DATA / "sim_builds.json").read_text(encoding="utf-8"))
-    keep = ["id", "scenario", "kind", "ref", "engine", "name", "card", "weapon", "gear", "axes", "axis_kind", "intended",
+    keep = ["id", "scenario", "kind", "ref", "attack", "edge", "engine", "name", "card", "weapon", "gear", "axes", "axis_kind", "intended",
             "seeds", "wins", "win_rate", "ttk", "taken", "deaths", "damage", "squad_damage", "share", "dps", "dps_ratio",
             "loop_rate", "loop_steps", "by_source", "produced", "consumed", "triggers", "casts", "trigger_rejected"]
     rows = []
@@ -951,7 +971,8 @@ def build_lab_snapshot():
     snap = {"generated_by": "tools/game_studio/extract.py from build/build_lab/results.json (tools/balance/build_lab.gd)",
             "command": rep.get("command", ""), "runtime_ms": rep.get("runtime_ms"), "fights": rep.get("fights"),
             "seeds": rep.get("seeds"), "engine_seeds": rep.get("engine_seeds"), "scenarios": rep.get("scenarios"),
-            "outliers": rep.get("outliers"), "engines": rep.get("engines"), "axis": rep.get("axis"), "cross": rep.get("cross"),
+            "outliers": rep.get("outliers"), "engines": rep.get("engines"), "axis": rep.get("axis"), "grid": _round_grid(rep.get("grid")),
+            "cross": rep.get("cross"), "ref_seeds": rep.get("ref_seeds"),
             "hooks": rep.get("hooks"), "approx": rep.get("approx"), "unmet": rep.get("unmet"),
             "build_ids": builds.get("order", []), "loops": {k: v.get("loop", []) for k, v in builds["builds"].items()},
             "trees": {k: len(v.get("tree", [])) for k, v in builds["builds"].items()},

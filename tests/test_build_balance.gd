@@ -8,6 +8,9 @@ extends RefCounted
 ## Boss 2026-12-01 crit rework: crit and PEN are separate paths; a focused crit build reaches 100% chance on EVERY boss
 ## (crit_rate uncapped, beats crit_guard; later bands need more), a PEN build sits at base crit, crit_damage without
 ## crit_rate is dead weight and a half-rate crit build loses value (all-or-nothing, intended). Monsters crit players.
+## Boss 2026-12-03 build axes: ATTACK {physical, magic, hybrid} x BEAT-DEFENCE {pierce, keen}, NO pierce+keen hybrid,
+## forced by GEAR: every item rolls one edge and never carries PEN-type and crit-type lines together (check_item,
+## roll_item, the edges block); the balance check measures the full 3 x 2 grid.
 const BuildData := preload("res://logic/build/build_data.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 const Balance := preload("res://logic/build/balance_check.gd")
@@ -25,6 +28,7 @@ func run(ctx) -> void:
 	items = li["items"]
 	monsters = lm["monsters"]
 	_bad(ctx)
+	_items(ctx)
 	_profiles(ctx)
 	if li["errors"].is_empty() and lm["errors"].is_empty() and data.errors.is_empty():
 		_balance(ctx, Balance.report(items, monsters, data.damage_rules()))
@@ -46,6 +50,16 @@ func _bad(ctx) -> void:
 		"hybrid factor 1 (as good as two full lines)": func(d): d["hybrid"]["factor"] = 1.0,
 		"hybrid on an unknown rarity": func(d): d["hybrid"]["rarities"].append("mythic"),
 		"crit budget using more slots than the PEN budget": func(d): d["budget"]["crit_mains"]["crit_rate"] = 9,
+		"missing edges block": func(d): d.erase("edges"),
+		"a stat in both edges": func(d): d["edges"]["families"]["keen"].append("pen"),
+		"PEN family moved to keen": func(d): d["edges"]["families"]["pierce"].erase("pen"),
+		"attack stat given an edge": func(d): d["edges"]["families"]["pierce"].append("atk"),
+		"defence stat given an edge": func(d): d["edges"]["families"]["keen"].append("crit_guard"),
+		"edge weight 0": func(d): d["edges"]["weights"]["keen"] = 0,
+		"keen weapon implicit that is a PEN stat": func(d): d["edges"]["weapon_implicit"]["keen"]["physical"] = "pen",
+		"pierce weapon implicit missing a set": func(d): d["edges"]["weapon_implicit"]["pierce"].erase("magic"),
+		"hybrid line pairing PEN with crit": func(d): d["hybrid"]["pairs"].append(["pen", "crit_rate"]),
+		"slot that cannot drop keen": func(d): d["slots"]["necklace"]["main"] = ["pen", "mpen"],
 		"path points missing a band": func(d): d["budget"]["path_points"]["crit_rate"].pop_back(),
 		"tank lines naming an offence stat": func(d): d["budget"]["tank_lines"]["pen"] = {"main": 1},
 		"unknown key": func(d): d["colour"] = "red",
@@ -81,6 +95,62 @@ func _bad(ctx) -> void:
 		ctx.check("monster_defense: bad data is a load error: %s" % what, not errs.is_empty())
 
 
+## THE ITEM RULE (Boss 2026-12-03): every item is pierce XOR keen. The generator never mixes PEN-type and crit-type
+## lines on one item (every slot x rarity x band, many seeds, both edges appear in every slot); check_item rejects a
+## hand-made mixed item and accepts legal ones; attack lines are edge-free.
+func _items(ctx) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261203
+	var bad: Array = []
+	var seen := {}
+	var keen_imp := {}
+	var n := 0
+	for slot in items["slots"]:
+		if str(slot).begins_with("_"):
+			continue
+		for rar in items["rarities"]:
+			for band in (items["bands"] as Array).size():
+				for i in 25:
+					var it := Tables.roll_item(items, str(slot), str(rar["id"]), band, rng)
+					n += 1
+					seen["%s|%s" % [slot, it["edge"]]] = true
+					var errs := Tables.check_item(items, it)
+					var fams := {}
+					for st in it["values"]:
+						var e := Tables.edge_of_stat(items, str(st))
+						if e != "":
+							fams[e] = true
+					if not errs.is_empty() or fams.size() > 1 or (fams.size() == 1 and not fams.has(it["edge"])):
+						bad.append("%s %s" % [it, errs])
+					if it.has("implicit"):
+						keen_imp["%s|%s" % [it["edge"], it["implicit"]]] = true
+	ctx.check("generator: %d items, none carries PEN-type and crit-type lines together %s" % [n, bad.slice(0, 2)], bad.is_empty() and n > 1000)
+	var every := true
+	for slot in items["slots"]:
+		if not str(slot).begins_with("_"):
+			every = every and seen.has("%s|pierce" % slot) and seen.has("%s|keen" % slot)
+	ctx.check("generator: every slot drops both pierce and keen items", every)
+	ctx.check("generator: weapon implicit follows the edge (pierce -> PEN/MPEN, keen -> crit_rate) %s" % [keen_imp.keys()],
+		keen_imp.has("pierce|pen") and keen_imp.has("pierce|mpen") and keen_imp.has("keen|crit_rate") and not keen_imp.has("keen|pen") and not keen_imp.has("pierce|crit_rate"))
+	var fixed := Tables.roll_item(items, "necklace", "legendary", 3, rng, "keen")
+	ctx.check("generator: a forced edge is respected (%s)" % [fixed["edge"]], fixed["edge"] == "keen" and Tables.check_item(items, fixed).is_empty())
+	var cases := {
+		"PEN main + crit sub": [{"slot": "necklace", "edge": "pierce", "main": "pen", "subs": ["crit_rate"]}, false],
+		"crit main + MPEN sub": [{"slot": "earring", "edge": "keen", "main": "crit_damage", "subs": ["mpen"]}, false],
+		"keen weapon with a PEN implicit": [{"slot": "weapon", "edge": "keen", "main": "atk", "implicit": "pen", "subs": []}, false],
+		"pierce item rolling element_pen + crit_damage": [{"slot": "ring", "edge": "pierce", "main": "element_pen", "subs": ["crit_damage"]}, false],
+		"keen item with element_pen (a PEN-type line)": [{"slot": "ring", "edge": "keen", "main": "flat_damage", "subs": ["element_pen"]}, false],
+		"hybrid line PEN+crit": [{"slot": "back", "edge": "pierce", "main": "pen", "subs": [["pen", "crit_rate"]]}, false],
+		"no edge": [{"slot": "necklace", "main": "pen", "subs": []}, false],
+		"keen item: crit lines + ATK/MATK hybrid line + defence": [{"slot": "bracelet", "edge": "keen", "main": "crit_rate", "subs": ["crit_damage", ["atk", "matk"], "max_hp"]}, true],
+		"pierce weapon: MATK + MPEN implicit + PEN/MPEN hybrid": [{"slot": "weapon", "edge": "pierce", "main": "matk", "implicit": "mpen", "subs": [["pen", "mpen"], "atk"]}, true],
+		"keen weapon: ATK + crit_rate implicit": [{"slot": "weapon", "edge": "keen", "main": "atk", "implicit": "crit_rate", "subs": ["crit_damage"]}, true],
+	}
+	for what in cases:
+		var errs := Tables.check_item(items, cases[what][0])
+		ctx.check("item rule: %s -> %s %s" % [what, "legal" if cases[what][1] else "rejected", errs], errs.is_empty() == bool(cases[what][1]))
+
+
 func _profiles(ctx) -> void:
 	var chief := Tables.profile(monsters, "goblin_chief")
 	ctx.check("profile: the goblin chief IS the band-1 average boss (DEF = MDEF = 100)", chief["def"] == 100.0 and chief["mdef"] == 100.0 and chief["tags"].has("boss"))
@@ -112,50 +182,62 @@ func _profiles(ctx) -> void:
 			ctx.check("profile %s has DEF and MDEF > 0" % id, false)
 
 
+## The 3 x 2 grid (expected damage, no RNG; ratios vs physical_pierce). Targets (Boss 2026-12-03):
+## average boss: the 4 single-set cells (physical/magic x pierce/keen) within 10% of each other, hybrid cells 0.85-0.95;
+## every boss is won by a cell it favours; the mixed-defence pair is won by a hybrid cell; keen reaches 100% on every
+## boss, pierce sits near base crit; an under-capped keen build collapses.
 func _balance(ctx, r: Dictionary) -> void:
 	for b in r["bands"]:
 		var avg: Dictionary = b["avg"]
-		ctx.check("%s average boss: pure PEN vs pure crit within 10%% (crit %.2f)" % [b["band"], avg["crit"]], absf(float(avg["crit"]) - 1.0) <= 0.10)
-		ctx.check("%s average boss: pure magic = pure PEN on an even boss (%.2f)" % [b["band"], avg["magic"]], absf(float(avg["magic"]) - 1.0) <= 0.02)
-		ctx.check("%s average boss: hybrid 85-95%% of pure (%.2f)" % [b["band"], avg["hybrid"]], float(avg["hybrid"]) >= 0.85 and float(avg["hybrid"]) <= 0.95)
-		ctx.check("%s average boss: half-and-half mixed never beats a focused build (%.2f)" % [b["band"], avg["mixed"]], float(avg["mixed"]) < 1.0)
-		ctx.check("%s: a focused PEN build beats the band boss's DEF (A > 1.5 on the average boss: %.2f)" % [b["band"], b["a_pen"]], float(b["a_pen"]) > 1.5)
+		for n in ["physical_keen", "magic_pierce", "magic_keen"]:
+			ctx.check("%s average boss: %s within 10%% of physical_pierce (%.2f)" % [b["band"], n, avg[n]], absf(float(avg[n]) - 1.0) <= 0.10)
+		for n in ["hybrid_pierce", "hybrid_keen"]:
+			ctx.check("%s average boss: %s 85-95%% of pure (%.2f)" % [b["band"], n, avg[n]], float(avg[n]) >= 0.85 and float(avg[n]) <= 0.95)
+		ctx.check("%s: a focused pierce build beats the band boss's DEF (A > 1.5 on the average boss: %.2f)" % [b["band"], b["a_pen"]], float(b["a_pen"]) > 1.5)
 		var cc: Dictionary = b["crit_chance"]
-		ctx.check("%s average boss (guard %d): focused crit build reaches 100%% chance (crit_rate %d)" % [b["band"], b["boss_guard"], b["stats"]["crit"]["crit_rate"]], float(cc["crit"]) >= 100.0)
-		ctx.check("%s: a PEN build sits near base crit (%d%% rate, %d%% chance on the boss)" % [b["band"], b["stats"]["pen"]["crit_rate"], cc["pen"]], float(b["stats"]["pen"]["crit_rate"]) <= 10.0)
-		ctx.check("%s: half-and-half never reaches 100%% crit (%d%%)" % [b["band"], cc["mixed"]], float(cc["mixed"]) < 90.0)
+		for n in Balance.BUILDS:
+			if str(n).ends_with("_keen"):
+				ctx.check("%s average boss (guard %d): %s reaches 100%% crit chance" % [b["band"], b["boss_guard"], n], float(cc[n]) >= 100.0)
+			else:
+				ctx.check("%s: %s sits at base crit (%d%% chance on the average boss)" % [b["band"], n, cc[n]], float(cc[n]) <= 5.0)
 		var v: Dictionary = b["variants"]
-		ctx.check("%s: crit_damage without crit_rate is dead weight (x%.2f of pure PEN)" % [b["band"], v["crit_dmg_only"]["ratio"]], float(v["crit_dmg_only"]["ratio"]) < 0.3)
-		ctx.check("%s: a crit build at ~2/3 chance falls clearly behind (x%.2f at %d%%)" % [b["band"], v["crit_half_rate"]["ratio"], v["crit_half_rate"]["chance"]],
-			float(v["crit_half_rate"]["chance"]) < 100.0 and float(v["crit_half_rate"]["ratio"]) <= 0.92)
+		ctx.check("%s: crit_damage without crit_rate is dead weight (x%.2f of physical_pierce)" % [b["band"], v["crit_dmg_only"]["ratio"]], float(v["crit_dmg_only"]["ratio"]) < 0.3)
+		ctx.check("%s: an under-capped keen build (half the crit_rate lines on crit_damage) falls clearly behind (x%.2f at %d%%)" % [b["band"], v["crit_half_rate"]["ratio"], v["crit_half_rate"]["chance"]],
+			float(v["crit_half_rate"]["chance"]) < 100.0 and float(v["crit_half_rate"]["ratio"]) <= 0.85)
 	var prev_rate := 0.0
 	var prev_guard := -1.0
 	var more := true
 	for b in r["bands"]:
-		var rate := float(b["stats"]["crit"]["crit_rate"])
+		var rate := float(b["stats"]["physical_keen"]["crit_rate"])
 		more = more and rate > prev_rate and float(b["boss_guard"]) > prev_guard and rate - prev_rate >= float(b["boss_guard"]) - maxf(prev_guard, 0.0)
 		prev_rate = rate
 		prev_guard = float(b["boss_guard"])
-	ctx.check("later bands: boss crit_guard rises and the crit build's crit_rate rises at least as fast", more)
+	ctx.check("later bands: boss crit_guard rises and the keen build's crit_rate rises at least as fast", more)
 	for id in r["bosses"]:
 		var x: Dictionary = r["bosses"][id]
-		ctx.check("boss %s: the focused crit build reaches 100%% chance (rate %d - guard %d)" % [id, x["crit_rate"], x["crit_guard"]], float(x["crit_chance"]) >= 100.0)
+		for n in Balance.BUILDS:
+			if str(n).ends_with("_keen"):
+				ctx.check("boss %s: %s reaches 100%% chance (guard %d)" % [id, n, x["crit_guard"]], float(x["chances"][n]) >= 100.0)
 		if x["favours"] == "none":
 			var lo := 2.0
 			var hi := 0.0
-			for n in ["pen", "crit", "magic"]:
+			for n in ["physical_pierce", "physical_keen", "magic_pierce", "magic_keen"]:
 				lo = minf(lo, float(x["ratios"][n]))
 				hi = maxf(hi, float(x["ratios"][n]))
-			ctx.check("boss %s favours no build: PEN, crit, magic within 10%% (%s)" % [id, x["ratios"]], hi / lo <= 1.10)
+			ctx.check("boss %s favours no build: the 4 single-set cells within 10%% (%s)" % [id, x["ratios"]], hi / lo <= 1.10)
 		else:
-			ctx.check("boss %s is won by the build it favours (%s; winner %s %s)" % [id, x["favours"], x["winner"], x["ratios"]], x["winner"] == x["favours"])
+			ctx.check("boss %s is won by a cell it favours (%s; winner %s %s)" % [id, x["favours"], x["winner"], x["ratios"]], Balance.favours_cell(str(x["favours"]), str(x["winner"])))
 	for id in r["pairs"]:
 		var x: Dictionary = r["pairs"][id]
-		ctx.check("boss pair %s is won by %s (winner %s %s)" % [id, x["favours"], x["winner"], x["ratios"]], x["winner"] == x["favours"])
+		ctx.check("boss pair %s is won by a %s cell (winner %s %s)" % [id, x["favours"], x["winner"], x["ratios"]], Balance.favours_cell(str(x["favours"]), str(x["winner"])))
+		ctx.check("boss pair %s: hybrid_pierce > 1 (mixed defences reward the hybrid: %.2f)" % [id, x["ratios"]["hybrid_pierce"]], float(x["ratios"]["hybrid_pierce"]) > 1.0)
 	var favoured := {}
 	for id in r["bosses"]:
-		favoured[r["bosses"][id]["winner"]] = true
-	ctx.check("no build wins every boss: PEN, crit and magic each win at least one (%s)" % [favoured.keys()], favoured.has("pen") and favoured.has("crit") and favoured.has("magic"))
+		var w := str(r["bosses"][id]["winner"])
+		favoured[w.split("_")[0]] = true
+		favoured[w.split("_")[1]] = true
+	ctx.check("no cell wins every boss: physical, magic, pierce and keen each win at least one (%s)" % [favoured.keys()],
+		favoured.has("physical") and favoured.has("magic") and favoured.has("pierce") and favoured.has("keen"))
 	for d in r["defense"]:
 		for who in ["boss", "normal"]:
 			var x: Dictionary = d[who]

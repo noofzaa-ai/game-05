@@ -10,16 +10,19 @@ extends RefCounted
 ##                          card / weapon kit / nodes connected from the card start within the point budget (57, Insight
 ##                          73) / skill weapon + attribute requirements / rune sockets, tiers (level), attributes,
 ##                          compatibility, one per category / Ink budget (level) / squad entries / scenario
-##   to_build(plan, c)   -> the sim build dict compile_hero() takes (gear profile derived, see gear_of)
+##   to_build(plan, c)   -> the sim build dict compile_hero() takes (gear edge: the plan's `edge` or derived, see edge_of)
 ## Pure rules: no nodes, no client, no GameState.
 
 const PREFIX := "zb1."
 const MAX_CODE := 12000
 const VERSION := 1
 const LEVEL_DEFAULT := 50
-## Tree nodes that make a physical kit a hybrid (stat_as / dual-set keystones): the hybrid gear profile.
+## Tree nodes that make a physical kit a hybrid (stat_as / dual-set keystones): reported as the hybrid attack set.
 const HYBRID_NODES: Array[String] = ["tempered_ink", "edge_conduit", "twofold_edge"]
-## Tree nodes of the crit path: the crit gear profile (same list as tools/balance/gen_sim_builds.gd).
+## The beat-defence edge (Boss 2026-12-03, no hybrid): pierce = PEN gear, keen = crit gear. Optional plan field.
+const EDGES: Array[String] = ["pierce", "keen"]
+## Tree nodes of the crit path: a plan without `edge` that holds one wears keen gear (same list as
+## tools/balance/gen_sim_builds.gd).
 const CRIT_NODES: Array[String] = ["cold_eye", "fine_line", "still_breath", "swift_haft", "needle_grip", "execution_eye", "slow_venom",
 	"stillness", "moonlit_arrow", "lantern_wick", "weak_point", "deep_rime", "prismatic_eye", "static_memory"]
 const FOCUS_KITS: Array[String] = ["magic", "tome"]
@@ -44,8 +47,8 @@ static func _str(x) -> String:
 	return str(x)
 
 
-## The canonical v1 plan: key order v, card, weapon_kit, gear_band, insight, [level], nodes, skills, runes, [squad],
-## [scenario]; level only when not 50; nodes unique + sorted; at most 4 skills; runes only for chosen skills, each
+## The canonical v1 plan: key order v, card, weapon_kit, gear_band, [edge], insight, [level], nodes, skills, runes,
+## [squad], [scenario]; edge only when "pierce" or "keen" (omitted = derived); level only when not 50; nodes unique + sorted; at most 4 skills; runes only for chosen skills, each
 ## {id, tier 1-3}; empty squad / scenario dropped.
 static func canon(p: Dictionary) -> Dictionary:
 	var o := {}
@@ -53,6 +56,8 @@ static func canon(p: Dictionary) -> Dictionary:
 	o["card"] = _str(p.get("card", "")) if p.get("card") != null else ""
 	o["weapon_kit"] = _str(p.get("weapon_kit", "")) if p.get("weapon_kit") != null else ""
 	o["gear_band"] = clampi(_int_or(p.get("gear_band"), 1), 1, 4)
+	if p.get("edge") is String and EDGES.has(p["edge"]):
+		o["edge"] = p["edge"]
 	o["insight"] = _truthy(p.get("insight", false))
 	var lv := clampi(_int_or(p.get("level"), LEVEL_DEFAULT), 1, 50)
 	if lv != LEVEL_DEFAULT:
@@ -173,6 +178,8 @@ static func from_dict(o) -> Dictionary:
 		return {"error": "plan needs card and weapon_kit strings"}
 	if not _is_int(d.get("gear_band")) or int(d["gear_band"]) < 1 or int(d["gear_band"]) > 4:
 		return {"error": "gear_band must be 1-4"}
+	if d.get("edge") != null and (not d["edge"] is String or not EDGES.has(d["edge"])):
+		return {"error": "edge must be pierce or keen (or absent = derived)"}
 	if not d.get("insight") is bool:
 		return {"error": "insight must be true or false"}
 	if d.get("level") != null and (not _is_int(d["level"]) or int(d["level"]) < 1 or int(d["level"]) > 50):
@@ -206,18 +213,31 @@ static func points_of(plan: Dictionary, c) -> int:
 
 
 # ------------------------------------------------------------------------------------------------ sim build
-## The gear profile the sim gives the plan's hero (the v1 format has no gear field): focus kit -> magic, a hybrid
-## node (Tempered Ink, Edge Conduit, Twofold Edge) on a physical kit -> hybrid, a crit-path node -> crit, else pen.
-static func gear_of(plan: Dictionary) -> String:
-	var kit := str(plan.get("weapon_kit", ""))
+## The hero's gear EDGE (Boss 2026-12-03: every item is pierce XOR keen, so a hero is one edge): the plan's `edge`
+## when given; else derived: a crit-path node (CRIT_NODES) -> keen, else pierce. The attack set is not gear: it follows
+## the weapon kit (focus -> MATK/MPEN) and the tree (Tempered Ink converts ATK/PEN for spell parts).
+static func edge_of(plan: Dictionary) -> String:
+	var e = plan.get("edge")
+	if e is String and EDGES.has(e):
+		return e
 	var nodes: Array = plan.get("nodes", [])
-	if FOCUS_KITS.has(kit):
-		return "magic"
-	if nodes.any(func(n): return HYBRID_NODES.has(n)):
-		return "hybrid"
 	if nodes.any(func(n): return CRIT_NODES.has(n)):
-		return "crit"
-	return "pen"
+		return "keen"
+	return "pierce"
+
+
+## The attack axis of a plan, for reports: magic (focus kit) / hybrid (a hybrid node on a physical kit) / physical.
+static func attack_of(plan: Dictionary) -> String:
+	if FOCUS_KITS.has(str(plan.get("weapon_kit", ""))):
+		return "magic"
+	if (plan.get("nodes", []) as Array).any(func(n): return HYBRID_NODES.has(n)):
+		return "hybrid"
+	return "physical"
+
+
+## The sim gear profile of a plan = its edge (sim_rules.json gear.profiles pierce / keen).
+static func gear_of(plan: Dictionary) -> String:
+	return edge_of(plan)
 
 
 ## The build dict for sim_content.compile_hero(): misfitting runes are refused (not applied, unlike catalogue builds).
@@ -268,7 +288,7 @@ static func validate(plan: Dictionary, c) -> Array:
 		add.call("warn", str(u))
 	if (plan.get("skills", []) as Array).is_empty():
 		add.call("warn", "no skills chosen: the hero only uses basic attacks")
-	add.call("info", "gear profile %s at band %d (derived from the kit and tree; the v1 format has no gear field)" % [b["gear"], int(plan.get("gear_band", 1))])
+	add.call("info", "gear edge %s (%s) at band %d, attack set %s" % [b["gear"], "chosen" if plan.has("edge") else "derived from the tree: crit-path node -> keen, else pierce", int(plan.get("gear_band", 1)), attack_of(plan)])
 	for sq in plan.get("squad", []):
 		var why := squad_problem(str(sq), c)
 		if why != "":

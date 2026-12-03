@@ -38,13 +38,11 @@
 		"heart": {"heal_inc": 0.001, "def": 0.2, "status_resist": 0.05}
 	},
 	"gear": {
-		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). weapon: the family's main + implicit is added by the sim (physical family -> atk + pen implicit, focus -> matk + mpen implicit). hybrid lines give both stats of a pair at item_stats.hybrid.factor; hybrid_weapon = a rare+ hybrid weapon: its main and implicit become both stats of the pair at that factor (replacing the single-set weapon lines). The hybrid PROFILE (2026-12-02) wears plain PEN gear: Tempered Ink (ATK/PEN count 100% as MATK/MPEN) does the conversion, so x0.65 hybrid item lines would only make the build pay twice; hybrid_* lines stay available to other profiles. defence = the light lines every hero wears; tank adds tank_lines.",
+		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). EDGES (Boss 2026-12-03): every item is pierce XOR keen, so a hero's gear is ONE edge: profile pierce = PEN lines, keen = crit lines, keen_undercapped = a keen hero who spent most crit_rate lines on crit_damage (the Build Lab probe: crit chance under 100% must collapse), support = a pierce partner kit. A profile mixing PEN-type and crit-type lines is a load error. The weapon's main + implicit is added by the sim: physical family -> ATK main, focus -> MATK main; implicit by the profile's edge (item_stats.edges.weapon_implicit: pierce -> PEN / MPEN, keen -> crit_rate). `pen` lines become MPEN on a focus (the set follows the weapon). Hybrid heroes (Tempered Ink) wear plain physical gear of their edge: Tempered Ink converts ATK/PEN to MATK/MPEN. defence = the light lines every hero wears; support adds tank lines at half.",
 		"profiles": {
-			"pen": {"pen": {"main": 6, "sub": 12}},
-			"crit": {"crit_rate": {"main": 3, "sub": 6}, "crit_damage": {"main": 3, "sub": 6}},
-			"magic": {"mpen": {"main": 6, "sub": 12}},
-			"hybrid": {"pen": {"main": 6, "sub": 12}},
-			"mixed": {"pen": {"main": 3, "sub": 6}, "crit_rate": {"main": 2, "sub": 4}, "crit_damage": {"main": 1, "sub": 2}},
+			"pierce": {"pen": {"main": 6, "sub": 12}},
+			"keen": {"crit_rate": {"main": 3, "sub": 6}, "crit_damage": {"main": 3, "sub": 6}},
+			"keen_undercapped": {"crit_rate": {"main": 1, "sub": 2}, "crit_damage": {"main": 5, "sub": 10}},
 			"support": {"pen": {"main": 3, "sub": 6}, "max_hp": {"main": 1, "sub": 3}}
 		},
 		"defence": {"def": {"main": 1, "sub": 2}, "mdef": {"main": 1, "sub": 2}, "max_hp": {"main": 1, "sub": 2}},

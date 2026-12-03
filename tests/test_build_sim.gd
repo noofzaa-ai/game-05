@@ -9,6 +9,8 @@ const Lab := preload("res://logic/build/sim/build_lab.gd")
 const Fight := preload("res://logic/build/sim/sim_fight.gd")
 const Vocab := preload("res://logic/build/vocab.gd")
 const PassiveTree := preload("res://logic/build/tree.gd")
+const Tables := preload("res://logic/build/stat_tables.gd")
+const Mods := preload("res://logic/build/modifiers.gd")
 
 ## Engines that must close: all 40 since 2026-12-02 (40/40 measured with 2 seeds; the Build Lab reports >= 75% of 8
 ## fights for each in its intended scenario). A content change that opens a loop fails here.
@@ -30,6 +32,7 @@ func run(ctx) -> void:
 	var band2 := Lab.sheets(c, 2, c.builds.keys() + c.partners.map(func(p): return p["id"]))
 	ctx.check("every build compiles (weapon/skill/rune fit) %s" % [band2["errors"].slice(0, 3)], band2["errors"].is_empty())
 	var sheets: Dictionary = band2["sheets"]
+	_keen_cap(ctx)
 	_determinism(ctx, sheets)
 	_hooks_and_triggers(ctx, sheets)
 	_engines(ctx, sheets)
@@ -96,9 +99,33 @@ func _sorted(a: Array) -> Array:
 
 
 func _builds(ctx) -> void:
+	var over_ref: Array = []
 	var engines: Array = c.builds.values().filter(func(b): return str(b.get("kind", "")) == "engine")
-	ctx.check("40 engine builds + 16 pure reference builds (pen/crit/magic/hybrid x 4 cards)", engines.size() == 40 and
-		c.builds.values().filter(func(b): return str(b.get("kind", "")) == "reference").size() == 16)
+	var refs: Array = c.builds.values().filter(func(b): return str(b.get("kind", "")) == "reference")
+	ctx.check("40 engine builds + 24 reference builds (3 x 2 grid {physical, magic, hybrid} x {pierce, keen} x 4 cards) + 4 under-capped keen probes",
+		engines.size() == 40 and refs.size() == 24 and c.builds.values().filter(func(b): return str(b.get("kind", "")) == "probe").size() == 4)
+	var cells := {}
+	for b in refs:
+		cells["%s|%s_%s" % [b["card"], b["attack"], b["edge"]]] = true
+		if str(b["ref"]) != "%s_%s" % [b["attack"], b["edge"]] or str(b["gear"]) != str(b["edge"]):
+			over_ref.append(b["id"])
+	ctx.check("every card has all 6 grid cells; a reference's gear = its edge %s" % [over_ref], cells.size() == 24 and over_ref.is_empty())
+	# one edge per hero: every build and partner wears a pierce or keen profile (no PEN+crit mix)
+	var mixed: Array = []
+	for b in c.builds.values() + c.partners:
+		var e := Tables.edge_of_lines(c.items, c.rules["gear"]["profiles"].get(str(b["gear"]), {}))
+		if e == "both":
+			mixed.append(b["id"])
+	ctx.check("no build wears PEN-type and crit-type gear together %s" % [mixed], mixed.is_empty())
+	# hybrid references use the real hybrid content and pay the Runed Steel detour
+	var hyb_bad: Array = []
+	for b in refs:
+		if str(b["attack"]) != "hybrid":
+			continue
+		var sk: Array = (b["skills"] as Array).map(func(x): return x["id"])
+		if not (b["tree"] as Array).has("tempered_ink") or not (b["tree"] as Array).has("twofold_edge") or not sk.has("ebb_cut") or b["weapon"] != "greatsword":
+			hyb_bad.append(b["id"])
+	ctx.check("hybrid references hold Tempered Ink + Twofold Edge + Ebb Cut on a greatsword %s" % [hyb_bad], hyb_bad.is_empty())
 	var over: Array = []
 	for id in c.builds:
 		var b: Dictionary = c.builds[id]
@@ -111,6 +138,36 @@ func _builds(ctx) -> void:
 				if str(st["layer"]) == "tree" and not (b["tree"] as Array).has(st["id"]):
 					over.append("%s: loop node %s not allocated" % [id, st["id"]])
 	ctx.check("every build's tree is connected, within 57 points and holds its loop nodes %s" % [over.slice(0, 3)], over.is_empty())
+
+
+## Keen references reach >= 100% crit chance against every boss's crit_guard at every band (gear + tree, static
+## crit_rate); pierce references sit near base crit; the under-capped probe stays well under 100% on its band's boss.
+func _keen_cap(ctx) -> void:
+	var low: Array = []
+	var probe_hi: Array = []
+	var pierce_hi: Array = []
+	for id in c.builds:
+		var b: Dictionary = c.builds[id]
+		var k := str(b.get("kind", ""))
+		if k != "reference" and k != "probe":
+			continue
+		for band in 4:
+			var sh: Dictionary = c.compile_hero(b, band)
+			var cr := 5.0 + float(sh["sheet"].get("crit_rate", 0.0)) + Mods.added(sh["mods"], "crit_rate", [])
+			for m in c.monsters["monsters"]:
+				var mon: Dictionary = c.monsters["monsters"][m]
+				if str(mon["rank"]) != "boss" or str(c.monsters["families"][mon["family"]]["band"]) != "band%d" % (band + 1):
+					continue
+				var chance := cr - float(Tables.profile(c.monsters, str(m))["crit_guard"])
+				if k == "reference" and str(b["edge"]) == "keen" and chance < 100.0:
+					low.append("%s b%d %s %.0f%%" % [id, band + 1, m, chance])
+				if k == "probe" and chance >= 80.0:
+					probe_hi.append("%s b%d %s %.0f%%" % [id, band + 1, m, chance])
+			if k == "reference" and str(b["edge"]) == "pierce" and cr > 15.0:
+				pierce_hi.append("%s b%d %.0f" % [id, band + 1, cr])
+	ctx.check("keen references reach 100%% crit vs every boss's guard at every band %s" % [low.slice(0, 4)], low.is_empty())
+	ctx.check("under-capped keen probes stay under 80%% crit on every boss %s" % [probe_hi.slice(0, 4)], probe_hi.is_empty())
+	ctx.check("pierce references sit near base crit (<= 15 crit_rate) %s" % [pierce_hi.slice(0, 4)], pierce_hi.is_empty())
 
 
 # ------------------------------------------------------------------------------------------------ determinism

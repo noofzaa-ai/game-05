@@ -17,6 +17,7 @@ func run(ctx) -> void:
 	ctx.check("sim content loads %s" % [c.errors.slice(0, 3)], c.errors.is_empty())
 	_fixtures(ctx)
 	_codec(ctx)
+	_edge(ctx)
 	_validation(ctx)
 	_runs(ctx)
 	_cli(ctx)
@@ -67,6 +68,37 @@ func _codec(ctx) -> void:
 		ctx.check("strict checks reject %s (%s)" % [k, r.get("error", "accepted")], r.has("error"))
 
 
+## Optional `edge` (Boss 2026-12-03, pierce XOR keen): canonical position right after gear_band, omitted when absent
+## (derived), strict decode rejects other values; the sim uses it as the gear profile; derived = keen when the tree
+## holds a crit-path node, else pierce.
+func _edge(ctx) -> void:
+	var p := _with({"edge": "keen", "nodes": ["might_t1"]})
+	var code := Plan.encode(p)
+	var d := Plan.decode(code)
+	var json := JSON.stringify(Plan.canon(p), "", false)
+	ctx.check("edge: canonical key right after gear_band (%s)" % json.substr(0, 90), json.contains('"gear_band":1,"edge":"keen","insight":false'))
+	ctx.check("edge: round trip keeps it", d.has("plan") and d["plan"]["edge"] == "keen" and Plan.encode(d["plan"]) == code)
+	ctx.check("edge: absent stays absent (old codes unchanged)", not Plan.canon(_with({})).has("edge"))
+	ctx.check("edge: an unknown value is dropped by canon", not Plan.canon(_with({"edge": "both"})).has("edge"))
+	for bad in ["both", "crit", 1, ""]:
+		var r := Plan.from_dict(_with({"edge": bad}))
+		ctx.check("edge: strict decode rejects %s" % [bad], r.has("error"))
+	ctx.check("edge: the chosen edge is the sim gear (keen)", Plan.to_build(Plan.canon(_with({"edge": "keen"})), c)["gear"] == "keen")
+	ctx.check("edge: derived pierce without crit-path nodes", Plan.edge_of(Plan.canon(_with({"nodes": ["might_t1"]}))) == "pierce")
+	ctx.check("edge: derived keen with a crit-path node (Fine Line)", Plan.edge_of(Plan.canon(_with({"nodes": ["fine_line"]}))) == "keen")
+	ctx.check("edge: an explicit pierce overrides crit-path nodes", Plan.edge_of(Plan.canon(_with({"nodes": ["fine_line"], "edge": "pierce"}))) == "pierce")
+	ctx.check("attack axis: focus -> magic, Tempered Ink on a physical kit -> hybrid", Plan.attack_of(_with({"weapon_kit": "magic"})) == "magic"
+		and Plan.attack_of(_with({"nodes": ["tempered_ink"]})) == "hybrid" and Plan.attack_of(_with({})) == "physical")
+	var a := Plan.canon(_ref_plan("ref_gravestroke_physical_keen"))
+	a["edge"] = "keen"
+	var b := a.duplicate(true)
+	b["edge"] = "pierce"
+	var ra := Lab.run_plan(c, a, ["orc_boss"], 1)
+	var rb := Lab.run_plan(c, b, ["orc_boss"], 1)
+	ctx.check("edge: the same plan as keen beats pierce on the crit-favouring Orc Warlock (%.0f vs %.0f)" % [ra["rows"][0]["dps"], rb["rows"][0]["dps"]],
+		ra["rows"][0]["gear"] == "keen" and rb["rows"][0]["gear"] == "pierce" and float(ra["rows"][0]["dps"]) > float(rb["rows"][0]["dps"]))
+
+
 func _with(extra: Dictionary) -> Dictionary:
 	var o := {"v": 1, "card": "gravestroke", "weapon_kit": "greatsword", "gear_band": 1, "insight": false, "nodes": [], "skills": [], "runes": {}}
 	o.merge(extra, true)
@@ -89,7 +121,7 @@ func _has(issues: Array, sev: String, part: String) -> bool:
 
 
 func _validation(ctx) -> void:
-	var good := _ref_plan("ref_gravestroke_pen")
+	var good := _ref_plan("ref_gravestroke_physical_pierce")
 	var iss: Array = Plan.validate(good, c)
 	ctx.check("a Build Lab reference build validates with no errors %s" % [Plan.messages(iss).slice(0, 3)], not iss.any(func(i): return i["sev"] == "error"))
 	var p := good.duplicate(true)
@@ -136,7 +168,7 @@ func _validation(ctx) -> void:
 	ink["runes"] = {"clean_stroke": [{"id": "heavy_hand", "tier": 1}], "wide_reap": [{"id": "aftershock", "tier": 1}], "crater_drop": [{"id": "aftershock", "tier": 1}], "rending_cut": [{"id": "open_wound", "tier": 1}]}
 	ctx.check("level 1 Ink cap 4 + floor(0.4) + tree Ink 1 -> warn", _has(Plan.validate(ink, c), "warn", "ink 7 > cap 5"))
 	var sq := good.duplicate(true)
-	sq["squad"] = ["nobody", Plan.encode(_ref_plan("ref_inkwright_magic"))]
+	sq["squad"] = ["nobody", Plan.encode(_ref_plan("ref_inkwright_magic_pierce"))]
 	var si: Array = Plan.validate(sq, c)
 	ctx.check("squad: unknown entry warns, a zb1 code is accepted", _has(si, "warn", "unknown squad entry 'nobody'") and not _has(si, "warn", "squad code"))
 	ctx.check("unknown card -> error", _has(Plan.validate(_with({"card": "nobody"}), c), "error", "unknown card"))
@@ -166,7 +198,7 @@ func _runs(ctx) -> void:
 	ctx.check("a plan made from a Build Lab build matches that build's fight (dps %.0f vs %.0f)" % [b["rows"][0]["dps"], same["dps"]],
 		absf(float(b["rows"][0]["dps"]) - float(same["dps"])) < 0.01)
 	var sq := plan.duplicate(true)
-	sq["squad"] = ["e16_frost_lantern", Plan.encode(_ref_plan("ref_inkwright_magic"))]
+	sq["squad"] = ["e16_frost_lantern", Plan.encode(_ref_plan("ref_inkwright_magic_pierce"))]
 	var s := Lab.run_plan(c, sq, ["orc_boss"], 1)
 	ctx.check("squad from a build id and a zb1 code (%s)" % [s["squad"]], s["squad"] == ["e16_frost_lantern", "squad1"])
 	var ins := plan.duplicate(true)
