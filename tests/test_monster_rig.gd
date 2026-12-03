@@ -40,10 +40,13 @@ const FAMILY := {
 	"orc_mage": ["orc_magic", ["blink", "cast", "cast_aoe", "death", "hit", "idle", "run"], 1.6, ["Monster_OrcMage_Body", "Monster_OrcMage_Staff", "Monster_OrcMage_StaffStone", "Monster_OrcMage_SkullMask", "Monster_OrcMage_MaskEyes"]],
 	## The Orc Warlock boss (Boss 2026-11-21: its own FBX; its real sword and shield from the Boss weapon FBX warlock-ss.fbx)
 	"orc_warlock": ["orc_warlock", ["attack_1", "block", "cataclysm", "death", "hit", "idle", "run", "skyfall"], 3.2, ["Monster_OrcWarlock_Body", "Monster_OrcWarlock_Sword", "Monster_OrcWarlock_Shield"]],
+	## Elder Grove (Boss FBX 2026-12-03; art + clip libraries only, not in combat data yet): the mini-boss with its real whip and shield, the ent boss
+	"bramble_knight": ["bramble_knight", ["attack_1", "attack_2", "block", "death", "hit", "idle", "run"], 2.0, ["Monster_BrambleKnight_Body", "Monster_BrambleKnight_Whip", "Monster_BrambleKnight_Shield"]],
+	"grove_warden": ["grove_warden", ["attack_1", "death", "hit", "idle", "rally", "run", "stomp", "sweep"], 3.6, ["Monster_GroveWarden_Body"]],
 }
 const ORC_TYPES := ["orc_grunt", "orc_archer", "orc_mage"]
 ## The Boss's own boss model (2026-11-18): the library has 9 clips incl. 3 new keyframed specials, so it gets a bigger budget (278 KB at 1.0 degree).
-const LIBRARY_BUDGET_BY_STANCE := {"wizard_boss": 300 * 1024, "orc_warlock": 300 * 1024}
+const LIBRARY_BUDGET_BY_STANCE := {"wizard_boss": 300 * 1024, "orc_warlock": 300 * 1024, "grove_warden": 300 * 1024}
 const STANCE_LIBRARY_BUDGET := 230 * 1024  ## source .glb of one stance library (7 clips at key tolerance 1.0 degree: 153-207 KB)
 
 

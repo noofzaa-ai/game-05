@@ -1,0 +1,41 @@
+{
+  "id": "grove_warden",
+  "model": "res://art/monsters/grove_warden/grove_warden.glb",
+  "model_height": 3.6,
+  "animations": "res://art/animations/monster_clips_grove_warden.glb",
+  "stance": "grove_warden",
+  "clips": [
+    "attack_1",
+    "death",
+    "hit",
+    "idle",
+    "rally",
+    "run",
+    "stomp",
+    "sweep"
+  ],
+  "move_clips": {
+    "attack_1": "the root hammer (two-fist overhead smash)",
+    "stomp": "the quake stomp (leap and land)",
+    "sweep": "the spinning root sweep",
+    "rally": "the grove's call (roar)"
+  },
+  "run_clip_speed": 0.767,
+  "hips_scale": 1.0,
+  "sockets": {},
+  "meshes": {
+    "Monster_GroveWarden_Body": 3534
+  },
+  "triangles": 3534,
+  "joints": 106,
+  "extra_joints": [
+    "bandage_upper_L",
+    "bandage_upper_R",
+    "bandage_lower_L",
+    "bandage_lower_R"
+  ],
+  "rig": "shared studio05 102-joint rig (donor art/characters/studio05/split/body_longbow.glb), no donor joint removed or merged",
+  "texture": "one 1024x1024 albedo (the Boss model atlas), lossy",
+  "built_by": "tools/monsters/build_mummy_family.gd",
+  "request_sheet": "docs/art/monster_requests/grove_warden.md"
+}

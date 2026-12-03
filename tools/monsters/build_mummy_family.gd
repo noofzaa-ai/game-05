@@ -70,6 +70,19 @@ const VARIANTS := {
 		"tint": Color(1.0, 1.0, 1.0), "gear": ["real_shield", "real_sword"], "source": "res://build/orc_warlock/rigged.glb",
 		"albedo": "res://build/orc_warlock/albedo_brown.png", "texture_size": 1024, "simplify": false, "sheet": "orc_warlock",
 		"clips": {"attack_1": "the sweeping cleave", "skyfall": "the leaping skyfall smash", "cataclysm": "the airborne ground breaker", "block": "the bulwark (shield slam, then the held guard)"}},
+	## ---- Elder Grove (Boss FBX 2026-12-03; docs/art/elder_grove_prompts.md 3 and 4). Each its own supplied model, squeezed by
+	## squeeze_fbx.py and landmark-rigged by tools/monsters/rig_grove_fbx.py into build/<id> (kept out of git). No tint (own albedo).
+	## The Bramble Knight (mini-boss, ~2 m): bark-armoured knight with a thorn crown and moss cape; its thorn-vine WHIP and bark kite
+	## SHIELD are the Boss's REAL models from the Elder Grove weapon sheet (tools/items/prep_bramble_knight_weapons_fbx.py).
+	"bramble_knight": {"node": "Monster_BrambleKnight", "height": 2.0, "stance": "bramble_knight", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["grove_shield", "grove_whip"], "source": "res://build/bramble_knight/rigged.glb",
+		"albedo": "res://build/bramble_knight/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "bramble_knight",
+		"clips": {"attack_1": "the whip lash", "attack_2": "the shield bash", "block": "the bark wall (held guard)"}},
+	## The Grove Warden (zone BOSS, giant ent ~4 m in the prompt; 3.6 m in game, above the High Wizard's 3.4 m): empty knot fists.
+	"grove_warden": {"node": "Monster_GroveWarden", "height": 3.6, "stance": "grove_warden", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": [], "source": "res://build/grove_warden/rigged.glb",
+		"albedo": "res://build/grove_warden/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_warden",
+		"clips": {"attack_1": "the root hammer (two-fist overhead smash)", "stomp": "the quake stomp (leap and land)", "sweep": "the spinning root sweep", "rally": "the grove's call (roar)"}},
 }
 const ORC_SOURCE := "res://build/orc_base/rigged.glb"
 const ORC_ALBEDO := "res://build/orc_base/albedo.png"
@@ -805,8 +818,21 @@ func _gear_real_shield(ctx: Dictionary) -> Dictionary:
 	return _real_piece(ctx, "monster_shield", "Shield", "mixamorig_LeftForeArm")
 
 
-func _real_piece(ctx: Dictionary, file: String, part: String, joint: String) -> Dictionary:
-	var scene := Rig.load_gltf(REAL_WEAPONS + file + ".glb")
+## The Bramble Knight's real whip and shield (Elder Grove weapon sheet, 2026-12-03): tools/items/prep_bramble_knight_weapons_fbx.py ->
+## tools/items/build_bramble_knight_weapons.py writes build/grove_weapons/monster_whip.glb / monster_shield.glb (same rule as above).
+const GROVE_WEAPONS := "res://build/grove_weapons/"
+
+
+func _gear_grove_whip(ctx: Dictionary) -> Dictionary:
+	return _real_piece(ctx, "monster_whip", "Whip", "mixamorig_RightHand", GROVE_WEAPONS)
+
+
+func _gear_grove_shield(ctx: Dictionary) -> Dictionary:
+	return _real_piece(ctx, "monster_shield", "Shield", "mixamorig_LeftForeArm", GROVE_WEAPONS)
+
+
+func _real_piece(ctx: Dictionary, file: String, part: String, joint: String, folder: String = REAL_WEAPONS) -> Dictionary:
+	var scene := Rig.load_gltf(folder + file + ".glb")
 	var mi := scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var a := mi.mesh.surface_get_arrays(0)
 	# mesh space -> the file's skeleton rest space (as _weapon_frame does): the joint's rest global times its skin bind pose
@@ -829,7 +855,7 @@ func _real_piece(ctx: Dictionary, file: String, part: String, joint: String) -> 
 	acc["uv"] = Array(a[Mesh.ARRAY_TEX_UV])
 	acc["i"] = Array(a[Mesh.ARRAY_INDEX])
 	scene.free()
-	var image := Image.load_from_file(ProjectSettings.globalize_path(REAL_WEAPONS + part.to_lower() + "_256.png"))
+	var image := Image.load_from_file(ProjectSettings.globalize_path(folder + part.to_lower() + "_256.png"))
 	var m := _mat(part.to_lower(), Color.WHITE, 0.0, 0.85)
 	m.albedo_texture = ImageTexture.create_from_image(image)
 	var name: String = ctx["node"] + "_" + part

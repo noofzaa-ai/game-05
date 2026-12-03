@@ -288,6 +288,75 @@ const LIBRARIES := {
 			"hover": [[0.0, 0.0], [0.25, 0.05], [0.5, 0.0], [3.44, 0.0]]},
 		"hit": {"segs": [["impact", 0.0, 1.9583, 1.4]], "loop": false, "ground": true},
 		"death": {"segs": [["death_2", 0.0, 8.3, 2.6]], "loop": false},
+	}},	## ---- Elder Grove (Boss FBX 2026-12-03). Each picked the way the warlock was: the player's own clips of the closest stance, only a
+	## few, the strongest; proven segments of the earlier monsters reused where the move is the same.
+	## bramble_knight = the MINI-BOSS (whip + bark shield; the Sword & Shield body: the whip sits in the sword hand).
+	## idle = idle_4 (shield up), chin up, wide stance. run = the knight's HEAVY STOMP (sword_shield "run" at 1.6x, floor-planted, shield
+	## arm still in front) with the trunk upright (an armoured knight, not a hunched mummy).
+	## attack_1 (the whip lash) = slash from 0.8 s: drawn back over the shoulder, lashed 1.4-1.7 s, a keyed trunk lunge into the lash.
+	## attack_2 (the shield bash) = the mummy knight's keyed bash on idle_4 (twist back, drive the shield forward at 0.68-0.8 s).
+	## block (the bark wall) = the warlock's bulwark without the hop: block 1.4x then block_idle held, low wide stance, trunk into the shield.
+	## hit = impact at 1.4x. death = death (falls) at 1.6x.
+	"bramble_knight": {"donor": "res://art/characters/studio05/split/body_sword_shield.glb", "clips": {
+		"idle": {"segs": [["idle_4", 0.0, 6.375, 1.0]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, -2, 0, 0]], "mixamorig_Head": [[0.0, -6, 0, 0]], "mixamorig_LeftArm": [[0.0, -20, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 5]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -5]]}},
+		"run": {"segs": [["run", 0.0, 1.7916, 1.6]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"upright": [[0.0, 12]],
+			"amp": {"mixamorig_LeftUpLeg": 1.2, "mixamorig_RightUpLeg": 1.2, "mixamorig_LeftLeg": 1.1, "mixamorig_RightLeg": 1.1},
+			"calm": {"mixamorig_LeftArm": 0.8, "mixamorig_LeftForeArm": 0.8, "mixamorig_RightArm": 0.5, "mixamorig_RightForeArm": 0.4},
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 4], [0.5, 0, 0, -4], [1.0, 0, 0, 4]], "mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -28, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 5]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -5]]},
+			"swing": {"mixamorig_RightArm": [-16, 0.74, 0]},
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}},
+		"attack_1": {"segs": [["slash", 0.8, 2.6, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 1.4, "strike_src": 1.7,
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5},
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 0], [0.5, -8, 0, 0], [0.8, 16, 0, 0], [1.2, 6, 0, 0], [1.8, 0, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -20, 0, 0]]}},
+		"attack_2": {"segs": [["idle_4", 0.0, 1.6, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 0.68, "strike_src": 0.8,
+			"lean": {"mixamorig_Spine": [[0.0, 4, 0, 0], [0.55, -10, 32, 0], [0.68, -10, 32, 0], [0.78, 18, -22, 0], [0.95, 18, -22, 0], [1.6, 4, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -25, 0, 0], [0.55, -5, 0, 12], [0.68, -5, 0, 12], [0.78, -82, 0, -8], [0.95, -82, 0, -8], [1.6, -25, 0, 0]],
+				"mixamorig_LeftForeArm": [[0.0, 0, 0, 0], [0.55, -45, 0, 0], [0.68, -45, 0, 0], [0.78, -5, 0, 0], [1.6, 0, 0, 0]],
+				"mixamorig_RightArm": [[0.0, 0, 0, 0], [0.55, 10, 0, 0], [0.78, 20, 0, 0], [1.6, 0, 0, 0]],
+				"mixamorig_Head": [[0.0, 0, 0, 0], [0.55, 6, -12, 0], [0.78, 8, 12, 0], [1.6, 0, 0, 0]]}},
+		"block": {"segs": [["block", 0.0, 1.4583, 1.4], ["block_idle", 0.0, 2.4, 1.0]], "loop": false, "release_in_seg": 0, "release_src": 0.45, "strike_src": 0.75,
+			"ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 0], [0.5, 12, -10, 0], [3.44, 12, -10, 0]],
+				"mixamorig_Head": [[0.0, 0, 0, 0], [0.5, 8, 0, 0], [3.44, 8, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, 0, 0, 0], [0.5, -20, 0, 0], [3.44, -20, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 0], [0.5, 0, 0, 10], [3.44, 0, 0, 10]], "mixamorig_RightUpLeg": [[0.0, 0, 0, 0], [0.5, 0, 0, -10], [3.44, 0, 0, -10]]}},
+		"hit": {"segs": [["impact", 0.0, 1.9583, 1.4]], "loop": false, "ground": true},
+		"death": {"segs": [["death", 0.4, 4.6, 1.6]], "loop": false},
+	}},
+	## grove_warden = the zone BOSS, a giant ent with two knot fists (no weapon): HEAVY, SLOW, two-handed. The Greatsword body (the
+	## player's two-handed set: both fists together on every swing).
+	## idle = gs_idle upright, chin up, arms hanging wide (the root arms). run = the pharaoh's REGAL STRIDE slowed (gs_run_2 at 0.65x):
+	## trunk upright, a long planted stride, the arms hanging and swinging little, a slow 4 deg roll over each heavy step.
+	## attack_1 (the root hammer) = gs_slash from 0.2 s at 0.8x: both fists raised, hammered down (the mummy's rake, slower and heavier).
+	## stomp (the quake stomp) = gs_jump_attack in place (crouch, leap, slam at 1.07 s), as the pharaoh's nova.
+	## sweep (the root sweep) = gs_high_spin_attack at 0.8x: the arms swung round in a full turn (hand-speed peak 1.07 s source).
+	## rally (the grove's call) = gs_power_up: the roar / power flex (arms flexed 0.2-0.4 s, the hand peak 0.33 s; a summon or buff).
+	## hit = gs_impact_2 at 1.2x. death = gs_death_2 (knees buckle, falls face down).
+	"grove_warden": {"donor": "res://art/characters/studio05/split/body_greatsword.glb", "clips": {
+		"idle": {"segs": [["gs_idle", 0.0, 2.0166, 0.8]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, -3, 0, 0]], "mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, 0, 0, 10]], "mixamorig_RightArm": [[0.0, 0, 0, -10]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 5]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -5]]}},
+		"run": {"segs": [["gs_run_2", 0.0, 0.6166, 0.65]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"amp": {"mixamorig_LeftUpLeg": 1.3, "mixamorig_RightUpLeg": 1.3, "mixamorig_LeftLeg": 1.1, "mixamorig_RightLeg": 1.1},
+			"calm": {"mixamorig_LeftArm": 0.6, "mixamorig_LeftForeArm": 0.5, "mixamorig_RightArm": 0.6, "mixamorig_RightForeArm": 0.5},
+			"lean": {"mixamorig_Spine": [[0.0, -10, 0, 4], [0.45, -10, 0, -4], [0.88, -10, 0, 4], [1.0, -10, 0, 4]],
+				"mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, 0, 0, 10]], "mixamorig_RightArm": [[0.0, 0, 0, -10]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 4]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -4]]}},
+		"attack_1": {"segs": [["gs_slash", 0.2, 1.28, 0.8]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 0.6, "strike_src": 0.86,
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 0], [0.5, -8, 0, 0], [0.8, 14, 0, 0], [1.35, 0, 0, 0]]}},
+		"stomp": {"segs": [["gs_jump_attack", 0.0, 2.18, 1.0]], "loop": false, "pin_travel": 0.0, "release_in_seg": 0, "release_src": 0.97, "strike_src": 1.17},
+		"sweep": {"segs": [["gs_high_spin_attack", 0.0, 1.8833, 0.8]], "loop": false, "pin_travel": 0.0, "ground": true, "release_in_seg": 0, "release_src": 0.95, "strike_src": 1.13},
+		"rally": {"segs": [["gs_power_up", 0.0, 3.5166, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 0.2, "strike_src": 0.4},
+		"hit": {"segs": [["gs_impact_2", 0.0, 1.0, 1.2]], "loop": false, "ground": true},
+		"death": {"segs": [["gs_death_2", 0.0, 2.6, 1.0]], "loop": false},
 	}},
 }
 ## Optional sway tracks for the loose-bandage bones of a mummy (name -> parent donor bone). A monster without them ignores the tracks.
