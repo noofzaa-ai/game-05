@@ -358,6 +358,112 @@ const LIBRARIES := {
 		"hit": {"segs": [["gs_impact_2", 0.0, 1.0, 1.2]], "loop": false, "ground": true},
 		"death": {"segs": [["gs_death_2", 0.0, 2.6, 1.0]], "loop": false},
 	}},
+	## ---- The NORMAL grove family (Boss FBX 2026-12-04, one small walking-ent body; docs/art/monster_requests/grove_family.md). Each
+	## type its own library, as the orcs: the archer from the orc archer's proven set (longbow body), the druid from the magic body.
+	## grove_archer = spore_archer: the SPRITE'S SKIP. run = lb_run_forward at 1.85x straightened 30 deg (18 still tipped the cap down) (light and upright, the
+	## mushroom cap level), stride x1.35, knees up (x1.2), the bow arm low in front, floor-planted. shoot / volley = the player's own two-part shot
+	## (released at 0.18 s of the recoil), as every bow monster. idle = lb_idle_02_looking (scans around). hit = the headshot flinch.
+	## death = lb_death_backward_01.
+	## grove_sapling = sapling (wooden club, the family's basic melee, as the goblin / orc grunt): the orc grunt's proven sword-hand
+	## set, lighter: idle = gs_idle a little hunched. run = the sword_shield march "run" at 3.6x straightened 16 deg, stride x1.45,
+	## both arms swinging, floor-planted. attack_1 (the club bonk) = attack_4 from 0.6 s (chop at 1.13 s). attack_2 (the lunging swing)
+	## = slash_3 from 1.3 s with the keyed trunk lunge (cut at 2.07 s). hit = impact_3 1.3x. death = death 1.4x.
+	"grove_sapling": {"donor": "res://art/characters/studio05/split/body_sword_shield.glb", "clips": {
+		"idle": {"donor": "res://art/characters/studio05/split/body_greatsword.glb", "segs": [["gs_idle", 0.0, 2.0166, 1.0]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, 6, 0, 0]], "mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, 0, 0, 8]], "mixamorig_RightArm": [[0.0, 0, 0, -8]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 4]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -4]]}},
+		"run": {"segs": [["run", 0.0, 1.7916, 3.6]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"upright": [[0.0, 16]],
+			"amp": {"mixamorig_LeftUpLeg": 1.45, "mixamorig_RightUpLeg": 1.45, "mixamorig_LeftLeg": 1.1, "mixamorig_RightLeg": 1.1},
+			"calm": {"mixamorig_LeftArm": 0.6, "mixamorig_RightArm": 0.6, "mixamorig_LeftForeArm": 0.3, "mixamorig_RightForeArm": 0.3},
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 5], [0.5, 0, 0, -5], [1.0, 0, 0, 5]],
+				"mixamorig_Head": [[0.0, -6, 0, -3], [0.5, -6, 0, 3], [1.0, -6, 0, -3]],
+				"mixamorig_LeftArm": [[0.0, 0, 0, 8]], "mixamorig_RightArm": [[0.0, 0, 0, -8]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 4]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -4]]},
+			"swing": {"mixamorig_LeftArm": [-30, 0.74, 0], "mixamorig_RightArm": [-24, 0.24, 0]},
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}},
+		"attack_1": {"segs": [["attack_4", 0.6, 2.0, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 1.0, "strike_src": 1.2,
+			"shrug": {"mixamorig_LeftShoulder": 0.6, "mixamorig_RightShoulder": 0.6},
+			"lean": {"mixamorig_Spine": [[0.0, 6, 0, 0]]}},
+		"attack_2": {"segs": [["slash_3", 1.3, 3.6, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 1.93, "strike_src": 2.2,
+			"shrug": {"mixamorig_LeftShoulder": 0.6, "mixamorig_RightShoulder": 0.6},
+			"lean": {"mixamorig_Spine": [[0.0, 6, 0, 0], [0.55, -6, 0, 0], [0.8, 20, 0, 0], [1.3, 20, 0, 0], [2.3, 6, 0, 0]]}},
+		"hit": {"segs": [["impact_3", 0.0, 1.7916, 1.3]], "loop": false, "ground": true},
+		"death": {"segs": [["death", 0.4, 4.6, 1.4]], "loop": false},
+	}},
+	## grove_guard = thorn_guard (spear + round thorn shield, the family knight): the Bramble Knight's proven Sword & Shield set at a
+	## small soldier's pace: idle = idle_4 shield up. run = sword_shield "run" at 2.8x upright 12 deg, floor-planted, shield in front.
+	## attack_1 (the spear thrust) = slash from 0.8 s (strike 1.4-1.7 s) with a keyed trunk lunge (no spear-thrust clip in the
+	## player's sets: the spear sweeps). attack_2 (the shield bash) = the mummy knight's keyed bash on idle_4. hit = impact 1.4x.
+	## death = death from 0.4 s at 1.6x.
+	"grove_guard": {"donor": "res://art/characters/studio05/split/body_sword_shield.glb", "clips": {
+		"idle": {"segs": [["idle_4", 0.0, 6.375, 1.0]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 0]], "mixamorig_Head": [[0.0, -4, 0, 0]], "mixamorig_LeftArm": [[0.0, -20, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 5]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -5]]}},
+		"run": {"segs": [["run", 0.0, 1.7916, 2.8]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"upright": [[0.0, 12]],
+			"amp": {"mixamorig_LeftUpLeg": 1.2, "mixamorig_RightUpLeg": 1.2, "mixamorig_LeftLeg": 1.1, "mixamorig_RightLeg": 1.1},
+			"calm": {"mixamorig_LeftArm": 0.8, "mixamorig_LeftForeArm": 0.8, "mixamorig_RightArm": 0.5, "mixamorig_RightForeArm": 0.4},
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 4], [0.5, 0, 0, -4], [1.0, 0, 0, 4]], "mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -28, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 5]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -5]]},
+			"swing": {"mixamorig_RightArm": [-16, 0.74, 0]},
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}},
+		"attack_1": {"segs": [["slash", 0.8, 2.6, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 1.4, "strike_src": 1.7,
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5},
+			"lean": {"mixamorig_Spine": [[0.0, 0, 0, 0], [0.5, -8, 0, 0], [0.8, 16, 0, 0], [1.2, 6, 0, 0], [1.8, 0, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -20, 0, 0]]}},
+		"attack_2": {"segs": [["idle_4", 0.0, 1.6, 1.0]], "loop": false, "ground": true, "release_in_seg": 0, "release_src": 0.68, "strike_src": 0.8,
+			"lean": {"mixamorig_Spine": [[0.0, 4, 0, 0], [0.55, -10, 32, 0], [0.68, -10, 32, 0], [0.78, 18, -22, 0], [0.95, 18, -22, 0], [1.6, 4, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -25, 0, 0], [0.55, -5, 0, 12], [0.68, -5, 0, 12], [0.78, -82, 0, -8], [0.95, -82, 0, -8], [1.6, -25, 0, 0]],
+				"mixamorig_LeftForeArm": [[0.0, 0, 0, 0], [0.55, -45, 0, 0], [0.68, -45, 0, 0], [0.78, -5, 0, 0], [1.6, 0, 0, 0]],
+				"mixamorig_RightArm": [[0.0, 0, 0, 0], [0.55, 10, 0, 0], [0.78, 20, 0, 0], [1.6, 0, 0, 0]],
+				"mixamorig_Head": [[0.0, 0, 0, 0], [0.55, 6, -12, 0], [0.78, 8, 12, 0], [1.6, 0, 0, 0]]}},
+		"hit": {"segs": [["impact", 0.0, 1.9583, 1.4]], "loop": false, "ground": true},
+		"death": {"segs": [["death", 0.4, 4.6, 1.6]], "loop": false},
+	}},
+	"grove_archer": {"donor": "res://art/characters/studio05/split/body_longbow.glb", "clips": {
+		"idle": {"segs": [["lb_idle_02_looking", 0.0, 3.2, 1.0]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, 4, 0, 0]], "mixamorig_Head": [[0.0, -4, 0, 0]]}},
+		"run": {"segs": [["lb_run_forward", 0.0, 0.8833333, 1.85]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"upright": [[0.0, 30]],
+			"amp": {"mixamorig_LeftUpLeg": 1.35, "mixamorig_RightUpLeg": 1.35, "mixamorig_LeftLeg": 1.2, "mixamorig_RightLeg": 1.2},
+			"calm": {"mixamorig_LeftArm": 0.5, "mixamorig_LeftForeArm": 0.3, "mixamorig_RightArm": 0.5, "mixamorig_RightForeArm": 0.3},
+			"lean": {"mixamorig_Spine": [[0.0, -6, 0, 3], [0.5, -6, 0, -3], [1.0, -6, 0, 3]], "mixamorig_Head": [[0.0, -6, 0, 0]],
+				"mixamorig_LeftUpLeg": [[0.0, 0, 0, 3]], "mixamorig_RightUpLeg": [[0.0, 0, 0, -3]]},
+			"swing": {"mixamorig_LeftArm": [14, 0.25, 0], "mixamorig_RightArm": [-28, 0.25, 0]},
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}},
+		"shoot": {"segs": [["lb_draw_arrow", 0.0, 1.017, 1.35], ["lb_aim_recoil", 0.17, 0.70, 1.0]], "loop": false, "release_in_seg": 1, "release_src": 0.18, "strike_src": 0.25},
+		"volley": {"segs": [["lb_draw_arrow", 0.0, 1.017, 1.0], ["lb_aim_recoil", 0.17, 0.70, 1.0]], "loop": false, "release_in_seg": 1, "release_src": 0.18, "strike_src": 0.25},
+		"hit": {"segs": [["lb_react_small_from_headshot", 0.0, 0.9833, 1.0]], "loop": false},
+		"death": {"segs": [["lb_death_backward_01", 0.0, 3.1166, 1.0]], "loop": false},
+	}},
+	## grove_druid = moss_druid (a leaf robe to the ankles): the DRUID'S SHUFFLE. run = mg_lite_run_forward at 1.8x floor-planted with
+	## a NARROW stride (thighs x1.2: the robe hem stretches between wide legs), upright, a slow 4 deg sway, the free arm swinging, the
+	## staff arm still. cast = mg_spell_1h_magic_attack_02 (a quick one-hand throw, peak 0.53 s). cast_aoe =
+	## mg_spell_2h_magic_area_attack_01 (both arms raised, slammed down at 1.27 s). blink = mg_spell_2h_cast_spell_01 at 2x
+	## (the orc mage's escape). idle = mg_spell_idle. hit = mg_lite_react_small_from_front 1.2x. death = mg_lite_react_death_backward.
+	"grove_druid": {"donor": "res://art/characters/studio05/split/body_magic.glb", "clips": {
+		"idle": {"segs": [["mg_spell_idle", 0.0, 1.8833, 1.0]], "loop": true, "ground": true,
+			"lean": {"mixamorig_Spine": [[0.0, 4, 0, 0]], "mixamorig_Head": [[0.0, -4, 0, 0]]}},
+		"run": {"segs": [["mg_lite_run_forward", 0.0, 0.75, 1.8]], "loop": true, "strip_travel": true, "frac": true, "ground": "floor",
+			"upright": [[0.0, 10]],
+			"amp": {"mixamorig_LeftUpLeg": 1.2, "mixamorig_RightUpLeg": 1.2},
+			"calm": {"mixamorig_RightArm": 0.5, "mixamorig_RightForeArm": 0.5},
+			"lean": {"mixamorig_Spine": [[0.0, 4, 0, 4], [0.5, 4, 0, -4], [1.0, 4, 0, 4]], "mixamorig_Head": [[0.0, -4, 0, 0]],
+				"mixamorig_LeftArm": [[0.0, -6, 0, 10]]},
+			"swing": {"mixamorig_LeftArm": [-20, 0.8, 0]},
+			"shrug": {"mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}},
+		"cast": {"segs": [["mg_spell_1h_magic_attack_02", 0.0, 1.6, 1.0]], "loop": false, "release_in_seg": 0, "release_src": 0.4, "strike_src": 0.53,
+			"shrug": {"mixamorig_LeftShoulder": 0.6, "mixamorig_RightShoulder": 0.6}},
+		"cast_aoe": {"segs": [["mg_spell_2h_magic_area_attack_01", 0.0, 2.9666, 1.0]], "loop": false, "release_in_seg": 0, "release_src": 1.13, "strike_src": 1.27,
+			"shrug": {"mixamorig_LeftShoulder": 0.6, "mixamorig_RightShoulder": 0.6}},
+		"blink": {"segs": [["mg_spell_2h_cast_spell_01", 0.2, 1.4, 2.0]], "loop": false, "release_in_seg": 0, "release_src": 0.55, "strike_src": 0.67,
+			"shrug": {"mixamorig_LeftShoulder": 0.6, "mixamorig_RightShoulder": 0.6}},
+		"hit": {"segs": [["mg_lite_react_small_from_front", 0.0, 1.2, 1.2]], "loop": false},
+		"death": {"segs": [["mg_lite_react_death_backward", 0.0, 3.6333, 1.0]], "loop": false},
+	}},
 }
 ## Optional sway tracks for the loose-bandage bones of a mummy (name -> parent donor bone). A monster without them ignores the tracks.
 const EXTRA_BONES := {"bandage_upper_L": "mixamorig_LeftArm", "bandage_upper_R": "mixamorig_RightArm", "bandage_lower_L": "mixamorig_LeftForeArm", "bandage_lower_R": "mixamorig_RightForeArm"}

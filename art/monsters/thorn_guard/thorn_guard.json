@@ -1,0 +1,44 @@
+{
+  "id": "thorn_guard",
+  "model": "res://art/monsters/thorn_guard/thorn_guard.glb",
+  "model_height": 1.75,
+  "animations": "res://art/animations/monster_clips_grove_guard.glb",
+  "stance": "grove_guard",
+  "clips": [
+    "attack_1",
+    "attack_2",
+    "death",
+    "hit",
+    "idle",
+    "run"
+  ],
+  "move_clips": {
+    "attack_1": "the spear thrust",
+    "attack_2": "the shield bash (keyed)"
+  },
+  "run_clip_speed": 1.334,
+  "hips_scale": 1.0,
+  "sockets": {
+    "Monster_ThornGuard_Shield": "mixamorig_LeftForeArm",
+    "Monster_ThornGuard_ShieldMoss": "mixamorig_LeftForeArm",
+    "Monster_ThornGuard_Spear": "mixamorig_RightHand"
+  },
+  "meshes": {
+    "Monster_ThornGuard_Body": 3360,
+    "Monster_ThornGuard_Shield": 140,
+    "Monster_ThornGuard_ShieldMoss": 28,
+    "Monster_ThornGuard_Spear": 84
+  },
+  "triangles": 3612,
+  "joints": 106,
+  "extra_joints": [
+    "bandage_upper_L",
+    "bandage_upper_R",
+    "bandage_lower_L",
+    "bandage_lower_R"
+  ],
+  "rig": "shared studio05 102-joint rig (donor art/characters/studio05/split/body_longbow.glb), no donor joint removed or merged",
+  "texture": "one 1024x1024 albedo (the Boss model atlas), lossy",
+  "built_by": "tools/monsters/build_mummy_family.gd",
+  "request_sheet": "docs/art/monster_requests/grove_family.md"
+}

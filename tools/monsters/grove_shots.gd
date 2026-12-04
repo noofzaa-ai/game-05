@@ -2,11 +2,15 @@ extends SceneTree
 ## Look check of the Elder Grove bosses (2026-12-03): the Grove Warden (boss) and the Bramble Knight (mini-boss) in the real fighter
 ## view (ink outline, own materials, own clip library) beside the player's hero at game heights. Not wired into combat data yet, so
 ## the paths and heights come from the monster sheets (art/monsters/<id>/<id>.json). Needs a window (run WITHOUT --headless):
-##   godot --path . --script res://tools/monsters/grove_shots.gd -- <out_dir> [--size=844x390] [--strips]
+##   godot --path . --script res://tools/monsters/grove_shots.gd -- <out_dir> [--size=844x390] [--strips] [--family]
 ## Writes <out>/ingame_<pose>_<view>.png and with --strips one strip per clip of each monster.
+## --family (2026-12-04): the NORMAL grove types (FAMILY_IDS) in a line with the hero and both bosses for scale:
+## <out>/family_<pose>_<view>.png, and with --strips the strips of the normal types only.
 
 const IDS := ["grove_warden", "bramble_knight"]
 const POSES := {"idle": ["idle", "idle"], "attack": ["attack_1", "attack_1"], "special": ["stomp", "block"], "sweep": ["sweep", "attack_2"]}
+const FAMILY_IDS := ["sapling", "thorn_guard", "spore_archer", "moss_druid"]
+const FAMILY_POSES := {"idle": ["idle", "idle", "idle", "idle", "idle", "idle"], "attack": ["attack_1", "attack_1", "attack_1", "attack_1", "shoot", "cast"], "special": ["stomp", "block", "attack_2", "attack_2", "volley", "cast_aoe"]}
 
 var _stage: Node
 var _camera: Camera3D
@@ -21,12 +25,15 @@ func _run() -> void:
 	var out := "user://grove_shots"
 	var size := Vector2i(1280, 720)
 	var strips := false
+	var family := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--size="):
 			var parts := a.substr(7).split("x")
 			size = Vector2i(int(parts[0]), int(parts[1]))
 		elif a == "--strips":
 			strips = true
+		elif a == "--family":
+			family = true
 		else:
 			out = a
 	_out = out
@@ -52,6 +59,10 @@ func _run() -> void:
 	_camera.fov = 32.0
 	_stage.add_child(_camera)
 	_camera.make_current()
+	if family:
+		await _family(hero, spot, strips)
+		quit()
+		return
 	var monsters := []
 	for id in IDS:
 		var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/monsters/%s/%s.json" % [id, id]))
@@ -86,6 +97,45 @@ func _run() -> void:
 				await _strip(monsters[i], anim, clip, frames, spot, Vector3(3.6, 2.0, 7.0), IDS[i] + "_" + clip, 3.6 if i == 0 else 2.0)
 			await _strip(monsters[i], anim, "run", 6, spot, Vector3(7.5, 1.2, 0.3), IDS[i] + "_run_side", 3.6 if i == 0 else 2.0)
 	quit()
+
+
+## The normal types beside the hero and the two bosses (Warden, hero, Knight, archer, druid, left to right), front and top, then strips.
+func _family(hero: Node3D, spot: Vector3, strips: bool) -> void:
+	var ids: Array = IDS + FAMILY_IDS
+	var monsters := []
+	for id in ids:
+		var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/monsters/%s/%s.json" % [id, id]))
+		monsters.append(_view(sheet["model"], float(sheet["model_height"]), sheet["animations"]))
+	var xs := [-3.3, 1.6, 3.0, 4.3, 5.6, 6.9]  # the hero keeps its own spot (x 0): the stage moves its view back each frame
+	for pose in FAMILY_POSES:
+		for i in monsters.size():
+			_pose(monsters[i], FAMILY_POSES[pose][i])
+		for angle in ["front", "top", "close"]:
+			for i in monsters.size():
+				monsters[i].position = spot + Vector3(xs[i], 0, 0)
+			var centre := spot + Vector3(1.8, 1.5, 0)
+			var dist := 16.0
+			match angle:
+				"front":
+					_camera.global_position = centre + Vector3(0.1, 0.2, 1.0).normalized() * dist
+				"top":
+					_camera.global_position = centre + Vector3(0.0, 1.0, 0.62).normalized() * dist
+				"close":
+					centre = spot + Vector3(4.4, 0.8, 0)
+					_camera.global_position = centre + Vector3(0.15, 0.25, 1.0).normalized() * 9.5
+			_camera.look_at(centre)
+			await _save(_out, "family_%s_%s" % [pose, angle])
+	if strips:
+		hero.visible = false
+		for i in range(2, monsters.size()):
+			for j in monsters.size():
+				monsters[j].visible = i == j
+			monsters[i].position = spot
+			var anim: RefCounted = monsters[i].monster_animation()
+			for clip in anim.clip_names():
+				var frames := 6 if anim.is_looping(clip) else 8
+				await _strip(monsters[i], anim, clip, frames, spot, Vector3(3.6, 2.0, 7.0), ids[i] + "_" + clip, 1.8)
+			await _strip(monsters[i], anim, "run", 6, spot, Vector3(7.5, 1.2, 0.3), ids[i] + "_run_side", 1.8)
 
 
 func _view(path: String, height: float, library: String) -> Node3D:

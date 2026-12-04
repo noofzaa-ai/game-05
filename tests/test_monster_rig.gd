@@ -43,6 +43,11 @@ const FAMILY := {
 	## Elder Grove (Boss FBX 2026-12-03; art + clip libraries only, not in combat data yet): the mini-boss with its real whip and shield, the ent boss
 	"bramble_knight": ["bramble_knight", ["attack_1", "attack_2", "block", "death", "hit", "idle", "run"], 2.0, ["Monster_BrambleKnight_Body", "Monster_BrambleKnight_Whip", "Monster_BrambleKnight_Shield"]],
 	"grove_warden": ["grove_warden", ["attack_1", "death", "hit", "idle", "rally", "run", "stomp", "sweep"], 3.6, ["Monster_GroveWarden_Body"]],
+	## The normal grove family (Boss FBX 2026-12-04, one supplied model per type on ONE family landmark set; not in combat data yet)
+	"sapling": ["grove_sapling", ["attack_1", "attack_2", "death", "hit", "idle", "run"], 1.6, ["Monster_Sapling_Body", "Monster_Sapling_Club"]],
+	"thorn_guard": ["grove_guard", ["attack_1", "attack_2", "death", "hit", "idle", "run"], 1.75, ["Monster_ThornGuard_Body", "Monster_ThornGuard_Spear", "Monster_ThornGuard_Shield", "Monster_ThornGuard_ShieldMoss"]],
+	"spore_archer": ["grove_archer", ["death", "hit", "idle", "run", "shoot", "volley"], 1.55, ["Monster_SporeArcher_Body", "Monster_SporeArcher_Bow", "Monster_SporeArcher_BowString", "arrow"]],
+	"moss_druid": ["grove_druid", ["blink", "cast", "cast_aoe", "death", "hit", "idle", "run"], 1.6, ["Monster_MossDruid_Body", "Monster_MossDruid_Staff"]],
 }
 const ORC_TYPES := ["orc_grunt", "orc_archer", "orc_mage"]
 ## The Boss's own boss model (2026-11-18): the library has 9 clips incl. 3 new keyframed specials, so it gets a bigger budget (278 KB at 1.0 degree).

@@ -112,8 +112,94 @@ elif which == "knight":
         "part_5": "hand.L", "part_7": "hand.R",                   # hands
     }
     BODY_NAME = "bramble_knight_body"
+elif which in ("archer", "druid", "sapling", "guard"):
+    # The NORMAL grove family (docs/art/elder_grove_prompts.md 2): the Boss supplied one FBX per type (monster_spore_archer.fbx,
+    # monster_moss_druid.fbx, 2026-12-04; Sapling 20261204010247_bdb90d13.fbx, Thorn Guard 20261204012826_f2679324.fbx), all the SAME small walking-ent base (same face, height to the brow ~0.95, arms out at
+    # y ~0.585, hands to |x| ~0.54, hips ~0.33), each with its type costume modelled on. ONE family landmark set rigs every type, so
+    # all grove types share one skeleton layout (the family body); only the part lists differ.
+    BONES = {
+        "root": ((0.0, 0.0, 0.0), (0.0, 0.08, 0.0), None),
+        "hips": ((0.0, 0.33, 0.0), (0.0, 0.40, 0.0), "root"),
+        "spine": ((0.0, 0.40, 0.0), (0.0, 0.48, 0.0), "hips"),
+        "chest": ((0.0, 0.48, 0.0), (0.0, 0.60, 0.0), "spine"),
+        "neck": ((0.0, 0.60, 0.0), (0.0, 0.65, 0.0), "chest"),
+        "head": ((0.0, 0.65, 0.0), (0.0, 0.92, 0.0), "neck"),
+    }
+    BONES.update(limbs("L", 1, (0.13, 0.59, 0.0), (0.25, 0.585, 0.0), (0.38, 0.58, 0.0), (0.53, 0.575, 0.0),
+                       (0.085, 0.33, 0.0), (0.10, 0.19, 0.0), (0.115, 0.07, 0.0), 0.0, 0.06, 0.12))
+    BONES.update(limbs("R", -1, (0.13, 0.59, 0.0), (0.25, 0.585, 0.0), (0.38, 0.58, 0.0), (0.53, 0.575, 0.0),
+                       (0.085, 0.33, 0.0), (0.10, 0.19, 0.0), (0.115, 0.07, 0.0), 0.0, 0.06, 0.12))
+    ALL = ["hips", "spine", "chest", "neck", "head"] + ARM_L + ARM_R + LEG_L + LEG_R
+    if which == "archer":
+        # 20 parts: part_8 the whole bark body (head, trunk, arms, legs); the mushroom cap and its moss/leaves on the head
+        SMOOTH = {
+            "part_8": ALL,
+            "part_13": ["chest", "clavicle.L", "upper_arm.L"],  # left shoulder moss
+            "part_17": ["chest", "clavicle.R", "upper_arm.R"],  # right shoulder moss
+            "part_10": ["hips", "thigh.L"],                     # left hip moss
+            "part_3": ["hips", "thigh.R"],                      # right hip moss
+        }
+        SKIRT = set()
+        SKIRT_TOP, SKIRT_DEPTH, SKIRT_MAX, SKIRT_SPLIT = 0.33, 0.2, 0.0, 0.1
+        RIGID = {
+            "part_0": "head", "part_5": "head", "part_2": "head", "part_7": "head",  # the mushroom cap, moss on top and behind
+            "part_15": "head", "part_4": "head", "part_16": "head", "part_19": "head",  # leaves at the cap rim, the moss band
+            "part_9": "chest", "part_18": "chest",               # the leaf strap across the chest
+            "part_14": "hips",                                   # the spore pouch at the hip
+            "part_12": "shin.L", "part_6": "shin.R",             # ankle moss
+            "part_1": "hand.L", "part_11": "hand.R",             # twig hands
+        }
+        BODY_NAME = "spore_archer_body"
+    elif which == "druid":
+        # 15 parts: part_7 the leaf robe with both arms, part_13 the robe hem, legs, the head with ears, moss hair and the seed sprout
+        SMOOTH = {
+            "part_7": ["hips", "spine", "chest", "neck"] + ARM_L + ARM_R,  # leaf robe + arms (SKIRT below the hips)
+            "part_13": ["hips"],                                           # robe hem (SKIRT)
+            "part_14": ["neck", "head"],                                   # the head
+            "part_6": ["thigh.L", "shin.L", "foot.L", "toe.L"],            # left leg
+            "part_12": ["thigh.R", "shin.R", "foot.R", "toe.R"],           # right leg
+            "part_8": ["upper_arm.R", "forearm.R"],                        # right elbow wrap
+        }
+        SKIRT = {"part_7", "part_13"}
+        SKIRT_TOP, SKIRT_DEPTH, SKIRT_MAX, SKIRT_SPLIT = 0.34, 0.22, 0.45, 0.1
+        RIGID = {
+            "part_0": "head", "part_1": "head",                  # ears
+            "part_11": "head", "part_5": "head", "part_4": "head",  # moss hair, the leaf crown, the seed sprout
+            "part_9": "chest",                                   # the seed amulet
+            "part_10": "foot.R",                                 # right toe cap
+            "part_3": "hand.L", "part_2": "hand.R",              # hands
+        }
+        BODY_NAME = "moss_druid_body"
+    elif which == "sapling":
+        # 29 parts: part_5 the whole bare bark body; the twig hands; the rest small leaf/moss tufts and the leaf sprout (AUTO)
+        SMOOTH = {"part_5": ALL}
+        SKIRT = set()
+        SKIRT_TOP, SKIRT_DEPTH, SKIRT_MAX, SKIRT_SPLIT = 0.33, 0.2, 0.0, 0.1
+        RIGID = {"part_0": "hand.L", "part_1": "hand.R"}
+        BODY_NAME = "sapling_body"
+    else:
+        # 25 parts: bark plate armour over the family body; head + face and the leaf sprout rigid on the head
+        SMOOTH = {
+            "part_17": ["hips", "spine", "chest", "thigh.L", "thigh.R"],   # the trunk with its plate cuirass and faulds
+            "part_19": ["clavicle.L", "upper_arm.L", "forearm.L"],         # left arm with bark vambrace
+            "part_20": ["clavicle.R", "upper_arm.R", "forearm.R"],         # right arm
+            "part_15": ["chest", "clavicle.L", "upper_arm.L"],             # left pauldron
+            "part_16": ["chest", "clavicle.R", "upper_arm.R"],             # right pauldron
+            "part_9": ["hips", "thigh.L"], "part_4": ["hips", "thigh.R"],  # thigh plates
+            "part_14": ["thigh.L", "shin.L"],                              # left knee + shin
+            "part_5": ["shin.L", "foot.L", "toe.L"],                       # left boot
+            "part_11": ["thigh.R", "shin.R", "foot.R", "toe.R"],           # right leg + boot
+        }
+        SKIRT = set()
+        SKIRT_TOP, SKIRT_DEPTH, SKIRT_MAX, SKIRT_SPLIT = 0.33, 0.2, 0.0, 0.1
+        RIGID = {"part_18": "head", "part_24": "head", "part_10": "head", "part_0": "head", "part_1": "head", "part_12": "head",
+                 "part_6": "hand.L", "part_7": "hand.R",
+                 "part_3": "spine", "part_8": "spine"}               # belt-side moss (the nearest bone would be the clavicle)
+        BODY_NAME = "thorn_guard_body"
+    # every other small accessory (leaf, moss tuft, thorn collar piece) is rigid on the bone nearest its centre (AUTO)
+    AUTO = True
 else:
-    raise SystemExit("which = warden | knight")
+    raise SystemExit("which = warden | knight | archer | druid")
 
 
 def bl(p):
@@ -124,6 +210,24 @@ def bl(p):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 objs = {o.name.split(".")[0]: o for o in bpy.data.objects if o.type == "MESH"}
+if globals().get("AUTO"):
+    def _nearest(c):
+        best = None
+        for name, (h, t, parent) in BONES.items():
+            if name == "root":
+                continue
+            a, b = bl(h), bl(t)
+            ab = b - a
+            k = max(0.0, min(1.0, (c - a).dot(ab) / max(ab.length_squared, 1e-9)))
+            d = (a + ab * k - c).length
+            if best is None or d < best[0]:
+                best = (d, name)
+        return best[1]
+    for n, o in objs.items():
+        if n not in SMOOTH and n not in RIGID:
+            c = sum((o.matrix_world @ v.co for v in o.data.vertices), Vector()) / max(1, len(o.data.vertices))
+            RIGID[n] = _nearest(c)
+    print("AUTO", {n: RIGID[n] for n in sorted(RIGID)})
 missing = [n for n in list(SMOOTH) + list(RIGID) if n not in objs]
 extra = [n for n in objs if n not in SMOOTH and n not in RIGID]
 print("PARTS", len(objs), "missing", missing, "unassigned", extra)
@@ -226,7 +330,7 @@ if markers:
     cam.data.ortho_scale = 1.3
     scene.collection.objects.link(cam)
     scene.camera = cam
-    centre = Vector((0, 0, 0.42))
+    centre = Vector((0, 0, 0.42 if which in ("warden", "knight") else 0.56))
     for view, d in [("front", Vector((0, -1, 0))), ("side", Vector((1, 0, 0)))]:
         cam.location = centre + d * 5
         cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
