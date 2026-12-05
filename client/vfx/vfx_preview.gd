@@ -40,6 +40,8 @@ var _clock := 0.0
 var _phase := "idle"
 var _flights: Array = []  ## [{node, from, to, t, target}]
 var _glyph_age := 0.0
+var _comet_size := Vector2(0.55, 1.6)  ## width, length (recipe flight x weight size)
+var _hero_home := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -87,6 +89,8 @@ func set_runes(rune_ids: Array) -> void:
 	_composed_hit = _ink.compose(recipe, "hit", {"runes": runes})
 	summary = str(_composed_hit["summary"])
 	composed.emit(summary)
+	for g in _glyphs:
+		g.visible = false
 	_clock = 0.0
 	_phase = "idle"
 
@@ -125,7 +129,12 @@ func _cast() -> void:
 	var color: Color = _ink.element_color(str(_composed_hit["element"]))
 	if not (_composed_cast["layers"] as Array).is_empty():
 		_effects.play_layers(_composed_cast["layers"], Effects.context(_dummies[0].position + Vector3.UP, _dummies[0].position, facing, color, {"hitbox": _dummies[0].position}))
+	if shape != "slash":
+		_hero.position = _hero_home
 	if shape == "projectile":
+		var flight: Dictionary = _ink.shapes[shape].get("flight", {})
+		var wsize := float(_ink.weights.get(str(_composed_hit["weight"]), {}).get("size", 1.0))
+		_comet_size = Vector2(float(flight.get("width", 0.55)), float(flight.get("length", 1.6))) * wsize
 		_flights.clear()
 		var count := mini(int(_composed_hit["count"]), MAX_SHOTS)
 		var fan := float(_composed_hit["fan"])
@@ -141,6 +150,14 @@ func _cast() -> void:
 			shot.visible = true
 			_flights.append({"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim})
 		_phase = "flying"
+	elif shape == "slash":
+		var tgt := _dummies[0].position
+		_hero.position = tgt - Vector3(1.6, 0.0, 0.0)
+		var swing: Dictionary = _ink.compose(recipe, "swing", {"runes": runes})
+		_effects.play_layers(swing["layers"], Effects.context(tgt + Vector3.UP, _hero.position, facing, color, {"hitbox": tgt}))
+		for i in (dummy_count if _wide() else 1):
+			_land(i, color)
+		_phase = "landed"
 	else:
 		for i in (dummy_count if shape in ["ground_zone", "area"] else 1):
 			_land(i, color)
@@ -161,8 +178,8 @@ func _fly(delta: float) -> void:
 		var dir := (pos - node.position)
 		node.position = pos
 		if dir.length() > 0.001:
-			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled(Vector3(0.55, 1.6, 1.0))
-			node.position = pos - dir.normalized() * 0.65  # (the quad centre sits behind the loaded head)
+			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled_local(Vector3(_comet_size.x, _comet_size.y, 1.0))
+			node.position = pos - dir.normalized() * _comet_size.y * 0.4  # (the quad centre sits behind the loaded head)
 		if t >= 1.0:
 			node.visible = false
 			_land(int(f["target"]), _ink.element_color(str(_composed_hit["element"])))
@@ -236,15 +253,44 @@ func _build_stage() -> void:
 	cam.fov = 40.0
 	_world.add_child(cam)
 	cam.look_at_from_position(Vector3(3.6, 10.5, 8.5), Vector3(3.8, 0.6, 0.0))
-	_hero = _model(HERO_MODEL, 1.0)
+	_hero = _stand_in(Color(0.43, 0.4, 0.36), 1.35)
 	_hero.position = Vector3(0.0, 0.0, 0.0)
-	_hero.rotation.y = PI * 0.5
+	_hero_home = _hero.position
 	for i in DUMMIES.size():
-		var d := _model(DUMMY_MODEL, 1.0)
+		var d := _stand_in(Color(0.72, 0.66, 0.53), 1.4)
 		d.position = DUMMIES[i]
-		d.rotation.y = -PI * 0.5
 		d.visible = i < dummy_count
 		_dummies.append(d)
+
+
+## True when a rune makes the stroke wider (scale > 1): the cut reaches every dummy.
+func _wide() -> bool:
+	for r in runes:
+		if float(_ink.modifiers[r].get("scale", 1.0)) > 1.0:
+			return true
+	return false
+
+
+## A capsule stand-in with a dark ink rim (the web preview's stand-ins).
+func _stand_in(c: Color, h: float) -> Node3D:
+	var holder := Node3D.new()
+	_world.add_child(holder)
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.36 if k == 0 else 0.32
+		cap.height = h + (0.08 if k == 0 else 0.0)
+		mi.mesh = cap
+		mi.position.y = h * 0.5
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(0.1, 0.09, 0.07) if k == 0 else c
+		if k == 0:
+			m.cull_mode = BaseMaterial3D.CULL_FRONT
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
+	return holder
 
 
 func _model(path: String, height: float) -> Node3D:

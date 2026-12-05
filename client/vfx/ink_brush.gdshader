@@ -33,6 +33,8 @@ uniform float spin = 0.0;
 uniform float pull = 0.0;       // metres toward the camera (a mark on a body is not hidden inside it)
 uniform float glyph = 0.0;      // glyph atlas index (4 x 4)
 uniform float hold = 0.0;       // 1 = a looping marker / held zone: no end-of-life drying, progress only fades in
+uniform float clock = -1.0;     // >= 0: the shader's time (the skill preview steps its own clock so a moment replays exactly,
+                                // in Godot and in the web Game Studio); < 0 = TIME (the game)
 uniform float drawn = 1.0;      // (kept for the shared pooled-material setup in client/effects.gd; the brush is always ink)
 
 varying float v_len;
@@ -98,6 +100,7 @@ void fragment() {
 	vec2 uv = UV;
 	vec2 p = uv * 2.0 - 1.0;
 	float pr = clamp(progress, 0.0, 1.0);
+	float time = clock >= 0.0 ? clock : TIME;
 	float g = texture(ink_tex, uv * 1.7 + vec2(seed * 0.37, seed * 0.61)).r;
 	vec4 o = vec4(0.0);
 	if (brush == 0) {  // splash
@@ -116,8 +119,8 @@ void fragment() {
 	} else if (brush == 2 || brush == 3) {  // sigil (telegraph) / wash (held zone)
 		float r = length(p);
 		float a = atan(p.y, p.x);
-		vec2 flow1 = vec2(TIME * 0.06, TIME * 0.025);
-		float ph = fract(TIME * 0.35);
+		vec2 flow1 = vec2(time * 0.06, time * 0.025);
+		float ph = fract(time * 0.35);
 		float w1 = abs(ph * 2.0 - 1.0);
 		float flowg = mix(texture(ink_tex, uv * 1.3 + flow1 + ph * 0.15).r, texture(ink_tex, uv * 1.3 + flow1 + fract(ph + 0.5) * 0.15 + 0.37).r, w1);
 		// the rim: an enso, drawn on round the circle (sigil: over the first 35% of the wind-up)
@@ -132,7 +135,7 @@ void fragment() {
 		float k = 8.0;
 		float tick_a = abs(fract((a - spin * 0.5) / 6.2831853 * k) - 0.5) * 2.0;
 		float ticks = smoothstep(0.16, 0.05, tick_a) * smoothstep(0.58, 0.62, r) * smoothstep(0.74, 0.7, r) * smoothstep(0.2, 0.45, pr);
-		float inner = smoothstep(0.025, 0.008, abs(r - 0.52 - (flowg - 0.5) * 0.03)) * (brush == 3 ? step(0.35, fract(a * 2.5 + TIME * 0.4)) : smoothstep(0.15, 0.4, pr));
+		float inner = smoothstep(0.025, 0.008, abs(r - 0.52 - (flowg - 0.5) * 0.03)) * (brush == 3 ? step(0.35, fract(a * 2.5 + time * 0.4)) : smoothstep(0.15, 0.4, pr));
 		float d = max(max(rim, ticks * 0.9), max(inner * 0.8, fill * 0.55));
 		float hot = brush == 2 ? smoothstep(0.8, 1.0, pr) : 0.0;
 		float dry_end = brush == 3 && hold < 0.5 ? smoothstep(0.8, 1.0, pr) : 0.0;
@@ -158,11 +161,11 @@ void fragment() {
 	} else if (brush == 5) {  // comet: loaded head + dry tail
 		float u = uv.y;  // 0 = head
 		float v = p.x;
-		float wob = (texture(ink_tex, vec2(u * 0.7 - TIME * 1.3, 0.3 + seed * 0.1)).r - 0.5) * 0.25 * u;
+		float wob = (texture(ink_tex, vec2(u * 0.7 - time * 1.3, 0.3 + seed * 0.1)).r - 0.5) * 0.25 * u;
 		float d = texture(ink_tex, vec2(clamp(u * 0.92 + 0.04, 0.0, 1.0), (v + wob) * 0.5 + 0.5)).g;
 		float head = smoothstep(0.42, 0.18, length(vec2(v * 0.9, (u - 0.1) * 3.4 * max(v_len, 0.1) / max(length(vec2(1.0)), 0.1))));
 		d = max(d, head);
-		float flick = texture(ink_tex, vec2(u * 2.0 - TIME * 2.4, v * 0.5 + 0.5 + seed)).r;
+		float flick = texture(ink_tex, vec2(u * 2.0 - time * 2.4, v * 0.5 + 0.5 + seed)).r;
 		d *= 0.75 + 0.5 * flick * smoothstep(0.1, 0.5, u) + 0.25 * (1.0 - smoothstep(0.1, 0.5, u));
 		o = paint(d, 0.2 + (1.0 - hold) * smoothstep(0.85, 1.0, pr) * 0.8, flick, color.rgb, head);
 	} else if (brush == 6) {  // pillar: a vertical stroke rising from the ground
@@ -178,7 +181,7 @@ void fragment() {
 		float vis = step(along, drawn_to);
 		float u = clamp((drawn_to - along) / max(drawn_to, 0.05), 0.0, 1.0);  // 0 at the moving head... landing at the start
 		float d = texture(ink_tex, vec2(clamp(1.0 - u, 0.0, 1.0) * 0.9 + 0.05, q.y * 1.6 * 0.5 + 0.5)).g * vis;
-		d *= smoothstep(1.0, 0.82, abs(q.x));
+		d *= smoothstep(1.0, 0.82, abs(q.x)) * smoothstep(0.62, 0.3, abs(q.y)) * smoothstep(1.0, 0.85, length(p));  // (no quad edges)
 		o = paint(d, threshold(1.0, 0.2, g), g, color.rgb, (1.0 - smoothstep(0.0, 0.3, pr)) * smoothstep(0.5, 0.9, d));
 	}
 	float a_out = clamp(o.a * opacity * color.a, 0.0, 1.0);
