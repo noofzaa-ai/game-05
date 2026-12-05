@@ -91,6 +91,9 @@ func set_runes(rune_ids: Array) -> void:
 	composed.emit(summary)
 	for g in _glyphs:
 		g.visible = false
+	for shot in _shots:
+		shot.visible = false
+	_flights.clear()
 	_clock = 0.0
 	_phase = "idle"
 
@@ -112,7 +115,8 @@ func _process(delta: float) -> void:
 		"flying":
 			_fly(delta)
 		"landed":
-			if _clock >= float(_composed_hit.get("seconds", 1.0)) + 0.4:
+			var pulses: Array = _composed_hit.get("pulses", [1, 0.0])
+			if _clock >= _telegraph_seconds() + float(_composed_hit.get("seconds", 1.0)) + 0.4 + float(int(pulses[0]) - 1) * float(pulses[1]):
 				_clock = 0.0
 				_phase = "idle"
 	_glyph_age += delta
@@ -123,45 +127,103 @@ func _process(delta: float) -> void:
 
 func _cast() -> void:
 	_clock = 0.0
-	var shape := str(_ink.recipes[recipe]["shape"])
-	var hero_at := _hero.position
+	var place := str(_composed_hit.get("place", "zone"))
 	var facing := Vector2.RIGHT
 	var color: Color = _ink.element_color(str(_composed_hit["element"]))
+	var tint = _ink.recipes[recipe].get("tint")
+	if tint != null:
+		color = Color.html(str(tint)) if str(_composed_hit["element"]) == str(_ink.recipes[recipe].get("element")) else color
+	_hero.position = _hero_home
+	var tgt := _dummies[0].position
+	match place:
+		"melee", "dash":
+			# the hero ends next to the first dummy (a dash starts 3 m back: the trail runs behind it)
+			_hero.position = tgt - Vector3(1.6, 0.0, 0.0)
+			_play_cast(color, _hero.position)
+			var swing: Dictionary = _ink.compose(recipe, "swing", {"runes": runes})
+			_effects.play_layers(swing["layers"], Effects.context(tgt + Vector3.UP, _hero.position, facing, color, {"hitbox": tgt}))
+			for i in (dummy_count if _wide() else 1):
+				_land(i, color)
+		"leap":
+			_hero.position = tgt - Vector3(1.0, 0.0, 0.0)
+			_play_cast(color, _hero.position)
+			_land_at(_hero.position + Vector3(0.6, 0.0, 0.0), color)
+			for i in dummy_count:
+				_mark(i)
+		"caster":
+			# a nova / warcry / channel: centred on the hero standing among the dummies
+			_hero.position = tgt - Vector3(1.3, 0.0, 0.0)
+			_play_cast(color, _hero.position)
+			var pulses: Array = _composed_hit.get("pulses", [1, 0.0])
+			for k in int(pulses[0]):
+				_later(float(k) * float(pulses[1]), func() -> void: _land_at(_hero.position, color))
+			for i in dummy_count:
+				_mark(i)
+		"ally":
+			_play_cast(color, _hero.position)
+			_land_at(_hero.position, color, _hero.position + Vector3(0.0, 1.1, 0.0))
+		"shot":
+			_play_cast(color, _hero.position)
+			_shoot(color)
+			return
+		_:
+			# a ground zone / trap: the sigil draws itself over the wind-up, then the zone lands
+			_play_cast(color, tgt)
+			var tele := _telegraph_seconds()
+			_later(tele, func() -> void:
+				for i in dummy_count:
+					_land(i, color))
+	_phase = "landed"
+
+
+## Seconds of the shape's telegraph beat (0 = lands at once).
+func _telegraph_seconds() -> float:
+	return float(_ink.shapes[str(_ink.recipes[recipe]["shape"])].get("beats", {}).get("telegraph", 0.0))
+
+
+## The wind-up layers (telegraph sigil / anticipation strokes) at `feet`.
+func _play_cast(color: Color, feet: Vector3) -> void:
 	if not (_composed_cast["layers"] as Array).is_empty():
-		_effects.play_layers(_composed_cast["layers"], Effects.context(_dummies[0].position + Vector3.UP, _dummies[0].position, facing, color, {"hitbox": _dummies[0].position}))
-	if shape != "slash":
-		_hero.position = _hero_home
-	if shape == "projectile":
-		var flight: Dictionary = _ink.shapes[shape].get("flight", {})
-		var wsize := float(_ink.weights.get(str(_composed_hit["weight"]), {}).get("size", 1.0))
-		_comet_size = Vector2(float(flight.get("width", 0.55)), float(flight.get("length", 1.6))) * wsize
-		_flights.clear()
-		var count := mini(int(_composed_hit["count"]), MAX_SHOTS)
-		var fan := float(_composed_hit["fan"])
-		for i in count:
-			var target := i % dummy_count if count > 1 else 0
-			var to: Vector3 = _dummies[target].position + Vector3(0.0, 1.0, 0.0)
-			var from := hero_at + Vector3(0.6, 1.1, 0.0)
-			var aim := (to - from).normalized().rotated(Vector3.UP, deg_to_rad((float(i) - float(count - 1) * 0.5) * fan) if target == 0 else 0.0)
-			var shot := _shots[i]
-			var mat := shot.material_override as ShaderMaterial
-			mat.set_shader_parameter("color", color)
-			mat.set_shader_parameter("accent", _ink.element_color(str(_composed_hit["element"]), "light"))
-			shot.visible = true
-			_flights.append({"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim})
-		_phase = "flying"
-	elif shape == "slash":
 		var tgt := _dummies[0].position
-		_hero.position = tgt - Vector3(1.6, 0.0, 0.0)
-		var swing: Dictionary = _ink.compose(recipe, "swing", {"runes": runes})
-		_effects.play_layers(swing["layers"], Effects.context(tgt + Vector3.UP, _hero.position, facing, color, {"hitbox": tgt}))
-		for i in (dummy_count if _wide() else 1):
-			_land(i, color)
-		_phase = "landed"
+		_effects.play_layers(_composed_cast["layers"], Effects.context(tgt + Vector3.UP, tgt, Vector2.RIGHT, color, {"hitbox": tgt, "chest": feet + Vector3(0.0, 1.0, 0.0)}))
+
+
+func _shoot(color: Color) -> void:
+	var flight: Dictionary = _ink.shapes[str(_ink.recipes[recipe]["shape"])].get("flight", {})
+	var wsize := float(_ink.weights.get(str(_composed_hit["weight"]), {}).get("size", 1.0))
+	_comet_size = Vector2(float(flight.get("width", 0.55)), float(flight.get("length", 1.6))) * wsize
+	_flights.clear()
+	var count := mini(int(_composed_hit["count"]), MAX_SHOTS)
+	var fan := float(_composed_hit["fan"])
+	var from := _hero.position + Vector3(0.6, 1.1, 0.0)
+	for i in count:
+		var target := i % dummy_count if count > 1 else 0
+		var to: Vector3 = _dummies[target].position + Vector3(0.0, 1.0, 0.0)
+		var aim := (to - from).normalized().rotated(Vector3.UP, deg_to_rad((float(i) - float(count - 1) * 0.5) * fan) if target == 0 else 0.0)
+		_launch(i, from, to, target, aim, color, int(_composed_hit.get("hops", 0)), bool(_composed_hit.get("back", false)))
+	_phase = "flying"
+
+
+func _launch(i: int, from: Vector3, to: Vector3, target: int, aim: Vector3, color: Color, hops: int, back: bool) -> void:
+	var shot := _shots[i % MAX_SHOTS]
+	var mat := shot.material_override as ShaderMaterial
+	mat.set_shader_parameter("color", color)
+	mat.set_shader_parameter("accent", InkRecipe.light_of(color))
+	shot.visible = true
+	_flights.append({"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim, "hops": hops, "back": back, "color": color})
+
+
+func _later(seconds: float, f: Callable) -> void:
+	if seconds <= 0.0:
+		f.call()
 	else:
-		for i in (dummy_count if shape in ["ground_zone", "area"] else 1):
-			_land(i, color)
-		_phase = "landed"
+		get_tree().create_timer(seconds).timeout.connect(f)
+
+
+## The hit layers at one spot on the floor (a nova / leap / aura), not on a dummy.
+func _land_at(feet: Vector3, color: Color, at = null) -> void:
+	var point: Vector3 = at if at != null else feet + Vector3(0.0, 1.0, 0.0)
+	_effects.play_layers(_composed_hit["layers"], Effects.context(point, feet, Vector2.RIGHT, color, {"hitbox": feet, "chest": feet + Vector3(0.0, 1.0, 0.0)}))
 
 
 func _fly(delta: float) -> void:
@@ -182,7 +244,20 @@ func _fly(delta: float) -> void:
 			node.position = pos - dir.normalized() * _comet_size.y * 0.4  # (the quad centre sits behind the loaded head)
 		if t >= 1.0:
 			node.visible = false
-			_land(int(f["target"]), _ink.element_color(str(_composed_hit["element"])))
+			var tg := int(f["target"])
+			if tg >= 0:
+				_land(tg, f["color"])
+			var next := (tg + 1) % dummy_count
+			if int(f["hops"]) > 0 and dummy_count > 1 and tg >= 0:
+				# Chain / skip: the same shot jumps on to the next dummy
+				f["hops"] = int(f["hops"]) - 1
+				_restart(f, f["to"], _dummies[next].position + Vector3(0.0, 1.0, 0.0), next)
+				done = false
+			elif bool(f["back"]):
+				# Boomerang: back to the hero, hitting nothing new
+				f["back"] = false
+				_restart(f, f["to"], _hero.position + Vector3(0.6, 1.1, 0.0), -1)
+				done = false
 		else:
 			done = false
 	if done:
@@ -190,14 +265,30 @@ func _fly(delta: float) -> void:
 		_clock = 0.0
 
 
+func _restart(f: Dictionary, from: Vector3, to: Vector3, target: int) -> void:
+	f["from"] = from
+	f["to"] = to
+	f["t"] = 0.0
+	f["len"] = from.distance_to(to)
+	f["target"] = target
+	f["aim"] = (to - from).normalized()
+	(f["node"] as Node3D).visible = true
+
+
 func _land(i: int, color: Color) -> void:
 	var d := _dummies[i]
 	_effects.play_layers(_composed_hit["layers"], Effects.context(d.position + Vector3(-0.3, 1.1, 0.0), d.position, Vector2.RIGHT, color, {"hitbox": d.position}))
+	_mark(i)
+
+
+## The state glyph over dummy i (the first marker the composed hit carries).
+func _mark(i: int) -> void:
+	var d := _dummies[i]
 	var markers: Array = _composed_hit["markers"]
 	var g := _glyphs[i]
 	g.visible = not markers.is_empty()
 	if g.visible:
-		var spec: Dictionary = _ink.markers[str(markers[0])]
+		var spec: Dictionary = _ink.markers[str(markers[-1])]  # (a rune's state shows over the skill's own)
 		var mc: Color = Color.html(str(spec["tint"])) if spec.has("tint") else _ink.element_color(str(spec["element"]))
 		var mat := g.material_override as ShaderMaterial
 		mat.set_shader_parameter("glyph", float(_ink.glyphs.find(str(spec["glyph"]))))

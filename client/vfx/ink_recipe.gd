@@ -3,7 +3,9 @@ extends RefCounted
 ## and turns a recipe (base shape x element x weight) plus up to 3 rune modifiers into the layer list client/effects.gd
 ## draws ("brush" layers = client/vfx/ink_brush.gdshader, plus the existing trail / burst / shake / punch layers).
 ## Pure data, no nodes: the same composition runs in a fight, in the preview viewport (client/vfx/vfx_preview.gd) and is
-## mirrored by the web Game Studio preview (it reads the same JSON). Nothing is baked per skill x rune.
+## mirrored line for line by the web Game Studio preview (tools/game_studio/js/vfx/ink_recipe.js reads a copy of the same
+## JSON). Nothing is baked per skill x rune. A change here must be made there too (the comparison sheets of
+## tools/vfx/vfx_web_shots.gd + tools/game_studio/shots_vfx.py show any drift).
 ##   compose(recipe, part, {"runes": [...], "weight": "...", "phone": bool}) -> {"layers", "count", "fan", "markers", "summary"}
 ## part = swing (the trail) | windup (anticipation + telegraph) | release (anticipation) | hit (impact, payload, fade)
 ## | all (everything, timed from the first beat: the preview).
@@ -17,6 +19,7 @@ const ANCHOR_OF := {"target": "at", "feet": "feet", "caster": "chest", "hitbox":
 const DRAWN_TYPES: Array[String] = ["brush", "trail", "burst", "sprite", "ground"]
 const RUNE_ORDER: Array[String] = ["shape", "element", "power", "tempo", "affliction", "ward", "trigger"]
 const MAX_RUNES := 3
+const TWIN_OF := {"fire": "frost", "frost": "storm", "storm": "blight", "blight": "fire", "neutral": "fire", "heal": "frost"}
 
 var enabled := true
 var palette: Dictionary = {}  ## name -> Color
@@ -234,14 +237,22 @@ func order_runes(runes: Array) -> Array:
 
 ## Composes a recipe. opts: runes (Array of modifier ids), weight (override), phone (cap layers), element (override).
 func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictionary:
-	var out := {"layers": [], "count": 1, "fan": 0.0, "markers": [], "summary": "", "element": "neutral", "weight": "basic", "seconds": 0.0}
+	var out := {"layers": [], "count": 1, "fan": 0.0, "markers": [], "summary": "", "element": "neutral", "weight": "basic", "seconds": 0.0, "starts": {},
+		"hops": 0, "back": false, "place": "zone", "pulses": [1, 0.0]}
 	if not recipes.has(recipe_name):
 		return out
 	var rec: Dictionary = recipes[recipe_name]
 	var shape: Dictionary = shapes.get(str(rec["shape"]), {})
 	var element := str(opts.get("element", rec.get("element", "neutral")))
 	var weight := str(opts.get("weight", rec.get("weight", "basic")))
-	var scale := 1.0
+	var scale := float(rec.get("scale", 1.0))
+	out["count"] = int(rec.get("count", 1))
+	out["fan"] = float(rec.get("fan", 0.0))
+	out["hops"] = int(rec.get("hops", 0))
+	out["place"] = str(shape.get("place", "zone"))
+	out["pulses"] = shape.get("pulses", [1, 0.0])
+	for mk in rec.get("markers", []):
+		out["markers"].append(str(mk))  # (the skill's own states; a rune's are added after)
 	var extra: Array = []
 	var ring2 := {}
 	var echo := {}
@@ -262,6 +273,9 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 			ring2 = m["ring2"]
 		if m.has("echo"):
 			echo = m["echo"]
+		out["hops"] = maxi(int(out["hops"]), int(m.get("hops", 0)))
+		if bool(m.get("back", false)):
+			out["back"] = true
 		if bool(m.get("trigger", false)):
 			trigger = true
 		if bool(m.get("weight_up", false)):
@@ -273,6 +287,7 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	var beats: Dictionary = shape.get("beats", {})
 	var tint = rec.get("tint")
 	var colors := _tones(element, tint)
+	colors["twin"] = element_color(TWIN_OF.get(element, "fire"))  # (Twin Hue: the next element round the wheel)
 	# Beat start times (seconds) from the first beat; the impact holds longer on heavier tiers.
 	var starts := {}
 	var t := 0.0
@@ -281,6 +296,7 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 		starts[beat] = t
 		t += float(beats.get(beat, 0.0)) * (hold if beat == "impact" else 1.0)
 	out["seconds"] = t
+	out["starts"] = starts  # (beat start seconds from the first beat: the preview's beat steps)
 	var origin := 0.0
 	match part:
 		"hit":
@@ -395,7 +411,8 @@ static func _hex(c) -> String:
 func _layer(src: Dictionary, colors: Dictionary, w: Dictionary, scale: float, delay: float) -> Dictionary:
 	var l: Dictionary = src.duplicate(true)
 	l.erase("beat")
-	l["delay"] = maxf(0.0, delay)
+	l["delay"] = maxf(0.0, delay + float(src.get("after", 0.0)))
+	l.erase("after")
 	var anchor := str(src.get("at", "target"))
 	l.erase("at")
 	l["anchor"] = ANCHOR_OF.get(anchor, "at")
@@ -433,6 +450,8 @@ func summary(recipe_name: String, runes: Array, out: Dictionary) -> String:
 	parts.append("%s %s (%s)" % [str(out["element"]), str(rec.get("shape", "?")).replace("_", " "), str(out["weight"])])
 	if int(out["count"]) > 1:
 		parts.append("%d copies, %d deg fan" % [int(out["count"]), int(out["fan"])])
+	if int(out["hops"]) > 0:
+		parts.append("jumps on to %d more" % int(out["hops"]))
 	for rune in runes:
 		var m: Dictionary = modifiers[rune]
 		var bits: Array[String] = []
@@ -440,6 +459,9 @@ func summary(recipe_name: String, runes: Array, out: Dictionary) -> String:
 		if m.has("marker"): bits.append("marks %s" % m["marker"])
 		if m.has("add"): bits.append("+%d stroke" % (m["add"] as Array).size())
 		if m.has("ring2"): bits.append("second ring")
+		if m.has("hops"): bits.append("jumps %d" % int(m["hops"]))
+		if bool(m.get("back", false)): bits.append("flies back")
+		if m.has("count"): bits.append("%d copies" % int(m["count"]))
 		if m.has("echo"): bits.append("echo %.1fs" % float(m["echo"].get("delay", 0.4)))
 		if float(m.get("scale", 1.0)) != 1.0: bits.append("size x%.2f" % float(m["scale"]))
 		if bool(m.get("trigger", false)): bits.append("indigo seal on proc")
