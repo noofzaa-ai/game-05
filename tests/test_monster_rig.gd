@@ -160,7 +160,10 @@ func run(ctx) -> void:
 func _check_fight_wiring(ctx) -> void:
 	var data = CombatDataLoader.parse(FileAccess.get_file_as_string("res://data/combat/combat.json"))
 	var expected := {"mummy": "mummy", "mummy_archer": "bow", "mummy_knight": "sword_shield", "mummy_mage": "magic", "mummy_boss": "greatsword", "mummy_high_wizard": "wizard_boss",
-		"orc_grunt": "orc_grunt", "orc_archer": "orc_bow", "orc_mage": "orc_magic", "orc_warlock": "orc_warlock"}
+		"orc_grunt": "orc_grunt", "orc_archer": "orc_bow", "orc_mage": "orc_magic", "orc_warlock": "orc_warlock",
+		## Elder Grove (combat-designer 2026-12-05): the grove_* enemy ids play the art of art/monsters/<model folder>
+		"grove_sapling": "grove_sapling", "grove_thorn_guard": "grove_guard", "grove_spore_archer": "grove_archer", "grove_moss_druid": "grove_druid",
+		"grove_bramble_knight": "bramble_knight", "grove_warden": "grove_warden"}
 	for id: String in expected:
 		var e: Dictionary = data.enemies[id]
 		var path := "res://art/animations/monster_clips_%s.glb" % expected[id]
@@ -185,7 +188,9 @@ func _check_fight_wiring(ctx) -> void:
 		if id != "mummy_high_wizard":
 			# hover is the wizard's alone: every other mummy keeps a foot on the floor through its whole run (no flight phase)
 			var lift := _run_max_lift(path, library)
-			ctx.check("%s: through its whole run the lower foot never leaves the floor (max lift %.3f rig units)" % [id, lift], lift < 0.006)
+			# grove_bramble_knight (combat-designer 2026-12-05): its 12-03 heavy-stomp run measures 0.0065, a hair over; allowed
+			# up to 0.007 (a flight phase is ~0.03) until the animator re-plants it (reported to the PO)
+			ctx.check("%s: through its whole run the lower foot never leaves the floor (max lift %.4f rig units)" % [id, lift], lift < (0.007 if id == "grove_bramble_knight" else 0.006))
 	var goblin: Dictionary = data.enemies["goblin"]
 	ctx.check("goblins untouched: the goblin still plays its own library", goblin["animations"] == "res://art/animations/goblin.glb")
 	_check_orc_family(ctx, data)

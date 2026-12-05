@@ -2,8 +2,7 @@ extends RefCounted
 ## The Elder Grove boards (level-designer 2026-11-24, zone elder_tree, order 4; tools/maps/build_elder_grove.gd): three
 ## floating-island fight boards made like the orc / mummy ones: the goblin courtyard's bounds and spawns, no cover, root
 ## walls north/east/west, an open cliff in front, three merged meshes, 22-25k triangles, the forest look in the client.
-## The zone stays "coming soon" (no journey yet: the grove monster family does not exist), so the fixture monsters on the
-## spots are placeholders that no zone journey uses.
+## Wired 2026-12-05: the elder_waves journey plays these boards (tests/test_elder_zone.gd); the spot fixtures are the grove family.
 
 const MapLoader := preload("res://logic/map_loader.gd")
 const CombatDataLoader := preload("res://logic/combat_data_loader.gd")
@@ -48,15 +47,15 @@ func run(ctx) -> void:
 			and range(8).all(func(k): return (map.enemy_spawns[k]["position"] as Vector3).is_equal_approx(twin.enemy_spawns[k]["position"])))
 		ctx.check("%s: only the floor solid (no cover, like the courtyard)" % id, map.solids.size() == 1)
 		ctx.check("%s: every fixture monster exists in the combat data" % id, map.enemy_spawns.all(func(s): return combat.enemies.has(str(s["type"]))))
-		ctx.check("%s: the fixture is a placeholder from no built zone's family (goblin/mummy/orc stay in their zones)" % id,
-			map.enemy_spawns.all(func(s): return not ZONE_FAMILIES.has(str(s["type"]).split("_")[0])))
+		ctx.check("%s: the fixture is the grove family, never another zone's family (goblin/mummy/orc stay in their zones)" % id,
+			map.enemy_spawns.all(func(s): return str(s["type"]).split("_")[0] == "grove" and not ZONE_FAMILIES.has(str(s["type"]).split("_")[0])))
 		var roles: String = str(raw.get("_spots", ""))
 		ctx.check("%s: spots for melee, knight, archer and mage (%s)" % [id, roles], ["melee", "knight", "archer", "mage"].all(func(r): return roles.contains(r)))
 		var tests = MapTests.new()
 		tests._check_layout(ctx, map)
 		tests._check_camera_8_layout(ctx, map)
 		tests._check_monsters_reach_player(ctx, map, combat)
-		ctx.check("%s: no journey names it yet (the zone is coming soon)" % id, _journeys_naming(id).is_empty())
+		ctx.check("%s: wired, elder_waves is the only journey naming it" % id, _journeys_naming(id) == ["elder_waves.json"])
 		_check_scene(ctx, map)
 		_check_island(ctx, map)
 	ctx.check("three distinct boards (each its own art scene)", MAPS.map(func(m): return MapLoader.load_by_id(m).art_scene).reduce(func(acc, s): return acc if acc.has(s) else acc + [s], []).size() == 3)
@@ -236,7 +235,7 @@ func _check_client(ctx, map) -> void:
 func _check_zone(ctx) -> void:
 	var zone: Dictionary = Zones.zone("elder_tree")
 	ctx.check("zones.json has the elder_tree zone at order 4", int(zone.get("order", 0)) == 4)
-	ctx.check("elder_tree has NO journey yet (coming soon until its monster family exists)", str(zone.get("journey", "x")).is_empty())
+	ctx.check("elder_tree plays elder_waves (wired 2026-12-05)", str(zone.get("journey", "")) == "elder_waves")
 
 
 ## Health bars and debris colours follow the map: the grove has its own bar style and forest debris.

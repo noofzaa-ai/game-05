@@ -40,6 +40,13 @@
 		"boss_mummy_boss_crook": {"status": "bleed", "chance": 12, "duration": 180, "icd": 360},
 		"boss_mummy_high_wizard_staff": {"status": "burn", "chance": 12, "duration": 180, "icd": 360},
 		"boss_orc_warlock_sword": {"status": "wound", "chance": 12, "duration": 180, "icd": 360},
-		"boss_orc_warlock_shield": {"status": "weaken", "chance": 12, "duration": 180, "icd": 360}
+		"boss_orc_warlock_shield": {"status": "weaken", "chance": 12, "duration": 180, "icd": 360},
+		"boss_grove_warden_necklace": {"status": "poison", "chance": 10, "duration": 240, "icd": 480},
+		"boss_grove_warden_earring": {"status": "slow", "chance": 10, "duration": 180, "icd": 480},
+		"boss_grove_warden_bracelet": {"status": "sunder", "chance": 10, "duration": 180, "icd": 480},
+		"boss_grove_warden_ring": {"status": "weaken", "chance": 10, "duration": 180, "icd": 480},
+		"boss_grove_warden_back": {"status": "exhaust", "chance": 8, "duration": 180, "icd": 480},
+		"boss_grove_warden_bow": {"status": "bleed", "chance": 12, "duration": 180, "icd": 360},
+		"boss_grove_warden_staff": {"status": "curse", "chance": 12, "duration": 180, "icd": 360}
 	}
 }

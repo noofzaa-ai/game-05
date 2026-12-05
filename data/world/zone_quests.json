@@ -20,6 +20,15 @@
     {"type": "card_level_all", "min": 10, "text_th": "การ์ดทุกใบเลเวล 10: ถึงแล้ว {cur}/{target} ใบ", "text_en": "Every card level 10: {cur}/{target} cards"},
     {"type": "card_level", "min": 20, "count": 1, "text_th": "การ์ดเลเวล {target} หนึ่งใบ: เลเวลสูงสุดตอนนี้ Lv {cur}/{target}", "text_en": "One card at level {target}: best card Lv {cur}/{target}"}
    ]
+  },
+  "elder_tree": {
+   "id": "quest_elder_tree",
+   "_note": "Boss 2026-12-05: the quest that opens the Elder Grove = defeat the Orc Warlock (one step, no card level step). Text PLACEHOLDER.",
+   "name_th": "ป่าที่เงียบงัน", "name_en": "The Silent Grove",
+   "desc_th": "เมื่อจอมเวทออร์คล้ม เสียงกลองศึกก็เงียบลง ทางสู่ป่าต้นไม้ยักษ์จึงเปิดออก ผู้พิทักษ์พฤกษารออยู่ใต้ต้นไม้เก่าแก่", "desc_en": "With the Orc Warlock fallen, the war drums are silent and the way into the Elder Grove lies open. The Grove Warden waits beneath the ancient tree.",
+   "steps": [
+    {"type": "boss_beaten", "zone": "orc_camp", "text_th": "ล้มจอมเวทออร์ค", "text_en": "Defeat the Orc Warlock"}
+   ]
   }
  }
 }

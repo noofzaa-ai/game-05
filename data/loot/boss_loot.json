@@ -48,6 +48,24 @@
 				{"item": "boss_orc_warlock_sword", "chance": 0.10, "tier": "epic"},
 				{"item": "boss_orc_warlock_shield", "chance": 0.10, "tier": "epic"}
 			]
+		},
+		"elder_tree": {
+			"_note": "combat-designer 2026-12-05 (Boss: 'the boss drops items too, the gold ones'). The Grove Warden's own accessory set boss_grove_warden (5 pieces, level 25), coin and relic, same chances and shop price as the other bosses. GOLD = rules.json tier 'legendary' (normal white, rare blue, epic purple, legendary gold). Its boss-unique weapons (Heartwood Longbow, Seedheart Staff) drop at the FIXED legendary tier, 10% each (the Warlock's rate; the Warlock's are fixed epic). The first kill guarantees one set piece of at least legendary = gold (the other bosses guarantee rare). The shop keeps the shared [0,70,22,8] weights.",
+			"enemy": "grove_warden",
+			"set": "boss_grove_warden",
+			"coin": "coin_grove_warden",
+			"relic": "relic_grove_warden",
+			"coins_per_kill": 1,
+			"piece_chance": 0.25,
+			"relic_chance": 0.01,
+			"first_kill_min_tier": "legendary",
+			"price_coins": 500,
+			"shop_tier_weights": [0, 70, 22, 8],
+			"weapon_drops_enabled": true,
+			"weapon_drops": [
+				{"item": "boss_grove_warden_bow", "chance": 0.10, "tier": "legendary"},
+				{"item": "boss_grove_warden_staff", "chance": 0.10, "tier": "legendary"}
+			]
 		}
 	}
 }

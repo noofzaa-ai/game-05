@@ -74,6 +74,7 @@ const ALIASES := {
 	"coin_goblin_chief": "gold", "relic_goblin_chief": "ultimate",
 	"coin_mummy_high_wizard": "gold", "relic_mummy_high_wizard": "ultimate",
 	"coin_orc_warlock": "gold", "relic_orc_warlock": "ultimate",
+	"coin_grove_warden": "gold", "relic_grove_warden": "ultimate",
 	"wood": "material", "stone": "ore",  # repair materials (camp.json) drawn with the existing material / ore icons
 }
 

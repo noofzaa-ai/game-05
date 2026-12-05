@@ -1,0 +1,353 @@
+{
+ "version": 1,
+ "id": "elder_waves",
+ "name": "Elder Grove · 9 Waves",
+ "_design": "Journey of the Elder Grove zone (combat-designer 2026-12-05, Boss: 'start now; the quest that opens this map = defeat the Orc Warlock'). Same schema as orc_waves.json / mummy_waves.json (wave_mode: ONE fight of 9 waves on one 16x9 board from arena_maps, the boss is wave 9, wave_heal_fraction 0 = no rest between waves). Family rule: the grove family lives ONLY here (grove_sapling, grove_thorn_guard, grove_spore_archer, grove_moss_druid, the mini-boss grove_bramble_knight and the boss grove_warden; tests/test_mummy_pyramid.gd derives the families from the first id part). The mummy ramp one to one (the grove has a knight, like the mummies): w1 saplings, w2 the archer, w3 the Thorn Guard, w4 the druid, w5 mixes, w6 the BRAMBLE KNIGHT mini-boss (an elite, 'boss': true so the wave brings exactly one, on the boss spot, with the journey's boss hp/poise multipliers, the Mummy Pharaoh precedent; it replaces that wave's Thorn Guard), w7-w8 mixes, w9 the Grove Warden (boss: true) with 2 saplings (x1.5 = 3). Three boards (gate, shrine, heart); the heart (the giant elder tree) is the boss/camp board.",
+ "stage_count": 9,
+ "choices": 3,
+ "first_camp_stages": [
+  4,
+  5
+ ],
+ "last_camp_stage": 8,
+ "camp_heal_fraction": 1,
+ "camp_banks_bag": true,
+ "node_weights": {
+  "combat": 6,
+  "challenge": 3,
+  "treasure": 1
+ },
+ "combat_maps": [
+  "elder_grove_gate",
+  "elder_grove_shrine"
+ ],
+ "boss_map": "elder_grove_heart",
+ "camp_map": "elder_grove_heart",
+ "arena_maps": [
+  "elder_grove_gate",
+  "elder_grove_shrine",
+  "elder_grove_heart"
+ ],
+ "boss": {
+  "hp_mult": 1.7,
+  "poise_mult": 2,
+  "label": "BOSS"
+ },
+ "challenge_reward": {
+  "table": "brute",
+  "level_bonus": 2,
+  "rolls": 2
+ },
+ "treasure": {
+  "min_tier": "rare",
+  "tier_weights": {
+   "rare": 70,
+   "epic": 25,
+   "legendary": 5
+  }
+ },
+ "stages": [
+  {
+   "level": 1,
+   "power": 0.5,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 4
+    }
+   ],
+   "challenge": {}
+  },
+  {
+   "level": 1,
+   "power": 0.65,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 4
+    },
+    {
+     "type": "grove_spore_archer",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 2,
+    "power": 0.75,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 4
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 2,
+   "power": 0.7,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 2
+    },
+    {
+     "type": "grove_thorn_guard",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 3,
+    "power": 0.75,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 2
+     },
+     {
+      "type": "grove_thorn_guard",
+      "count": 1
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 2,
+   "power": 0.7,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 4
+    },
+    {
+     "type": "grove_moss_druid",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 3,
+    "power": 0.75,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 3
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     },
+     {
+      "type": "grove_moss_druid",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 3,
+   "power": 0.7,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 2
+    },
+    {
+     "type": "grove_thorn_guard",
+     "count": 1
+    },
+    {
+     "type": "grove_moss_druid",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 4,
+    "power": 0.7,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 2
+     },
+     {
+      "type": "grove_thorn_guard",
+      "count": 1
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     },
+     {
+      "type": "grove_moss_druid",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 3,
+   "power": 0.72,
+   "enemies": [
+    {
+     "type": "grove_bramble_knight",
+     "count": 1,
+     "boss": true
+    },
+    {
+     "type": "grove_sapling",
+     "count": 2
+    },
+    {
+     "type": "grove_spore_archer",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 4,
+    "power": 0.7,
+    "enemies": [
+     {
+      "type": "grove_bramble_knight",
+      "count": 1,
+      "boss": true
+     },
+     {
+      "type": "grove_sapling",
+      "count": 2
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 4,
+   "power": 0.66,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 2
+    },
+    {
+     "type": "grove_thorn_guard",
+     "count": 1
+    },
+    {
+     "type": "grove_moss_druid",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 5,
+    "power": 0.64,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 2
+     },
+     {
+      "type": "grove_thorn_guard",
+      "count": 1
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     },
+     {
+      "type": "grove_moss_druid",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 4,
+   "power": 0.66,
+   "enemies": [
+    {
+     "type": "grove_sapling",
+     "count": 2
+    },
+    {
+     "type": "grove_thorn_guard",
+     "count": 1
+    },
+    {
+     "type": "grove_spore_archer",
+     "count": 1
+    },
+    {
+     "type": "grove_moss_druid",
+     "count": 1
+    }
+   ],
+   "challenge": {
+    "level": 5,
+    "power": 0.61,
+    "enemies": [
+     {
+      "type": "grove_sapling",
+      "count": 3
+     },
+     {
+      "type": "grove_thorn_guard",
+      "count": 1
+     },
+     {
+      "type": "grove_spore_archer",
+      "count": 1
+     },
+     {
+      "type": "grove_moss_druid",
+      "count": 1
+     }
+    ]
+   }
+  },
+  {
+   "level": 4,
+   "power": 0.65,
+   "enemies": [
+    {
+     "type": "grove_warden",
+     "count": 1,
+     "boss": true
+    },
+    {
+     "type": "grove_sapling",
+     "count": 2
+    }
+   ],
+   "challenge": {}
+  }
+ ],
+ "blurb": "ด่านเดียว 9 เวฟ ปิดท้ายด้วยผู้พิทักษ์พฤกษา",
+ "world_region": "elder_tree",
+ "wave_mode": true,
+ "wave_count_scale": 1.5,
+ "wave_heal_fraction": 0.0,
+ "corpse_clear_seconds": 3,
+ "wave_power_scale": 1.26,
+ "wave_power_by_squad": [
+  1.12,
+  1.32,
+  2.9,
+  3.35,
+  3.73,
+  4.17
+ ],
+ "loot_by_squad": [
+  0.33,
+  0.67,
+  1
+ ],
+ "_tuning": "combat-designer 2026-12-05 first baseline (PLACEHOLDER until the Boss plays). Reference squad for zone 4 = what a player has after beating the Orc Warlock: card level 25 (the max) with tier-2 (epic) gear, wave_heal_fraction 0, measured with tools/balance/class_sim.gd journey=elder_waves level=25 gear=2 only=squad. The orc camp's squad powers were kept (wave_power_by_squad = orc_waves'): the grove family is already one band up in its own stats (x1.25 normals, Thorn Guard, the Bramble Knight mini-boss at wave 6, the Warden HP 2000 / DEF 150). Seeds 0-11: starter squad 75%, magic squad 58%; seeds 12-35: starter 58%, magic 95%; total 36 seeds: STARTER 64% (23/36), MAGIC 83% (30/36) (the orc precedent: ~68% / ~80%). HP at wave start stays 90-98% through w2-w8, the loss is at the Warden: damage taken per wave (starter, seeds 12-35) 32 103 152 91 197 268 232 270 then 2392 at w9 (~9x a plain wave; the Bramble Knight wave 6 is the plain-wave peak). Other profiles (6-12 seeds): level 20 tier 1 0% / 0% (waves reached 6.8 / 8.3; the orc camp at that profile is 0% too), level 25 tier 3 100% / 100%. Solo/duo and 4-6 players NOT measured."
+}

@@ -971,8 +971,12 @@
 },
 	"events": {
 		"attack_started": [
-			{"when": {"enemy_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "boss", "music_fade": 1.2},
+			{"when": {"enemy_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock", "grove_warden"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{"when": {"enemy_type": "orc_warlock"}, "play": ["warlock_roar"]},
+			{"when": {"enemy_type": "grove_warden", "kind": "rally"}, "play": ["monster_roar"], "stop": true},
+			{"when": {"enemy_type": "grove_warden", "kind": ["stomp", "sweep"]}, "play": ["boss_windup"], "stop": true},
+			{"when": {"enemy_type": "grove_bramble_knight", "kind": "wall"}, "play": ["boss_shield"], "stop": true},
+			{"when": {"enemy_type": "grove_bramble_knight", "kind": "bash"}, "play": ["enemy_windup"], "stop": true},
 			{"when": {"enemy_type": "orc_warlock", "kind": "skyfall"}, "play": ["boss_windup", "boss_skyfall_fall"], "stop": true},
 			{"when": {"enemy_type": "orc_warlock", "kind": "cataclysm"}, "play": ["boss_windup"], "stop": true},
 			{"when": {"enemy_type": "orc_warlock", "kind": "bulwark"}, "play": ["boss_shield"], "stop": true},
@@ -1035,6 +1039,7 @@
 		"attack_active": [
 			{"_comment": "Ground / blast sounds play when the move lands (attack_active, the tick the violent VFX bursts), whether or not it hits anyone; the hit rules only add the body hits (Boss 2026-11-30: ground cracking / explosion sounds were bad).", "when": {"enemy_type": "orc_warlock", "kind": "skyfall"}, "play": ["boss_skyfall"]},
 			{"when": {"enemy_type": "orc_warlock", "kind": "cataclysm"}, "play": ["boss_slam"]},
+			{"when": {"enemy_type": "grove_warden", "kind": ["stomp", "sweep"]}, "play": ["boss_slam"]},
 			{"when": {"vfx_key": ["monster/mummy_boss_nova", "monster/mummy_hw_sandstorm"]}, "play": ["boss_nova", "debris"]},
 			{"when": {"enemy": true, "kind": ["slam", "bash"]}, "play": ["ground_crack"]},
 			{"when": {"vfx_preset": ["skill", "shot"], "vfx_on": "active"}, "play": ["debris"]},
@@ -1106,7 +1111,8 @@
 			{"when": {"enemy_type": "orc_warlock", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
 			{"when": {"enemy_type": "orc_grunt"}, "play": ["orc_axe_hit"]},
 			{"when": {"enemy_type": "orc_warlock", "heavy_hit": false}, "play": ["orc_axe_hit"]},
-			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "boss", "music_fade": 1.2},
+			{"when": {"enemy_type": "grove_warden", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
+			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock", "grove_warden"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{
 				"when": {
 					"crit": true
@@ -1208,7 +1214,7 @@
 			}
 		],
 		"killed": [
-			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"]}, "play": [], "music": "stage", "music_fade": 2.5},
+			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock", "grove_warden"]}, "play": [], "music": "stage", "music_fade": 2.5},
 			{
 				"when": {
 					"to_local": true

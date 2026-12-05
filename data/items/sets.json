@@ -158,6 +158,42 @@
       ],
       "bonuses": []
     },
+    "boss_grove_warden": {
+      "name": "Grove Warden's Heartwood Regalia",
+      "name_th": "ชุดแก่นไม้ผู้พิทักษ์พฤกษา",
+      "kind": "boss",
+      "boss": "elder_tree",
+      "tier_mul": {
+        "normal": 0.75,
+        "rare": 1.0,
+        "epic": 1.25,
+        "legendary": 1.5
+      },
+      "steps": [
+        {
+          "pieces": 2,
+          "name": "Thick Bark",
+          "name_th": "เปลือกไม้หนา",
+          "text": "DEF +10%.", "text_th": "DEF +10%",
+          "effects": [{"type": "stat_mod", "stat": "DEF", "mul": 0.1}]
+        },
+        {
+          "pieces": 4,
+          "name": "Deep Roots",
+          "name_th": "รากลึก",
+          "text": "Max HP +14%.", "text_th": "HP สูงสุด +14%",
+          "effects": [{"type": "stat_mod", "stat": "HP", "mul": 0.14}]
+        },
+        {
+          "pieces": 6,
+          "name": "Heart of the Grove",
+          "name_th": "หัวใจแห่งพฤกษา",
+          "text": "ATK +12%.", "text_th": "ATK +12%",
+          "effects": [{"type": "stat_mod", "stat": "ATK", "mul": 0.12}]
+        }
+      ],
+      "bonuses": []
+    },
     "race_human": {
       "name": "Human Banner Gear",
       "name_th": "ชุดธงศึกมนุษย์",

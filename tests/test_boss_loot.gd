@@ -43,6 +43,7 @@ func _boss_set_parity(ctx) -> void:
 		"goblin_base": {"set": "boss_goblin_chief", "dir": "goblin_chief", "coin": "coin_goblin_chief", "relic": "relic_goblin_chief", "req": 1},
 		"pyramid": {"set": "boss_mummy_high_wizard", "dir": "mummy_high_wizard", "coin": "coin_mummy_high_wizard", "relic": "relic_mummy_high_wizard", "req": 15},
 		"orc_camp": {"set": "boss_orc_warlock", "dir": "orc_warlock", "coin": "coin_orc_warlock", "relic": "relic_orc_warlock", "req": 20},
+		"elder_tree": {"set": "boss_grove_warden", "dir": "grove_warden", "coin": "coin_grove_warden", "relic": "relic_grove_warden", "req": 25},
 	}
 	var raw_items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items/catalog.json")).get("items", {})  # name_th is not kept by the loader
 	var goblin_set: Dictionary = f.rules.catalog.sets["boss_goblin_chief"]
@@ -360,12 +361,12 @@ func _ac5_shop(ctx) -> void:
 	var offers := Shop.stock(f.rules, f.camp)
 	var ids: Array = offers.map(func(o): return str(o.id))
 	ids.sort()
-	var all_pieces: Array = BossLoot.set_pieces(f.rules, SET) + BossLoot.set_pieces(f.rules, "boss_mummy_high_wizard") + BossLoot.set_pieces(f.rules, "boss_orc_warlock")
+	var all_pieces: Array = BossLoot.set_pieces(f.rules, SET) + BossLoot.set_pieces(f.rules, "boss_mummy_high_wizard") + BossLoot.set_pieces(f.rules, "boss_orc_warlock") + BossLoot.set_pieces(f.rules, "boss_grove_warden")
 	all_pieces.sort()
-	ctx.check("AC5 the shop lists only the boss pieces (5 per boss: goblin + mummy + orc warlock) %s" % [ids], ids == all_pieces)
+	ctx.check("AC5 the shop lists only the boss pieces (5 per boss: goblin + mummy + orc warlock + grove warden) %s" % [ids], ids == all_pieces)
 	var coin_of := func(id: String) -> String:
-		return COIN if id.begins_with("boss_goblin_chief_") else "coin_orc_warlock" if id.begins_with("boss_orc_warlock_") else "coin_mummy_high_wizard"
-	ctx.check("AC5 each costs 500 coins of its own boss (Goblin Chief / Mummy High Wizard / Orc Warlock)", offers.all(func(o): return int(o.price) == 500 and str(o.currency) == coin_of.call(str(o.id))))
+		return COIN if id.begins_with("boss_goblin_chief_") else "coin_orc_warlock" if id.begins_with("boss_orc_warlock_") else "coin_grove_warden" if id.begins_with("boss_grove_warden_") else "coin_mummy_high_wizard"
+	ctx.check("AC5 each costs 500 coins of its own boss (Goblin Chief / Mummy High Wizard / Orc Warlock / Grove Warden)", offers.all(func(o): return int(o.price) == 500 and str(o.currency) == coin_of.call(str(o.id))))
 	ctx.check("AC5 relics are never sold", not ids.has(RELIC) and offers.all(func(o): return o.kind == "item"))
 	var gold_before: int = p.stash.gold
 	p.stash.add_material(COIN, 499)

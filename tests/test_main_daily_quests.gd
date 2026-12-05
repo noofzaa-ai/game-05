@@ -32,7 +32,8 @@ func run(ctx) -> void:
 	ctx.check("quest data has no problems %s" % [Quests.problems(zone_ids)], Quests.problems(zone_ids).is_empty())
 	ctx.check("daily data has no problems %s" % [Daily.problems()], Daily.problems().is_empty())
 	# --- chain
-	ctx.check("main chain = pyramid, orc_camp %s" % [Quests.chain()], Quests.chain() == ["pyramid", "orc_camp"])
+	ctx.check("main chain = pyramid, orc_camp, elder_tree %s" % [Quests.chain()], Quests.chain() == ["pyramid", "orc_camp", "elder_tree"])
+	ctx.check("previous of elder_tree is orc_camp (Boss 2026-12-05)", Quests.previous_main("elder_tree") == "orc_camp")
 	ctx.check("orc camp quest needs the pyramid boss, all cards 10 and one card 20", _orc_steps_ok())
 	var p = F.past_tutorial(Profile.new_player(f.rules, f.camp, F.rng(21)))
 	_set_levels(p, [5, 5, 5, 5])
@@ -58,7 +59,7 @@ func run(ctx) -> void:
 	_set_levels(p, [20, 10, 10, 10])
 	ctx.check("one 20 + the rest 10: met", Quests.met(p, "orc_camp"))
 	_set_levels(p, [25, 25, 25, 25])
-	ctx.check("all 25: met", Quests.met(p, "orc_camp") and Quests.active_main(p) == "")
+	ctx.check("all 25: met, the Elder Grove quest (Orc Warlock not beaten) is the active main", Quests.met(p, "orc_camp") and Quests.active_main(p) == "elder_tree")
 	p.unlocks.erase("boss_pyramid")
 	ctx.check("without the pyramid boss: not met", not Quests.met(p, "orc_camp"))
 	p.unlocks["boss_pyramid"] = true

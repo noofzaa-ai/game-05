@@ -141,7 +141,10 @@
 		"goblin_chief": "boss",
 		"mummy_knight": "elite",
 		"mummy_boss": "boss",
-		"mummy_high_wizard": "boss"
+		"mummy_high_wizard": "boss",
+		"grove_thorn_guard": "elite",
+		"grove_bramble_knight": "elite",
+		"grove_warden": "boss"
 	},
 
 	"by_map": {

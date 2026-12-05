@@ -4,8 +4,10 @@
  "zones": {
   "goblin_base": 1,
   "pyramid": 15,
-  "orc_camp": 20
+  "orc_camp": 20,
+  "elder_tree": 25
  },
  "_orc_camp": "2026-11-21 PO default: orc_camp = 20, the level its main quest War Drums asks for (one card Lv20, every card Lv10) and the req/drop level of the pyramid boss weapons (catalog boss_mummy_*). No droppable level-20 catalog pieces exist yet, so until a level-20 gear line is added the cap changes nothing in practice (drops stay level 1 / 15; boss weapons and the Orc Warlock set (level 20) are no_drop and never picked as siblings). When orc boss gear is made, give it req_level/drop_level 20.",
+ "_elder_tree": "2026-12-05 combat-designer default: elder_tree = 25, the card max level (data/progression/card_levels.json) and one step above the orc camp. Only the Grove Warden boss pieces are level 25 (no_drop); no droppable level-25 catalog gear exists, so wave drops stay capped at 15 as before.",
  "level_weights": {}
 }

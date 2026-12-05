@@ -34,7 +34,10 @@ func run(ctx) -> void:
 	ctx.check("quest done (zone OPEN): the next main quest (orc camp) is tracked", Zones.state(p, "pyramid") == Zones.OPEN and Tracker.tracked_zone(p) == "orc_camp")
 	p.unlocks["boss_pyramid"] = true
 	_levels(p, 20)
+	ctx.check("orc quest done: the next main quest (Elder Grove, 2026-12-05) is tracked", Tracker.tracked_zone(p) == "elder_tree")
+	p.unlocks["boss_orc_camp"] = true
 	ctx.check("every main quest done: hidden", Tracker.tracked_zone(p) == "")
+	p.unlocks.erase("boss_orc_camp")
 	p.unlocks.erase("boss_pyramid")
 	# --- content th / en from the data
 	_levels(p, 7)
