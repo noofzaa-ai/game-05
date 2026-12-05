@@ -214,6 +214,8 @@ func play(key: String, pos: Vector3, facing: Vector2) -> String:
 	var spec: Dictionary = specs.get(key, {})
 	if spec.is_empty() or effects == null:
 		return ""
+	if effects.recipes != null and effects.recipes.enabled and key in effects.recipes.mute_violent:
+		return ""  # (an ink recipe draws this blow now: data/vfx/ink_recipes.json mute_violent)
 	var action := Violence.key(str(spec["preset"]))
 	if action.is_empty() or not effects.library.has(action):
 		return ""

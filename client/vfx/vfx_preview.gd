@@ -1,0 +1,269 @@
+extends SubViewportContainer
+## Live skill preview (vfx-artist 2026-12-05, style bible 9; Boss: PoE2-style). A small SubViewport with a hero, 3-5
+## training dummies and the skill's composed ink effect cast on a loop; set_runes() recomposes it at once and `summary`
+## says what the runes changed. Rendered only while open (UPDATE_DISABLED when hidden / closed), its own pooled effects
+## node, the same data/vfx/ink_recipes.json the fight uses (the web Game Studio mirrors that file).
+##   var p := VfxPreview.new(); add_child(p); p.show_skill("frost_lance", ["fork"])
+## EXTENDING: new dummy layouts / cameras are constants here; new looks are recipe data.
+
+signal composed(summary: String)
+
+const Effects := preload("res://client/effects.gd")
+const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
+const BRUSH_SHADER := preload("res://client/vfx/ink_brush.gdshader")
+const INK_ATLAS := preload("res://art/vfx/ink/ink_atlas.png")
+const GLYPH_ATLAS := preload("res://art/vfx/ink/glyphs.png")
+const HERO_MODEL := "res://art/characters/character.glb"
+const DUMMY_MODEL := "res://art/monsters/sapling/sapling.glb"
+const DUMMIES := [Vector3(5.0, 0.0, 0.0), Vector3(5.6, 0.0, -2.2), Vector3(5.6, 0.0, 2.2), Vector3(7.4, 0.0, -1.0), Vector3(7.4, 0.0, 1.2)]
+const LOOP_GAP := 0.8  ## seconds between the end of one cast and the next
+const FLIGHT_SPEED := 11.0
+const MAX_SHOTS := 5
+
+var recipe := ""
+var runes: Array = []
+var summary := ""
+var dummy_count := 3
+var size_px := Vector2i(640, 360)
+
+var _ink
+var _viewport: SubViewport
+var _world: Node3D
+var _effects: Effects
+var _hero: Node3D
+var _dummies: Array[Node3D] = []
+var _shots: Array[MeshInstance3D] = []  ## pooled comets
+var _glyphs: Array[MeshInstance3D] = []  ## pooled markers (one per dummy)
+var _composed_hit: Dictionary = {}
+var _composed_cast: Dictionary = {}
+var _clock := 0.0
+var _phase := "idle"
+var _flights: Array = []  ## [{node, from, to, t, target}]
+var _glyph_age := 0.0
+
+
+func _ready() -> void:
+	_ink = InkRecipe.shared()
+	stretch = true
+	custom_minimum_size = Vector2(size_px)
+	_viewport = SubViewport.new()
+	_viewport.size = size_px
+	_viewport.own_world_3d = true
+	_viewport.transparent_bg = false
+	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	add_child(_viewport)
+	_world = Node3D.new()
+	_viewport.add_child(_world)
+	_build_stage()
+	_effects = Effects.new()
+	_effects.recipes = _ink
+	_world.add_child(_effects)
+	_effects.prewarm(Vector3(0.0, -6.0, 0.0))
+	for i in MAX_SHOTS:
+		var comet := _brush_quad(5, 3)
+		comet.visible = false
+		_world.add_child(comet)
+		_shots.append(comet)
+	for d in _dummies:
+		var g := _brush_quad(4, 1)
+		g.visible = false
+		g.scale = Vector3(0.6, 0.6, 1.0)
+		_world.add_child(g)
+		_glyphs.append(g)
+	visibility_changed.connect(func() -> void:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if is_visible_in_tree() else SubViewport.UPDATE_DISABLED)
+
+
+## Shows `recipe_name` with `rune_ids` (max 3, fixed order) on a loop.
+func show_skill(recipe_name: String, rune_ids: Array = []) -> void:
+	recipe = recipe_name
+	set_runes(rune_ids)
+
+
+## Recomposes at once (the next cast uses it; the one in flight finishes).
+func set_runes(rune_ids: Array) -> void:
+	runes = _ink.order_runes(rune_ids)
+	_composed_cast = _ink.compose(recipe, "windup", {"runes": runes})
+	_composed_hit = _ink.compose(recipe, "hit", {"runes": runes})
+	summary = str(_composed_hit["summary"])
+	composed.emit(summary)
+	_clock = 0.0
+	_phase = "idle"
+
+
+func set_dummies(n: int) -> void:
+	dummy_count = clampi(n, 1, DUMMIES.size())
+	for i in _dummies.size():
+		_dummies[i].visible = i < dummy_count
+
+
+func _process(delta: float) -> void:
+	if recipe.is_empty() or not is_visible_in_tree():
+		return
+	_clock += delta
+	match _phase:
+		"idle":
+			if _clock >= LOOP_GAP:
+				_cast()
+		"flying":
+			_fly(delta)
+		"landed":
+			if _clock >= float(_composed_hit.get("seconds", 1.0)) + 0.4:
+				_clock = 0.0
+				_phase = "idle"
+	_glyph_age += delta
+	for g in _glyphs:
+		if g.visible:
+			(g.material_override as ShaderMaterial).set_shader_parameter("progress", minf(1.0, _glyph_age / 0.9))
+
+
+func _cast() -> void:
+	_clock = 0.0
+	var shape := str(_ink.recipes[recipe]["shape"])
+	var hero_at := _hero.position
+	var facing := Vector2.RIGHT
+	var color: Color = _ink.element_color(str(_composed_hit["element"]))
+	if not (_composed_cast["layers"] as Array).is_empty():
+		_effects.play_layers(_composed_cast["layers"], Effects.context(_dummies[0].position + Vector3.UP, _dummies[0].position, facing, color, {"hitbox": _dummies[0].position}))
+	if shape == "projectile":
+		_flights.clear()
+		var count := mini(int(_composed_hit["count"]), MAX_SHOTS)
+		var fan := float(_composed_hit["fan"])
+		for i in count:
+			var target := i % dummy_count if count > 1 else 0
+			var to: Vector3 = _dummies[target].position + Vector3(0.0, 1.0, 0.0)
+			var from := hero_at + Vector3(0.6, 1.1, 0.0)
+			var aim := (to - from).normalized().rotated(Vector3.UP, deg_to_rad((float(i) - float(count - 1) * 0.5) * fan) if target == 0 else 0.0)
+			var shot := _shots[i]
+			var mat := shot.material_override as ShaderMaterial
+			mat.set_shader_parameter("color", color)
+			mat.set_shader_parameter("accent", _ink.element_color(str(_composed_hit["element"]), "light"))
+			shot.visible = true
+			_flights.append({"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim})
+		_phase = "flying"
+	else:
+		for i in (dummy_count if shape in ["ground_zone", "area"] else 1):
+			_land(i, color)
+		_phase = "landed"
+
+
+func _fly(delta: float) -> void:
+	var done := true
+	for f in _flights:
+		if not f["node"].visible:
+			continue
+		f["t"] = float(f["t"]) + delta * FLIGHT_SPEED / maxf(0.5, float(f["len"]))
+		var t := minf(1.0, float(f["t"]))
+		var bend: Vector3 = f["aim"] * float(f["len"]) * t
+		var straight: Vector3 = (f["from"] as Vector3).lerp(f["to"], t)
+		var pos: Vector3 = ((f["from"] as Vector3) + bend).lerp(straight, t)
+		var node: MeshInstance3D = f["node"]
+		var dir := (pos - node.position)
+		node.position = pos
+		if dir.length() > 0.001:
+			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled(Vector3(0.55, 1.6, 1.0))
+			node.position = pos - dir.normalized() * 0.65  # (the quad centre sits behind the loaded head)
+		if t >= 1.0:
+			node.visible = false
+			_land(int(f["target"]), _ink.element_color(str(_composed_hit["element"])))
+		else:
+			done = false
+	if done:
+		_phase = "landed"
+		_clock = 0.0
+
+
+func _land(i: int, color: Color) -> void:
+	var d := _dummies[i]
+	_effects.play_layers(_composed_hit["layers"], Effects.context(d.position + Vector3(-0.3, 1.1, 0.0), d.position, Vector2.RIGHT, color, {"hitbox": d.position}))
+	var markers: Array = _composed_hit["markers"]
+	var g := _glyphs[i]
+	g.visible = not markers.is_empty()
+	if g.visible:
+		var spec: Dictionary = _ink.markers[str(markers[0])]
+		var mc: Color = Color.html(str(spec["tint"])) if spec.has("tint") else _ink.element_color(str(spec["element"]))
+		var mat := g.material_override as ShaderMaterial
+		mat.set_shader_parameter("glyph", float(_ink.glyphs.find(str(spec["glyph"]))))
+		mat.set_shader_parameter("color", mc)
+		mat.set_shader_parameter("accent", InkRecipe.light_of(mc))
+		g.position = d.position + Vector3(0.0, 2.1, 0.0)
+		_glyph_age = 0.0
+
+
+func _brush_quad(brush: int, billboard: int) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = QuadMesh.new()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 2.0
+	var mat := ShaderMaterial.new()
+	mat.shader = BRUSH_SHADER
+	mat.set_shader_parameter("ink_tex", INK_ATLAS)
+	mat.set_shader_parameter("glyph_tex", GLYPH_ATLAS)
+	mat.set_shader_parameter("brush", brush)
+	mat.set_shader_parameter("billboard", billboard)
+	mat.set_shader_parameter("hold", 1.0)
+	mat.set_shader_parameter("ink", 0.8)
+	mat.set_shader_parameter("pull", 0.5 if brush == 4 else 0.0)
+	node.material_override = mat
+	return node
+
+
+func _build_stage() -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.89, 0.84, 0.73)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.85, 0.8, 0.72)
+	e.ambient_light_energy = 0.7
+	env.environment = e
+	_world.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-60.0, 30.0, 0.0)
+	sun.light_energy = 1.1
+	_world.add_child(sun)
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(16.0, 10.0)
+	floor_mesh.mesh = plane
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.78, 0.72, 0.6)
+	fm.roughness = 1.0
+	floor_mesh.material_override = fm
+	floor_mesh.position = Vector3(4.0, 0.0, 0.0)
+	_world.add_child(floor_mesh)
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	_world.add_child(cam)
+	cam.look_at_from_position(Vector3(3.6, 10.5, 8.5), Vector3(3.8, 0.6, 0.0))
+	_hero = _model(HERO_MODEL, 1.0)
+	_hero.position = Vector3(0.0, 0.0, 0.0)
+	_hero.rotation.y = PI * 0.5
+	for i in DUMMIES.size():
+		var d := _model(DUMMY_MODEL, 1.0)
+		d.position = DUMMIES[i]
+		d.rotation.y = -PI * 0.5
+		d.visible = i < dummy_count
+		_dummies.append(d)
+
+
+func _model(path: String, height: float) -> Node3D:
+	var holder := Node3D.new()
+	_world.add_child(holder)
+	if ResourceLoader.exists(path):
+		var inst := (load(path) as PackedScene).instantiate() as Node3D
+		holder.add_child(inst)
+		var box := AABB()
+		var first := true
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var b: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		if not first and box.size.y > 0.01:
+			inst.scale = Vector3.ONE * (1.5 * height / box.size.y)
+	else:
+		var capsule := MeshInstance3D.new()
+		capsule.mesh = CapsuleMesh.new()
+		capsule.position.y = 0.9
+		holder.add_child(capsule)
+	return holder
