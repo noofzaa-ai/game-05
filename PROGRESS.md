@@ -1,6 +1,13 @@
 # ความคืบหน้าโปรเจกต์ zorx
 
-อัปเดตล่าสุด: 2026-11-29 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
+อัปเดตล่าสุด: 2026-12-05 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
+
+## ▶ 2026-12-05 ปิดวัน (PO) — สรุปสั้นก่อน compact
+**staging:** web `bb180423ec84` + rooms/profiles ใหม่ (release bfd791a3, rollback ใน AI_SYNC §6) = ด่านป่า Elder Grove เล่นได้: เควสปลด = ฆ่า Orc Warlock, 9 เวฟ (Bramble Knight เวฟ 6, Grove Warden เวฟ 9), ดรอป legendary (ทอง); ยังไม่ได้ลองเล่นจริงบนมือถือ/ออนไลน์ (Turnstile กันบอท) — รอ Boss. branch ยังไม่ push ตั้งแต่ 92c63e85.
+**Boss สั่ง:** ไม่แก้ VFX ในเกม staging แล้ว; VFX ใหม่ทั้งหมดอยู่ feat/build-system (ย้ายเป็น f0c325a3, revert ใน game-05 = 664e9ecf).
+**ระบบบิ้วใหม่ (branch feat/build-system, worktree game-05-build):** ไม่มีคลาส/เผ่า/อัลติ; การ์ด 4 ใบ = 4 สาย (จุดเริ่มวงใน), ต้นกลม 543 โหนด, สกิล 50, รูน 61, ตะขอ 35, ค่าสถานะ 4 (Weight/Wit/Flick/Heart), สูตรดาเมจแบบชีต (PEN−DEF / คริข้ามเกราะ, กายภาพ/เวทแยก, ไอเทมเป็นเจาะหรือคริอย่างเดียว), ห้องทดลองบิ้ว (sim) 40/40 วงจรทำงาน, ไอคอน 111 รูปโค้ด+router, Game Studio http://127.0.0.1:8793/ (+ sim runner 8794; เปิดใหม่ตาม tools/game_studio/README.md ถ้าดับ).
+**VFX (ล่าสุด):** แนวหมึกพู่กัน ประกอบชิ้นส่วน (รูปทรง×ธาตุ×รูน×อักษรสถานะ×น้ำหนัก); ต้นแบบในเว็บ `tools/game_studio/vfx_preview.html` 3 สกิล (Frost Lance / Hail Well / Wide Reap สลับรูน 3 แบบ) commit e01b2f9c — Boss: "เท่านี้ดูออกแล้ว ใช้ในเกมเป็นพรีวิวสกิลได้". **ถัดไป:** ทำ 3 สกิลเดียวกันใน Godot preview (client/vfx/vfx_preview.gd, ~1-2 ชม., PO ทำเองไม่ส่งทีม), แก้ฮีโร่เล็ก+ลูกยิงหันข้าง; รอ Boss อนุมัติแนว VFX (หมึกไม่มีแสงฟุ้ง/ท่าตีหมึกเทา/วงเตือนบอสเป็นพู่กัน) ก่อนทำทั้งชุด.
+**อื่นๆ:** 3d-model-creater (Orca bot) ส่งโมเดลป่าครบแล้ว (ต้นไม้ใหญ่/เฟิร์น/วงราก ใส่แมพแล้ว ba8c2be7); เจนภาพได้ผ่าน router /v1/images/generations model cx/gpt-6-sol-image.
 
 ## ▶ 2026-12-05 — Elder Grove kit v3: ต้นไม้ใหญ่ + เฟิร์น + วงราก (ยังไม่ deploy)
 - elder_tree 33k tris (ลดต่ำกว่านี้ UV เพี้ยน), ground_tile ไม่ใช้ (ไม่เป็นสี่เหลี่ยม/ต่อไม่ได้); แมพ 90-96k tris
