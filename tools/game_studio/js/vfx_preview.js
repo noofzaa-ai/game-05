@@ -77,6 +77,23 @@ void main(){
     float d=max(gs.r,gs.g); float t=threshold(1.,0.25,g); float cover=smoothstep(t,t+0.05,d);
     vec3 pen=mix(color*0.25,ink_color,0.7); vec3 col=mix(pen,color*(0.9+0.2*g),smoothstep(0.35,0.6,gs.r));
     o=vec4(col,cover);
+  } else if(brush==2){ float r=length(p); float a=atan(p.y,p.x);
+    float flowg=texture2D(ink_tex,uv*1.3+vec2(time*0.06,time*0.025)).r;
+    float draw_on=ease_out(pr/0.35); float ang=fract(a/6.2831853+0.5);
+    float on=smoothstep(0.,0.03,draw_on*1.05-ang); float rim=texture2D(ink_tex,uv).a*on;
+    float front=mix(0.08,0.86,pr*pr*(3.-2.*pr));
+    float fill=smoothstep(front+0.03,front-0.03,r+(flowg-0.5)*0.12)*(0.45+0.4*flowg);
+    float tick_a=abs(fract(a/6.2831853*8.)-0.5)*2.;
+    float ticks=smoothstep(0.16,0.05,tick_a)*smoothstep(0.58,0.62,r)*smoothstep(0.74,0.7,r)*smoothstep(0.2,0.45,pr);
+    float d=max(max(rim,ticks*0.9),fill*0.55); float hot=smoothstep(0.8,1.,pr);
+    o=paint(d,0.18,flowg,mix(color,accent,hot*0.5+fill*0.15),hot*max(rim,ticks));
+    o.a*=max(max(rim,ticks),0.35+0.65*hot);
+  } else if(brush==7){ vec2 q=rot(p,seed*3.14159265*0.5-0.7);
+    float along=q.x*0.5+0.5; float drawn_to=ease_out(pr/0.18); float vis=step(along,drawn_to);
+    float u=clamp((drawn_to-along)/max(drawn_to,0.05),0.,1.);
+    float d=texture2D(ink_tex,vec2(clamp(1.-u,0.,1.)*0.9+0.05,q.y*1.6*0.5+0.5)).g*vis;
+    d*=smoothstep(1.,0.82,abs(q.x))*smoothstep(0.62,0.3,abs(q.y))*smoothstep(1.,0.85,length(p));
+    o=paint(d,threshold(1.,0.2,g),g,color,(1.-smoothstep(0.,0.3,pr))*smoothstep(0.5,0.9,d));
   } else { float u=uv.y; float v=p.x;
     float wob=(texture2D(ink_tex,vec2(u*0.7-time*1.3,0.3+seed*0.1)).r-0.5)*0.25*u;
     float d=texture2D(ink_tex,vec2(clamp(u*0.92+0.04,0.,1.),(v+wob)*0.5+0.5)).g;
@@ -88,7 +105,7 @@ void main(){
   if(o.a<=0.01) discard; gl_FragColor=vec4(o.rgb,o.a);
 }`;
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const BRUSH = { splash: 0, enso: 1, glyph: 4, comet: 5 };
+const BRUSH = { splash: 0, enso: 1, sigil: 2, glyph: 4, comet: 5, cut: 7 };
 const hex = (h) => new THREE.Color(h);
 function makeQuad(brush, el, opts = {}) {
   const m = new THREE.ShaderMaterial({
@@ -104,64 +121,103 @@ function makeQuad(brush, el, opts = {}) {
   return q;
 }
 
-// ---------- composer (mirror of ink_recipe.gd for shape "projectile") ----------
-const shape = R.shapes.projectile;
-const weight = R.weights.skill;
-const STATES = [
-  { runes: [], label: "ไม่ใส่รูน" },
-  { runes: ["fork"], label: "Fork" },
-  { runes: ["fork", "ember_ink"], label: "Fork + Ember Ink" },
-];
-function compose(runes) {
-  let element = "frost", count = 1, fan = 0, marker = null;
+// ---------- composer (approximate mirror of client/vfx/ink_recipe.gd) ----------
+// Each skill: a shape from R.shapes + its base element. Runes come from R.modifiers:
+//   count/fan  -> more copies (fork), scale -> bigger (wide_stroke), ring2 -> a second delayed ring (aftershock),
+//   element    -> tint + status marker (ember/frost/storm/blight ink).
+const SKILLS = {
+  frost_lance: { name: "Frost Lance", shape: "projectile", element: "frost", weight: "skill", marker: "chill",
+    states: [[], ["fork"], ["fork", "ember_ink"]] },
+  hail_well: { name: "Hail Well", shape: "ground_zone", element: "frost", weight: "skill", marker: "chill",
+    states: [[], ["aftershock"], ["aftershock", "blight_ink"]] },
+  wide_reap: { name: "Wide Reap", shape: "slash", element: "neutral", weight: "basic", marker: null,
+    states: [[], ["wide_stroke"], ["wide_stroke", "frost_ink"]] },
+};
+const EL_TH = { neutral: "ไม่มีธาตุ", fire: "ไฟ", frost: "น้ำแข็ง", storm: "สายฟ้า", blight: "พิษ", heal: "ฮีล" };
+let skillId = "frost_lance";
+
+function compose(sk, runes) {
+  let element = sk.element, count = 1, fan = 0, marker = sk.marker, scale = 1, ring2 = null;
   const lines = [];
   for (const id of runes) {
     const m = R.modifiers[id];
     if (!m) continue;
     if (m.count) { count = m.count; fan = m.fan || 0; lines.push(`${id}: แตก ${m.count} ลูก มุมกว้าง ${fan}°`); }
-    if (m.element) { element = m.element; marker = m.marker || null; lines.push(`${id}: เปลี่ยนเป็นธาตุ${element === "fire" ? "ไฟ" : element} · ติดสถานะ ${marker}`); }
+    if (m.scale) { scale *= m.scale; lines.push(`${id}: ขนาด ×${m.scale}`); }
+    if (m.ring2) { ring2 = m.ring2; lines.push(`${id}: วงที่สองตามมา ${m.ring2.delay} วิ ใหญ่ ×${m.ring2.scale}`); }
+    if (m.element) { element = m.element; marker = m.marker || null; lines.push(`${id}: เปลี่ยนเป็นธาตุ${EL_TH[element]} · ติดสถานะ ${marker}`); }
   }
-  if (!marker && element === "frost") marker = "chill";
-  return { element, count, fan, marker, lines };
+  return { element, count, fan, marker, scale, ring2, lines };
 }
 
 let state = 0, speed = 1, playing = true, t = 0;
 const live = [];
-const CYCLE = 2.2, FLIGHT = 0.55;  // seconds: cast loop and projectile flight
+const CYCLE = { projectile: 2.2, ground_zone: 3.0, slash: 1.6 };
+const FLIGHT = 0.55;
 function clearLive() { for (const o of live) { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); } live.length = 0; }
+// face: "camera" (billboard) or "ground" (lies flat)
 function spawn(brush, el, pos, size, seconds, delay, opts = {}) {
   const mesh = makeQuad(brush, el, opts);
   mesh.position.copy(pos);
   mesh.scale.setScalar(size);
   mesh.visible = false;
-  live.push({ mesh, start: delay, seconds, brush, opts });
+  live.push({ mesh, start: delay, seconds, brush, face: opts.face || "camera" });
   return mesh;
 }
+const avg = (v) => (Array.isArray(v) ? (v[0] + v[1]) / 2 : v || 0.6);
+function marker(c, at, delay) {
+  if (!c.marker) return;
+  const mk = R.markers[c.marker];
+  spawn("glyph", R.elements[mk.element], at.clone().add(new THREE.Vector3(0, 1.7, 0.2)), mk.size * 1.4, 1.2, delay, { glyph: R.glyphs.indexOf(c.marker) });
+}
+
 function castOnce() {
   clearLive();
-  const c = compose(STATES[state].runes);
+  const sk = SKILLS[skillId];
+  const c = compose(sk, sk.states[state]);
   const el = R.elements[c.element];
-  const origin = new THREE.Vector3(-4.1, 0.9, 0);
-  const s = weight.size;
-  const targets = c.count === 1 ? [dummies[1]] : dummies;
-  targets.forEach((d, i) => {
-    const to = new THREE.Vector3(d.position.x, 0.9, d.position.z);
-    const comet = spawn("comet", el, origin, 1, FLIGHT, 0.1);
-    comet.userData = { from: origin.clone(), to, len: shape.flight.length * s, wid: shape.flight.width * s };
-    const hitAt = 0.1 + FLIGHT;
-    for (const L of shape.layers) {
-      const size = (L.size ? (L.size[0] + L.size[1]) / 2 : L.size || 0.6) * s;
-      if (L.brush === "enso" || L.brush === "splash") spawn(L.brush, el, to.clone().add(new THREE.Vector3(0, 0.2, 0.4)), size, L.seconds, hitAt + (L.beat === "payload" ? 0.05 : 0), { ink: L.ink });
+  const shape = R.shapes[sk.shape];
+  const s = R.weights[sk.weight].size * c.scale;
+  if (sk.shape === "projectile") {
+    const origin = new THREE.Vector3(-4.1, 0.9, 0);
+    const targets = c.count === 1 ? [dummies[1]] : dummies;
+    for (const d of targets) {
+      const to = new THREE.Vector3(d.position.x, 0.9, d.position.z);
+      const comet = spawn("comet", el, origin, 1, FLIGHT, 0.1);
+      comet.userData = { from: origin.clone(), to, len: shape.flight.length * s, wid: shape.flight.width * s };
+      const hitAt = 0.1 + FLIGHT;
+      for (const L of shape.layers) if (L.brush) spawn(L.brush, el, to.clone().add(new THREE.Vector3(0, 0.2, 0.4)), avg(L.size) * s, L.seconds, hitAt, { ink: L.ink });
+      marker(c, to, hitAt + 0.15);
     }
-    if (c.marker) {
-      const gi = R.glyphs.indexOf(c.marker);
-      const mk = R.markers[c.marker];
-      spawn("glyph", R.elements[mk.element], to.clone().add(new THREE.Vector3(0, 1.7, 0.2)), mk.size * 1.4, 1.2, hitAt + 0.15, { glyph: gi });
-    }
-  });
-  const sum = [`สกิล: Frost Lance (ลูกยิง · ระดับ skill)`, `ธาตุ: ${c.element}`, `จำนวนลูก: ${c.count}`, ...c.lines];
+  } else if (sk.shape === "ground_zone") {
+    const centre = new THREE.Vector3(2.9, 0.03, 0);
+    const tele = shape.beats.telegraph;  // the sigil draws itself on over the wind-up, then the zone lands
+    spawn("sigil", el, centre, 3.6 * s, tele, 0.1, { face: "ground", ink: 0.8 });
+    const hitAt = 0.1 + tele;
+    const land = (at, k) => {
+      for (const L of shape.layers) if (L.brush) spawn(L.brush, el, centre.clone().setY(0.04 + 0.01 * k), avg(L.size) * s * (k ? c.ring2.scale : 1), L.seconds, at, { face: "ground", ink: L.ink });
+    };
+    land(hitAt, 0);
+    if (c.ring2) land(hitAt + c.ring2.delay, 1);
+    for (const d of dummies) marker(c, d.position.clone(), hitAt + 0.1);
+  } else {  // slash: a cut mark + splash on the target in front of the hero
+    const tgt = dummies[1];
+    hero.position.set(1.7, 0, 0);
+    const at = new THREE.Vector3(tgt.position.x, 0.9, tgt.position.z + 0.35);
+    const hitAt = 0.25;
+    for (const L of shape.layers) if (L.brush) spawn(L.brush, el, at, avg(L.size) * s, L.seconds, hitAt + (L.beat === "payload" ? 0.05 : 0), { ink: L.ink, tone: L.color === "light" && c.element !== "neutral" ? "main" : (L.color === "light" ? "dark" : "main") });
+    if (c.scale > 1) for (const d of [dummies[0], dummies[2]]) spawn("cut", el, new THREE.Vector3(d.position.x, 0.9, d.position.z + 0.35), 1.2 * s, 0.32, hitAt + 0.04, { ink: 0.9, tone: c.element === "neutral" ? "dark" : "main" });
+    const hit = c.scale > 1 ? dummies : [tgt];
+    for (const d of hit) marker(c, d.position.clone(), hitAt + 0.1);
+  }
+  if (sk.shape !== "slash") hero.position.set(-4.5, 0, 0);
+  const sum = [`สกิล: ${sk.name} (${sk.shape} · ระดับ ${sk.weight})`, `ธาตุ: ${EL_TH[c.element]}`, ...c.lines];
   if (c.marker) sum.push(`โดนแล้วติดอักษรสถานะ: ${c.marker}`);
+  if (!sk.states[state].length) sum.push("ไม่ใส่รูน");
   document.getElementById("summary").textContent = sum.join("\n");
+  document.querySelector("header h1").textContent = `VFX Preview · ${sk.name}`;
+  const btns = document.querySelectorAll("#runes button");
+  sk.states.forEach((st, i) => { btns[i].textContent = st.length ? st.map((x) => x.replace(/_/g, " ")).join(" + ") : "ไม่ใส่รูน"; });
 }
 
 function resize() {
@@ -174,29 +230,27 @@ resize();
 
 const clock = new THREE.Clock();
 let loopT = 0;
+const GROUND_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 castOnce();
 function frame() {
   const dt = clock.getDelta() * (playing ? speed : 0);
   loopT += dt; t += dt;
-  if (loopT > CYCLE) { loopT = 0; castOnce(); }
+  if (loopT > CYCLE[SKILLS[skillId].shape]) { loopT = 0; castOnce(); }
   for (const o of live) {
-    const local = loopT - o.start;
-    const pr = local / o.seconds;
+    const pr = (loopT - o.start) / o.seconds;
     o.mesh.visible = pr >= 0 && pr <= 1;
     if (!o.mesh.visible) continue;
     const u = o.mesh.material.uniforms;
     u.progress.value = pr; u.time.value = t;
     if (o.brush === "comet") {
       const { from, to, len, wid } = o.mesh.userData;
-      const pos = from.clone().lerp(to, Math.min(pr, 1));
-      o.mesh.position.copy(pos);
       const dir = to.clone().sub(from).normalize();
-      // lay the comet along its flight in the ground plane, head (uv.y 0) leading, then tilt toward the camera
+      o.mesh.position.copy(from.clone().lerp(to, Math.min(pr, 1))).add(dir.clone().multiplyScalar(-len * 0.5));
       o.mesh.scale.set(wid, len, 1);
-      o.mesh.position.add(dir.clone().multiplyScalar(-len * 0.5));
       o.mesh.lookAt(o.mesh.position.clone().add(new THREE.Vector3(0, 1, 0.35)));
-      const ang = Math.atan2(dir.z, dir.x);
-      o.mesh.rotateZ(-ang - Math.PI / 2);
+      o.mesh.rotateZ(-Math.atan2(dir.z, dir.x) - Math.PI / 2);
+    } else if (o.face === "ground") {
+      o.mesh.quaternion.copy(GROUND_Q);
     } else {
       o.mesh.quaternion.copy(camera.quaternion);
     }
@@ -210,8 +264,17 @@ for (const b of document.querySelectorAll("#runes button")) b.onclick = () => {
   document.querySelectorAll("#runes button").forEach((x) => x.classList.remove("on"));
   b.classList.add("on"); state = +b.dataset.state; loopT = 0; castOnce();
 };
+for (const b of document.querySelectorAll("#skills button")) b.onclick = () => {
+  document.querySelectorAll("#skills button").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on"); skillId = b.dataset.skill; state = 0;
+  document.querySelectorAll("#runes button").forEach((x, i) => x.classList.toggle("on", i === 0));
+  loopT = 0; castOnce();
+};
 document.getElementById("play").onclick = (e) => { playing = !playing; e.target.textContent = playing ? "⏸ หยุด" : "▶ เล่น"; e.target.classList.toggle("on", playing); };
 for (const b of document.querySelectorAll(".spd")) b.onclick = () => {
   document.querySelectorAll(".spd").forEach((x) => x.classList.remove("on")); b.classList.add("on"); speed = +b.dataset.speed;
 };
-window.__vfx = { setState: (s) => { state = s; loopT = 0; castOnce(); }, seek: (s) => { loopT = s; }, pause: () => { playing = false; } };
+window.__vfx = {
+  setSkill: (k) => { skillId = k; state = 0; loopT = 0; castOnce(); },
+  setState: (s) => { state = s; loopT = 0; castOnce(); }, seek: (s) => { loopT = s; }, pause: () => { playing = false; },
+};
