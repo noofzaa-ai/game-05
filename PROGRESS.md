@@ -2,6 +2,10 @@
 
 อัปเดตล่าสุด: 2026-11-29 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
 
+## ▶ 2026-12-05 — Elder Grove kit v3: ต้นไม้ใหญ่ + เฟิร์น + วงราก (ยังไม่ deploy)
+- elder_tree 33k tris (ลดต่ำกว่านี้ UV เพี้ยน), ground_tile ไม่ใช้ (ไม่เป็นสี่เหลี่ยม/ต่อไม่ได้); แมพ 90-96k tris
+- build_elder_grove.gd มี --keep-json: สร้างฉากอย่างเดียว ไม่เขียนทับ data/maps/elder_grove_*.json
+
 ## ▶ 2026-12-03 — Elder Grove kit (Boss FBX) เข้า 3 แมพแล้ว (ยังไม่ deploy)
 - ทำตาม assets_spec.md: ต้นฉบับอยู่ art_source/props/elder_grove/ (gitignore), ชุดเกม art/props/elder_grove/ (11 ชิ้น, color1024/normal512/MR512, ปรับสีเข้าโทน grove ใน derivative); ต้นไม้ใหญ่/พื้น/ของแบนยังเป็น procedural เพราะ kit ไม่มี
 - ข้อสังเกต: gl_compatibility แสดง texel ตามค่าที่เก็บ แต่ vertex color linear แสดงเป็น lin(สี) ดังนั้นสีเป้าของ texture ต้องเทียบกับสีที่แสดงจริง ไม่ใช่ palette sRGB ของตัวสร้าง

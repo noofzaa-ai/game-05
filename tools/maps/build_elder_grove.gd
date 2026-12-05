@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 ## Builds the Elder Grove boards (level-designer 2026-11-24, zone elder_tree, order 4): data/maps/elder_grove_*.json +
 ## art/maps/elder_grove/<id>.tscn + art/maps/elder_grove/meshes/<id>_{floor,dressing,kit}.res.
 ##   godot --headless --path . --script res://tools/maps/build_elder_grove.gd [-- map_id ...]
@@ -13,9 +13,12 @@ extends SceneTree
 ##             ring / flagstone path / stepping stones) lie on the board under 0.1 m.
 ##   Dressing  1 surface: the root-and-rotting-log walls north/east/west, hanging roots on the cliff, mossy stones, ferns,
 ##             grass and flowers (the verdant_reach painted props merged), low mushrooms on the open front.
-##   Kit       1 surface: the giant elder tree, flat vertex colours, no texture (the generated kit has no elder tree yet).
-##   KitPieces the Elder Grove kit (art/props/elder_grove, tools/blender/build_elder_grove_kit.py): corner trees, the
-##             vine gate, the moss shrine, stone lanterns, standing stones, wall-end stumps, a fallen log, glow caps.
+##   Ferns     1 surface: the kit's three ferns (small / medium / large, the shared flora set), merged per map like the
+##             dressing (20-odd small instances would be 20-odd draws), two-sided so the drawn style gives them no hull.
+##   KitPieces the Elder Grove kit (art/props/elder_grove, tools/blender/build_elder_grove_kit.py): the elder tree (kit
+##             v3, its own colour 1024 / normal 512 / MR 512 set), the Heart's root ring (flat inlay, flora set), corner
+##             trees, the vine gate, the moss shrine, stone lanterns, standing stones, wall-end stumps, a fallen log,
+##             glow caps.
 ##             Goblin Base pattern (assets_spec.md): ONE shared mesh .res per piece (art/props/elder_grove/meshes/, the
 ##             shared colour 1024 / normal 512 / MR 512 material), referenced by every map's .tscn, never re-embedded.
 ##             Placed as MeshInstance3D nodes, not MultiMesh: client/arena_props.gd hide_scene hides every
@@ -32,6 +35,10 @@ const KIT_PARTS := "res://art_source/props/elder_grove/kit_parts/"  ## authoring
 const KIT_COLOUR := KIT_DIR + "shared/elder_colour.png"
 const KIT_NORMAL := KIT_DIR + "shared/elder_normal.png"
 const KIT_MR := KIT_DIR + "shared/elder_mr.png"
+## kit v3 texture sets (manifest row "set"): the ferns + root ring share "flora", the elder tree has "tree"
+const KIT_SETS := {"": "elder", "flora": "elder_flora", "tree": "elder_tree"}
+const FERNS := ["fern_small", "fern_medium", "fern_large"]
+const ELDER_HEIGHT := 7.2  ## metres at layout scale 1 (the procedural elder was ~6.5 m; judged from the game captures)
 const KIT_MESH_DIR := KIT_DIR + "meshes/"
 const SCENE_DIR := "res://art/maps/elder_grove/"
 const MESH_DIR := "res://art/maps/elder_grove/meshes/"
@@ -81,19 +88,19 @@ const FIXTURE := {"melee": "dummy_grunt", "knight": "brute", "archer": "dummy_gr
 static func layouts() -> Dictionary:
 	return {
 		"elder_grove_heart": {
-			"name": "Elder Grove · Heart Tree", "seed": 11,
+			"name": "Elder Grove Â· Heart Tree", "seed": 11,
 			"design": "The giant elder tree stands in the middle of the north wall, its roots spilling over the back margin and running flat across the board into a ring of roots round a moss heart in the middle of the fight (the memorable feature, nothing to trip on). Sunlight falls through its canopy in gold dapples. A small mossy shrine with two stone lanterns sits on the east margin, smaller trees in the back corners, ferns and glow-capped mushrooms on the open front cliff.",
 			"elder": [0.0, -6.7, 1.0], "trees": [[-10.2, -6.4, 0.8], [10.2, -6.4, 0.75], [-10.6, 2.6, 0.6]],
 			"arch": [], "shrine": [10.15, 1.2, -90.0, 0.8], "inlay": "root_ring",
 		},
 		"elder_grove_gate": {
-			"name": "Elder Grove · Vine Gate", "seed": 23,
+			"name": "Elder Grove Â· Vine Gate", "seed": 23,
 			"design": "A great arch of twisted vines and old wood breaks the north root wall: the way into the grove. A mossy flagstone path runs from the gate south across the board, the elder tree leans in from the north-west corner, a ring of mossy standing stones and lanterns (the shrine) guards the west margin, corner tree north-east, ferns and mushrooms on the open front.",
 			"elder": [-9.6, -6.5, 0.72], "trees": [[10.2, -6.4, 0.85], [10.6, 3.0, 0.6]],
 			"arch": [0.0, -7.0, 0.0], "shrine": [-10.15, 1.0, 90.0, 0.8], "inlay": "flag_path",
 		},
 		"elder_grove_shrine": {
-			"name": "Elder Grove · Moss Shrine", "seed": 37,
+			"name": "Elder Grove Â· Moss Shrine", "seed": 37,
 			"design": "The old moss shrine of the Grove Warden sits on a stepped stone dais in the middle of the north wall, lit by two stone lanterns and green runes; the elder tree rises from the north-east corner and a small vine arch opens the west wall. Stepping stones circle the middle of the board, flat roots cross it, ferns and mushrooms on the open front cliff.",
 			"elder": [9.6, -6.4, 0.78], "trees": [[-10.2, -6.4, 0.8], [10.6, 3.4, 0.55]],
 			"arch": [-10.7, -1.4, 90.0], "shrine": [0.0, -6.4, 0.0, 1.15], "inlay": "stepping",
@@ -198,7 +205,7 @@ static func sunlit(color: Color, x: float, z: float, amount: float = 0.35) -> Co
 ## ---- builder state -----------------------------------------------------------------------------------------------
 
 var _dress: Acc
-var _kit: Acc
+var _ferns: Acc
 var _pieces: Dictionary = {}  ## kit piece id -> {"mesh": shared ArrayMesh (.res), "row": manifest row}
 var _placed: Array = []  ## this map's kit pieces: [id, Transform3D]
 var _glow: Acc
@@ -208,7 +215,7 @@ var _lights: Array = []  ## [x, y, z] light_lantern markers
 
 
 func _load_props() -> bool:
-	for name in ["fern", "grass", "flower"]:
+	for name in ["grass", "flower"]:  # (ferns: the kit's fern pieces since kit v3)
 		var path: String = PROP_DIR + name + ".glb"
 		if not ResourceLoader.exists(path):
 			printerr("missing prop ", path)
@@ -245,7 +252,7 @@ func _load_kit() -> bool:
 			return false
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, (found[0] as MeshInstance3D).mesh.surface_get_arrays(0))
-		mesh.surface_set_material(0, _kit_material())
+		mesh.surface_set_material(0, _kit_material(str(row.get("set", ""))))
 		scene.free()
 		var path := KIT_MESH_DIR + str(row.id) + ".res"
 		var saved := _save_mesh(mesh, path)
@@ -259,26 +266,30 @@ func _load_kit() -> bool:
 	return true
 
 
-static var _shared_kit_material: StandardMaterial3D
+static var _shared_kit_materials: Dictionary = {}
 
 
-## The kit's one material: the shared colour 1024 / normal 512 / MR 512 set; COLOR_0 (the contact shade) multiplies.
-static func _kit_material() -> StandardMaterial3D:
-	if _shared_kit_material == null:
+## One material per kit texture set (KIT_SETS): a shared colour 1024 / normal 512 / MR 512 set; COLOR_0 (the contact
+## shade) multiplies. The flora set (thin fern fronds, the flat root ring) is two-sided: no culled holes, no ink hull.
+static func _kit_material(kit_set: String = "") -> StandardMaterial3D:
+	if not _shared_kit_materials.has(kit_set):
+		var base: String = KIT_DIR + "shared/" + str(KIT_SETS[kit_set])
 		var tex := StandardMaterial3D.new()
-		tex.resource_name = "elder_kit"
-		tex.albedo_texture = load(KIT_COLOUR)
+		tex.resource_name = "elder_kit" if kit_set.is_empty() else str(KIT_SETS[kit_set])
+		tex.albedo_texture = load(base + "_colour.png")
 		tex.normal_enabled = true
-		tex.normal_texture = load(KIT_NORMAL)
-		tex.roughness_texture = load(KIT_MR)
+		tex.normal_texture = load(base + "_normal.png")
+		tex.roughness_texture = load(base + "_mr.png")
+		if kit_set == "flora":
+			tex.cull_mode = BaseMaterial3D.CULL_DISABLED
 		tex.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		tex.roughness = 1.0
 		tex.metallic = 0.0
 		tex.metallic_specular = 0.08
 		tex.vertex_color_use_as_albedo = true
 		tex.vertex_color_is_srgb = false  # (glTF COLOR_0 is linear)
-		_shared_kit_material = tex
-	return _shared_kit_material
+		_shared_kit_materials[kit_set] = tex
+	return _shared_kit_materials[kit_set]
 
 
 ## One kit piece on this map (yaw in degrees, uniform scale): a MeshInstance3D of the shared .res mesh.
@@ -452,20 +463,11 @@ func _inlay(acc: Acc, layout: Dictionary) -> void:
 	match str(layout.inlay):
 		"root_ring":
 			# Roots from the elder tree run south over the board into a ring round a moss heart.
+			# The ring itself is the kit's root_ring piece (flat inlay, _kit_and_glow); flat roots run to it from the tree.
 			for k in 5:
 				var x0 := -1.6 + k * 0.8
-				var end := Vector2(cos(-PI * 0.5 + (k - 2) * 0.5), sin(-PI * 0.5 + (k - 2) * 0.5)) * 3.3
+				var end := Vector2(cos(-PI * 0.5 + (k - 2) * 0.5), sin(-PI * 0.5 + (k - 2) * 0.5)) * 1.65
 				_flat_root(acc, _wind(Vector2(x0, -D + 0.05), end, 8, 0.25), 0.34, 0.16, ROOT, y)
-			for k in 12:
-				var a0 := TAU * float(k) / 12.0
-				var a1 := TAU * float(k + 1) / 12.0 + 0.08
-				var pts: Array = []
-				for t in 4:
-					var a := lerpf(a0, a1, t / 3.0)
-					pts.append(Vector2(cos(a), sin(a)) * (3.3 + sin(a * 5.0) * 0.08))
-				_flat_root(acc, pts, 0.3, 0.26, ROOT.lightened(0.05), y + 0.004)
-			_disc(acc, 0.0, 0.0, y, 1.0, FLAG_MOSS, 22)
-			_disc(acc, 0.0, 0.0, y + 0.004, 0.55, Color(0.95, 1.0, 0.55), 18)
 		"flag_path":
 			# Mossy flagstones from the gate (north) south across the board, then splitting east and west.
 			var z := -D + 0.35
@@ -544,6 +546,12 @@ func _verdant(name: String, x: float, z: float, yaw: float, scale: float, tint: 
 	_dress.add(_props[name], xf, func(p: Vector3, _nn: Vector3, c: Color) -> Color: return lin(sunlit(c.linear_to_srgb() * tint, p.x, p.z, 0.2)))
 
 
+## One kit fern merged into this map's Ferns surface (the shared flora set; COLOR_0 kept: the contact shade).
+func _fern(id: String, x: float, z: float, yaw_deg: float, s: float) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(Vector3.ONE * s), Vector3(x, EDGE_Y - 0.02, z))
+	_ferns.add(_pieces[id]["mesh"].surface_get_arrays(0), xf, func(_p: Vector3, _nn: Vector3, c: Color) -> Color: return c)
+
+
 ## One rotting-wood stump of the wall, moss on its jagged top.
 func _stump(x: float, z: float, h: float, r: float) -> void:
 	var tone := ROTWOOD.lerp(BARK_DARK, _rng.randf() * 0.7)
@@ -597,8 +605,9 @@ func _root_wall(a: Vector2, b: Vector2, h: float, inner: Vector2) -> void:
 ## Low clutter on a margin spot (ferns, grass, flowers, rocks): stays under 1.3 m.
 func _clutter(x: float, z: float, kind: String) -> void:
 	match kind:
-		"fern":
-			_verdant("fern", x, z, _rng.randf() * TAU, 0.7 + _rng.randf() * 0.4, Color(0.85, 1.0, 0.8))
+		"fern":  # the kit's ferns; the open front (camera side) gets the small / medium ones only
+			var pick: int = _rng.randi() % (2 if z > D else 3)
+			_fern(FERNS[pick], x, z, _rng.randf() * 360.0, 0.85 + _rng.randf() * 0.3)
 		"grass":
 			_verdant("grass", x, z, _rng.randf() * TAU, 0.8 + _rng.randf() * 0.5, Color(0.9, 1.0, 0.85))
 		"flower":
@@ -656,73 +665,44 @@ func _dressing(id: String, layout: Dictionary) -> void:
 
 ## ---- kit: trees, arch, shrine ------------------------------------------------------------------------------------
 
-func _leaf_paint(base: Color) -> Callable:
-	return func(p: Vector3, nn: Vector3, _c: Color) -> Color:
-		var top := clampf(nn.y * 0.5 + 0.5, 0.0, 1.0)
-		var col := LEAF_DARK.lerp(base, top).lerp(LEAF_GOLD, pow(top, 3.0) * 0.55)
-		return lin(col)
+## The giant elder tree: the kit's elder_tree (kit v3), turned towards the board's middle, its depth squashed to
+## ELDER_DEPTH (the generated roots reach ~3.4 m forward at 6.3 m tall; the game camera sees the tree from the front, so
+## a shallower tree keeps its front silhouette and lets the trunk stand on the back margin like the procedural one),
+## then pushed back (away from the board) until nothing of it stands on or hangs over the board. Its painted glowing
+## hollow gets a soft additive glow and light motes hang under its canopy.
+const ELDER_DEPTH := 0.55
 
 
-func _canopy(at: Vector3, r: float, scale: Vector3, base: Color = LEAF) -> void:
-	var m := SphereMesh.new()
-	m.radius = r
-	m.height = r * 2.0
-	m.radial_segments = 12
-	m.rings = 6
-	_kit.add(m.surface_get_arrays(0), Transform3D(Basis.from_scale(scale), at), _leaf_paint(base))
-
-
-## The giant elder tree: a flared trunk, buttress roots over the margin, big limbs into layered canopy clouds.
-## Its canopy stays north of the board's back edge (nothing over the board), extending out over the island's edge.
 func _elder(x: float, z: float, s: float) -> void:
-	var base := Vector3(x, EDGE_Y - 0.1, z)
-	var trunk_h := 3.3 * s
-	var segs := 5
-	for k in segs:
-		var t0 := float(k) / segs
-		var t1 := float(k + 1) / segs
-		var r0 := lerpf(1.25, 0.72, pow(t0, 0.6)) * s
-		var r1 := lerpf(1.25, 0.72, pow(t1, 0.6)) * s
-		var lean := Vector3(sin(t0 * 2.0) * 0.15, 0, -t0 * 0.25) * s
-		var lean1 := Vector3(sin(t1 * 2.0) * 0.15, 0, -t1 * 0.25) * s
-		_limb(_kit, base + lean + Vector3(0, trunk_h * t0, 0), base + lean1 + Vector3(0, trunk_h * t1, 0), r0, r1, 12, BARK.lerp(BARK_DARK, t0 * 0.4))
-	# bark ridges (dark vertical strips) and a hollow at the foot
-	for k in 7:
-		var a := TAU * float(k) / 7.0 + 0.3
-		var off := Vector3(cos(a), 0, sin(a)) * 1.05 * s
-		_limb(_kit, base + off + Vector3(0, 0.1, 0), base + off * 0.72 + Vector3(0, trunk_h * 0.75, -0.15 * s), 0.16 * s, 0.07 * s, 5, BARK_DARK)
-	_blob(_kit, base + Vector3(0, 0.6 * s, 1.0 * s), 0.45 * s, Vector3(1.0, 1.4, 0.4), Color(0.14, 0.10, 0.08), 8, 4)
-	# buttress roots arching out over the margin (they stay north of the board's back edge)
-	for k in 8:
-		var a := PI * 0.5 + (float(k) - 3.5) * 0.42 + PI
-		var dir := Vector3(cos(a), 0, -sin(a))
-		if dir.z > 0.0:
-			dir.z *= 0.35  # (roots towards the board stay short)
-		var reach := (1.9 + _rng.randf() * 0.9) * s
-		var p0 := base + dir * 0.7 * s + Vector3(0, 0.9 * s, 0)
-		var p1 := base + dir * (reach * 0.6) + Vector3(0, 0.45 * s, 0)
-		var p2 := base + dir * reach + Vector3(0, 0.0, 0)
-		if (p2.z > -D - 0.25) and absf(p2.x) < W:
-			p2.z = -D - 0.3
-			p1.z = minf(p1.z, -D - 0.35)
-		_limb(_kit, p0, p1, 0.32 * s, 0.22 * s, 7, ROOT.lerp(BARK, 0.4))
-		_limb(_kit, p1, p2, 0.22 * s, 0.07 * s, 6, ROOT.lerp(BARK, 0.4))
-		if k % 2 == 0:
-			_blob(_kit, p1 + Vector3(0, 0.15 * s, 0), 0.28 * s, Vector3(1.3, 0.45, 1.0), MOSS_CAP, 8, 3)
-	# limbs and canopy clouds
-	var top := base + Vector3(0.15 * s, trunk_h, -0.25 * s)
-	var limbs := [[-2.6, 1.0, -0.4], [2.7, 0.9, -0.5], [-1.2, 1.6, -1.2], [1.3, 1.7, -1.1], [0.0, 1.3, -2.0], [-3.6, 0.4, -1.4], [3.6, 0.5, -1.5]]
-	for l in limbs:
-		var tip: Vector3 = top + Vector3(l[0], l[1], l[2]) * s
-		_limb(_kit, top - Vector3(0, 0.8 * s, 0), tip, 0.42 * s, 0.16 * s, 7, BARK)
-		var c := tip + Vector3(0, 0.5 * s, 0)
-		c.z = minf(c.z, -D - 1.9)  # (the crown never overhangs the board)
-		_canopy(c, 1.5 * s, Vector3(1.35, 0.62, 1.0), LEAF.lerp(LEAF_GOLD, _rng.randf() * 0.3))
-	_canopy(top + Vector3(0, 2.0 * s, -1.3 * s), 2.0 * s, Vector3(1.5, 0.62, 1.0), LEAF.lerp(LEAF_GOLD, 0.25))
-	# glowing motes hanging under the canopy (fake light: unshaded discs)
-	for k in 8:
-		var p := top + Vector3(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-0.5, 0.8), _rng.randf_range(-2.5, -1.0)) * s
+	var yaw := 0.0 if absf(x) < 2.0 else rad_to_deg(atan2(-x, -z)) * 0.7  # (corner trees turn in towards the board)
+	var scale := ELDER_HEIGHT * s / float(_pieces["elder_tree"]["row"]["size_godot_whd"][1])
+	var at := Vector2(x, z)
+	var away := at.normalized()
+	var verts: PackedVector3Array = _pieces["elder_tree"]["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var face := Basis(Vector3.UP, deg_to_rad(yaw))
+	var basis := face * Basis.from_scale(Vector3(scale, scale, scale * ELDER_DEPTH))
+	for step in 60:
+		var hit := false
+		for v in verts:
+			var w := basis * v + Vector3(at.x, EDGE_Y - 0.03, at.y)
+			if w.y > 0.1 and absf(w.x) < W + 0.1 and absf(w.z) < D + 0.1:
+				hit = true
+				break
+		if not hit:
+			break
+		at += away * 0.1
+	_placed.append(["elder_tree", Transform3D(basis, Vector3(at.x, EDGE_Y - 0.03, at.y))])
+	_elder_at = Vector3(at.x, EDGE_Y, at.y)
+	var anchor: Array = _pieces["elder_tree"]["row"]["lights"][0]
+	var hollow := Vector3(at.x, EDGE_Y, at.y) + basis * Vector3(anchor[0], anchor[1], anchor[2])
+	_glow.fan(hollow + face * Vector3(0, 0, 0.3 * scale), 0.45 * scale, lin(Color(0.80, 1.0, 0.55, 0.5)), lin(Color(0.6, 1.0, 0.4, 0.0)), 12, face * Basis(Vector3.RIGHT, PI * 0.5))
+	for k in 8:  # glowing motes hanging under the canopy (fake light: unshaded discs), off the board
+		var p := _elder_at + face * Vector3(_rng.randf_range(-2.6, 2.6), _rng.randf_range(2.4, 3.6), _rng.randf_range(-1.5, 0.6)) * s
+		p.z = minf(p.z, -D - 0.6)
 		_glow.fan(p, 0.18, lin(Color(1.0, 0.92, 0.55, 0.85)), lin(Color(1.0, 0.85, 0.4, 0.0)), 8, Basis(Vector3.RIGHT, PI * 0.5))
+
+
+var _elder_at := Vector3.ZERO
 
 
 ## A smaller grove tree (corner / side): the kit's corner tree, turned so its long canopy runs along the wall.
@@ -774,6 +754,9 @@ func _glow_caps() -> void:
 func _kit_and_glow(layout: Dictionary) -> void:
 	var e: Array = layout.elder
 	_elder(float(e[0]), float(e[1]), float(e[2]))
+	if str(layout.inlay) == "root_ring":  # the Heart's centrepiece: the kit's flat root ring round the moss heart
+		_piece("root_ring", 0.0, 0.0, 8.0, 1.0, BOARD_Y + 0.004)
+		_glow.fan(Vector3(0.0, BOARD_Y + 0.066, 0.0), 1.1, lin(Color(0.85, 1.0, 0.5, 0.3)), lin(Color(0.7, 1.0, 0.4, 0.0)), 18)
 	for t in layout.trees:
 		_tree(float(t[0]), float(t[1]), float(t[2]))
 	if not (layout.arch as Array).is_empty():
@@ -788,16 +771,10 @@ func _kit_and_glow(layout: Dictionary) -> void:
 	_piece("fallen_log", lx, -D - 1.35, 8.0 if lx < 0.0 else 172.0, 0.85)
 
 
-func _kit_mesh() -> ArrayMesh:
+func _ferns_mesh() -> ArrayMesh:
 	var out := ArrayMesh.new()
-	var kit_material := StandardMaterial3D.new()
-	kit_material.resource_name = "grove_kit"
-	kit_material.vertex_color_use_as_albedo = true
-	kit_material.vertex_color_is_srgb = false
-	kit_material.roughness = 1.0
-	kit_material.metallic_specular = 0.08
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _kit.arrays())
-	out.surface_set_material(0, kit_material)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _ferns.arrays())
+	out.surface_set_material(0, _kit_material("flora"))
 	return out
 
 
@@ -842,8 +819,7 @@ func _marker(root: Node3D, node_name: String, at: Vector3) -> void:
 ## Mote emitters (client/arena_props.gd add_grove_island): over the margins and under the canopies, never in front.
 func _motes(layout: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	var e: Array = layout.elder
-	out.append(Vector3(float(e[0]), 3.5, float(e[1]) + 1.2))
+	out.append(Vector3(_elder_at.x, 3.8, minf(_elder_at.z + 1.2, -D - 0.6)))
 	for t in layout.trees:
 		out.append(Vector3(float(t[0]), 2.2, float(t[1]) + 0.8))
 	out.append(Vector3(-W - 1.5, 1.0, 0.0))
@@ -876,7 +852,7 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = int(layout.seed)
 	_dress = Acc.new()
-	_kit = Acc.new()
+	_ferns = Acc.new()
 	_placed = []
 	_glow = Acc.new()
 	_lights = []
@@ -893,8 +869,8 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	dress_material.metallic_specular = 0.08
 	dress_mesh.surface_set_material(0, dress_material)
 	dress_mesh = _save_mesh(dress_mesh, MESH_DIR + id + "_dressing.res")
-	var kit_mesh := _save_mesh(_kit_mesh(), MESH_DIR + id + "_kit.res")
-	if floor_mesh == null or dress_mesh == null or kit_mesh == null:
+	var ferns_mesh := _save_mesh(_ferns_mesh(), MESH_DIR + id + "_ferns.res")
+	if floor_mesh == null or dress_mesh == null or ferns_mesh == null:
 		return {}
 	var map := _map_json(id, layout)
 	var root_node := Node3D.new()
@@ -906,7 +882,7 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 	ground.set_meta("toon_no_outline", true)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_instance(root_node, "Dressing", dress_mesh)
-	_instance(root_node, "Kit", kit_mesh)
+	_instance(root_node, "Ferns", ferns_mesh)
 	var pieces_node := Node3D.new()
 	pieces_node.name = "KitPieces"
 	root_node.add_child(pieces_node)
@@ -936,13 +912,14 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 		printerr("cannot save ", scene_path)
 		return {}
 	root_node.free()
-	var f := FileAccess.open(MAP_DIR + id + ".json", FileAccess.WRITE)
-	f.store_string(JSON.stringify(map, "\t", false))
-	f.close()
+	if not OS.get_cmdline_user_args().has("--keep-json"):  # (--keep-json: art only; the map data has another owner)
+		var f := FileAccess.open(MAP_DIR + id + ".json", FileAccess.WRITE)
+		f.store_string(JSON.stringify(map, "\t", false))
+		f.close()
 	var per_mesh := {}
 	var tris := 0
 	var surfaces := 0
-	for pair in [["floor", floor_mesh], ["dressing", dress_mesh], ["kit", kit_mesh]]:
+	for pair in [["floor", floor_mesh], ["dressing", dress_mesh], ["ferns", ferns_mesh]]:
 		var t := 0
 		for s in pair[1].get_surface_count():
 			t += pair[1].surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3
@@ -950,12 +927,12 @@ func _build(id: String, layout: Dictionary) -> Dictionary:
 		per_mesh[pair[0]] = t
 		tris += t
 	var bytes := 0
-	for suffix in ["_floor.res", "_dressing.res", "_kit.res"]:
+	for suffix in ["_floor.res", "_dressing.res", "_ferns.res"]:
 		bytes += FileAccess.get_file_as_bytes(MESH_DIR + id + suffix).size()
 	per_mesh["kit_pieces"] = piece_tris
 	return {"triangles": tris + piece_tris, "triangles_by_mesh": per_mesh, "draw_surfaces": surfaces,
 		"kit_piece_draws": _placed.size(), "kit_pieces": counts, "mesh_bytes": bytes,
-		"shared_kit": "art/props/elder_grove/meshes/*.res + shared colour1024/normal512/MR512 (not per map)",
+		"shared_kit": "art/props/elder_grove/meshes/*.res + shared sets kit / flora / tree, each colour1024/normal512/MR512 (not per map)",
 		"scene_bytes": FileAccess.get_file_as_bytes(scene_path).size(), "lights": _lights.size(), "cover": 0}
 
 
@@ -968,7 +945,7 @@ func run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MESH_DIR))
-	var only := OS.get_cmdline_user_args()
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return not str(a).begins_with("--"))
 	var all := layouts()
 	var manifest_path := SCENE_DIR + "manifest.json"
 	var manifest: Dictionary = {}

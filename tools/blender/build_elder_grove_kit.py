@@ -57,8 +57,8 @@ PIECES = {
     "vine_gate":      (["part_6"], "x", 4.4, 3000, None),
     "stone_lantern":  (["part_7"], "z", 1.5, 1200, None),
     "moss_shrine":    (["part_12", "part_13"], "x", 2.6, 2500, None),
-    "glowcap_a":      (["part_9", "part_15", "part_17"], "z", 1.5, 4000, "glowcap"),
-    "glowcap_b":      (["part_10", "part_11", "part_14", "part_16"], "z", 1.5, 4000, "glowcap"),
+    "glowcap_a":      (["part_9", "part_15", "part_17"], "z", 1.5, 1700, "glowcap"),
+    "glowcap_b":      (["part_10", "part_11", "part_14", "part_16"], "z", 1.5, 1700, "glowcap"),
 }
 # part_8 is a near-duplicate of part_7 (same lantern, re-rolled): not shipped (no unused download).
 UNUSED = {"part_8": "near-duplicate of part_7 (stone lantern)"}
@@ -225,14 +225,14 @@ def arrays_of(me):
             np.ascontiguousarray(uv[tl[first]], dtype="<f4"), np.ascontiguousarray(inv, dtype="<u4"))
 
 
-def simplify(simp, pos, nrm, uv, idx, cap):
+def simplify(simp, pos, nrm, uv, idx, cap, error=MESHOPT_ERROR, options=MESHOPT_OPTIONS, weights=MESHOPT_WEIGHTS):
     attrs = np.ascontiguousarray(np.hstack([nrm, uv]), dtype="<f4")
-    weights = np.array(MESHOPT_WEIGHTS, dtype="<f4")
+    weights = np.array(weights, dtype="<f4")
     dest = np.empty_like(idx)
     err = ctypes.c_float()
     target = min(len(idx), cap * 3)
     n = simp(dest.ctypes.data, idx.ctypes.data, len(idx), pos.ctypes.data, len(pos), 12, attrs.ctypes.data, 20,
-             weights.ctypes.data, 5, None, target, MESHOPT_ERROR, MESHOPT_OPTIONS, ctypes.byref(err))
+             weights.ctypes.data, 5, None, target, error, options, ctypes.byref(err))
     assert n > 0 and n % 3 == 0 and n <= len(idx), n
     used, remap = np.unique(dest[:n], return_inverse=True)
     return pos[used], nrm[used], uv[used], remap.reshape(-1, 3), float(err.value)
@@ -412,7 +412,215 @@ def main():
                             "source_triangles": manifest["source_triangles"]}))
 
 
-def render_preview(pieces, sources, folder):
+# ---- kit v3: the flora set + the elder tree (2026-12-05) ------------------------------------------------------------
+# Six FBXs from the 3d-model-creater bot (docs/art/elder_grove_prompts.md, Boss 2026-12-05), each with its own
+# 4 x 4096 maps, ~0.15-0.7 units. Same process as the sheet above; differences:
+#   * each FBX is its own piece (the elder tree's 18 meshes, trunk / roots and 16 canopy clumps, joined into one);
+#     the single-prop files import lying on +Y and are turned Z-up; fitted to a game size per piece;
+#   * TWO more shared texture sets, each colour 1024 / normal 512 / MR 512:
+#       "flora": the ferns and the root ring, each piece's 4096 maps box-filtered into one quadrant (colour 512 /
+#                data 256), its UVs scaled into that quadrant (small props: 512 is ~2x what the game camera shows);
+#       "tree":  the elder tree alone (the hero prop, the biggest thing on the island) at the full set;
+#     both graded to the grove palette like the kit (grade()), metallic 0;
+#   * root_ring is a flat floor inlay: fitted 3.6 m across, flattened to FLAT_TOP metres and its normals set straight
+#     up (a floor decal; the relief stays in the normal map), because the boards keep nothing over 0.1 m;
+#   * the elder tree's glowing hollow is a painted patch (not a cavity): its anchor (bright yellow-green texels low on
+#     the trunk's front) goes in the manifest's "lights", where the map builder puts a soft additive glow;
+#   * ground_tile is not shipped (see FLORA_UNUSED).
+FLORA_SRC = os.path.join(ROOT, "art_source", "props", "elder_grove")
+FLORA_COLOUR, FLORA_DATA = 1024, 512
+FLAT_TOP = 0.06
+# piece -> (source fbx, y-up source, fit axis, metres, triangle cap, texture set, quadrant (col, row) or None, flatten)
+FLORA = {
+    "fern_small":  ("fern_small.fbx", True, "z", 0.4, 300, "flora", (0, 1), None),
+    "fern_medium": ("fern_medium.fbx", True, "z", 0.7, 500, "flora", (1, 1), None),
+    "fern_large":  ("fern_large.fbx", True, "z", 1.1, 800, "flora", (0, 0), None),
+    "root_ring":   ("root_ring.fbx", True, "x", 3.6, 2500, "flora", (1, 0), FLAT_TOP),
+    "elder_tree":  ("elder_tree.fbx", False, "z", 6.4, 33000, "tree", None, None),
+}
+FLORA_SETS = {"flora": "elder_flora", "tree": "elder_tree"}
+# Error bound: the kit's 0.1 stopped the thin fern cards and the tree's 16 clumps at 3.9-4.8k / 33k triangles; the
+# caps are the game-camera judgement (--preview), so the bound only lets the collapse reach them.
+FLORA_ERROR = 0.5
+# The elder tree keeps its seams (options 0): permissive collapse at 10k / 20k streaked its canopy and roots with
+# smeared UV islands in the game-camera previews (build/elder_kit/v3/tree_weights.png, tree_caps.png); with seams locked
+# the collapse stops near 33k (its many small UV islands; welding normals does not move it: seam_probe.py), which
+# the previews show clean. Its cap is that floor: the hero prop, paid for by the glow caps (4000 -> 1700, kit v3:
+# the v3 previews, build/elder_kit/v3/contact_caps.png, show them unchanged at the game's size) and small fern caps.
+FLORA_SIMPLIFY = {"elder_tree": (0, MESHOPT_WEIGHTS)}
+FLORA_OPTIONS = 32  # permissive: these files are cut into many small UV islands; with seams locked they stop at 2-5x the cap
+FLORA_UNUSED = {
+    "ground_tile.fbx": "not shipped: a 0.14 x 0.25 bevelled slab (not a 2 x 2 m square) whose top bakes six raised "
+                       "mushroom discs and an outlined rim; a square crop would repeat those discs on a 4 m grid across "
+                       "the 16 x 9 board (build/elder_kit/v3/ground_tile_repeat.png) and its edges do not tile, while "
+                       "the floor must stay seamless. The boards keep the seamless painted dirt / grass with the "
+                       "builder's moss / loam vertex patches (the concept's look).",
+    "zorx_pieces_sheet.fbx": "the bot's source sheet (two junk pieces): ignored",
+}
+
+
+def pixels_of(img):
+    w, h = img.size
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    return buf.reshape(h, w, 4)
+
+
+def box_down(px, size):
+    h, w = px.shape[:2]
+    f = h // size
+    return px[:f * size, :f * size].reshape(size, f, size, f, 4).mean((1, 3))
+
+
+def build_flora(preview):
+    simp = meshopt()
+    sets = {}
+    for k in FLORA_SETS:
+        mr0 = np.ones((FLORA_DATA, FLORA_DATA, 4), dtype=np.float32)
+        mr0[..., 2] = 0.0
+        sets[k] = {"colour": np.zeros((FLORA_COLOUR, FLORA_COLOUR, 4), dtype=np.float32),
+                   "normal": np.zeros((FLORA_DATA, FLORA_DATA, 4), dtype=np.float32), "mr": mr0}
+    rows, pieces, sources, idents = [], [], {}, {}
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for name, (fbx, yup, axis, size, cap, tset, quad, flat) in FLORA.items():
+        path = os.path.join(FLORA_SRC, fbx)
+        idents[fbx] = {"bytes": os.path.getsize(path), "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest()}
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=path)
+        new = [o for o in bpy.data.objects if o not in before]
+        meshes = [o for o in new if o.type == 'MESH']
+        me = bpy.data.meshes.new(name + "_src")
+        bm = bmesh.new()
+        for o in meshes:  # (the tree: trunk / roots and canopy clumps joined; one material on all of them)
+            o.data.transform(o.matrix_world)
+            bm.from_mesh(o.data)
+        bm.to_mesh(me)
+        bm.free()
+        if yup:
+            me.transform(Matrix.Rotation(np.pi / 2, 4, 'X'))  # lying on +Y -> Blender +Z up (y' = -z, z' = y)
+        mat = meshes[0].data.materials[0]
+        role = {}
+        for n in mat.node_tree.nodes:
+            if n.type == 'TEX_IMAGE' and n.image and n.outputs["Color"].links:
+                link = n.outputs["Color"].links[0]
+                role["normal" if link.to_node.type == 'NORMAL_MAP' else link.to_socket.name.lower()] = n.image
+        dst = sets[tset]
+        c_px = pixels_of(role["base color"])
+        if quad is None:
+            cs, ds, qx, qy = FLORA_COLOUR, FLORA_DATA, 0, 0
+        else:
+            cs, ds, qx, qy = FLORA_COLOUR // 2, FLORA_DATA // 2, quad[0], quad[1]
+        dst["colour"][qy * cs:(qy + 1) * cs, qx * cs:(qx + 1) * cs] = box_down(c_px, cs)
+        dst["normal"][qy * ds:(qy + 1) * ds, qx * ds:(qx + 1) * ds] = box_down(pixels_of(role["normal"]), ds)
+        dst["mr"][qy * ds:(qy + 1) * ds, qx * ds:(qx + 1) * ds, 1] = box_down(pixels_of(role["roughness"]), ds)[..., 0]
+        maps = {k: list(v.size) for k, v in role.items()}
+        for o in new:
+            bpy.data.objects.remove(o, do_unlink=True)
+        co = np.zeros(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        lo, hi = co.min(0), co.max(0)
+        fit = size / float(hi["xyz".index(axis)] - lo["xyz".index(axis)])
+        pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
+        xf = Matrix.Scale(fit, 4) @ Matrix.Translation(-pivot)
+        if flat:
+            xf = Matrix.Diagonal((1.0, 1.0, flat / (fit * float(hi[2] - lo[2])), 1.0)) @ xf
+        me.transform(xf)
+        me.update()
+        me.calc_loop_triangles()
+        src_tris = len(me.loop_triangles)
+        pos, nrm, uvs, idx = arrays_of(me)
+        src_uv = uvs.copy()
+        if quad is not None:  # into this piece's quadrant of its set
+            uvs = np.ascontiguousarray((np.clip(uvs, 0.0, 1.0) + np.array(quad, dtype=np.float32)) * 0.5, dtype="<f4")
+        if flat:  # a floor decal: every normal straight up (the painted relief stays in the normal map)
+            nrm = np.ascontiguousarray(np.tile(np.array([0, 0, 1], dtype="<f4"), (len(nrm), 1)))
+        p2, n2, u2, faces, err = simplify(simp, pos, nrm, uvs, idx, cap, FLORA_ERROR, *FLORA_SIMPLIFY.get(name, (FLORA_OPTIONS, MESHOPT_WEIGHTS)))
+        out_me = build_mesh(name, p2, n2, u2, faces)
+        tris = len(out_me.polygons)
+        piece = bpy.data.objects.new(name, out_me)
+        bpy.context.scene.collection.objects.link(piece)
+        src_ob = bpy.data.objects.new(name + "_src", me)
+        bpy.context.scene.collection.objects.link(src_ob)
+        sources[name] = src_ob
+        pieces.append(piece)
+        dims = p2.max(0) - p2.min(0)
+        lights = []
+        if name == "elder_tree":  # the glowing hollow: bright yellow-green texels low on the trunk, Godot (x, y, z)
+            ch, cw = c_px.shape[:2]
+            tex = c_px[np.clip((src_uv[:, 1] % 1) * ch, 0, ch - 1).astype(int),
+                       np.clip((src_uv[:, 0] % 1) * cw, 0, cw - 1).astype(int), :3]
+            glow = (tex[:, 1] > 0.6) & (tex[:, 0] > 0.45) & (tex[:, 2] < 0.5) & (pos[:, 2] < size * 0.3)
+            if glow.sum() > 20:
+                c = np.median(pos[glow], 0)
+                lights = [[round(float(c[0]), 3), round(float(c[2]), 3), round(float(-c[1]), 3)]]
+            log("elder hollow texels", int(glow.sum()), lights)
+        rows.append({"id": name, "set": tset, "source": "art_source/props/elder_grove/" + fbx, "source_maps": maps,
+                     "source_meshes": len(meshes), "source_triangles": src_tris, "triangles": tris,
+                     "keep": round(tris / src_tris, 4), "simplification_error": round(err, 5),
+                     "size_godot_whd": [round(float(dims[0]), 3), round(float(dims[2]), 3), round(float(dims[1]), 3)],
+                     "fit_axis": axis, "fit_metres": size, "normalization_scale": round(fit, 4), "flatten_to": flat,
+                     "foot_y": 0.0, "atlas_quadrant": list(quad) if quad else None, "recolour": "grade",
+                     "lights": lights,
+                     "authoring_glb": "art_source/props/elder_grove/kit_parts/%s.glb" % name,
+                     "runtime_path": "meshes/%s.res" % name})
+        log(name, src_tris, "->", tris, "tris, error", round(err, 4), rows[-1]["size_godot_whd"])
+        for img in list(bpy.data.images):
+            bpy.data.images.remove(img)
+    os.makedirs(SHARED, exist_ok=True)
+    textures, brightness, game_colour = {}, {}, {}
+    for k, base in FLORA_SETS.items():
+        brightness[k] = grade(sets[k]["colour"])
+        game_colour[k] = save_png(sets[k]["colour"], FLORA_COLOUR, FLORA_COLOUR, FLORA_COLOUR,
+                                  os.path.join(SHARED, base + "_colour.png"), 'sRGB')
+        save_png(sets[k]["normal"], FLORA_DATA, FLORA_DATA, FLORA_DATA, os.path.join(SHARED, base + "_normal.png"), 'Non-Color')
+        save_png(sets[k]["mr"], FLORA_DATA, FLORA_DATA, FLORA_DATA, os.path.join(SHARED, base + "_mr.png"), 'Non-Color')
+        textures[k] = {"colour": "shared/%s_colour.png" % base, "normal": "shared/%s_normal.png" % base,
+                       "mr": "shared/%s_mr.png" % base}
+    log("flora / tree graded to the grove palette, brightness x", brightness)
+    if preview:
+        for k in FLORA_SETS:
+            gm = bpy.data.materials.new("elder_" + k)
+            gm.use_nodes = True
+            t = gm.node_tree.nodes.new("ShaderNodeTexImage")
+            t.image = game_colour[k]
+            gm.node_tree.links.new(t.outputs["Color"], gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+            for o in pieces:
+                if FLORA[o.name][5] == k:
+                    for oo in (o, sources[o.name]):
+                        oo.data.materials.clear()
+                        oo.data.materials.append(gm)
+        render_preview(pieces, sources, preview, start=20)
+    os.makedirs(PARTS_DIR, exist_ok=True)
+    for ob in pieces:
+        bpy.ops.object.select_all(action='DESELECT')
+        ob.data.materials.clear()
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.export_scene.gltf(filepath=os.path.join(PARTS_DIR, ob.name + ".glb"), export_format='GLB',
+                                  use_selection=True, export_animations=False, export_lights=False, export_cameras=False,
+                                  export_yup=True, export_vertex_color='ACTIVE', export_materials='NONE')
+    mpath = os.path.join(OUT, "manifest.json")
+    manifest = json.load(open(mpath))
+    manifest["version"] = 3
+    manifest["parts"] = [r for r in manifest["parts"] if r.get("set") not in FLORA_SETS] + rows
+    manifest["flora"] = {
+        "added": "2026-12-05 (kit v3)", "sources": idents, "unused": FLORA_UNUSED, "sets": textures,
+        "texture_budget": {"colour": FLORA_COLOUR, "normal": FLORA_DATA, "metallic_roughness": FLORA_DATA},
+        "atlas": "flora: 2 x 2 quadrants, each piece's 4096 maps box-filtered to 512 (colour) / 256 (data); "
+                 "tree: the elder tree's 4096 maps box-filtered to the full 1024 / 512 / 512",
+        "mood": "each set graded like the kit (mix %.1f, saturation x%.2f), brightness x%s; metallic 0"
+                % (GRADE_MIX, GRADE_SATURATION, brightness),
+        "converter": "tools/blender/build_elder_grove_kit.py -- --flora-only",
+    }
+    manifest["exported_triangles"] = sum(r["triangles"] for r in manifest["parts"])
+    with open(mpath, "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    log("FLORA DONE", json.dumps({r["id"]: [r["triangles"], r["size_godot_whd"]] for r in rows}))
+
+
+def render_preview(pieces, sources, folder, start=0):
     """Per piece: source (left) | derivative (right) next to a 1.35 m post, at the game overview camera's angle
     (tools/maps/elder_map_shots.gd: from (0, 16.5, 14), ~50 degrees down) at ~2x the 1280x720 game's pixels per metre,
     and a front view. Workbench, textured with the recoloured shared colour."""
@@ -454,10 +662,15 @@ def render_preview(pieces, sources, folder):
             cd.ortho_scale = max(span_x, vis_h)
             cam.location = Vector((0.25, 0, tall / 2)) + dvec * 60
             cam.rotation_euler = (-dvec).to_track_quat('-Z', 'Y').to_euler()
-            sc.render.filepath = os.path.join(folder, "%02d_%s_%s.png" % (i, ob.name, vn))
+            sc.render.filepath = os.path.join(folder, "%02d_%s_%s.png" % (start + i, ob.name, vn))
             bpy.ops.render.render(write_still=True)
         src.location = ob.location = (0, 0, 0)
     bpy.data.objects.remove(ref, do_unlink=True)
 
 
-main()
+if __name__ == "__main__":
+    _a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    _preview = _a[_a.index("--preview") + 1] if "--preview" in _a else None
+    if "--flora-only" not in _a:
+        main()
+    build_flora(_preview)

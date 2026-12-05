@@ -20,4 +20,21 @@ godot --headless --path . --import
 godot --headless --path . --script res://tools/maps/build_elder_grove.gd
 ```
 
-Not in the kit (still procedural in the builder): elder tree, ground tile / edge, cliff corner, wall end cap, root inlay / ring, flagstones, stepping stones, ferns, bush, hanging vines, sun dapple, canopy backdrop. cliff_edge and root_wall are converted but not placed yet.
+## Kit v3 (2026-12-05): ferns, root ring, elder tree
+
+Sources (3d-model-creater bot, gitignored in `art_source/props/elder_grove/`, sha256 / bytes in `manifest.json` "flora"): `fern_small/medium/large.fbx`, `root_ring.fbx`, `elder_tree.fbx` (18 meshes joined), concept PNGs beside them. Same builder, `build_flora()` (`-- --flora-only` rebuilds only these):
+
+| piece | source tris | game tris | size w x h x d (m) | notes |
+| --- | ---: | ---: | --- | --- |
+| fern_small | 224,432 | 293 | 0.54 x 0.39 x 0.59 | permissive collapse (UV islands), flora set |
+| fern_medium | 257,022 | 493 | 0.98 x 0.68 x 0.94 | |
+| fern_large | 295,246 | 799 | 1.74 x 1.07 x 1.66 | side / back margins only |
+| root_ring | 120,804 | 2,497 | 3.60 x 0.06 x 3.59 | flattened floor inlay, normals up (relief in the normal map) |
+| elder_tree | 2,089,966 | 32,998 | 7.94 x 6.34 x 6.82 | seams locked (permissive 10k / 20k streaked the UVs); maps scale it 7.2 m x layout scale, depth x0.55 |
+
+- Two more shared sets, each colour 1024 / normal 512 / MR 512, graded to the grove palette like the kit: `elder_flora_*` (four quadrants: the ferns and the ring) and `elder_tree_*` (the tree alone). Flora material is two-sided.
+- Glow caps 4,000 -> 1,700 tris each (unchanged at the game camera; pays for the tree).
+- `ground_tile.fbx` is NOT shipped: a 0.14 x 0.25 bevelled slab with six baked mushroom discs and an outlined rim; cropped square it repeats those discs on a visible grid (`build/elder_kit/v3/ground_tile_repeat.png`) and its edges do not tile. The floor stays the seamless painted dirt / grass with vertex-colour moss patches.
+- In the maps: the elder tree replaces the procedural one (Heart centre-north, Gate north-west, Shrine north-east, pushed back until nothing is over the board), the root ring is the Heart's centrepiece, kit ferns replace the verdant fern (merged into one `<map>_ferns.res` surface per map, small / medium on the open front).
+
+Still procedural in the builder: cliff corner, wall end cap, flagstones, stepping stones, bush, hanging vines, sun dapple, canopy backdrop. cliff_edge and root_wall are converted but not placed yet.
