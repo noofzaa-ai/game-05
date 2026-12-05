@@ -1220,9 +1220,16 @@ func _play_move(key: String, id: int) -> void:
 	var fighter: Fighter = _session.fighters[id]
 	var body = _session.bodies[id]
 	var hitbox: Vector3 = body.position + Vector3(0.0, 1.0, 0.0)
+	var extra := {"hitbox": hitbox}
 	if not fighter.move_id.is_empty() and _combat_data.moves.has(fighter.move_id):
 		hitbox = Combat.hitbox_world(body, fighter, _combat_data).get_center()
-	_effects.play(key, _fighter_context(id, Effects.context(hitbox, body.position, Vector2(fighter.direction), _color_of(id), {"hitbox": hitbox})))
+		extra["hitbox"] = hitbox
+		var move: Dictionary = _combat_data.moves[fighter.move_id]
+		# (an ink sigil wind-up lasts the real startup and covers the real hit box: client/vfx/ink_recipe.gd)
+		extra["telegraph_seconds"] = float(move["startup"]) / 60.0 / maxf(0.1, fighter.attack_speed_factor())
+		var reach = move.get("hit_size", Vector3(2.0, 1.0, 2.0))  # (a Vector3 once loaded, an Array in raw data)
+		extra["telegraph_size"] = maxf(float(reach[0]), float(reach[2]))
+	_effects.play(key, _fighter_context(id, Effects.context(hitbox, body.position, Vector2(fighter.direction), _color_of(id), extra)))
 
 
 ## Plays an effect key centered on fighter `id` (at = its chest). `color` replaces its own color.
@@ -1421,6 +1428,9 @@ func _update_hitbox_views() -> void:
 ## fighter, built once; each frame only moves it and sets shader uniforms.
 func _show_telegraph(id: int, shape: Dictionary, clock: float) -> void:
 	var quad: MeshInstance3D = _telegraph_views.get(id)
+	if not shape.is_empty() and _effects != null and _effects.recipes != null and _session.fighters.has(id) \
+			and _effects.recipes.hides_warning(str(_session.fighters[id].move_id)):
+		shape = {}  # (this move's warning is its ink sigil, drawn by the effects: data/vfx/ink_recipes.json hide_warning)
 	if shape.is_empty():
 		if quad != null:
 			quad.visible = false

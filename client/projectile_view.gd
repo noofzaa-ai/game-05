@@ -11,6 +11,13 @@ extends Node3D
 const Effects := preload("res://client/effects.gd")
 const AREA_SHADER := preload("res://client/vfx/area_telegraph.gdshader")
 const InkVfx := preload("res://client/vfx/ink_vfx.gd")
+## Ink VFX prototypes (vfx-artist 2026-12-05): a look listed in data/vfx/ink_recipes.json "projectiles" / "areas" flies as
+## ONE comet brush quad (instead of a sphere + glow + 6 trail glows) and winds up as an ink sigil, tinted by projectile /
+## area id prefix; its impact / burst plays in the same colour (ctx colour of the recipe).
+const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
+const BRUSH_SHADER := preload("res://client/vfx/ink_brush.gdshader")
+const INK_ATLAS := preload("res://art/vfx/ink/ink_atlas.png")
+const GLYPH_ATLAS := preload("res://art/vfx/ink/glyphs.png")
 
 ## Client-side look of each kind (the rules only name the look).
 const LOOKS := {
@@ -43,9 +50,12 @@ var _gold_core_material: StandardMaterial3D
 var _gold_sphere: SphereMesh
 var _quad: QuadMesh
 var _sphere: SphereMesh
+var _ink = null  ## client/vfx/ink_recipe.gd
+var _brush_mats: Dictionary = {}  ## [kind, colour html] -> ShaderMaterial (shared: one per tint)
 
 
 func _ready() -> void:
+	_ink = InkRecipe.shared()
 	_build_resources()
 
 
@@ -64,7 +74,7 @@ func show_state(sim) -> void:
 		seen[id] = true
 		var node: Node3D = _shots.get(id)
 		if node == null:
-			node = _build_shot(str(sim.combat.projectiles[shot["def"]]["look"]))
+			node = _build_shot(str(sim.combat.projectiles[shot["def"]]["look"]), str(shot["def"]))
 			_shots[id] = node
 		_place_shot(node, shot["pos"], shot["vel"])
 	for id in _shots.keys():
@@ -77,7 +87,7 @@ func show_state(sim) -> void:
 		marked[id] = true
 		var circle: MeshInstance3D = _areas.get(id)
 		if circle == null:
-			circle = _build_area(str(sim.combat.areas[area["def"]]["look"]), float(area["radius"]))
+			circle = _build_area(str(sim.combat.areas[area["def"]]["look"]), float(area["radius"]), str(area["def"]))
 			circle.position = Vector3(area["pos"]) + Vector3(0.0, AREA_LIFT, 0.0)
 			_areas[id] = circle
 		var progress := clampf(float(area["age"]) / maxf(1.0, float(area["delay"])), 0.0, 1.0)
@@ -97,16 +107,19 @@ func handle_events(events: Array, color_of: Callable) -> void:
 		match str(event["type"]):
 			"projectile_fired":
 				var at: Vector3 = event["pos"]
-				effects.play("shot/" + ("arrow" if str(event["look"])=="jade_arrow" else str(event["look"])), Effects.context(at, Vector3(at.x, at.y - 0.6, at.z), event["dir"], color_of.call(int(event["player"]))))
+				var fired_tint = _ink.tint_of(_ink.projectiles, str(event["look"]), str(event.get("projectile", ""))) if _ink != null else null
+				effects.play("shot/" + ("arrow" if str(event["look"])=="jade_arrow" else str(event["look"])), Effects.context(at, Vector3(at.x, at.y - 0.6, at.z), event["dir"], fired_tint if fired_tint != null else color_of.call(int(event["player"]))))
 			"projectile_ended":
 				if str(event["reason"]) in ["blocked", "spent", "gone"]:
 					continue  # (the block effect shows a block; a shot that just runs out of range fades, no ring in mid-air)
 				var end: Vector3 = event["pos"]
 				var look: String = _look_of_shot(event)
-				effects.play("shot_end/" + ("arrow" if look=="jade_arrow" else look), Effects.context(end, Vector3(end.x, maxf(0.0, end.y - 0.6), end.z), Vector2.RIGHT, LOOKS.get(look, {}).get("color", Color.WHITE)))
+				var end_tint = _ink.tint_of(_ink.projectiles, look, str(event.get("projectile", ""))) if _ink != null else null
+				effects.play("shot_end/" + ("arrow" if look=="jade_arrow" else look), Effects.context(end, Vector3(end.x, maxf(0.0, end.y - 0.6), end.z), Vector2.RIGHT, end_tint if end_tint != null else LOOKS.get(look, {}).get("color", Color.WHITE)))
 			"area_detonated":
 				var center: Vector3 = event["pos"]
-				effects.play("area_burst/" + str(event["look"]), Effects.context(center + Vector3(0.0, 0.6, 0.0), center, Vector2.RIGHT, LOOKS.get(str(event["look"]), {}).get("color", Color.WHITE), {"scale": float(event["radius"]) / 1.6}))
+				var area_tint = _ink.tint_of(_ink.areas, str(event["look"]), str(event.get("kind", ""))) if _ink != null else null
+				effects.play("area_burst/" + str(event["look"]), Effects.context(center + Vector3(0.0, 0.6, 0.0), center, Vector2.RIGHT, area_tint if area_tint != null else LOOKS.get(str(event["look"]), {}).get("color", Color.WHITE), {"scale": float(event["radius"]) / 1.6}))
 			"blinked":
 				for spot in [event["from"], event["pos"]]:
 					effects.play("blink", Effects.context(Vector3(spot) + Vector3(0.0, 0.6, 0.0), spot, Vector2.RIGHT, color_of.call(int(event["player"]))))
@@ -120,6 +133,17 @@ func prewarm(hidden: Vector3) -> void:
 		var shot := _build_shot(look)
 		_place_shot(shot, hidden, Vector3(5.0, 0.0, 0.0))
 		nodes.append(shot)
+	if _ink != null and _ink.enabled:  # (every ink tint's comet + sigil material, built now: none mid-fight)
+		for look in _ink.projectiles:
+			for pair in _ink.projectiles[look].get("tints", []):
+				var shot := _build_shot(str(look), str(pair[0]) + "prewarm")
+				_place_shot(shot, hidden, Vector3(5.0, 0.0, 0.0))
+				nodes.append(shot)
+		for look in _ink.areas:
+			for pair in _ink.areas[look].get("tints", []):
+				var area := _build_area(str(look), 1.0, str(pair[0]) + "prewarm")
+				area.position = hidden
+				nodes.append(area)
 	nodes.append(_build_area("hex_circle", 1.0))
 	nodes[-1].position = hidden
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
@@ -139,10 +163,25 @@ func _look_of_shot(event: Dictionary) -> String:
 	return str(node.get_meta("look")) if node != null else ("gold_bolt" if str(event["projectile"]).begins_with("hw_") else ("bolt" if "bolt" in str(event["projectile"]) else "arrow"))
 
 
-func _build_shot(look: String) -> Node3D:
+func _build_shot(look: String, def_id: String = "") -> Node3D:
 	var root := Node3D.new()
 	root.set_meta("look", look)
 	add_child(root)
+	var tint = _ink.tint_of(_ink.projectiles, look, def_id) if _ink != null and InkVfx.enabled() else null
+	if tint != null:
+		# One comet brush quad: loaded head at the shot, dry tail behind it (ink_brush.gdshader brush 5, axis billboard).
+		var flight: Dictionary = _ink.shapes.get("projectile", {}).get("flight", {})
+		var length := float(flight.get("length", 1.6))
+		var comet := MeshInstance3D.new()
+		comet.mesh = _quad
+		comet.material_override = _brush_material("comet", tint)
+		comet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		comet.rotation = Vector3(-PI * 0.5, 0.0, 0.0)  # (local +Y, the head, points along the flight, -Z)
+		comet.scale = Vector3(float(flight.get("width", 0.55)), length, 1.0)
+		comet.position = Vector3(0.0, 0.0, length * 0.5 - 0.15)
+		comet.extra_cull_margin = 2.0
+		root.add_child(comet)
+		return root
 	if look == "jade_arrow":
 		var arrow:=preload("res://client/characters/bow_visual.gd").make_arrow()
 		arrow.rotation.y=PI
@@ -212,11 +251,17 @@ func _place_shot(node: Node3D, pos: Vector3, velocity: Vector3) -> void:
 				tail[i].global_position = history[i + 1]
 
 
-func _build_area(look: String, radius: float) -> MeshInstance3D:
+func _build_area(look: String, radius: float, def_id: String = "") -> MeshInstance3D:
 	var circle := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * radius * 2.0
 	circle.mesh = plane
+	var tint = _ink.tint_of(_ink.areas, look, def_id) if _ink != null and InkVfx.enabled() else null
+	if tint != null:  # the ink sigil: enso drawn on, ticks, a wash creeping to the rim at the burst
+		circle.material_override = _brush_material("sigil", tint).duplicate()  # (own progress; the shader is already compiled)
+		circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(circle)
+		return circle
 	var material := ShaderMaterial.new()
 	material.shader = AREA_SHADER
 	material.set_shader_parameter("color", LOOKS.get(look, {}).get("color", Color(0.78, 0.36, 1.0)))
@@ -226,6 +271,27 @@ func _build_area(look: String, radius: float) -> MeshInstance3D:
 	circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(circle)
 	return circle
+
+
+## A shared ink brush material of `kind` (comet | sigil) in colour `tint`.
+func _brush_material(kind: String, tint: Color) -> ShaderMaterial:
+	var key := kind + tint.to_html(false)
+	if _brush_mats.has(key):
+		return _brush_mats[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = BRUSH_SHADER
+	mat.set_shader_parameter("ink_tex", INK_ATLAS)
+	mat.set_shader_parameter("glyph_tex", GLYPH_ATLAS)
+	mat.set_shader_parameter("brush", InkRecipe.BRUSHES.find(kind))
+	mat.set_shader_parameter("billboard", 3 if kind == "comet" else 0)
+	mat.set_shader_parameter("color", tint)
+	mat.set_shader_parameter("accent", InkRecipe.light_of(tint))
+	mat.set_shader_parameter("ink", 0.8)
+	mat.set_shader_parameter("hold", 1.0)
+	mat.set_shader_parameter("progress", 0.0)
+	mat.set_shader_parameter("seed", float(_brush_mats.size()) * 1.7)
+	_brush_mats[key] = mat
+	return mat
 
 
 func _build_resources() -> void:

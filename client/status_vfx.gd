@@ -10,6 +10,16 @@ extends Node3D
 const ClassSkillVfx := preload("res://client/skills/class_skill_vfx.gd")
 const InkVfx := preload("res://client/vfx/ink_vfx.gd")
 const ROOT := "res://art/vfx/status/"
+## Ink glyph markers (vfx-artist 2026-12-05, style bible 7): with "status_markers" on in data/vfx/ink_recipes.json a status
+## with a marker draws as ONE glyph quad (art/vfx/ink/glyphs.png via ink_brush.gdshader brush 4) instead of its daiyooo
+## loop (40-56 meshes): head slot over the head, the other slot beside it. Looks without a marker (buff / debuff /
+## immune) keep their loop.
+const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
+const BRUSH_SHADER := preload("res://client/vfx/ink_brush.gdshader")
+const INK_ATLAS := preload("res://art/vfx/ink/ink_atlas.png")
+const GLYPH_ATLAS := preload("res://art/vfx/ink/glyphs.png")
+const GLYPH_POP := 0.9  ## seconds of the glyph's pop-in (progress 0 -> 1)
+static var _glyph_quad: QuadMesh
 
 ## Effect id (data/combat/effects.json) -> status look. An id not listed falls back by its kind (buff / debuff).
 const LOOK_OF := {
@@ -86,7 +96,11 @@ func show_effects(effect_ids: Array, definitions: Dictionary, alive: bool, immun
 			_hide(current)
 			_live[slot] = null
 		if look != "":
-			var node := _take(look)
+			var node: Node3D = _take_glyph(look, slot) if slot != "guard" else null
+			if node != null:
+				_live[slot] = {"look": look, "node": node, "glyph": true, "age": 0.0}
+				continue
+			node = _take(look)
 			if node != null:
 				node.position = Vector3(0.0, head_height if slot == "head" else (0.035 if slot == "guard" else 0.02), 0.0)
 				node.scale = Vector3.ONE * size_scale * (1.15 if slot == "guard" else 1.0)
@@ -97,6 +111,59 @@ func show_effects(effect_ids: Array, definitions: Dictionary, alive: bool, immun
 func _process(delta: float) -> void:
 	if _immune_left > 0.0:
 		_immune_left = maxf(0.0, _immune_left - delta)
+	for slot in _live:
+		var entry = _live[slot]
+		if entry != null and entry.get("glyph", false) and is_instance_valid(entry["node"]):
+			entry["age"] = float(entry["age"]) + delta
+			var node: MeshInstance3D = entry["node"]
+			(node.material_override as ShaderMaterial).set_shader_parameter("progress", minf(1.0, float(entry["age"]) / GLYPH_POP))
+			node.position.y = float(node.get_meta("base_y")) + sin(float(entry["age"]) * 3.2) * 0.04  # (a slow bob: alive, not noisy)
+
+
+## The ink glyph for status `look` in `slot` (null = no marker for it, or markers off / drawn style off).
+func _take_glyph(look: String, slot: String) -> MeshInstance3D:
+	var ink = InkRecipe.shared()
+	if not ink.enabled or not ink.status_markers or not InkVfx.enabled():
+		return null
+	var marker: String = ink.marker_of(look)
+	if marker.is_empty():
+		return null
+	var key := "glyph:" + marker
+	var node: MeshInstance3D = _idle.get(key)
+	if node != null:
+		_idle.erase(key)
+	else:
+		if _glyph_quad == null:
+			_glyph_quad = QuadMesh.new()
+		node = MeshInstance3D.new()
+		node.mesh = _glyph_quad
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 1.0
+		var spec: Dictionary = ink.markers[marker]
+		var color: Color = Color.html(str(spec["tint"])) if spec.has("tint") else ink.element_color(str(spec["element"]))
+		var mat := ShaderMaterial.new()
+		mat.shader = BRUSH_SHADER
+		mat.set_shader_parameter("ink_tex", INK_ATLAS)
+		mat.set_shader_parameter("glyph_tex", GLYPH_ATLAS)
+		mat.set_shader_parameter("brush", 4)
+		mat.set_shader_parameter("billboard", 1)
+		mat.set_shader_parameter("glyph", float(ink.glyphs.find(str(spec["glyph"]))))
+		mat.set_shader_parameter("color", color)
+		mat.set_shader_parameter("accent", InkRecipe.light_of(color))
+		mat.set_shader_parameter("hold", 1.0)
+		mat.set_shader_parameter("pull", 0.6)
+		node.material_override = mat
+		node.set_meta("glyph_size", float(spec.get("size", 0.55)))
+		node.set_meta("look", key)
+		add_child(node)
+	var size := float(node.get_meta("glyph_size")) * clampf(size_scale, 1.0, 1.6)
+	node.scale = Vector3(size, size, 1.0)
+	var y := head_height + (0.05 if slot == "head" else -0.15)
+	node.position = Vector3(0.0 if slot == "head" else 0.42 * size_scale, y, 0.0)
+	node.set_meta("base_y", y)
+	(node.material_override as ShaderMaterial).set_shader_parameter("progress", 0.0)
+	node.visible = true
+	return node
 
 
 ## The looks shown now (tests).
@@ -117,7 +184,7 @@ func visible_draws() -> int:
 
 
 static func count_draws(node: Node) -> int:
-	var count := 0
+	var count := 1 if node is GeometryInstance3D and (node as GeometryInstance3D).is_visible_in_tree() else 0  # (an ink glyph is one quad)
 	for mi in node.find_children("*", "GeometryInstance3D", true, false):
 		if (mi as GeometryInstance3D).is_visible_in_tree():
 			count += 1
@@ -160,6 +227,10 @@ func _take(look: String) -> Node3D:
 func _hide(entry: Dictionary) -> void:
 	var node: Node3D = entry["node"]
 	if not is_instance_valid(node):
+		return
+	if entry.get("glyph", false):
+		node.visible = false
+		_idle[str(node.get_meta("look"))] = node
 		return
 	var player := _player_of(node)
 	if player != null:
