@@ -27,14 +27,6 @@ const POOL_LIMIT := 48  ## spare nodes kept per layer type
 ## camera so the body they burst from does not hide them. Ground-level ones (anchor feet) are not.
 const CAMERA_PULL := 0.8
 const ImpactFrame := preload("res://client/vfx/impact_frame.gd")
-## The ink VFX language (vfx-artist 2026-12-05, docs/design/vfx/style_bible.md): recipes composed from data/vfx/ink_recipes.json
-## by client/vfx/ink_recipe.gd and drawn with ONE brush shader + two shared 256 px atlases. A key listed in its "plays"
-## draws the composed recipe instead of its vfx.json layers (remove the play line to roll that effect back).
-const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
-const BRUSH_SHADER := preload("res://client/vfx/ink_brush.gdshader")
-const INK_ATLAS := preload("res://art/vfx/ink/ink_atlas.png")
-const GLYPH_ATLAS := preload("res://art/vfx/ink/glyphs.png")
-const BRUSH_LIFT := 0.05  ## ground brushes float this far above the feet
 
 ## Set by the stage so hits can shake the screen and punch the zoom.
 var rig: Node
@@ -50,15 +42,12 @@ var _trail_meshes: Dictionary = {}  ## layer text -> ArrayMesh
 var _quad: QuadMesh  ## centered unit quad
 var _tall_quad: QuadMesh  ## unit quad standing on its bottom edge (beams, afterimages)
 var _burst_mesh: ArrayMesh
-var recipes = null  ## client/vfx/ink_recipe.gd (shared copy unless the stage / a test sets one)
 var _drawn := 0.0  ## 1 = ink-wash look on every effect material (client/vfx/ink_vfx.gd, graphics setting drawn_style)
 
 
 func _ready() -> void:
 	if library == null:
 		library = VfxLibrary.load_default()
-	if recipes == null:
-		recipes = InkRecipe.shared()
 	_quad = QuadMesh.new()
 	_tall_quad = QuadMesh.new()
 	_tall_quad.center_offset = Vector3(0.0, 0.5, 0.0)
@@ -92,8 +81,6 @@ func play(key: String, ctx: Dictionary) -> bool:
 	if not preload("res://client/graphics_options.gd").enabled("combat_vfx"): return false
 	if library == null or not library.has(key):
 		return false
-	if recipes != null and _play_recipe(key, ctx):
-		return true
 	var glow_keep := int(ctx.get("glow_keep", 99))  # (large additive layers allowed this play: client/vfx/violent_vfx.gd)
 	var phone := Violence.phone()
 	for layer in library.layers(key):
@@ -105,34 +92,6 @@ func play(key: String, ctx: Dictionary) -> bool:
 			glow_keep -= 1
 		_play_layer(layer, ctx, false)
 	return true
-
-
-## Draws the ink recipe that replaces `key` ("plays" in data/vfx/ink_recipes.json). keep_camera also plays the old key's
-## shake / punch / flash. False = the key is not replaced.
-func _play_recipe(key: String, ctx: Dictionary) -> bool:
-	var entry: Dictionary = recipes.play_of(key)
-	if entry.is_empty():
-		return false
-	var opts := {"phone": Violence.phone(), "mirror": bool(entry.get("mirror", false)), "runes": ctx.get("runes", [])}
-	for k in ["telegraph_seconds", "telegraph_size"]:  # (a wind-up's real length / reach from the stage)
-		if ctx.has(k):
-			opts[k] = ctx[k]
-	var composed: Dictionary = recipes.compose(str(entry["recipe"]), str(entry["part"]), opts)
-	if bool(entry.get("keep_camera", false)):
-		for layer in library.layers(key):
-			if str(layer["type"]) in ["shake", "punch", "flash"]:
-				_play_layer(layer, ctx, false)
-	play_layers(composed["layers"], ctx)
-	return true
-
-
-## Plays already-composed layers (an ink recipe: client/vfx/ink_recipe.gd compose()).
-func play_layers(layers: Array, ctx: Dictionary, instant: bool = false) -> void:
-	for layer in layers:
-		if str(layer.get("type")) == "brush":
-			_brush(layer, ctx, 0.0 if instant else float(layer.get("delay", 0.0)))
-		else:
-			_play_layer(layer, ctx, instant)
 
 
 ## A large additive (glow) sprite layer: the stacked-overdraw kind (a big light that adds on top of the others).
@@ -158,11 +117,6 @@ func prewarm(hidden: Vector3) -> void:
 		for layer in library.layers(key):
 			_play_layer(layer, ctx, true)
 		prewarmed_keys.append(key)
-	if recipes != null and recipes.enabled:  # (the brush shader: every recipe once, so every brush / billboard compiles now)
-		for name in recipes.recipes:
-			play_layers(recipes.compose(str(name), "all")["layers"], ctx, true)
-		for extra in ["glyph", "comet", "wash"]:  # (drawn by status_vfx / projectile_view / Lingering Ink: same shader, warmed here too)
-			_brush({"brush": extra, "billboard": "camera", "size": [0.5, 0.5], "seconds": 0.3}, ctx, 0.0)
 
 
 ## Prewarm draws every entry except the violent skill looks of the levels / device variant this battle cannot play
@@ -242,67 +196,6 @@ func _play_layer(layer: Dictionary, ctx: Dictionary, instant: bool) -> void:
 			if calm:
 				color.a *= 0.33
 			_later(delay, func() -> void: screen_flash.emit(color, float(layer.get("seconds", 0.2))))
-
-
-## An ink brush quad (client/vfx/ink_brush.gdshader): splash, enso, sigil, wash, glyph, comet, pillar or cut.
-func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
-	var node := _take("brush", BRUSH_SHADER)
-	var billboard := str(layer.get("billboard", "camera"))
-	var pillar := str(layer.get("brush")) == "pillar"
-	node.mesh = _tall_quad if pillar else _quad
-	var spot := _point(layer, ctx, "at")
-	if billboard == "ground":
-		spot.y = float(ctx["feet"].y) + BRUSH_LIFT + (0.01 if bool(layer.get("telegraph", false)) else 0.0)
-	elif pillar:
-		spot.y = float(ctx["feet"].y)
-	node.position = spot
-	node.rotation = Vector3(-PI * 0.5, 0.0, 0.0) if billboard == "ground" else Vector3.ZERO
-	node.scale = Vector3.ONE
-	var mat: ShaderMaterial = node.material_override
-	mat.set_shader_parameter("brush", InkRecipe.BRUSHES.find(str(layer.get("brush", "splash"))))
-	mat.set_shader_parameter("billboard", InkRecipe.BILLBOARDS.find(billboard))
-	mat.set_shader_parameter("color", _brush_color(layer.get("color", "main"), ctx))
-	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
-	mat.set_shader_parameter("ink_color", library.palette["ink"])
-	mat.set_shader_parameter("ink", float(layer.get("ink", 0.7)))
-	mat.set_shader_parameter("opacity", float(layer.get("opacity", 1.0)))
-	mat.set_shader_parameter("seed", randf() * 10.0)
-	mat.set_shader_parameter("spin", 0.0)
-	mat.set_shader_parameter("dissolve", 0.0)
-	mat.set_shader_parameter("hold", 0.0)
-	mat.set_shader_parameter("glyph", float(layer.get("glyph", 0.0)))
-	mat.set_shader_parameter("pull", CAMERA_PULL if bool(layer.get("pull", false)) and billboard == "camera" else 0.0)
-	var raw: Array = layer.get("size", [1.0, 1.0])
-	var grow := 1.0
-	if str(layer.get("anchor", "at")) == "at" and not bool(layer.get("telegraph", false)):
-		grow = clampf(sqrt(float(ctx.get("scale", 1.0))), 0.85, 1.35)  # (a harder hit reads a little bigger)
-	_add(node, layer, delay, {"size": Vector2(float(raw[0]), float(raw[1])) * grow, "height": float(layer.get("height", 0.0)), "spin": deg_to_rad(float(layer.get("spin", 0.0)))})
-	if not bool(layer.get("telegraph", false)) and not str(layer.get("brush")) in ["sigil", "wash", "glyph"]:
-		# An impact lands at once: the stroke starts 10% into its life, so the first frame (and an impact-frame hold)
-		# already shows ink instead of an empty threshold.
-		var fx: Dictionary = _live[-1]
-		fx["age"] = float(fx["age"]) + float(fx["seconds"]) * 0.1
-		if float(fx["age"]) >= 0.0:
-			if not fx["shown"]:
-				_start(fx)
-			_animate(fx, clampf(float(fx["age"]) / float(fx["seconds"]), 0.0, 1.0))
-
-
-## A brush colour: a Color, "weapon" (+ _light / _dark: the caller's colour and its tones), a palette name or #hex.
-func _brush_color(value, ctx: Dictionary) -> Color:
-	if value is Color:
-		return value
-	var name := str(value)
-	var weapon: Color = ctx.get("color", Color.WHITE)
-	if name == "weapon":
-		return weapon
-	if name == "weapon_light":
-		return InkRecipe.light_of(weapon)
-	if name == "weapon_dark":
-		return InkRecipe.dark_of(weapon)
-	if recipes != null and recipes.palette.has(name):
-		return recipes.palette[name]
-	return library.color_of(name, weapon)
 
 
 func _trail(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
@@ -466,14 +359,11 @@ func _take(type: String, shader: Shader) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("drawn", 0.0 if type.ends_with("_add") else _drawn)  # (glowing light is never inked)
-	if type == "brush":
-		mat.set_shader_parameter("ink_tex", INK_ATLAS)
-		mat.set_shader_parameter("glyph_tex", GLYPH_ATLAS)
 	node.material_override = mat
 	node.set_meta("vfx_type", type)
 	if type.begins_with("burst"):
 		node.custom_aabb = AABB(Vector3(-12.0, -12.0, -12.0), Vector3(24.0, 24.0, 24.0))  # (the shader moves the sparks)
-	elif type.begins_with("sprite") or type == "brush":
+	elif type.begins_with("sprite"):
 		node.extra_cull_margin = 4.0  # (billboards turn after culling)
 	add_child(node)
 	return node
@@ -504,7 +394,7 @@ func _common_uniforms(mat: ShaderMaterial, layer: Dictionary, ctx: Dictionary, d
 		mat.set_shader_parameter("drawn", _drawn if bool(layer.get("inked", true)) else 0.0)
 	var color_name = layer.get("color", "white")
 	var overrides: Dictionary = ctx.get("colors", {})  # (per-map debris / dust colours, violent looks)
-	var color: Color = overrides[color_name] if typeof(color_name) == TYPE_STRING and overrides.has(color_name) else _brush_color(color_name, ctx)
+	var color: Color = overrides[color_name] if typeof(color_name) == TYPE_STRING and overrides.has(color_name) else library.color_of(color_name, ctx["color"])
 	mat.set_shader_parameter("color", color)
 	mat.set_shader_parameter("ink_color", library.palette["ink"])
 	mat.set_shader_parameter("ink", float(layer.get("ink", default_ink)))

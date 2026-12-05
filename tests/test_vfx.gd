@@ -122,8 +122,7 @@ func _check_player(ctx, lib) -> void:
 	for child in effects.get_children():
 		if child is MeshInstance3D:
 			shaders[((child as MeshInstance3D).material_override as ShaderMaterial).shader.resource_path] = true
-	var ink_on: bool = effects.recipes != null and effects.recipes.enabled  # (+ the ink brush shader, client/vfx/ink_recipe.gd)
-	ctx.check("prewarm uses all four effect shaders (+ the 2 additive twins while violent looks are on, + the ink brush) %s" % [shaders.keys()], shaders.size() == (6 if Effects.Violence.level() != "current" else 4) + (1 if ink_on else 0))
+	ctx.check("prewarm uses all four effect shaders (+ the 2 additive twins while violent looks are on) %s" % [shaders.keys()], shaders.size() == (6 if Effects.Violence.level() != "current" else 4))
 	ctx.check("unknown keys play nothing", not effects.play("swing/not_a_move", Effects.context(Vector3.ZERO, Vector3.ZERO, Vector2.RIGHT, Color.WHITE)))
 	await ctx.process_frame  # (one real frame: the renderer draws them)
 	var waited := 0.0  # then step the clock by hand past the longest effect
@@ -133,12 +132,7 @@ func _check_player(ctx, lib) -> void:
 	ctx.check("every effect ends and goes back to the pool", effects.live_count() == 0)
 	var nodes_before := effects.get_child_count()
 	var hit_ctx := Effects.context(Vector3(0.0, 1.1, 0.0), Vector3.ZERO, Vector2.RIGHT, Color.ORANGE, {"scale": 1.5})
-	# A key replaced by an ink recipe (data/vfx/ink_recipes.json "plays") draws the composed recipe's layers instead.
-	var hit_layers: Array = lib.layers("hit")
-	if ink_on and not effects.recipes.play_of("hit").is_empty():
-		var entry: Dictionary = effects.recipes.play_of("hit")
-		hit_layers = effects.recipes.compose(str(entry["recipe"]), str(entry["part"]), {"phone": Effects.Violence.phone()})["layers"]
-	ctx.check("a hit plays", effects.play("hit", hit_ctx) and effects.live_count() == hit_layers.filter(func(l) -> bool: return l["type"] in ["trail", "sprite", "ground", "burst", "brush"]).size())
+	ctx.check("a hit plays", effects.play("hit", hit_ctx) and effects.live_count() == lib.layers("hit").filter(func(l) -> bool: return l["type"] in ["trail", "sprite", "ground", "burst"]).size())
 	ctx.check("playing again reuses pooled nodes", effects.get_child_count() == nodes_before)
 	effects.queue_free()
 
