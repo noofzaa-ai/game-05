@@ -18,7 +18,7 @@ func run(ctx) -> void:
 	ctx.check("a new squad is empty until the race steps (tutorial.md 2)", deck["squad"].is_empty())
 	for c in classes:
 		Deck.set_race(deck, c, Deck.starter_race(c))
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]  # (Boss 2026-12-06: one card on the field)
 	ctx.check("the starter cards differ", deck["cards"]["sword_shield"] != deck["cards"]["greatsword"])
 
 	# One card changes, the others stay.
@@ -62,10 +62,10 @@ func run(ctx) -> void:
 	ctx.check("hair colour: an old save without it stays valid and keeps its cards", Deck.validate(pre_tint, cosmetics) == "" and Deck.repaired(pre_tint, cosmetics)["cards"]["greatsword"] == pre_tint["cards"]["greatsword"] and Deck.look_of(pre_tint, "greatsword")["hair_color"] == "")
 
 	# Squad rules.
-	ctx.check("a squad of one to three is allowed", Deck.set_squad(deck, ["longbow"]) and Deck.set_squad(deck, ["magic", "longbow", "sword_shield"]))
+	ctx.check("a squad of one is allowed, two is refused (Boss 2026-12-06)", Deck.set_squad(deck, ["longbow"]) and not Deck.set_squad(deck, ["magic", "longbow"]) and Deck.set_squad(deck, ["magic"]))
 	ctx.check("a class twice, an unknown class, an empty or a fourth card are refused", not Deck.set_squad(deck, ["magic", "magic"]) and not Deck.set_squad(deck, ["ghost"]) and not Deck.set_squad(deck, []) and not Deck.set_squad(deck, classes + ["magic"]))
-	ctx.check("a refused squad leaves the old squad", deck["squad"] == ["magic", "longbow", "sword_shield"])
-	ctx.check("the squad looks come in squad order", Deck.squad_looks(deck).map(func(l): return l["class"]) == ["magic", "longbow", "sword_shield"])
+	ctx.check("a refused squad leaves the old squad", deck["squad"] == ["magic"])
+	ctx.check("the squad looks come in squad order", Deck.squad_looks(deck).map(func(l): return l["class"]) == ["magic"])
 
 	# Skills are reserved, not usable yet.
 	var with_skill := deck.duplicate(true)
@@ -90,10 +90,10 @@ func run(ctx) -> void:
 	ctx.check("the card_look command sets a hair colour and refuses a bad one", tint_ok.get("ok", false) and not tint_bad.get("ok", true) and profile.card_deck["cards"]["greatsword"]["hair_color"] == "#c04080")
 	var bad: Dictionary = Commands.apply(state, {"type": "card_look", "class": "greatsword", "part": "hair", "choice": "d"}, rng)
 	ctx.check("a hair the class cannot wear is rejected by the server", not bad.get("ok", true) and bad.get("error") == "invalid_card")
-	var squad_ok: Dictionary = Commands.apply(state, {"type": "card_squad", "squad": ["longbow", "magic"]}, rng)
-	ctx.check("the card_squad command sets the squad", squad_ok.get("ok", false) and profile.card_deck["squad"] == ["longbow", "magic"])
+	var squad_ok: Dictionary = Commands.apply(state, {"type": "card_squad", "squad": ["longbow"]}, rng)
+	ctx.check("the card_squad command sets the squad", squad_ok.get("ok", false) and profile.card_deck["squad"] == ["longbow"])
 	var squad_bad: Dictionary = Commands.apply(state, {"type": "card_squad", "squad": ["magic", "magic"]}, rng)
-	ctx.check("a repeated class is rejected by the server", not squad_bad.get("ok", true) and profile.card_deck["squad"] == ["longbow", "magic"])
+	ctx.check("a repeated class is rejected by the server", not squad_bad.get("ok", true) and profile.card_deck["squad"] == ["longbow"])
 	state["location"] = "stage"
 	ctx.check("cards cannot be changed during a fight", not Commands.apply(state, {"type": "card_squad", "squad": ["magic"]}, rng).get("ok", true))
 	var copy = Profile.from_dict(profile.to_dict(), rules, camp)

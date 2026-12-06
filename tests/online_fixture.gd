@@ -23,7 +23,7 @@ static func rng(seed_value: int = 77) -> RandomNumberGenerator:
 static func past_tutorial(profile):
 	for card in Deck.classes():
 		Deck.set_race(profile.card_deck, card, Deck.starter_race(card))
-	Deck.set_squad(profile.card_deck, Deck.STARTER_SQUAD.duplicate())
+	Deck.set_squad(profile.card_deck, Deck.STARTER_SQUAD.slice(0, Deck.SQUAD_MAX))  # (Boss 2026-12-06: one on the field)
 	profile.tutorial = Profile.done_tutorial()
 	profile.unlocks[preload("res://logic/unlocks.gd").flag()] = true
 	return profile

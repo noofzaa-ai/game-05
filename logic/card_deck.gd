@@ -18,7 +18,7 @@ extends RefCounted
 
 const CLASS_FOLDER := "res://data/classes/"
 const CLASS_ORDER: Array[String] = ["sword_shield", "greatsword", "longbow", "magic"]
-const SQUAD_MAX := 3
+const SQUAD_MAX := 1  ## Boss 2026-12-06 (build-system branch): one character on the field for now (was 3)
 const OUTFITS: Array[String] = ["none", "silver"]  ## none = the class armor (Studio "ชุดประจำคลาส"); silver = Silver Silk + class weapons
 const MAKEUPS: Array[String] = ["anime_soft", "sharp_wing", "none"]  ## Studio eye-makeup.js: Anime Soft, Sharp Wing, Natural (Boss 2026-11-14)
 const PARTS: Array[String] = ["hair", "outfit", "eye_color", "skin", "makeup", "iris_style", "hair_color"]
@@ -164,7 +164,7 @@ static func initial(cosmetics = null) -> Dictionary:
 
 ## The old-save fallback squad: STARTER_SQUAD cards the deck has that have a race.
 static func fallback_squad(deck: Dictionary) -> Array:
-	return STARTER_SQUAD.filter(func(class_id): return has_race(deck, class_id))
+	return STARTER_SQUAD.filter(func(class_id): return has_race(deck, class_id)).slice(0, SQUAD_MAX)
 
 
 ## Boss 2026-11-13: a NEW player's cards do not all look alike. Each card gets its own iris style (no two
@@ -266,7 +266,7 @@ static func validate(deck: Variant, cosmetics = null) -> String:
 			return "missing_card"
 	var squad: Array = deck["squad"]
 	if squad.size() > SQUAD_MAX:  # empty = a new player before the race steps (tutorial.md 2)
-		return "bad_squad"
+		return "bad_squad"  # (a saved 3-card squad is cut to its first card by repaired() on load)
 	var seen := {}
 	for class_id in squad:
 		if not class_id is String or not deck["cards"].has(class_id) or seen.has(class_id):
@@ -396,7 +396,7 @@ static func repaired(deck: Variant, cosmetics = null) -> Dictionary:
 				fresh["cards"][class_id] = saved_card
 	if deck.get("squad") is Array and (deck["squad"] as Array).is_empty() and STARTER_SQUAD.all(func(c): return not has_race(fresh, c)):
 		return fresh  # a new player before the race steps keeps the empty squad
-	if deck.get("squad") is Array and set_squad(fresh, deck["squad"]):
-		return fresh
+	if deck.get("squad") is Array and set_squad(fresh, (deck["squad"] as Array).slice(0, SQUAD_MAX)):
+		return fresh  # (an old save's bigger squad keeps its first card: Boss 2026-12-06, one on the field)
 	fresh["squad"] = fallback_squad(fresh)
 	return fresh

@@ -1861,7 +1861,9 @@ func _toggle_squad(class_id: String) -> void:
 			return
 		squad.remove_at(at)
 	else:
-		if squad.size() >= CardDeck.SQUAD_MAX:
+		if squad.size() >= CardDeck.SQUAD_MAX and CardDeck.SQUAD_MAX == 1:
+			squad.clear()  # (one on the field, Boss 2026-12-06: another card's plate swaps it in)
+		elif squad.size() >= CardDeck.SQUAD_MAX:
 			_blocked("squad_full")
 			return
 		squad.append(class_id)
