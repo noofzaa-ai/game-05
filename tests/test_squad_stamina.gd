@@ -24,14 +24,12 @@ func _fighters() -> Dictionary:
 		f.stats = {"HP": 100.0, "STAMINA": 120.0}
 		f.hp = 100.0
 		f.energy = 120.0
-		f.race_state = {"race": "elf", "class": "magic", "ultimate": {"name": "X", "vfx": "race_ult/elf_magic"}}
-		f.gauge = 40.0
 		out[id] = f
 	return out
 
 
 func _check_tokens(ctx) -> void:
-	ctx.check("stamina strip is thinner than the ult strip", CardTokens.SQUAD_HUD_STA_H < CardTokens.SQUAD_HUD_ULT_H)
+	ctx.check("stamina strip is thinner than the HP bar", CardTokens.SQUAD_HUD_STA_H < CardTokens.SQUAD_HUD_BAR_H)
 	var phone_scale := 390.0 / 720.0
 	ctx.check("stamina strip is >= 3 window px on a 844x390 phone (%.2f)" % (CardTokens.SQUAD_HUD_STA_H * phone_scale), CardTokens.SQUAD_HUD_STA_H * phone_scale >= 3.0)
 	ctx.check("stamina colour differs from HP red and the warning red", not CardTokens.SQUAD_HUD_STA.is_equal_approx(CardTokens.HUD_HP) and not CardTokens.SQUAD_HUD_STA.is_equal_approx(CardTokens.SQUAD_HUD_STA_EMPTY))
@@ -50,7 +48,7 @@ func _check_values(ctx) -> void:
 	ctx.root.add_child(panel)
 	await ctx.process_frame
 	var fighters := _fighters()
-	var data := {"rules": {"ultimate_gauge_max": 100.0}}
+	var data := {"rules": {}}
 	fighters[2].energy = 30.0  # 25 %
 	fighters[3].energy = 12.0  # 10 %: low
 	panel.update_from(fighters, 1, data)
@@ -90,7 +88,7 @@ func _check_layout(ctx, size: Vector2i) -> void:
 	await ctx.process_frame
 	var fighters := _fighters()
 	fighters[2].energy = 50.0
-	panel.update_from(fighters, 1, {"rules": {"ultimate_gauge_max": 100.0}})
+	panel.update_from(fighters, 1, {"rules": {}})
 	panel._place()
 	var tag := "%dx%d" % [size.x, size.y]
 	var area := Vector2(size)
@@ -101,9 +99,8 @@ func _check_layout(ctx, size: Vector2i) -> void:
 		var sta: Rect2 = card["sta_back"].get_global_rect()
 		var hp: Rect2 = card["hp_back"].get_global_rect()
 		var hp_text: Rect2 = card["hp_text"].get_global_rect()
-		var ult: Rect2 = card["ult_back"].get_global_rect()
 		var paper: Rect2 = card["paper"].get_global_rect()
-		if sta.intersects(ult) or sta.intersects(hp) or sta.intersects(hp_text):
+		if sta.intersects(hp) or sta.intersects(hp_text):
 			ok = false; why += " card %d overlaps" % id
 		if not paper.encloses(sta):
 			ok = false; why += " card %d strip off the parchment" % id
@@ -111,7 +108,7 @@ func _check_layout(ctx, size: Vector2i) -> void:
 			ok = false; why += " card %d strip not under / as wide as the HP bar" % id
 		if not Rect2(Vector2.ZERO, area).encloses(card["panel"].get_global_rect()):
 			ok = false; why += " card %d off screen" % id
-	ctx.check("%s: stamina strip under the HP bar, clear of the ult strip and HP number%s" % [tag, why], ok)
+	ctx.check("%s: stamina strip under the HP bar, clear of the HP number%s" % [tag, why], ok)
 	var top: float = panel.tutorial_rect().position.y
 	ctx.check("%s: the squad tray stays in the bottom 13%% of the screen (top %.0f)" % [tag, top], top >= area.y * 0.87)
 	panel.queue_free()

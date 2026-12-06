@@ -24,8 +24,8 @@ func _old_save(rules, camp) -> Dictionary:
 	p.stash.capacity = 60
 	p.card_deck["cards"]["sword_shield"]["progress"] = {"level": 3, "xp": 0}
 	p.card_deck["cards"]["greatsword"]["progress"] = {"level": 15, "xp": 0}
-	var ss_w: String = rules.catalog.race_piece(CardDeck.gear_race(p.card_deck, "sword_shield"), "sword_shield", "weapon")
-	var gs_w: String = rules.catalog.race_piece(CardDeck.gear_race(p.card_deck, "greatsword"), "greatsword", "weapon")
+	var ss_w: String = rules.catalog.class_piece(CardDeck.gear_art("sword_shield"), "sword_shield", "weapon")
+	var gs_w: String = rules.catalog.class_piece(CardDeck.gear_art("greatsword"), "greatsword", "weapon")
 	# card at 3 wears a lv15 weapon; card at 15 wears lv15 weapon + armour (stays)
 	p.loadout_of("sword_shield").equip(_make(rules, "drop-w3", "weapon", ss_w))
 	p.loadout_of("greatsword").equip(_make(rules, "drop-w15", "weapon", gs_w))
@@ -89,13 +89,13 @@ func run(ctx) -> void:
 			diff.append(k)
 	ctx.check("gear purge: reload is a no-op (same profile; differs: %s)" % [diff], again != null and diff.is_empty())
 	var later = JSON.parse_string(JSON.stringify(saved))
-	later["stash"]["items"].append(_make(rules, "drop-later", "weapon", rules.catalog.race_piece("viking", "greatsword", "weapon")).to_dict())
+	later["stash"]["items"].append(_make(rules, "drop-later", "weapon", rules.catalog.class_piece("viking", "greatsword", "weapon")).to_dict())
 	var reloaded = Profile.from_dict(later, rules, camp)
 	ctx.check("gear purge: a lv15 drop after the purge is kept", _ids(reloaded.stash.items).has("drop-later"))
 	# a corrupted flag is not permissive: the purge runs
 	var bad = JSON.parse_string(JSON.stringify(saved))
 	bad["migrations"] = {KEY: "yes"}
-	bad["stash"]["items"].append(_make(rules, "drop-bad", "weapon", rules.catalog.race_piece("viking", "greatsword", "weapon")).to_dict())
+	bad["stash"]["items"].append(_make(rules, "drop-bad", "weapon", rules.catalog.class_piece("viking", "greatsword", "weapon")).to_dict())
 	var bp = Profile.from_dict(bad, rules, camp)
 	ctx.check("gear purge: a corrupted flag counts as not purged", not _ids(bp.stash.items).has("drop-bad") and GearPurge.done(bp))
 	# deterministic (timestamps aside)
@@ -116,7 +116,7 @@ func run(ctx) -> void:
 		ctx.check("gear purge: runner removes the same stash items and sets the flag", not rstash.has("drop-s1") and rstash.has("tier-up-keep") and rp["migrations"][KEY] == true and (rp["migrations_log"][KEY] as Array).size() == 5)
 		ctx.check("gear purge: runner worn weapon refilled with a starter", str(rp["card_gear"]["sword_shield"]["loadout"]["equipped"]["weapon:0"]["id"]).begins_with("starter-"))
 	# a saved run bag is purged with a freshly purged profile
-	var gs_item: Dictionary = _make(rules, "drop-bag", "weapon", rules.catalog.race_piece("viking", "greatsword", "weapon")).to_dict()
+	var gs_item: Dictionary = _make(rules, "drop-bag", "weapon", rules.catalog.class_piece("viking", "greatsword", "weapon")).to_dict()
 	var st_item: Dictionary = _make(rules, "starter-bag", "pants", "armour_longbow_pants").to_dict()
 	var run_raw: Dictionary = {"v": 1, "bag": {"v": 1, "capacity": 10, "gold": "0", "materials": {}, "items": [gs_item, st_item]}, "died": false, "used_rests": [], "profile": raw.duplicate(true)}
 	var trip = preload("res://logic/run.gd").from_dict(run_raw, rules, camp)

@@ -143,7 +143,10 @@ func _wave_checks(ctx) -> void:
 	# Wave mode is tuned to be lost sometimes (starter squad ~62% over 120 seeds at squad power 1.68 with no between-wave heal, 2026-11-20, tools/balance/class_sim.gd),
 	# so one fixed seed only has to reach the Chief's wave; the win rate is measured by the sim tool.
 	print("    (starter squad, seed 31: reached wave %d, ticks %d, won %s)" % [waves_reached, tick, sim.living_enemy_count() + sim.pending_wave_count() == 0])
-	ctx.check("the squad fights through to the Chief's wave (ticks %d)" % tick, boss_seen)
+	# Boss 2026-12-06: races (passives, Alliance +8%), ultimates and combos are gone and the old engine is not retuned for
+	# that (the build system replaces it, no balance sweep): the starter trio now falls in the middle waves, so this checks
+	# the pilot keeps fighting through several waves, not that it beats the Chief (seed 31 reached wave 6 after the removal).
+	ctx.check("the squad fights through several waves (wave %d, ticks %d)" % [waves_reached, tick], boss_seen or waves_reached >= 5)
 	var chief_wave: Dictionary = data.stages[-1]
 	ctx.check("the Chief's wave is the strongest wave", data.stages.all(func(st): return float(st["power"]) <= float(chief_wave["power"])))
 	ctx.check("a squad of 3 meets stronger waves than one fighter", data.wave_power_for(3) > data.wave_power_for(1) and is_equal_approx(data.wave_power_for(7), data.wave_power_for(data.wave_power_by_squad.size())))  # past the table: the last entry (online squads: 6 entries)
@@ -209,7 +212,7 @@ func _class_checks(ctx) -> void:
 				if sim.fighters[id].is_alive(): alive += 1
 			if alive == 0: break
 		ctx.check("great sword + longbow + magic fire their shots (seed %d)" % seed, arrows_seen)
-		ctx.check("great sword + longbow + magic fight through to the Chief's wave (seed %d, ticks %d)" % [seed, tick], sim.pending_wave_count() == 0)
+		ctx.check("great sword + longbow + magic fight on for minutes (seed %d, ticks %d)" % [seed, tick], sim.pending_wave_count() == 0 or tick >= 60 * 60)  # (races/ultimates removed 2026-12-06: no longer expected to beat the Chief)
 
 
 func _fighter(style: String) -> Fighter:

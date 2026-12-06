@@ -193,7 +193,7 @@ func refresh() -> void:
 	if item == null and not items.is_empty():
 		item = items[0]
 		selected = item.id
-	var race := CardDeck.gear_race(p.card_deck, source) if source != "storage" else ""  # a card's worn pieces show that card's race
+	var race := CardDeck.gear_art(source) if source != "storage" else ""  # a card's worn pieces show that card's gear art
 	fill_grid(_grid, _cells, items, _grid.columns * 2, selected, func(piece) -> void: select_item(piece.id), Callable(), race)
 	_details.cell.card_race = race
 	var rules = GameState.item_rules
@@ -273,7 +273,7 @@ func _tier_up_line(p, rules, _item, offer: Dictionary) -> String:
 	if target.is_empty() or reason == "already_level":
 		return "%s: %s" % [CardTokens.t("upgrade_tier"), CardTokens.error_text(reason)]
 	var card := str(offer.get("card", ""))
-	var race := CardDeck.gear_race(p.card_deck, card) if not card.is_empty() else ""
+	var race := CardDeck.gear_art(card) if not card.is_empty() else ""
 	_tier_icon.texture = ItemAssets.icon_for_id(target, rules.catalog, race, false)
 	var mul := float(offer.get("main_mul", 1.0))
 	var line := CardTokens.t("tier_up_line") % [str(rules.catalog.entry(target).get("name", target)), HubItemDetails.cost_text({"gold": int(offer["cost"])}, GameState.camp_data)]

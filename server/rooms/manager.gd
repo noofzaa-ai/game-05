@@ -58,7 +58,7 @@ func create(id: String, seed_value: int, profiles: Array, lobby: bool = false, c
 			if not entry is Dictionary or not entry.get("profile") is Dictionary: return failure("invalid_payload")
 			var p = preload("res://logic/profile.gd").from_dict(entry.profile.duplicate(true), rules, camp)
 			if p == null or not Room.squad_profile_problem(entry.profile, p, k).is_empty(): return failure("invalid_payload")
-	# design/gdd/tutorial.md 2 + 6: every fielded squad needs races and unlocked cards (the fight-start guard), and a shared
+	# design/gdd/tutorial.md 2 + 6: every fielded squad needs unlocked cards (the fight-start guard), and a shared
 	# room (lobby or several players) is refused with `tutorial` until the player is past the battle tip.
 	# Card-squad (auto-battler) rooms only: legacy ink_road / farm rooms field the pre-card loadout, not the deck.
 	for entry in (profiles if squad_rooms and farm_map.is_empty() else []):

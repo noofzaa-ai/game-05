@@ -10,11 +10,11 @@ func run():
 	DisplayServer.window_set_size(size)
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
-	if args.has("old"):  # an old save with a 3-card squad, loaded through the deck repair
+	if args.has("old"):  # an old save (races, a 3-card squad), loaded through the deck repair
 		var Deck := preload("res://logic/card_deck.gd")
 		var old: Dictionary = gs.profile.card_deck.duplicate(true)
-		for c in Deck.STARTER_SQUAD:
-			old["cards"][c]["race"] = Deck.starter_race(c)
+		for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
+			old["cards"][pair[0]]["race"] = pair[1]
 		old["squad"] = Deck.STARTER_SQUAD.duplicate()
 		gs.profile.card_deck = Deck.repaired(old)
 		gs.profile.tutorial["step"] = "done"

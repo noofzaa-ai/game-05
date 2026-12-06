@@ -1,0 +1,5 @@
+{
+ "_comment": "Which enemy types count as the boss / an elite for the class skills and the auto-pilot (boss_first, skill holds, Gravity Crush boss stun, no knockback on elites), and which kills count as a boss kill for gear drops (logic/gear_drops.gd). Read by logic/enemy_ranks.gd. Moved here from data/races/rules.json when races were removed (Boss 2026-12-06).",
+ "boss_types": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock"],
+ "elite_types": ["goblin_chief", "goblin_knight", "brute", "mummy_boss", "mummy_knight", "mummy_high_wizard", "orc_warlock"]
+}

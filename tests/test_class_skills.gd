@@ -10,7 +10,6 @@ const World := preload("res://logic/sim_world.gd")
 const CombatLoader := preload("res://logic/combat_data_loader.gd")
 const Fighter := preload("res://logic/fighter.gd")
 const SimInput := preload("res://logic/sim_input.gd")
-const RacePassives := preload("res://logic/race_passives.gd")
 const Codec := preload("res://logic/state_codec.gd")
 
 
@@ -53,7 +52,7 @@ static func world(classes: Array, enemy_count: int = 4, enemy_type: String = "go
 		sim.bodies[id].grounded = true
 		if not str(classes[i]).is_empty():
 			Skills.attach(sim, id, str(classes[i]))
-			sim.fighters[id].race_state["class"] = str(classes[i])
+			sim.fighters[id].class_state["class"] = str(classes[i])
 	for k in enemy_count:
 		var e := 10 + k
 		sim.add_enemy(e, Vector3(40.0 + 5.0 * k, 0, 40.0), enemy_type)
@@ -245,7 +244,7 @@ func _intercept(ctx) -> void:
 	ctx.check("S3 cast", Skills.cast(sim, 1, "intercept", pick) == "")
 	var ev := step(sim, 50)
 	ctx.check("S3 leaps to 1 m from the ally (x %.2f)" % sim.bodies[1].position.x, absf(sim.bodies[1].position.x - 5.0) < 0.05)
-	ctx.check("S3 links the ally and taunts on landing", not sim.fighters[2].skill_state.get("link", {}).is_empty() and not of(ev, "race_taunt").is_empty())
+	ctx.check("S3 links the ally and taunts on landing", not sim.fighters[2].skill_state.get("link", {}).is_empty() and not of(ev, "class_taunt").is_empty())
 	# formula 4.2: D = 200 raw, tank DEF rule 30% (DEF 42.857), tank in Iron Guard: tank takes 28
 	sim.fighters[1].stats["DEF"] = 300.0 / 7.0
 	sim.fighters[1].skill_state["stance"] = {"until": sim.tick_count + 100, "taken_mul": 0.5, "counter": 0.5, "left": 0, "icd": 18, "next": 0, "stats": {}}
@@ -290,7 +289,7 @@ func _breaker_slam(ctx) -> void:
 
 func _reaping_arc(ctx) -> void:
 	var sim := world(["greatsword"])
-	sim.fighters[1].race_state = {"race": "test", "class": "greatsword", "effects": [{"src": "signature", "effect": {"type": "cleave", "per_extra": 0.15, "max_bonus": 0.45}}]}
+	sim.fighters[1].class_state = {"class": "greatsword", "effects": [{"src": "signature", "effect": {"type": "cleave", "per_extra": 0.15, "max_bonus": 0.45}}]}
 	put(sim, 10, Vector3(2, 0, 0))
 	put(sim, 11, Vector3(1.5, 0, 1.5))
 	put(sim, 12, Vector3(1.5, 0, -1.5))
@@ -302,10 +301,6 @@ func _reaping_arc(ctx) -> void:
 		is_equal_approx(lost(sim, 10), 715.0) and is_equal_approx(lost(sim, 11), 715.0) and is_equal_approx(lost(sim, 12), 715.0))
 	ctx.check("G1 the enemy behind is outside the 240 degree arc", lost(sim, 13) == 0.0)
 	ctx.check("G1 fires one heavy event per cast", of(ev, "skill_heavy").size() == 1)
-	var races: Array = []
-	for e in ev:
-		races.append_array(RacePassives.race_events(1, sim.fighters[1], e, sim.fighters))
-	ctx.check("G1 = one race heavy_hit per cast", races.count("heavy_hit") == 1)
 	var neg := world(["greatsword"])
 	put(neg, 10, Vector3(2, 0, 0))
 	ctx.check("G1 pilot: one grunt -> hold", UseRules.choose(neg, 1, "reaping_arc", 10).is_empty())
@@ -392,7 +387,7 @@ func _heartseeker(ctx) -> void:
 	sim.fighters[1].stats["CRIRATE"] = -25.0  # crit off for the exact number (+25 from the skill)
 	Skills.cast(sim, 1, "heartseeker_shot", choice)
 	step(sim, 110)
-	ctx.check("L1 950%% ATK x1.5 on a sundered target = 1425, a guaranteed crit there (combo payoff, x1.5 CRIDMG = 2138) (%s)" % lost(sim, 20), is_equal_approx(lost(sim, 20), 2138.0))
+	ctx.check("L1 950%% ATK x1.5 on a sundered target = 1425 (no combo crit payoff any more: combos removed 2026-12-06) (%s)" % lost(sim, 20), is_equal_approx(lost(sim, 20), 1425.0))
 	var far := world(["longbow"])
 	put(far, 10, Vector3(13, 0, 0))
 	ctx.check("L1 pilot: nobody within 12 m -> no shot", UseRules.choose(far, 1, "heartseeker_shot", 10).is_empty())
@@ -407,7 +402,7 @@ func _pinning_shot(ctx) -> void:
 	put(sim, 2, Vector3(6, 0, 0))
 	put(sim, 10, Vector3(7.5, 0, 0))
 	put(sim, 11, Vector3(11, 0, 0))
-	sim.fighters[2].race_state["class"] = "magic"
+	sim.fighters[2].class_state["class"] = "magic"
 	var choice := UseRules.choose(sim, 1, "pinning_shot", 11)
 	ctx.check("L2 pilot: the enemy near a back-line ally", int(choice.get("target", -1)) == 10)
 	Skills.cast(sim, 1, "pinning_shot", choice)
@@ -550,11 +545,10 @@ func _lost_cast(ctx) -> void:
 
 func _tree_and_race_hooks(ctx) -> void:
 	var sim := world(["greatsword"])
-	sim.fighters[1].race_state = {"race": "test", "class": "greatsword", "effects": [{"src": "race", "effect": {"type": "skill_mod", "damage_mul": 1.5, "cooldown_mul": 0.5}}],
-		"tree": {"skills": {"reaping_arc": [{"type": "skill_upgrade", "skill": "reaping_arc", "mods": [{"stat": "radius", "op": 2, "value": 3.75}]}]}}}
+	var base: Dictionary = preload("res://logic/class_skills/skill_data.gd").load_default().skill("reaping_arc")["stats"]
 	var stats := Skills.cast_stats(sim.fighters[1], "reaping_arc")
-	ctx.check("tree skill_upgrade then race skill_mod apply to the new skills (radius %s, dmg %s, cd %s)" % [stats["radius"], stats["damage"], stats["cooldown"]],
-		is_equal_approx(float(stats["radius"]), 3.75) and is_equal_approx(float(stats["damage"]), 8.25) and is_equal_approx(float(stats["cooldown"]), 8.4))
+	ctx.check("a cast uses the skill's own numbers (no tree / race mods any more: radius %s, dmg %s, cd %s)" % [stats["radius"], stats["damage"], stats["cooldown"]],
+		is_equal_approx(float(stats["radius"]), float(base["radius"])) and is_equal_approx(float(stats["damage"]), float(base["damage"])) and is_equal_approx(float(stats["cooldown"]), float(base["cooldown"])))
 	var r := world(["magic"])
 	r.fighters[1].skill_state["cd"]["starfall"] = r.tick_count + 600
 	var cut := Skills.refresh_cooldowns(r, 1, 0.5, 1.0)

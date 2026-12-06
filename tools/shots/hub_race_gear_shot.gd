@@ -27,7 +27,7 @@ func run():
 	var ss = gs.profile.loadout_of("sword_shield")
 	if OS.get_environment("ZORX_RACE_SHIELD") == "1" and ss != null:
 		old_shield = ss.item_at("offhand", 0)
-		var race := str(load("res://logic/card_deck.gd").race_of(gs.profile.card_deck, "sword_shield"))
+		var race := str(load("res://logic/card_deck.gd").gear_art("sword_shield"))
 		var shield = load("res://logic/item_system.gd").create_item(gs.item_rules, "shot-race-shield", "offhand", 0, RandomNumberGenerator.new(), "", "race_%s_shield" % race)
 		print("RACE SHIELD ", "race_%s_shield" % race, " made=", shield != null, " worn=", shield != null and ss.equip(shield))
 	for id in load("res://logic/card_deck.gd").classes():

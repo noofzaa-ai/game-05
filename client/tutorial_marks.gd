@@ -1,6 +1,6 @@
 extends Control
 ## Tutorial gate marks (design/gdd/tutorial.md 5): a carved medallion (art/ui/hub_carved/medallion.png) holding a
-## padlock (a locked class / race) or a "?" (a card with no race yet). Sits where the race badge goes.
+## padlock (a locked class). Sits in the card's top corner. (The "?" mark of a raceless card went with the races.)
 ## The padlock is a simple vector glyph drawn in code until a Codex padlock icon is approved (OPEN, see report).
 ## Display only; never takes taps.
 
@@ -9,7 +9,7 @@ const CarvedLook := preload("res://client/carved_look.gd")
 
 const SATURATION := 0.4  ## locked art keeps 40% of its colour (tutorial.md 5)
 
-enum Kind { LOCK, UNKNOWN }
+enum Kind { LOCK }
 
 var kind := Kind.LOCK
 var _medal: TextureRect
@@ -21,7 +21,7 @@ static var _locked_mat: ShaderMaterial
 
 func _init(p_kind: Kind = Kind.LOCK) -> void:
 	kind = p_kind
-	name = "LockMark" if kind == Kind.LOCK else "RacelessMark"
+	name = "LockMark"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_medal = TextureRect.new()
 	_medal.texture = CarvedLook.tex(CarvedLook.MEDALLION)
@@ -35,7 +35,7 @@ func _init(p_kind: Kind = Kind.LOCK) -> void:
 	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mark.text = "?" if kind == Kind.UNKNOWN else ""
+	_mark.text = ""
 	add_child(_mark)
 	_glyph = Control.new()  # drawn over the medallion (a parent's _draw is under its children)
 	_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,7 +68,7 @@ func _draw_lock() -> void:
 	_glyph.draw_circle(body.get_center() - Vector2(0.0, e * 0.02), e * 0.035, CardTokens.HUB_CREAM)
 
 
-## Canvas material: keeps SATURATION of the colour (the locked Magic card, the locked Runeborn tile).
+## Canvas material: keeps SATURATION of the colour (the locked Magic card).
 static func locked_material() -> ShaderMaterial:
 	if _locked_mat == null:
 		var shader := Shader.new()

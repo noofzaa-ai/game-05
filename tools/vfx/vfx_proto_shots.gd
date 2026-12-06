@@ -44,9 +44,6 @@ func run() -> void:
 	gs.ensure_profile()
 	var deck: Dictionary = gs.profile.card_deck
 	var squad := ["sword_shield", "greatsword", "magic"]
-	var races := ["human", "viking", "elf"]
-	for i in 3:
-		deck["cards"][squad[i]]["race"] = races[i]
 	for id in deck["cards"]:
 		deck["cards"][id]["progress"] = {"level": 25, "xp": 0}
 	deck["squad"] = squad

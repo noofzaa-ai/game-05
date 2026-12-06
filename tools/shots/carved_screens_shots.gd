@@ -3,7 +3,7 @@ extends SceneTree
 ## Run windowed:  godot --path . --script res://tools/shots/carved_screens_shots.gd
 ## ZORX_SIZE=WxH (default 2796x1290), ZORX_TAG=before|after (file prefix, default after),
 ## ZORX_SHOT_DIR (default art_source/codex_review/screens_carved_2026-11-14/), ZORX_ONLY=comma list of shot groups
-## (char,skills,race,services,settings,battle). A local profile only; nothing is saved.
+## (char,services,settings,battle). A local profile only; nothing is saved.
 
 var _out := ""
 var _tag := ""
@@ -53,7 +53,7 @@ func run() -> void:
 	screen.set_gold(gs.profile.stash.gold)
 	screen._layout()
 	await _shot("hub", 40)
-	if only.is_empty() or only.has("char") or only.has("skills") or only.has("race"):
+	if only.is_empty() or only.has("char"):
 		screen.open_character("sword_shield")
 		var ch = screen._character
 		ch.send = func(request: Dictionary) -> Dictionary: return gs.get_session().command(request)
@@ -62,24 +62,6 @@ func run() -> void:
 		if only.is_empty() or only.has("char"):
 			ch.select_slot("weapon:0")
 			await _shot("char_equipment")
-		if only.is_empty() or only.has("skills"):
-			ch.select_tab("skills")
-			var tab = ch._skills
-			var data = load("res://logic/skill_tree_data.gd").load_default()
-			var class_nodes: Array = data.class_nodes("sword_shield")
-			for n in class_nodes.filter(func(x): return int(x["tier"]) == 1).slice(0, 3):
-				tab.learn(str(n["id"]))
-			var fork: Array = class_nodes.filter(func(x): return int(x["tier"]) == 2)
-			if not fork.is_empty():
-				tab.select(str(fork[0]["id"]))
-			await _shot("char_skills")
-			ch.select_tab("equipment")
-		if only.is_empty() or only.has("race"):
-			ch.open_race_picker()
-			var picker = ch._race_picker
-			picker._on_tile("viking")
-			await _shot("race_picker")
-			picker.close()
 		ch.close()
 		for i in 10:
 			await process_frame

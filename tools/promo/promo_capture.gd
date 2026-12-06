@@ -11,14 +11,13 @@ extends SceneTree
 ##   ... --promo=tailor      (landscape Tailor 2880x1620: hair, hair colour, eyes, makeup, hair taps; then the portrait card close-up)
 ##   ... --promo=stills_hub / stills_battle   (landscape PNG stills 2880x1620 for social posts: <run>/stills/*.png)
 ##   ... --promo=orc_boss    (landscape 2880x1620: Orc Camp, straight to wave 9, the Orc Warlock vs a level-20 squad; --seed=N)
-##   ... --promo=orc_probe   (same fight, no frames saved: prints win/lose, combos, ultimates; to pick a winning seed)
+##   ... --promo=orc_probe   (same fight, no frames saved: prints win/lose; to pick a winning seed)
 ## ZORX_PROMO_FRAMES = output folder (default %TEMP%/zorx_promo_frames). Each run writes <run>/manifest.json.
 
 const CardDeck := preload("res://logic/card_deck.gd")
 const Options := preload("res://client/graphics_options.gd")
 const ItemAssets := preload("res://client/item_assets.gd")
-const RACES := {"sword_shield": "human", "greatsword": "viking", "longbow": "elf", "magic": "runeborn"}
-const SQUAD := ["greatsword", "sword_shield", "longbow"]  ## three different races (the Alliance line); the hero card first = fighter 1, the one the zoom closes on
+const SQUAD := ["greatsword", "sword_shield", "longbow"]  ## the hero card first = fighter 1, the one the zoom closes on
 const HERO := "greatsword"  ## the hero card (its class idle keeps facing the camera; sword_shield idle turns its back)
 const PROFILE_SEED := 7  ## the card looks (hair colours, eyes) come from this
 const JOURNEY_SEED := 99
@@ -62,11 +61,8 @@ func run() -> void:
 	gs.profile.tutorial = load("res://logic/profile.gd").done_tutorial()
 	gs.profile.unlocks[load("res://logic/unlocks.gd").flag()] = true
 	var deck: Dictionary = gs.profile.card_deck
-	# The tutorial work in progress starts cards raceless: give every card its race (all four on screen).
-	for id in RACES:
-		CardDeck.set_race(deck, id, RACES[id])
 	gs.profile.stash.gold = 2450
-	# The hero card: a swept-back hair that shows the face, ears and race marks (race heads read at a glance).
+	# The hero card: a swept-back hair that shows the face.
 	deck["cards"][HERO]["hair"] = "f"
 	deck["cards"][HERO]["hair_color"] = "#c4693a"
 	match _run:
@@ -241,33 +237,6 @@ func _card_run(gs) -> void:
 	for i in 20:
 		await _grab()
 	_end()
-	# ---- race switch: the same card, Human -> Viking -> Elf -> Runeborn, a slow sway (finger held, no marker)
-	_begin("races", {"card": _rect(card)})
-	var deck: Dictionary = gs.profile.card_deck
-	var order := ["human", "viking", "elf", "runeborn"]
-	CardDeck.set_race(deck, HERO, "human")
-	screen.show_deck(deck, ItemAssets.cosmetics())
-	_sharpen(card)
-	await _wait(20)
-	var per := 132  # frames per race
-	var total := per * order.size() + 30
-	for f in total:
-		var k := f / per
-		if f % per == 0 and k < order.size():
-			_mark("race_" + order[k])
-			if k > 0:
-				CardDeck.set_race(deck, HERO, order[k])
-				screen.show_deck(deck, ItemAssets.cosmetics())
-				_sharpen(card)
-		var t := float(f) / 60.0
-		card._touch_down = true
-		# a slow sway, and a quick flick at each switch (the sheen sweeps across as the new head appears)
-		var since := float(f % per) / 60.0
-		var flick := 1.0 - smoothstep(0.0, 0.7, since) if k > 0 and k < order.size() else 0.0
-		card._pointer = Vector2(sin(t * 1.1) * 0.35 + flick * 0.9, cos(t * 0.9) * 0.25 - flick * 0.5).clamp(Vector2(-1, -1), Vector2(1, 1))
-		await _grab()
-	card._touch_down = false
-	_end()
 
 
 # ------------------------------------------------------------------ battle (portrait)
@@ -395,14 +364,14 @@ func _hub_run(gs) -> void:
 	var need := 0
 	for level in range(1, 17):
 		need += progress.xp_req(level)
-	progress.grant(gs.profile.card_deck, "sword_shield", need)  # a grown card for the skill tree shot
+	progress.grant(gs.profile.card_deck, "sword_shield", need)  # a grown card
 	gs.profile.card_deck["squad"] = []
 	var screen: Control = load("res://scenes/card_deck_screen.tscn").instantiate()
 	root.add_child(screen)  # auto_wire: the real hub wiring (squad commands, FIGHT)
 	current_scene = screen
 	screen.size = Vector2(size)
 	await _wait(2)
-	# ---- the hub, squad picks by touch on the cards' bottom plates, the Alliance line
+	# ---- the hub, squad picks by touch on the cards' bottom plates
 	_begin("hub")
 	var rects := {}
 	for i in 50:
@@ -418,33 +387,18 @@ func _hub_run(gs) -> void:
 		await _grab()
 	for id in screen._cards:
 		rects[id] = _rect(screen._cards[id])
-	rects["synergy"] = _rect(screen._synergy)
 	rects["tray"] = _rect(screen._bar)
 	rects["fight"] = _rect(screen._fight)
 	rects["menu"] = _rect(screen._menu[0])
 	_manifest["shots"]["hub"]["rects"] = rects
 	_end()
-	# ---- the card's character screen: equipment, then the skill tree
+	# ---- the card's character screen: equipment
 	screen.open_character("sword_shield")
 	var ch = screen._character
 	await _wait(30)
 	ch.select_slot("weapon:0")
 	await _wait(10)
 	_begin("character")
-	for i in 150:
-		await _grab()
-	_end()
-	ch.select_tab("skills")
-	var tab = ch._skills
-	var data = load("res://logic/skill_tree_data.gd").load_default()
-	var class_nodes: Array = data.class_nodes("sword_shield")
-	for n in class_nodes.filter(func(x): return int(x["tier"]) == 1).slice(0, 3):
-		tab.learn(str(n["id"]))
-	var fork: Array = class_nodes.filter(func(x): return int(x["tier"]) == 2)
-	if not fork.is_empty():
-		tab.select(str(fork[0]["id"]))
-	await _wait(10)
-	_begin("skills")
 	for i in 150:
 		await _grab()
 	_end()
@@ -649,26 +603,6 @@ func _stills_hub_run(gs) -> void:
 	ch.select_slot("weapon:0")
 	await _wait(40)
 	await _still("03_character_gear")
-	# 4. the skill tree
-	ch.select_tab("skills")
-	var tab = ch._skills
-	var data = load("res://logic/skill_tree_data.gd").load_default()
-	var class_nodes: Array = data.class_nodes("sword_shield")
-	for n in class_nodes.filter(func(x): return int(x["tier"]) == 1).slice(0, 3):
-		tab.learn(str(n["id"]))
-	var fork: Array = class_nodes.filter(func(x): return int(x["tier"]) == 2)
-	if not fork.is_empty():
-		tab.select(str(fork[0]["id"]))
-	await _wait(40)
-	await _still("04_skill_tree")
-	ch.select_tab("equipment")
-	await _wait(10)
-	# 6. the race picker
-	ch.open_race_picker()
-	await _wait(60)
-	await _still("06_race_picker")
-	ch._race_picker.visible = false
-	await _wait(10)
 	ch.close()
 	await _wait(20)
 	# 5. the Tailor
@@ -835,8 +769,7 @@ func _stills_face_run(gs) -> void:
 			await _still("08_face_f%03d" % f)
 
 # ------------------------------------------------------------------ clip 6: the Orc Warlock (landscape, Boss 2026-11-25)
-const ORC_SQUAD := ["sword_shield", "greatsword", "magic"]  ## Human / Viking / Runeborn: Hook Sweep + Crater Leap set up Starfall
-const ORC_RACES := {"sword_shield": "human", "greatsword": "viking", "magic": "runeborn"}
+const ORC_SQUAD := ["sword_shield", "greatsword", "magic"]  ## the boss clip squad (the first card fights: one on the field)
 const ORC_WEAPON := {"sword_shield": "boss_orc_warlock_sword", "greatsword": "boss_mummy_boss_crook", "magic": "boss_mummy_high_wizard_staff"}
 const ORC_SEED := 11  ## the journey seed of the clip (a won fight; --seed overrides)
 const ORC_NAME := "ZORX"
@@ -852,13 +785,9 @@ func _orc_profile(gs) -> void:
 		p.unlocks[load("res://logic/world_zones.gd").boss_key(z)] = true
 	var deck: Dictionary = p.card_deck
 	var progress = load("res://logic/card_progress.gd")
-	var tree = load("res://logic/skill_tree.gd")
-	var tdata = load("res://logic/skill_tree_data.gd").load_default()
 	var top: int = rules.tiers.size() - 1
 	for id in deck["cards"]:
 		deck["cards"][id]["progress"] = {"level": 20, "xp": 0}
-	for id in ORC_RACES:
-		CardDeck.set_race(deck, id, ORC_RACES[id])
 	deck["cards"]["greatsword"]["hair"] = "f"
 	deck["cards"]["greatsword"]["hair_color"] = "#c4693a"
 	for card in ORC_SQUAD:
@@ -879,17 +808,8 @@ func _orc_profile(gs) -> void:
 					continue
 				item.refine_level = 10 if not str(pieces[slot]).begins_with("boss_") else 5
 				worn.equip(item, i)
-		# skill tree: learn every node the points allow, tier by tier (first of each exclusive pair)
-		for branch_nodes in [tdata.class_nodes(card), tdata.race_nodes(ORC_RACES[card])]:
-			var sorted: Array = branch_nodes.duplicate()
-			sorted.sort_custom(func(a, b): return int(a["tier"]) < int(b["tier"]))
-			for n in sorted:
-				tree.learn(deck, card, str(n["id"]), tdata)
-		var combo: Dictionary = tdata.combo_node(ORC_RACES[card], card)
-		if not combo.is_empty():
-			tree.learn(deck, card, str(combo["id"]), tdata)
-		print("PROMO card ", card, " lv ", progress.level_of(deck, card), " tree ", tree.spent(tree.owned(deck, card), tdata))
-	CardDeck.set_squad(deck, ORC_SQUAD)
+		print("PROMO card ", card, " lv ", progress.level_of(deck, card))
+	CardDeck.set_squad(deck, ORC_SQUAD.slice(0, CardDeck.SQUAD_MAX))
 
 
 ## Straight to wave 9: the field's wave-1 orcs leave and waves 2..8 are dropped from the queue (the boss wave is next).
@@ -926,8 +846,7 @@ func _orc_boss_run(gs) -> void:
 		RenderingServer.render_loop_enabled = false
 	_begin("boss", {"seed": seed_value})
 	var log: Array = []
-	var combos: Array = []
-	var ults: Array = []
+	var combos: Array = []  ## class skill casts [frame, caster, skill]
 	var boss_id := -1
 	var dead_at := -1
 	var lost := false
@@ -941,10 +860,8 @@ func _orc_boss_run(gs) -> void:
 			break
 		for e in st._session.events:
 			match str(e.get("type", "")):
-				"combo":
-					combos.append([_shot_frames, int(e["attacker"]), int(e["target"]), str(e["skill"]), e["states"]])
-				"ultimate_cast":
-					ults.append([_shot_frames, int(e["player"]), str(e["name"]), str(e["race"])])
+				"class_skill_start":
+					combos.append([_shot_frames, int(e["player"]), str(e["skill"])])
 		if boss_id < 0:
 			for id in sim.fighters:
 				if str(sim.fighters[id].enemy_type) == "orc_warlock":
@@ -977,12 +894,11 @@ func _orc_boss_run(gs) -> void:
 	if probe:
 		RenderingServer.render_loop_enabled = true
 	_manifest["shots"]["boss"]["log"] = log
-	_manifest["shots"]["boss"]["combos"] = combos
-	_manifest["shots"]["boss"]["ults"] = ults
+	_manifest["shots"]["boss"]["casts"] = combos
 	_manifest["shots"]["boss"]["won"] = dead_at >= 0 and not lost
 	_end()
 	var squad_hp := []
 	for id in sim.fighters:
 		if sim.fighters[id].team != "enemy":
 			squad_hp.append(roundi(sim.fighters[id].hp))
-	print("PROMO RESULT seed=", seed_value, " won=", dead_at >= 0 and not lost, " boss_dead_frame=", dead_at, " frames=", _shot_frames, " combos=", combos.size(), " ults=", ults.size(), " squad_hp=", squad_hp)
+	print("PROMO RESULT seed=", seed_value, " won=", dead_at >= 0 and not lost, " boss_dead_frame=", dead_at, " frames=", _shot_frames, " casts=", combos.size(), " squad_hp=", squad_hp)

@@ -20,7 +20,7 @@ func run(ctx) -> void:
 	_check_skill_looks(ctx, lib)
 	await _check_player(ctx, lib)
 	await _check_class_skill_vfx(ctx)
-	await _check_ultimate_hud(ctx)
+	await _check_squad_card_hud(ctx)
 
 
 ## Every move, skill, telegraph, dive, status and event maps to a real entry.
@@ -34,10 +34,10 @@ func _check_coverage(ctx, lib, data) -> void:
 
 	var no_skill: Array[String] = []
 	for weapon_id in data.weapon_ids:
-		for kind in ["special", "ultimate"]:
-			if not lib.has("swing/%s_%s" % [weapon_id, kind]):
+		for kind in ["special"]:
+			if data.moves.has("%s_%s" % [weapon_id, kind]) and not lib.has("swing/%s_%s" % [weapon_id, kind]):
 				no_skill.append("%s_%s" % [weapon_id, kind])
-	ctx.check("every weapon's skill and ultimate has its own look %s" % [no_skill], no_skill.is_empty())
+	ctx.check("every weapon's skill has its own look %s" % [no_skill], no_skill.is_empty())
 
 	var no_windup: Array[String] = []
 	var no_land: Array[String] = []
@@ -257,36 +257,22 @@ class _FakeSession:
 	var fighters := {}
 
 
-## Race ultimates on the squad cards (client/squad_panel.gd): the gauge strip follows Fighter.gauge in the race colour,
-## a full gauge lights the ring, and ultimate_callout shows the race banner with the localized name, kept on screen.
-func _check_ultimate_hud(ctx) -> void:
+## The squad cards (client/squad_panel.gd) have no ultimate gauge strip, ring or banner any more (ultimates removed,
+## Boss 2026-12-06): a card holds the name, HP and stamina only, and keeps nothing above it but the skill pill.
+func _check_squad_card_hud(ctx) -> void:
 	var Fighter = load("res://logic/fighter.gd")
-	var CardTokens = load("res://client/card_tokens.gd")
 	var panel = load("res://client/squad_panel.gd").new()
 	ctx.root.add_child(panel)
 	var fighters := {}
-	for id in [0, 1]:
+	for id in [0]:
 		var f = Fighter.new()
 		f.team = "player"
 		f.stats = {"HP": 100.0}
-		f.hp = 100.0
-		f.race_state = {"race": "elf" if id == 0 else "viking", "class": "magic", "ultimate": {"name": "X", "vfx": "race_ult/elf_magic"}}
+		f.hp = 50.0
 		fighters[id] = f
-	fighters[0].gauge = 50.0
-	fighters[1].gauge = 100.0
-	var data := {"rules": {"ultimate_gauge_max": 100.0}}
-	panel.update_from(fighters, 0, data)
-	ctx.check("ultimate gauge strip shows half a gauge (%.2f)" % panel.gauge_shown(0), absf(panel.gauge_shown(0) - 0.5) < 0.01)
-	ctx.check("a full gauge lights the race ring, a half one does not", panel._cards[1]["ult_ring"].visible and not panel._cards[0]["ult_ring"].visible)
-	fighters[1].race_state.erase("ultimate")
-	panel.update_from(fighters, 0, data)
-	ctx.check("a card without a race ultimate has no gauge strip", panel.gauge_shown(1) < 0.0 and not panel._cards[1]["ult_ring"].visible)
-	var name: String = CardTokens.ultimate_name("race_ult/elf_magic", "fallback")
-	ctx.check("ultimate names come from the string table (%s)" % name, name == "Rebirth Bloom" and CardTokens.ultimate_name("race_ult/nope", "Data Name") == "Data Name")
-	panel.ultimate_callout(0, name, "elf")
-	ctx.check("ultimate_callout shows the race banner with the name", panel.ultimate_banner_shown(0) and panel._cards[0]["ult_name"].text == name and panel._cards[0]["ult_badge"].race == "elf")
-	var rect: Rect2 = panel._cards[0]["ult_banner"].get_global_rect()
-	var area: Vector2 = panel.get_viewport().get_visible_rect().size
-	ctx.check("the ultimate banner stays on screen %s" % rect, rect.position.x >= 0.0 and rect.end.x <= area.x + 0.5)
+	panel.update_from(fighters, 0, {"rules": {}})
+	var card: Dictionary = panel._cards[0]
+	ctx.check("a squad card has no ultimate pieces %s" % [card.keys().filter(func(k): return str(k).begins_with("ult"))], not card.keys().any(func(k): return str(k).begins_with("ult")))
+	ctx.check("a squad card shows its HP", str(card["hp_text"].text) == "50 / 100")
 	panel.queue_free()
 	await ctx.process_frame

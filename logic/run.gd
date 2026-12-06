@@ -180,7 +180,7 @@ static func from_dict(d: Dictionary, rules: ItemRules, camp_data: CampData, play
 	# A run bag saved before the legacy items were removed (Boss 2026-11-13): its pieces become race pieces of the first
 	# squad card's race (logic/legacy_items.gd; no flag needed, a converted piece is never converted again).
 	var LegacyItems = preload("res://logic/legacy_items.gd")
-	LegacyItems.convert_items(trip.bag.items, rules, LegacyItems.first_race(player.card_deck))
+	LegacyItems.convert_items(trip.bag.items, rules, LegacyItems.first_art(player.card_deck))
 	# Relics were removed (Boss 2026-11-14): a run saved before that may still hold "relic_loot"; it is ignored.
 	trip.died = bool(d["died"])
 	trip.used_rests.assign(d["used_rests"])

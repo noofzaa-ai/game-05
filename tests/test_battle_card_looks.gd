@@ -1,7 +1,7 @@
 extends RefCounted
 ## Boss 2026-11-17 (staging battle): a hero fought with no shoes / no shirt while the hub card showed all four pieces.
 ## The room snapshot's own profile (server/rooms/snapshot_cache.gd) has no card_deck / card_gear, so the client's
-## netfox_session decoded a profile whose cards were rebuilt: starter race/looks/level and a starter kit that skips every
+## netfox_session decoded a profile whose cards were rebuilt: starter looks/level and a starter kit that skips every
 ## starter id the stash still holds (the player's old starter shirt and shoes) -> those body slots were EMPTY.
 ## online_session.adopt_cards gives the decoded profile the signed-in account's cards (GameState.attach_online_room).
 const F := preload("res://tests/online_fixture.gd")
@@ -16,7 +16,7 @@ const SLOTS := ["shirt", "armband", "pants", "shoes"]
 
 func _battle_looks(profile, card: String, rules) -> Dictionary:  # stage_view._player_looks, squad-room branch
 	var loadout = profile.loadout_of(card)
-	return ItemAssets.looks(loadout, rules.catalog, card, Deck.gear_race(profile.card_deck, card))
+	return ItemAssets.looks(loadout, rules.catalog, card, Deck.gear_art(card))
 
 
 func _empty_slots(looks: Dictionary) -> Array:
@@ -27,8 +27,8 @@ func run(ctx) -> void:
 	var f := F.make()
 	var rules = f.rules
 	var account = f.profile
-	Deck.set_race(account.card_deck, "longbow", "runeborn")  # a race the player picked (not the starter elf)
-	Deck.set_squad(account.card_deck, ["longbow", "magic", "greatsword"])
+	account.card_deck["cards"]["longbow"]["hair_color"] = "#123456"  # a look the player picked (not the starter one)
+	Deck.set_squad(account.card_deck, ["longbow"])
 	# The player wore level-15 class pieces on the Longbow; its starter shirt and shoes went to the stash.
 	var worn = account.loadout_of("longbow")
 	for slot in ["shirt", "shoes"]:
@@ -57,7 +57,7 @@ func run(ctx) -> void:
 		var looks := _battle_looks(fixed, card, rules)
 		ctx.check("battle %s wears all four body pieces" % card, _empty_slots(looks).is_empty())
 		ctx.check("battle %s wears the same pieces as the hub card" % card, looks == _battle_looks(account, card, rules))
-	ctx.check("battle keeps the card's race", Deck.race_of(fixed.card_deck, "longbow") == "runeborn")
+	ctx.check("battle keeps the card's own hair colour", str(fixed.card_deck["cards"]["longbow"].get("hair_color", "")) == "#123456")
 	ctx.check("battle keeps the card look", Deck.look_of(fixed.card_deck, "longbow") == Deck.look_of(account.card_deck, "longbow"))
 	# A copy, not an alias: the room session never edits the account's own loadouts.
 	ctx.check("adopted loadouts are copies", not is_same(fixed.loadout_of("longbow"), account.loadout_of("longbow")))
@@ -68,6 +68,6 @@ func run(ctx) -> void:
 	var own = Profile.from_dict(with_cards, rules, f.camp)
 	var other = F.make(5).profile
 	OnlineSession.adopt_cards(own, other, with_cards, rules)
-	ctx.check("snapshot with cards is left alone", Deck.race_of(own.card_deck, "longbow") == "runeborn")
+	ctx.check("snapshot with cards is left alone", str(own.card_deck["cards"]["longbow"].get("hair_color", "")) == "#123456")
 	OnlineSession.adopt_cards(own, null, raw, rules)
-	ctx.check("no account profile: nothing changes", Deck.race_of(own.card_deck, "longbow") == "runeborn")
+	ctx.check("no account profile: nothing changes", str(own.card_deck["cards"]["longbow"].get("hair_color", "")) == "#123456")

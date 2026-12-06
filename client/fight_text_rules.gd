@@ -3,7 +3,7 @@ extends RefCounted
 ## Every floating word of a fight asks this first: its category decides lane / hide / icon / feed / top / once
 ## (data/ui/fight_text.json). Lane lines live here (one lane per fighter, max lane_lines, same word within
 ## merge_seconds merges "WORD x2", a screen budget caps all lanes together). Pure bookkeeping: no nodes, no drawing,
-## never changes combat. client/combo_fight.gd draws what this keeps.
+## never changes combat. client/fight_overlay.gd draws what this keeps.
 
 const PATH := "res://data/ui/fight_text.json"
 
@@ -11,7 +11,7 @@ var data: Dictionary = {}
 var phone := false
 ## fighter id -> Array of {"text", "base", "count", "color", "age"} (oldest first)
 var lanes: Dictionary = {}
-## the single top-centre line (combo payoffs): {} or {"text", "states", "color", "age"}
+## the single top-centre line (category "top"): {} or {"text", "states", "color", "age"}
 var top: Dictionary = {}
 var _once: Dictionary = {}  ## "id:word" -> seconds since shown
 
@@ -111,9 +111,9 @@ func tick(delta: float) -> void:
 			top = {}
 
 
-## Does a damage number show? Crits and combo payoffs always; normal hits only when big (fraction of max HP).
-func shows_number(damage: float, target_max_hp: float, crit: bool, combo: bool = false) -> bool:
-	if crit or combo:
+## Does a damage number show? Crits always; normal hits only when big (fraction of max HP).
+func shows_number(damage: float, target_max_hp: float, crit: bool) -> bool:
+	if crit:
 		return true
 	return damage >= float(data.get("numbers", {}).get("big_hit_fraction", 0.08)) * maxf(target_max_hp, 1.0)
 

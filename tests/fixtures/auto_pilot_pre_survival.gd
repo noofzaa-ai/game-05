@@ -18,13 +18,12 @@ extends RefCounted
 ## has a `pilot` block uses it instead of the constants below: `target` (nearest | peel | densest | lowest_hp |
 ## marked_first, + `boss_first`), `prefer_marked` (Hunter's Mark focus fire), `shoot_range`, `kite_distance`,
 ## `heavy_every`, `reaction`, the skill hold rule `skill_min_targets` and the `support_skill` / `support_below` rule.
-## A fighter with no class profile (no race_state, or a class without `pilot`) behaves exactly as before.
+## A fighter with no class profile (no class_state, or a class without `pilot`) behaves exactly as before.
 
 const Fighter := preload("res://logic/fighter.gd")
 const SimInput := preload("res://logic/sim_input.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
-const RaceData := preload("res://logic/race_data.gd")
-const RaceUltimates := preload("res://logic/race_ultimates.gd")
+const EnemyRanks := preload("res://logic/enemy_ranks.gd")
 const Combat := preload("res://logic/combat.gd")
 const ClassSkills := preload("res://logic/class_skills/engine.gd")
 const ClassSkillUse := preload("res://logic/class_skills/use_rules.gd")
@@ -127,20 +126,11 @@ static func decide(sim, combat, id: int, memory: Dictionary, tick: int, reaction
 	if not class_pick.is_empty() and float(SkillData_priority(str(class_pick["skill"]))) < 1.0:
 		return _skill_input(sim, id, me, class_pick)
 	var kite := float(profile.get("kite_distance", 0.0))
-	if not me.race_state.is_empty():
-		kite = preload("res://logic/skill_tree_mechanics.gd").kite_distance(me, kite)  # tree pilot_mod kite_distance (Skirmisher)
 	if kite > 0.0 and nearest_distance < kite and me.state == Fighter.State.IDLE and me.dodge_cooldown == 0 and me.energy >= float(combat.rules["dodge_energy"]):
 		var away: Vector2 = _flat(at - sim.bodies[nearest].position)
 		input.dodge = true  # kite: slide back from an enemy that got too close (pilot.kite_distance)
 		input.move = away.normalized() if away.length() > 0.05 else Vector2.LEFT
 		return input
-	if RaceUltimates.ready(sim, id) and wants_ultimate(sim, id, engage):  # race ultimate first (GDD 3.10.4)
-		input.ultimate = true
-		input.aim = _flat(sim.bodies[nearest].position - at)
-		return input
-	if int(me.race_state.get("refreshed_at", -1)) > int(memory.get("refresh_seen", -1)):
-		memory["refresh_seen"] = int(me.race_state["refreshed_at"])
-		memory["slot_ready_at"].clear()  # an ultimate cut the skill cooldowns: try the skills again at once
 	var target := pick_target(sim, id, profile, engage, nearest)
 	var target_distance: float = _flat(sim.bodies[target].position - at).length()
 	var toward: Vector2 = _flat(sim.bodies[target].position - at)
@@ -158,8 +148,6 @@ static func decide(sim, combat, id: int, memory: Dictionary, tick: int, reaction
 	if tick % SWING_EVERY == 0:
 		memory["swings"] = int(memory["swings"]) + 1
 		var every := ClassSkills.heavy_every(sim, me)  # Battle Trance: every 2nd swing is a heavy (class-skills.md 3.3 G4)
-		if preload("res://logic/skill_tree_mechanics.gd").take_momentum(me):
-			memory["swings"] = int(memory["swings"]) + 1  # Momentum: the next heavy comes one swing earlier
 		if int(memory["swings"]) % maxi(1, every if every > 0 else int(profile.get("heavy_every", HEAVY_EVERY))) == 0:
 			input.heavy = true
 		else:
@@ -191,7 +179,7 @@ static func SkillData_priority(skill: String) -> float:
 
 ## The class pilot profile (data/classes/<class>.json "pilot") of a squad card, or {} (old behaviour).
 static func pilot_profile(me: Fighter) -> Dictionary:
-	var class_id := str(me.race_state.get("class", ""))
+	var class_id := str(me.class_state.get("class", ""))
 	if class_id.is_empty():
 		return {}
 	var pilot = CardDeck.class_data(class_id).get("pilot", {})
@@ -200,7 +188,7 @@ static func pilot_profile(me: Fighter) -> Dictionary:
 
 ## True when enemy `fighter` is a boss type (data/races/rules.json boss_types).
 static func is_boss(fighter: Fighter) -> bool:
-	return RaceData.load_default().rules.get("boss_types", []).has(fighter.enemy_type)
+	return EnemyRanks.is_boss_type(fighter.enemy_type)
 
 
 ## The enemy this fighter goes for (GDD 3.2). No profile = `nearest` (today's rule). `prefer_marked` /
@@ -281,21 +269,6 @@ static func _engage_range(combat, me: Fighter, profile: Dictionary = {}) -> floa
 	return REACH * maxf(1.0, reach / BLADE_REACH)
 
 
-## Race ultimate fire rule (GDD 3.10.4): the cell's `use.any_of` matches now, or the gauge has been full for
-## `use.max_hold_ticks` and an enemy is within the class engage range. No randomness. Each condition may also carry
-## `and` [conditions] (all must match) and, as in the GDD data, `and_ally_hurt_below`.
-static func wants_ultimate(sim, id: int, engage: float) -> bool:
-	var me: Fighter = sim.fighters[id]
-	var use: Dictionary = me.race_state.get("ultimate", {}).get("use", {})
-	for rule in use.get("any_of", []):
-		if use_matches(sim, id, rule):
-			return true
-	var full_at := int(me.race_state.get("full_at", -1))
-	if full_at >= 0 and sim.tick_count - full_at >= int(use.get("max_hold_ticks", DEFAULT_HOLD_TICKS)):
-		return _enemies_within(sim, id, sim.bodies[id].position, engage) > 0
-	return false
-
-
 ## One `use` condition (the fixed list of GDD 3.7).
 static func use_matches(sim, id: int, rule: Dictionary) -> bool:
 	var me: Fighter = sim.fighters[id]
@@ -305,7 +278,7 @@ static func use_matches(sim, id: int, rule: Dictionary) -> bool:
 		"enemies_near":
 			ok = _enemies_within(sim, id, at, float(rule.get("radius", 3.0))) >= int(rule.get("min", 1))
 		"enemies_at_point":
-			ok = int(RaceUltimates.densest_point(sim, id, float(rule.get("cast_range", 9.0)), float(rule.get("radius", 3.0)))["count"]) >= int(rule.get("min", 1))
+			ok = int(ClassSkills.densest_point(sim, id, float(rule.get("cast_range", 9.0)), float(rule.get("radius", 3.0)))["count"]) >= int(rule.get("min", 1))
 		"ally_hurt":
 			var near: Array = _allies(sim, id).filter(func(a): return not rule.has("allies_within") or _flat(sim.bodies[a].position - at).length() <= float(rule["allies_within"]))
 			var hurt: Array = near.filter(func(a):
@@ -331,7 +304,7 @@ static func use_matches(sim, id: int, rule: Dictionary) -> bool:
 				ok = _enemies_within(sim, id, at, float(rule["enemies_within"])) >= int(rule.get("min", 1))
 		"boss_near", "elite_near":
 			var key := "boss_types" if str(rule["if"]) == "boss_near" else "elite_types"
-			var kinds: Array = RaceData.load_default().rules.get(key, [])
+			var kinds: Array = EnemyRanks.boss_types() if key == "boss_types" else EnemyRanks.boss_types() + EnemyRanks.elite_types()
 			ok = _enemy_ids(sim, id).any(func(e): return kinds.has(sim.fighters[e].enemy_type) and _flat(sim.bodies[e].position - at).length() <= float(rule.get("radius", 5.0)))
 		"execute_ready":
 			var low: Array = _enemy_ids(sim, id).filter(func(e):

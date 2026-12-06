@@ -43,12 +43,7 @@ func parse(item_data: Dictionary, set_data: Dictionary, known_slots: Array, know
 			bonuses.append({"pieces": int(bonus.get("pieces", 0)), "stat": str(bonus["stat"]), "value": float(bonus.get("value", 0.0))})
 		bonuses.sort_custom(func(a, b): return a["pieces"] < b["pieces"])
 		sets[set_id] = {"name": str(set_data[set_id].get("name", set_id)), "bonuses": bonuses}
-		if str(set_data[set_id].get("kind", "")) == "race":  # a race gear set (design/gdd/race-gear-sets.md 3.10): logic/race_sets.gd reads it
-			sets[set_id]["kind"] = "race"
-			sets[set_id]["race"] = str(set_data[set_id].get("race", ""))
-			sets[set_id]["tier_mul"] = (set_data[set_id].get("tier_mul", {}) as Dictionary).duplicate(true)
-			sets[set_id]["steps"] = (set_data[set_id].get("steps", []) as Array).duplicate(true)
-		elif str(set_data[set_id].get("kind", "")) == "boss":  # a boss accessory set (design/gdd/boss-loot.md 2): logic/boss_loot.gd reads it
+		if str(set_data[set_id].get("kind", "")) == "boss":  # a boss accessory set (design/gdd/boss-loot.md 2): logic/boss_loot.gd reads it
 			sets[set_id]["kind"] = "boss"
 			sets[set_id]["boss"] = str(set_data[set_id].get("boss", ""))
 			sets[set_id]["tier_mul"] = (set_data[set_id].get("tier_mul", {}) as Dictionary).duplicate(true)
@@ -66,9 +61,9 @@ func parse(item_data: Dictionary, set_data: Dictionary, known_slots: Array, know
 			"asset_id": str(entry.get("asset_id", "")), "name": str(entry.get("name", item_id)), "slot": slot,
 			"armor_class": str(entry.get("armor_class", "")), "main_stat": str(entry.get("main_stat", "")), "asset_path": str(entry.get("asset_path", "")), "icon_path": str(entry.get("icon_path", "")), "source_style": str(entry.get("source_style", "")),
 			"weapon_type": str(entry.get("weapon_type", "")), "set": set_id, "drop_level": int(entry.get("drop_level", 1)),
-			"req_level": int(entry.get("req_level", 1)),  ## the card level needed to WEAR it (equip command); 1 = none (Boss 2026-11-16: class armour + race weapons 15)
+			"req_level": int(entry.get("req_level", 1)),  ## the card level needed to WEAR it (equip command); 1 = none (Boss 2026-11-16: class armour + class weapons 15)
 			"procedural": bool(entry.get("procedural", false)),  ## the client builds the look in code (no model file)
-			"race": str(entry.get("race", "")), "class": str(entry.get("class", "")),  ## race gear: the set's race, the class whose look it is
+			"art": str(entry.get("art", "")), "class": str(entry.get("class", "")),  ## class gear: its art folder (art/weapons/race_<art>/, not a race), the class whose look it is
 			"fallback_asset_path": str(entry.get("fallback_asset_path", "")), "fallback_icon_path": str(entry.get("fallback_icon_path", "")),  ## shown until the Studio file exists
 			"boss": str(entry.get("boss", "")), "no_drop": bool(entry.get("no_drop", false)),  ## boss loot: the zone whose boss gives it; never a normal drop
 			"main_stat_mul": float(entry.get("main_stat_mul", -1.0)),  ## own main stat multiplier, overrides level_stat_mul[req_level] (-1 = none; Boss 2026-11-22: the level-20 boss weapons = 1.695, the level-15 x1.5 at refine +10)
@@ -138,27 +133,22 @@ func level_mul(level: int) -> float:
 	return float(level_stat_mul[str(best)]) if best >= 0 else 1.0
 
 
-## The race gear set of `item_id` ({} for a generic set or none).
-func race_set_of(item_id: String) -> Dictionary:
-	var set_id: String = items.get(item_id, {}).get("set", "")
-	return sets.get(set_id, {}) if str(sets.get(set_id, {}).get("kind", "")) == "race" else {}
-
-
 ## The card level needed to wear `item_id` (1 for an unknown item or one with no requirement).
 func req_level(item_id: String) -> int:
 	return maxi(1, int(items.get(item_id, {}).get("req_level", 1)))
 
 
-## The piece id a card of `race` x `class_id` gets for `slot_id` ("" when the catalog has none). Boss 2026-11-16: the
-## weapon is the RACE weapon race_<race>_<class>_weapon; armour is the CLASS armour armour_<class>_<slot> (race-free).
-func race_piece(race: String, class_id: String, slot_id: String) -> String:
-	var id := "race_%s_%s_%s" % [race, class_id, slot_id] if slot_id == "weapon" else "armour_%s_%s" % [class_id, slot_id]
+## The piece id a card of `class_id` gets for `slot_id` ("" when the catalog has none): the weapon is the class weapon
+## race_<art>_<class>_weapon (`art` = the gear art folder, data/classes gear_art; the ids keep their old "race_" names so
+## owned items never change identity); armour is the class armour armour_<class>_<slot>.
+func class_piece(art: String, class_id: String, slot_id: String) -> String:
+	var id := "race_%s_%s_%s" % [art, class_id, slot_id] if slot_id == "weapon" else "armour_%s_%s" % [class_id, slot_id]
 	return id if items.has(id) else ""
 
 
-## The race off-hand shield id for `race` ("" when the catalog has none).
-func race_shield(race: String) -> String:
-	var id := "race_%s_shield" % race
+## The off-hand shield id of gear art `art` ("" when the catalog has none).
+func class_shield(art: String) -> String:
+	var id := "race_%s_shield" % art
 	return id if items.has(id) else ""
 
 

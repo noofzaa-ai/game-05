@@ -87,11 +87,9 @@ func run() -> void:
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
 	var deck: Dictionary = gs.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		if deck["cards"].has(pair[0]): deck["cards"][pair[0]]["race"] = pair[1]
 	for id in deck["cards"]:
 		deck["cards"][id]["progress"] = {"level": 25, "xp": 0}
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield", "greatsword", "longbow"].slice(0, preload("res://logic/card_deck.gd").SQUAD_MAX)
 	for z in ["goblin_base", "pyramid", "orc_camp"]: gs.profile.unlocks["boss_" + z] = true
 	var PackFetcher = load("res://client/pack_fetcher.gd")
 	for i in 6000:  # web: the battle packs (maps, monsters, vfx) download in the background; wait for them

@@ -56,12 +56,13 @@ static func chain(field: String) -> PackedStringArray:
 const DEFAULT_RACE := "human"
 
 
-## The race whose look a card's gear shows (logic/card_deck.gd gear_race): `card` of `profile`, "" = the lead card;
-## "" without a profile (the default race then applies).
+## The art folder key a card's gear shows (logic/card_deck.gd gear_art: the class's own "race_<key>" art, fixed per class
+## since the races were removed, Boss 2026-12-06): `card` of `profile`, "" = the lead card; "" without a profile (the
+## default art then applies). The name stays for the many art call sites.
 static func card_race(profile, card: String = "") -> String:
 	if profile == null or not "card_deck" in profile:
 		return ""
-	return preload("res://logic/card_deck.gd").gear_race(profile.card_deck, card if not card.is_empty() else str(profile.lead_card()))
+	return preload("res://logic/card_deck.gd").gear_art(card if not card.is_empty() else str(profile.lead_card()))
 
 
 static func with_race(text: String, race: String) -> String:
@@ -77,7 +78,7 @@ static func outfit_race(info: Dictionary, race: String) -> String:
 		return race
 	var rest := asset_id.trim_prefix("armour_")
 	var cut := rest.rfind("_")
-	var class_race := CardDeck.starter_race(rest.substr(0, cut)) if cut > 0 else ""
+	var class_race := CardDeck.gear_art(rest.substr(0, cut)) if cut > 0 else ""
 	return class_race if not class_race.is_empty() else race
 
 
@@ -164,7 +165,6 @@ static func card_appearance(look: Dictionary, base: Dictionary) -> Dictionary:
 	var picks: Dictionary = result.get("choices", {}).duplicate()
 	result["studio_hair"] = str(look.get("hair", "a"))
 	result["studio_silver"] = bool(look.get("silver", false))
-	result["race"] = str(look.get("race", ""))  # the race head (data/races/<id>.json "look"), "" = the Studio head
 	var parts: Dictionary = cosmetics().resolve({"eye_color": look.get("eye_color", ""), "skin": look.get("skin", "")})
 	if parts.has("eye_color"):
 		result["eye_color"] = Color(parts["eye_color"]["color"])

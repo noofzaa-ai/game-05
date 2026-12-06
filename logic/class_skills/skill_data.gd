@@ -11,7 +11,7 @@ const EFFECTS_PATH := "res://data/combat/effects.json"
 const TICKS := 60.0
 const KINDS: Array[String] = ["dash_strike", "stance", "ally_leap", "circle", "arc", "leap_slam", "pull_circle", "self_buff",
 	"shot", "volley", "vault_shot", "orb", "delayed_circle", "ally_buff"]
-## Conditions the skill `use` rules may name (GDD 3.7): the race list (logic/auto_pilot.gd use_matches) plus the skill-only ones.
+## Conditions the skill `use` rules may name (GDD 3.7): the shared list (logic/auto_pilot.gd use_matches) plus the skill-only ones.
 const CONDITIONS: Array[String] = ["enemies_near", "boss_near", "elite_near", "self_hurt", "boss_telegraph", "ally_hurt",
 	"peel_target_attacking_ally", "target_within", "self_attacked_by", "ally_below_hp_attacked", "pilot_support", "self_hp_at_least",
 	"enemies_in_arc", "boss_in_arc", "held_for", "dense_point", "boss_between", "loose_pack", "best_shot",

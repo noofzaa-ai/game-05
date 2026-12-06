@@ -137,8 +137,7 @@ func follow_point() -> Vector3:
 	return Vector3(_x, 0.0, _z).lerp(Vector3(_pull_point.x, 0.0, _pull_point.z), _pull_weight)
 
 
-## A short visual pull of the aim toward `point` (0..1 weight; 0 = off). The combo moment (client/combo_moment.gd)
-## eases it in and out; it never changes the followed target or the player's chosen angle.
+## A short visual pull of the aim toward `point` (0..1 weight; 0 = off). A caller eases it in and out; it never changes the followed target or the player's chosen angle.
 func focus_pull(point: Vector3, weight: float) -> void:
 	_pull_point = point
 	_pull_weight = clampf(weight, 0.0, 1.0)

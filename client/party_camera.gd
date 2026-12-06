@@ -1,13 +1,13 @@
 extends Node
-## Server-timed boss presentation; local ultimate always has priority.
+## Server-timed boss presentation.
 var rig
 var active := false
 var _return_target: Node3D
-func update(session, views: Dictionary, own_ultimate: bool) -> void:
+func update(session, views: Dictionary) -> void:
 	var intro: Dictionary = session.boss_presentation()
 	var tick := int(session.server_state.get("tick", 0))
 	var boss := int(intro.get("boss", -1))
-	var show := not own_ultimate and int(intro.get("epoch", -1)) == int(session.server_state.get("epoch", -2)) and tick >= int(intro.get("tick", 0)) and tick < int(intro.get("tick", 0)) + int(intro.get("duration", 0)) and views.has(boss)
+	var show := int(intro.get("epoch", -1)) == int(session.server_state.get("epoch", -2)) and tick >= int(intro.get("tick", 0)) and tick < int(intro.get("tick", 0)) + int(intro.get("duration", 0)) and views.has(boss)
 	if show:
 		if not active: _return_target = rig.target
 		rig.request_override(self, {"offset": Vector3(0, 3, 7), "look_y": 1.1, "fov": 45.0}, false)

@@ -67,16 +67,14 @@ func run(ctx) -> void:
 		hub.size = sz
 		root.add_child(hub)
 		var deck := Deck.initial()
-		for id in deck["cards"]:
-			deck["cards"][id]["race"] = "human"
-		deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+		deck["squad"] = ["sword_shield"]
 		hub.show_deck(deck, null)
 		await tree.process_frame
 		var t: Tracker = hub._quest_tracker
 		var r: Rect2 = t.get_global_rect()
 		ctx.check("%s: tracker shown for the pending quest" % sz, t.visible and t.zone_id == "pyramid")
 		ctx.check("%s: tracker inside the screen %s" % [sz, r], Rect2(Vector2.ZERO, sz).encloses(r))
-		for n in ["_bar", "_synergy", "_fight", "_stage_strip", "_map_button", "_hint_strip"]:
+		for n in ["_bar", "_fight", "_stage_strip", "_map_button", "_hint_strip"]:
 			var other: Rect2 = hub.get(n).get_global_rect()
 			ctx.check("%s: tracker clear of %s" % [sz, n], not r.intersects(other))
 		for entry in hub._menu:

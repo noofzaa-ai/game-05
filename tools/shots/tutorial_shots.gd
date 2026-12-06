@@ -2,7 +2,7 @@ extends SceneTree
 ## New-player tutorial shots (design/gdd/tutorial.md 7 test 10). Run windowed (not headless):
 ##   godot --path . --script res://tools/shots/tutorial_shots.gd
 ## ZORX_SIZE=WxH (default 1920x1080), ZORX_SHOT=folder (default art_source/codex_review/tutorial_ui_2026-11-15).
-## Works on a throwaway new-player profile in memory (never saved): sets each step and the races it needs, lets the
+## Works on a throwaway new-player profile in memory (never saved): sets each step, lets the
 ## real driver show it, saves <folder>/<W>x<H>_<nn>_<step>.png and prints the cut-out rect for the review.
 const Tutorial := preload("res://logic/tutorial.gd")
 const Deck := preload("res://logic/card_deck.gd")
@@ -37,10 +37,7 @@ func run():
 	var p = gs.profile
 	p.tutorial = {"version": 1, "step": "welcome", "tour_done": false, "unlock_seen": false}
 	p.unlocks = {"magic_runeborn": false}
-	var races := {"sword_shield": "human", "greatsword": "viking", "longbow": "elf"}
-	for id in p.card_deck["cards"]:
-		p.card_deck["cards"][id]["race"] = ""
-	p.card_deck["squad"] = []
+	p.card_deck["squad"] = ["sword_shield"]  # a new player's first card is already in the squad
 	var screen: Control = load("res://scenes/card_deck_screen.tscn").instantiate()
 	root.add_child(screen)
 	screen.size = Vector2(size)
@@ -52,12 +49,6 @@ func run():
 		var id := str(step["id"])
 		if str(step["screen"]) == "battle":
 			continue
-		# the races a player has at this step (the cards before it)
-		var at := Tutorial.index_of(id)
-		for cls in races:
-			var pick := Tutorial.index_of({"sword_shield": "race_ss_pick", "greatsword": "race_gs_pick", "longbow": "race_lb_pick"}[cls])
-			p.card_deck["cards"][cls]["race"] = races[cls] if at > pick else ""
-		p.card_deck["squad"] = races.keys() if at > Tutorial.index_of("race_lb_pick") else []
 		if str(step["group"]) == "unlock":
 			p.unlocks["magic_runeborn"] = true
 			p.tutorial["unlock_seen"] = false

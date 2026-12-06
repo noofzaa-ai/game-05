@@ -51,9 +51,7 @@ func run(ctx) -> void:
 	root.add_child(hub)
 	hub.fight_pressed.connect(func() -> void: _fights += 1)
 	var deck := Deck.initial()
-	for id in deck["cards"]:
-		deck["cards"][id]["race"] = "human"
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	hub.show_deck(deck, null)
 	await tree.process_frame
 	Zones._cache = FAKE

@@ -51,7 +51,7 @@ static func unlocked_level(profile, d: Dictionary = {}, zones: Array = []) -> in
 	return level_for_zones(open, d)
 
 
-## The catalog piece with the same slot / weapon type / class / race as `item_id` whose required level is `level` ("" none).
+## The catalog piece with the same slot / weapon type / class / gear art as `item_id` whose required level is `level` ("" none).
 static func sibling(rules, item_id: String, level: int) -> String:
 	var base: Dictionary = rules.catalog.entry(item_id)
 	var ids: Array = rules.catalog.items.keys()
@@ -59,7 +59,7 @@ static func sibling(rules, item_id: String, level: int) -> String:
 	for id in ids:
 		var e: Dictionary = rules.catalog.items[id]
 		if not e["no_drop"] and rules.catalog.req_level(id) == level and e["slot"] == base.get("slot", "") and e["weapon_type"] == base.get("weapon_type", "") \
-				and e["class"] == base.get("class", "") and e["race"] == base.get("race", ""):
+				and e["class"] == base.get("class", "") and e["art"] == base.get("art", ""):
 			return str(id)
 	return ""
 

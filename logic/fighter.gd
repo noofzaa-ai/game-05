@@ -8,8 +8,8 @@ enum State { IDLE, ATTACK, HITSTUN, DOWN, DEAD, GUARD, DODGE, DOWNED }
 ## Card pin (Boss 2026-11-26): {} = free (auto-pilot as before); {"x": float, "z": float} = the ground point the player
 ## pinned this card to (logic/auto_pilot.gd stays inside data/combat/pin.json pin_radius). Set by GameSim.set_pin; saved in checkpoints.
 var pin: Dictionary = {}
-var race_state: Dictionary = {}  ## Squad members only: race passive + synergy runtime (logic/race_passives.gd); saved in checkpoints.
-var shield := 0.0  ## race shield (GDD races 4.3): absorbs damage before HP; capped by add_shield; saved in checkpoints
+var class_state: Dictionary = {}  ## Squad members only: class signature/solo passives runtime (logic/class_passives.gd); saved in checkpoints.
+var shield := 0.0  ## shield pool: absorbs damage before HP; capped by add_shield; saved in checkpoints
 var shield_until := -1  ## sim tick at which the shield runs out (-1 = no shield)
 var team := "player"  ## fighters on the same team never hit each other
 var style := "fists"  ## which move set this fighter uses (chosen by the weapon)
@@ -79,9 +79,6 @@ var rooted := false  ## shocked: cannot move, jump, run or dodge
 var control_immune_left := 0  ## ticks after a stun/shock/sleep during which no new one can land
 var boss_procs: Array = []  ## boss-option status procs of the worn boss pieces (logic/boss_procs.gd; set from the gear); saved in checkpoints
 var proc_ready: Dictionary = {}  ## boss option item id -> sim tick from which it may trigger again (internal cooldown)
-var combo_states: Dictionary = {}  ## cross-class combo states on this fighter (logic/class_skills/combos.gd): state id -> ticks left; checkpointed
-var combo_payoffs := 0  ## combo payoffs this fighter triggered this fight (run summary "combos N")
-var combo_bonus := 0.0  ## extra damage those payoffs + the Mark bonus added (run summary "combo damage X%")
 
 
 func max_hp() -> float:
@@ -105,12 +102,9 @@ func attack_speed_factor() -> float:
 ## read this; the sizes of the health and stamina bars (HP, STAMINA) are the base values.
 func stat(stat_name: String, default_value: float = 0.0) -> float:
 	var value := float(stats.get(stat_name, default_value))
-	var race_mul := 0.0
-	if not race_state.get("scaling", []).is_empty():  # race low_hp_scaling (GDD races 4.1): moves with current HP
-		race_mul = preload("res://logic/race_passives.gd").scaling_mul(self, stat_name)
-	if stat_mods.has(stat_name) or race_mul != 0.0:
-		var mod: Dictionary = stat_mods.get(stat_name, {"add": 0.0, "mul": 0.0})
-		value = (value + float(mod["add"])) * (1.0 + float(mod["mul"]) + race_mul)
+	if stat_mods.has(stat_name):
+		var mod: Dictionary = stat_mods[stat_name]
+		value = (value + float(mod["add"])) * (1.0 + float(mod["mul"]))
 	if stat_name == "ATKSPD" or stat_name == "MOVESPD":
 		return maxf(-90.0, value)
 	return maxf(0.0, value)
@@ -119,10 +113,9 @@ func stat(stat_name: String, default_value: float = 0.0) -> float:
 ## How well healing works on this fighter (1 = normal; a wound lowers it).
 func heal_factor() -> float:
 	if float(skill_view.get("heal_allowed",1)) <= 0: return 0.0
-	var race := 1.0 if race_state.is_empty() else preload("res://logic/race_passives.gd").healing_factor(self)  # race HEALING (Elf)
 	if not stat_mods.has("HEALING"):
-		return race
-	return race * maxf(0.0, (1.0 + float(stat_mods["HEALING"]["add"])) * (1.0 + float(stat_mods["HEALING"]["mul"])))
+		return 1.0
+	return maxf(0.0, (1.0 + float(stat_mods["HEALING"]["add"])) * (1.0 + float(stat_mods["HEALING"]["mul"])))
 
 
 ## Adds to the shield pool (GDD races 4.3): the total stays <= cap_fraction x max HP; the pool lasts until

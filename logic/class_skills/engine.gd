@@ -9,19 +9,16 @@ extends RefCounted
 ## the caster cannot act until the clip window ends (GameSim blanks its input, busy()); stun/sleep or death before a
 ## release loses the rest of the cast. Travel moves the body only inside the clip's travel frames (rule 9, D10).
 ## Damage = ATK x fraction x bonuses x crit, then the target's DEF rule (4.1). Events: skill_cast once per cast,
-## skill_hit once per enemy per hit (the race engine and the gauge read them), skill_heavy once for a heavy-hit skill
-## (race event heavy_hit, 5.2), class_skill_* for the client.
+## skill_hit once per enemy per hit, skill_heavy once for a heavy-hit skill (5.2), class_skill_* for the client.
+## (Races, ultimates, cross-class combos and the per-card skill tree were removed, Boss 2026-12-06: their hooks are gone.)
 
 const SkillData := preload("res://logic/class_skills/skill_data.gd")
 const Fighter := preload("res://logic/fighter.gd")
 const Effects := preload("res://logic/effects.gd")
 const COMBAT := "res://logic/combat.gd"  ## loaded at call time (combat.gd preloads this file)
-const RaceData := preload("res://logic/race_data.gd")
+const EnemyRanks := preload("res://logic/enemy_ranks.gd")
 const SimBody := preload("res://logic/sim_body.gd")
-const TREE := "res://logic/skill_tree_effects.gd"
-const RACE := "res://logic/race_passives.gd"
-const MECH := "res://logic/skill_tree_mechanics.gd"  ## skill tree mechanic nodes on casts / skill hits (separate file)
-const Combos := preload("res://logic/class_skills/combos.gd")  ## cross-class combo states (Boss 2026-11-25)
+const PASSIVES := "res://logic/class_passives.gd"  ## taunt pulses (loaded at call time: class_passives preloads effects)
 const ATTACKED_RADIUS := 3.0  ## an enemy this close to an ally counts as attacking it (GDD 3.7 "being attacked")
 
 
@@ -73,7 +70,7 @@ static func heavy_every(sim, fighter) -> int:
 	return int(trance.get("heavy_every", 0)) if int(trance.get("until", -1)) > sim.tick_count else 0
 
 
-## skill_refresh (races 3.6, formula 4.4) on a card's 4 skills: remaining' = max(0, remaining x (1 - fraction) - seconds).
+## skill_refresh on a card's 4 skills: remaining' = max(0, remaining x (1 - fraction) - seconds).
 ## Returns the seconds cut in total.
 static func refresh_cooldowns(sim, id: int, fraction: float, seconds: float) -> float:
 	var cd: Dictionary = sim.fighters[id].skill_state.get("cd", {})
@@ -87,18 +84,13 @@ static func refresh_cooldowns(sim, id: int, fraction: float, seconds: float) -> 
 	return cut
 
 
-## The cast's numbers: the skill's stats -> tree skill_upgrade -> race skill_mod (skill-tree.md 3.6, races 4.4).
-## {"error": reason} when the race refuses (Blood Rite below its HP floor).
-static func cast_stats(fighter, skill: String) -> Dictionary:
+## The cast's numbers: the skill's own stats.
+static func cast_stats(_fighter, skill: String) -> Dictionary:
 	var data: Dictionary = SkillData.load_default().skill(skill)
 	var stats: Dictionary = data.get("stats", {}).duplicate(true)
 	stats["skill_id"] = skill
 	stats["crit_chance"] = 0.0
 	stats["statuses"] = []
-	load(TREE).upgrade_skill(fighter, stats)
-	var refusal: String = load(RACE).modify_skill_stats(fighter, stats)
-	if not refusal.is_empty():
-		return {"error": refusal}
 	return stats
 
 
@@ -116,20 +108,17 @@ static func cast(sim, id: int, skill: String, choice: Dictionary = {}) -> String
 		return "cooldown"
 	var data: Dictionary = SkillData.load_default().skill(skill)
 	var stats := cast_stats(fighter, skill)
-	if stats.has("error"):
-		return str(stats["error"])
-	var cost := 0.0 if load(MECH).cast_mods(fighter, stats) else float(data.get("stamina", 0.0))  # tree: Weave Rhythm, free casts
+	var cost := float(data.get("stamina", 0.0))
 	if fighter.energy < cost:
 		return "not_enough_stamina"
 	var kind := str(data["kind"])
 	var at: Vector3 = sim.bodies[id].position
 	choice = choice.duplicate()
-	var combo_paid: Array = Combos.on_cast(sim, id, skill, stats, choice)  # cast-scope payoffs (may retarget / grow numbers)
 	var target := int(choice.get("target", -1))
 	var cast := {"skill": skill, "kind": kind, "cast_time": float(stats.get("cast_time", 1.0)), "start": sim.tick_count, "stats": stats, "target": target, "done": 0, "aim": at + Vector3.RIGHT}
 	var timing: Dictionary = scaled_timing(data["timing"], float(stats.get("cast_time", 1.0)))
 	if str(stats.get("origin", "")) == "target" and kind == "circle":  # Remote Nova (tree behavior remote): at the densest point
-		var best: Dictionary = load("res://logic/race_ultimates.gd").densest_point(sim, id, float(stats.get("remote_range", 7.0)), float(stats.get("radius", 3.0)))
+		var best: Dictionary = densest_point(sim, id, float(stats.get("remote_range", 7.0)), float(stats.get("radius", 3.0)))
 		if best["pos"] == null:
 			return "no_target"
 		choice = {"target": -1, "point": best["pos"]}
@@ -169,15 +158,10 @@ static func cast(sim, id: int, skill: String, choice: Dictionary = {}) -> String
 	cast["releases"] = _release_ticks(sim, kind, stats, timing)
 	cast["pull"] = (timing["pull"] as Array).map(func(t): return sim.tick_count + SkillData.ticks(float(t)))
 	fighter.skill_state["cast"] = cast
-	if not combo_paid.is_empty():
-		Combos.fire(sim, id, target, skill, combo_paid)
-	load(MECH).cast_done(sim, id, fighter, cast)  # tree: cast counters, Grand Archmage
 	fighter.skill_state["now"] = sim.tick_count
 	fighter.skill_state["cd"][skill] = sim.tick_count + SkillData.ticks(float(stats["cooldown"]))
 	fighter.energy -= cost
 	fighter.energy_wait = int(sim.combat.rules.get("energy_regen_delay_ticks", 0))
-	if load(RACE).pay_skill_hp(sim, id, fighter) > 0.0:
-		pass  # Blood Rite (races 3.4)
 	sim.events.append({"type": "class_skill_start", "player": id, "skill": skill, "start": sim.tick_count, "end": cast["end"], "target": target,
 		"aim": cast["aim"], "vfx": str(data.get("vfx", ""))})
 	return ""
@@ -256,7 +240,7 @@ static func _plan_travel(sim, id: int, kind: String, cast: Dictionary, timing: D
 # ---------------------------------------------------------------- per tick
 
 ## One authoritative tick for every fighter with class skills: travel, releases, counters, jobs, buff ends, views.
-## GameSim calls it after the hits of the tick, before the race engine reads the events.
+## GameSim calls it after the hits of the tick, before the class passives read the events.
 static func step(sim) -> void:
 	var ids: Array = sim.fighters.keys()
 	ids.sort()
@@ -313,8 +297,6 @@ static func _run_cast(sim, id: int, fighter) -> void:
 		var index := int(cast["done"])
 		cast["done"] = index + 1
 		_release(sim, id, fighter, cast, index)
-		if cast.has("copy_mul"):  # Grand Archmage: the free copy
-			load(MECH).release_copy(sim, id, fighter, cast, index)
 		if fighter.skill_state["cast"].is_empty():
 			return
 		if bool(cast.get("cut_after_first_hit", false)):  # a pin arrived during the wind-up (GameSim._cut_skill_recovery)
@@ -370,8 +352,6 @@ static func _release(sim, id: int, fighter, cast: Dictionary, index: int) -> voi
 	sim.events.append({"type": "class_skill_release", "player": id, "skill": skill, "index": index, "pos": at, "aim": cast["aim"], "target": int(cast["target"]),
 		"vfx": str(SkillData.load_default().skill(skill).get("vfx", ""))})
 	var target := int(cast["target"])
-	if index == 0:
-		Combos.on_release(sim, id, skill, stats, target)  # Iron Guard taunt, Intercept guard, Warding Veil haste
 	match str(cast["kind"]):
 		"dash_strike":
 			if _enemy_ok(sim, id, target) and _flat(sim.bodies[target].position - at).length() <= float(stats.get("reach", 2.0)):
@@ -380,11 +360,11 @@ static func _release(sim, id: int, fighter, cast: Dictionary, index: int) -> voi
 				if float(stats.get("repeat", 0.0)) > 0.0:
 					_add_job(fighter, {"kind": "hit", "at": sim.tick_count + 15, "target": target, "frac": float(stats["damage"]) * float(stats.get("repeat_damage_mul", 0.5)), "stats": stats})
 			if float(stats.get("aggro", 0.0)) > 0.0:
-				load(RACE).pulse_aggro(sim, id, float(stats.get("aggro_radius", 3.0)), SkillData.ticks(float(stats["aggro"])))
+				load(PASSIVES).pulse_aggro(sim, id, float(stats.get("aggro_radius", 3.0)), SkillData.ticks(float(stats["aggro"])))
 		"stance":
 			pass
 		"ally_leap":
-			load(RACE).pulse_aggro(sim, id, float(stats.get("aggro_radius", 3.0)), SkillData.ticks(float(stats.get("aggro", 2.0))))
+			load(PASSIVES).pulse_aggro(sim, id, float(stats.get("aggro_radius", 3.0)), SkillData.ticks(float(stats.get("aggro", 2.0))))
 			var ally = sim.fighters.get(target)
 			if ally != null and ally.is_alive() and _flat(sim.bodies[target].position - at).length() <= float(stats.get("link_break", 10.0)):
 				ally.skill_state["link"] = {"by": id, "frac": float(stats.get("link", 0.4)), "until": sim.tick_count + SkillData.ticks(float(stats.get("link_duration", 6.0))),
@@ -446,11 +426,6 @@ static func _release(sim, id: int, fighter, cast: Dictionary, index: int) -> voi
 					Effects.apply(id, fighter, e, sim.fighters[e], {"id": "slow", "chance": 100.0, "duration": SkillData.ticks(float(stats.get("smoke_slow", 2.0)))}, sim.combat, sim.rng, sim.events)
 			if _enemy_ok(sim, id, target) and _flat(sim.bodies[target].position - at).length() <= float(stats.get("range", 12.0)):
 				_hit(sim, id, target, float(stats["damage"]), stats, {"slow": stats.get("slow", 0.0)})
-				var extra_shots: Array = Combos.extra_shots(sim, target)  # combo: a taunted target takes a second shot
-				for k in int(extra_shots[0]):
-					_add_job(fighter, {"kind": "hit", "at": sim.tick_count + SkillData.ticks(float(extra_shots[1])) * (k + 1), "target": target, "frac": float(stats["damage"]), "stats": stats})
-				if int(extra_shots[0]) > 0:
-					Combos.fire(sim, id, target, skill, ["taunt"])
 		"orb":
 			var count := maxi(1, int(stats.get("count", 1)))
 			var aim_dir := _flat_dir(Vector3(cast["aim"]) - at)
@@ -498,20 +473,17 @@ static func in_arc(sim, id: int, at: Vector3, aim: Vector3, radius: float, arc_d
 		return arc_deg >= 360.0 or off.length() < 0.05 or rad_to_deg(absf(facing.angle_to(off))) <= arc_deg * 0.5)
 
 
-## Hits every victim once; a heavy skill (E5) gets Cleave and fires one skill_heavy (race heavy_hit, 5.2).
+## Hits every victim once; a heavy skill (E5) gets Cleave and fires one skill_heavy (5.2).
 static func _hit_many(sim, id: int, victims: Array, stats: Dictionary, center: Vector3, frac: float = -1.0) -> int:
 	var heavy := float(stats.get("heavy", 0.0)) > 0.0
 	var cleave := 1.0
 	if heavy:
-		cleave = load(RACE).cleave_mul(sim.fighters[id], victims.size())
+		cleave = load(PASSIVES).cleave_mul(sim.fighters[id], victims.size())
 	var extra := {}
 	for key in ["stun", "slow", "weaken", "sunder"]:
 		if float(stats.get(key, 0.0)) > 0.0:
 			extra[key] = stats[key]
 	var damage := float(stats["damage"]) if frac < 0.0 else frac
-	if victims.size() > 1:
-		stats = stats.duplicate()
-		stats["_burst"] = victims.size()  # Arcane Orb combo: targets in this burst
 	for e in victims:
 		_hit(sim, id, e, damage * cleave, stats, extra)
 		if float(stats.get("knockback", 0.0)) > 0.0:
@@ -535,13 +507,9 @@ static func _hit(sim, id: int, target_id: int, frac: float, stats: Dictionary, e
 	var bonus_status := str(stats.get("bonus_status", ""))
 	if not bonus_status.is_empty() and target.effects.has(bonus_status):
 		mul *= float(stats.get("bonus_mul", 1.5))  # E9
-	var payoff: Dictionary = Combos.hit_payoff(sim, id, target_id, stats)  # combo payoffs on this target
-	var combo_mul: float = float(payoff["mul"])
-	var mark_mul: float = Combos.mark_mul(target)
-	mul *= combo_mul * mark_mul
 	var chance: float = source.stat("CRIRATE") / 100.0 + float(stats.get("crit_add", 0.0)) / 100.0 + float(stats.get("crit_chance", 0.0))
-	var crit: bool = sim.rng.randf() < chance or bool(payoff["crit"])
-	var damage: float = source.stat("ATK") * mul * load(MECH).skill_damage_mul(sim, id, target_id, str(stats.get("skill_id", "")))  # tree: Pack Hunt, Called Target, Arcane Convergence
+	var crit: bool = sim.rng.randf() < chance
+	var damage: float = source.stat("ATK") * mul
 	if crit:
 		damage *= source.stat("CRIDMG", 150.0) / 100.0
 	var defense: float = target.stat("DEF")
@@ -549,31 +517,15 @@ static func _hit(sim, id: int, target_id: int, frac: float, stats: Dictionary, e
 	damage = maxf(float(rules["min_damage"]), roundf(damage))
 	var absorbed: float = target.absorb(damage)
 	target.hp = maxf(0.0, target.hp - (damage - absorbed))
-	if target.hp <= 0.0 and load(MECH).cheat_death(target_id, target, sim.events):
-		target.hp = 1.0  # Valhalla's Call
 	var skill := str(stats.get("skill_id", ""))
 	var tier := int(SkillData.load_default().skill(skill).get("impact_tier", 1))
 	sim.events.append({"type": "skill_hit", "attacker": id, "target": target_id, "damage": damage - absorbed, "absorbed": absorbed, "crit": crit,
 		"pos": sim.bodies[target_id].position, "move": "skill:" + skill, "skill": skill, "impact": tier, "ranged": true, "dir": Vector2.ZERO, "effect": "hit", "periodic": false})
 	_hitstop(sim, id, target_id, tier, crit)
-	var dealt: float = damage - absorbed
-	if mark_mul > 1.0:
-		Combos.add_bonus(sim.fighters, id, dealt * (1.0 - 1.0 / mark_mul))
-	if not (payoff["states"] as Array).is_empty():
-		var bonus: float = dealt / mark_mul * (1.0 - 1.0 / combo_mul)
-		if bool(payoff["crit"]):
-			bonus = maxf(bonus, dealt * 0.3)
-		Combos.fire(sim, id, target_id, skill, payoff["states"], bonus)
-		Combos.consume(target, payoff["consume"])
-		if float(payoff["stun"]) > 0.0:
-			extra = extra.duplicate()
-			extra["stun"] = maxf(float(extra.get("stun", 0.0)), float(payoff["stun"]))
 	Effects.wake(target_id, target, sim.combat, sim.events)
 	if target.hp <= 0.0:
 		_kill(sim, target_id, id)
-		load(MECH).skill_kill(sim, id, target_id)  # tree: Arcane Convergence burst
 		return true
-	Combos.set_on_hit(sim, id, target_id, stats)  # the states this skill sets
 	if extra.has("stun") and stats.has("boss_stun") and is_boss(target):
 		extra = extra.duplicate()
 		extra["stun"] = minf(float(extra["stun"]), float(stats["boss_stun"]))  # Gravity Crush: the longer stagger is for non-bosses
@@ -687,11 +639,6 @@ static func _run_counters(sim, id: int, fighter) -> void:
 			var counter_stats: Dictionary = stats.duplicate()
 			counter_stats["skill_id"] = "iron_guard"
 			_hit(sim, id, attacker, float(stance.get("counter", 0.5)), counter_stats, {})
-			var spread: Array = Combos.counter_spread(sim, id, attacker)  # combo: the counter hits the attacker's whole cluster
-			for e in spread:
-				_hit(sim, id, e, float(stance.get("counter", 0.5)), counter_stats, {})
-			if not spread.is_empty():
-				Combos.fire(sim, id, attacker, "iron_guard", ["cluster"])
 			if not stance.is_empty():
 				stance["counter_ticks"] = stance.get("counter_ticks", []) + [sim.tick_count]  # the client plays the counter clip from here
 			sim.events.append({"type": "class_skill_counter", "player": id, "target": attacker})
@@ -793,7 +740,7 @@ static func _push(sim, id: int, target_id: int, distance: float) -> void:
 ## Knockback `distance` m straight away from `center` (bosses/elites are not moved; walls stop it, 5.1).
 static func _push_from(sim, target_id: int, center: Vector3, distance: float) -> void:
 	var target = sim.fighters[target_id]
-	if is_elite(target) or not target.is_alive() or load(TREE).control_immune(target) or load("res://logic/effects.gd").control_resist_immune(target):  # CONTROL_IMMUNE / CTRL_RES >= 100: no knockback
+	if is_elite(target) or not target.is_alive() or load("res://logic/effects.gd").control_resist_immune(target):  # CTRL_RES >= 100: no knockback
 		return
 	var body = sim.bodies[target_id]
 	var dir := _flat_dir(body.position - center)
@@ -814,11 +761,35 @@ static func _face(sim, id: int, point: Vector3) -> void:
 # ---------------------------------------------------------------- targets
 
 static func is_boss(fighter) -> bool:
-	return RaceData.load_default().rules.get("boss_types", []).has(fighter.enemy_type)
+	return EnemyRanks.is_boss_type(fighter.enemy_type)
 
 
 static func is_elite(fighter) -> bool:
-	return is_boss(fighter) or RaceData.load_default().rules.get("elite_types", []).has(fighter.enemy_type)
+	return EnemyRanks.is_elite_type(fighter.enemy_type)
+
+
+## The enemy position with the most enemies within `radius` of it, among enemies within `reach` of fighter `id` (ties:
+## the nearer). {"pos": Vector3 or null, "count"}. Deterministic (id order).
+static func densest_point(sim, id: int, reach: float, radius: float) -> Dictionary:
+	var at: Vector3 = sim.bodies[id].position
+	var enemies := _enemy_ids(sim, id)
+	var best = null
+	var best_count := 0
+	var best_d := INF
+	for e in enemies:
+		var p: Vector3 = sim.bodies[e].position
+		var d := _flat(p - at).length()
+		if d > reach:
+			continue
+		var count := 0
+		for o in enemies:
+			if _flat(sim.bodies[o].position - p).length() <= radius:
+				count += 1
+		if count > best_count or (count == best_count and d < best_d):
+			best = p
+			best_count = count
+			best_d = d
+	return {"pos": best, "count": best_count}
 
 
 static func _enemy_ids(sim, id: int) -> Array:

@@ -370,11 +370,6 @@ func _test_earth_rules(ctx, data: Dictionary) -> void:
 	ctx.check("a violent shot's end scatters debris %s" % [got], got == ["debris"])
 	got = cues_of.call("projectile_ended", {"player": 2, "projectile": "pharaoh_sand_crescent", "reason": "gone"})
 	ctx.check("a shot that just vanished is silent", got.is_empty())
-	var ult := AudioRules.facts({"type": "race_ult_resolved", "player": 1}, null, 1)
-	ult["vfx_preset"] = "ult_aura"
-	ctx.check("an aura ultimate resolves with the force wave", _names(AudioRules.pick(events["race_ult_resolved"], ult)) == ["ult_nova"])
-	ult["vfx_preset"] = "ult"
-	ctx.check("a strike ultimate resolves with the earth eruption", _names(AudioRules.pick(events["race_ult_resolved"], ult)) == ["ultimate_boom"])
 	ctx.check("vfx facts follow data/combat/vfx.json", AudioRules.facts({"type": "class_skill_release", "skill": "breaker_slam"}, null, 1)["vfx_preset"] == "skill")
 	var debris: Dictionary = data["cues"]["debris"]
 	ctx.check("debris never stacks into noise (<= 2 voices, >= 150 ms cooldown, low priority)",

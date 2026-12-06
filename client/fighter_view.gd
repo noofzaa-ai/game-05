@@ -70,7 +70,7 @@ var monster_hips_scale := 1.0  ## leg-proportion factor for the shared clip libr
 ## Show a floating health bar above the head (enemies; the player has the HUD).
 var show_health_bar := false
 ## Word tags for buffs/debuffs over the head. The auto-battle fight turns them off: its statuses are small icons
-## (client/combo_fight.gd, data/ui/fight_text.json), Boss 2026-11-25 clean fight screen.
+## (client/fight_overlay.gd, data/ui/fight_text.json), Boss 2026-11-25 clean fight screen.
 var status_words := true
 ## The bar's look, resolved from data by client/enemy_bars.gd (frame shape, colours, the notch mark).
 ## Empty = the old plain red bar (so a view built without a style still works). Set before _ready.
@@ -276,7 +276,6 @@ func show_state(body: SimBody, fighter: Fighter, data: CombatData = null) -> voi
 	_sim_now = body.position
 	_sim_seen = true
 	position = display_position(_sim_prev, _sim_now, Engine.get_physics_interpolation_fraction()) if interpolate else body.position
-	_show_race_ring(fighter)
 	if not is_equal_approx(_height, body.height):
 		_height = body.height
 		if _bar_root != null:
@@ -935,11 +934,7 @@ static func flash_strength(left: float) -> float:
 	return clampf(t / 0.35, 0.35, 1.0) if t < 0.35 else clampf((1.0 - t) / 0.65, 0.0, 1.0)
 
 
-## An ultimate with an imported skill pack (data/combat/ultimates.json): the pack's own character
-## clip is played on our rig and its effect stands where the skill was cast, facing the way the
-## fighter faced then. Both run on the move's frames (move_frame / 60 = seconds into the pack's
-## clip), so hit-stop and attack speed keep picture and rules together. When the move ends the
-## effect is left behind to finish its smoke and debris on its own clock.
+## The tip of the held blade (or a point at the feet when there is none).
 func skill_weapon_point() -> Vector3:
 	if _model != null:
 		for blade in _model._blades:
@@ -955,8 +950,7 @@ func _show_skill_pack(_body: SimBody, fighter: Fighter) -> void:
 
 
 ## The middle of the shown body in world space: the hips bone of the model (it rises with a leaping
-## skill clip), or a point a little above the feet when the model has no such bone. Used by the
-## ultimate camera to keep the caster in frame.
+## skill clip), or a point a little above the feet when the model has no such bone.
 func body_center() -> Vector3:
 	if not is_instance_valid(_center_skeleton) and _model != null:
 		var found := _model.find_children("*", "Skeleton3D", true, false)
@@ -1067,24 +1061,3 @@ func _show_class_skill(fighter: Fighter) -> bool:
 		return false
 	_class_skill_shown = true
 	return true
-
-
-
-## The race ground marker (design/gdd/races-and-classes.md 3.8): a squad card's thin race-coloured ring at its feet
-## (client/race_ground_ring.gd), hidden while the fighter is down.
-var _race_ring = null  ## client/race_ground_ring.gd
-
-func _show_race_ring(fighter: Fighter) -> void:
-	var race := str(fighter.race_state.get("race", "")) if fighter.team == "player" else ""
-	if race.is_empty():
-		if _race_ring != null:
-			_race_ring.visible = false
-		return
-	if _race_ring == null or _race_ring.race != race:
-		if _race_ring != null:
-			_race_ring.queue_free()
-		_race_ring = preload("res://client/race_ground_ring.gd").new()
-		_race_ring.name = "RaceRing"
-		_race_ring.setup(race)
-		add_child(_race_ring)
-	_race_ring.visible = fighter.is_alive()

@@ -3,7 +3,7 @@ extends Node
 ## (attach_battle). It reads the CURRENT step from the profile (logic/tutorial.gd, server-owned), shows the
 ## spotlight overlay on the step's target, listens for the step's done_on event and sends `tutorial_step`; a refusal
 ## means the server knows better, so the driver re-reads the profile's step and shows that one.
-## Resume: on load the hub re-opens the screen the current step needs (character screen / race picker).
+## Resume: on load the hub re-opens the screen the current step needs (hub / character screen).
 ## Battle: commands only work in camp (logic/commands.gd), so `fight` is confirmed when FIGHT is pressed (still in
 ## camp) and `battle_tip` is queued in GameState meta and confirmed by the next hub (DEVIATION, see PROGRESS.md).
 ## Display + requests only: every rule (order, skip, auto-advance) is the server's.
@@ -30,7 +30,6 @@ var _fallback := false
 var _busy := false
 var _ceremony: Control
 var _lost_tip := false
-var _auto_confirmed := ""  ## the step refresh() already confirmed on its own (its card had the race)
 ## Test seam: a Callable(request) -> Dictionary; default = the hub's sender.
 var send: Callable
 
@@ -121,19 +120,12 @@ func refresh() -> void:
 		overlay.hide_step()
 		_show_ceremony(data)
 		return
-	# A card step whose card already has its race (its pick went through but the confirm was lost): confirm it now,
-	# otherwise picking the same race again changes nothing and the tutorial waits forever.
-	# Once per step: a refusal re-reads the server's step, and that must not loop.
-	if not _busy and _auto_confirmed != step and _profile() != null and Tutorial._already_true(_profile(), data):
-		_auto_confirmed = step
-		_confirm.call_deferred(step)
-		return
 	overlay.show_step(text_of(data), shows_next(data))
 	overlay.set_hole(Rect2())
 
 
-## A step shows the Next button when it has no target, or when Next is how it completes: alliance points at
-## the squad tray but is done by Next (staging 2026-11-15: no button = the tutorial was stuck there).
+## A step shows the Next button when it has no target, or when Next is how it completes (a step pointing at a part
+## of the hub but done by Next; staging 2026-11-15: no button = the tutorial was stuck there).
 static func shows_next(data: Dictionary) -> bool:
 	return str(data.get("target", "")).is_empty() or str(data.get("done_on", {}).get("event")) == "next"
 
@@ -160,9 +152,7 @@ func _open_screen(data: Dictionary) -> void:
 		"character":
 			if card.is_empty():
 				card = hub.tutorial_first_card()
-			hub.tutorial_open_character(card, false)
-		"race_picker":
-			hub.tutorial_open_character(card, true)
+			hub.tutorial_open_character(card)
 
 
 func _process(delta: float) -> void:
@@ -221,7 +211,7 @@ static func find_target(root: Node, target_name: String) -> Control:
 
 
 # ================================================================== events
-## A done_on event from the hub / character screen / picker: {"event": ..., params}.
+## A done_on event from the hub / character screen: {"event": ..., params}.
 func on_event(event: Dictionary) -> void:
 	if step == "lost_tip":
 		if str(event.get("event")) == "fight_pressed":
@@ -273,8 +263,8 @@ func _confirm(id: String) -> void:
 		return
 	_busy = true
 	var result := await _send({"type": "tutorial_step", "step": id})
-	# "busy" = another command (e.g. the card_race this step follows) is still running: not a refusal. Wait and resend
-	# (local 24 fps walk 2026-11-16: treated as a refusal, the Elf pick never advanced and the tutorial stuck).
+	# "busy" = another command is still running: not a refusal. Wait and resend (local 24 fps walk 2026-11-16: treated
+	# as a refusal, a pick never advanced and the tutorial stuck).
 	var tries := 0
 	while str(result.get("error", "")) == "busy" and tries < BUSY_RETRIES and is_inside_tree():
 		tries += 1

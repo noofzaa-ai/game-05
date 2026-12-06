@@ -21,9 +21,7 @@ func run() -> void:
 	await process_frame
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		gs.profile.card_deck["cards"][pair[0]]["race"] = pair[1]
-	gs.profile.card_deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	gs.profile.card_deck["squad"] = ["sword_shield"]
 	gs.profile.tutorial = {"version": 1, "step": "battle_tip", "tour_done": false, "unlock_seen": false}
 	gs.start_stage(gs.Mode.PVE, "goblin_base_gate")
 	for i in 150:

@@ -74,7 +74,7 @@ func _ui(ctx, size: Vector2i) -> void:
 	await ctx.process_frame
 	var session := FakeSession.new()
 	session.fighters = _fighters()
-	panel.update_from(session.fighters, 1, {"rules": {"ultimate_gauge_max": 100.0}})
+	panel.update_from(session.fighters, 1, {"rules": {}})
 	panel._place()
 	var views := {}
 	for id in [1, 2, 3]:

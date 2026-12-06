@@ -1,7 +1,7 @@
 extends Control
 ## The card character screen (docs/ui/hub_layout_spec.md §4, mock art_source/ui/class_cards/v10/hub/_mock_character_1080.png):
 ## opened from a class card on the hub. Full screen over the dimmed ruins: top bar (Back, card name, card switcher, gold),
-## the leather panel with the Equipment / Outfit / Skills bookmarks.
+## the leather panel with the Equipment / Outfit bookmarks.
 ## Equipment tab: the 15-slot paper-doll around the live full-body character (the off-hand slot is open only for the
 ## classes data/items/rules.json lists, else drawn locked), the card's stats on a strip under the character, the pinned
 ## item details with Equip / Unequip / Refine / Repair, and the shared Storage grid with filters.
@@ -27,9 +27,6 @@ const Repair := preload("res://logic/repair.gd")
 const Camp := preload("res://logic/camp.gd")
 const SlotCell := preload("res://client/hub_item_cell.gd")
 const HubItemDetails := preload("res://client/hub_item_details.gd")
-const SkillTreeTab := preload("res://client/skill_tree_tab.gd")  ## the Skills tab (design/gdd/skill-tree.md 9.1)
-const RaceBadge := preload("res://client/race_badge.gd")
-const RacePicker := preload("res://client/race_picker.gd")  ## races-and-classes.md 3.9: free race choice in the hub
 
 signal closed()
 signal settings_pressed()
@@ -37,9 +34,10 @@ signal account_pressed()
 signal outfit_requested(class_id: String)  ## the Outfit tab: the hub opens its Tailor for this card
 signal blacksmith_requested(item_id: String)  ## the details' Blacksmith button: the hub opens its Blacksmith panel on this piece
 signal changed()  ## the profile changed (the hub refreshes gold / cards)
-signal tutorial_event(event: Dictionary)  ## design/gdd/tutorial.md done_on events: race_picker_open, card_race_ok, tab_open
+signal tutorial_event(event: Dictionary)  ## design/gdd/tutorial.md done_on events: tab_open
 
 ## (request: Dictionary) -> Dictionary, may be a coroutine (the hub's _send). Unset: commands go nowhere.
+const TABS: Array[String] = ["equipment", "outfit"]  ## the bookmarks (the old Skills tab went with the old skill tree, Boss 2026-12-06)
 var send: Callable
 ## (text: String) -> void: a short status line (the hub's toast).
 var notify: Callable
@@ -99,11 +97,6 @@ var _store_scroll: ScrollContainer
 var _store_grid: GridContainer
 var _store_cells: Array = []
 var _hint: Label
-var _skills: SkillTreeTab
-var _race_button: Button  ## next to the card name: the card's race badge + name; opens the race picker
-var _race_badge: RaceBadge
-var _race_name: Label
-var _race_picker: RacePicker
 
 
 # ================================================================== build
@@ -123,14 +116,6 @@ func _ready() -> void:
 	add_child(_hint_strip)
 	_hint = CardTokens.hub_label(CardTokens.t("char_hint_touch"), CardTokens.FONT_HUB_HINT, CardTokens.HUB_INK, 1.0, 0, "medium")
 	add_child(_hint)
-	_race_picker = RacePicker.new()
-	_race_picker.reduced_motion = reduced_motion
-	_race_picker.race_chosen.connect(_change_race)
-	_race_picker.locked_tapped.connect(func(_race: String) -> void: _say(preload("res://client/tutorial_overlay.gd").word("locked_full")))
-	_race_picker.closed.connect(func() -> void:
-		if visible and _race_button != null:
-			_race_button.grab_focus())
-	add_child(_race_picker)  # last: over the whole screen
 	resized.connect(_layout)
 	visibility_changed.connect(func() -> void:
 		if _portrait != null:
@@ -150,17 +135,6 @@ func _build_top() -> void:
 	_switch_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	CarvedLook.dark_pill(_switch_pill, 1.0)
 	add_child(_switch_pill)
-	_race_button = Button.new()
-	_race_button.name = "RaceButton"  # tutorial target (design/gdd/tutorial.md 4)
-	_race_button.focus_mode = Control.FOCUS_ALL
-	_race_button.tooltip_text = CardTokens.t("race_change")
-	_race_button.pressed.connect(open_race_picker)
-	add_child(_race_button)
-	_race_badge = RaceBadge.new()
-	_race_button.add_child(_race_badge)
-	_race_name = CardTokens.hub_label("", CardTokens.FONT_RACE_BUTTON_NAME, CardTokens.HUB_INK, 1.0)
-	_race_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_race_button.add_child(_race_name)
 	_prev = Button.new()
 	_prev.focus_mode = Control.FOCUS_ALL
 	_prev.pressed.connect(func() -> void: switch_card(-1))
@@ -199,14 +173,14 @@ func _build_panel() -> void:
 	_panel_art = TextureRect.new()  # carved look: the board under the tab plaques (no leather tab art)
 	_panel_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_panel_art)
-	for tab in ["equipment", "outfit", "skills"]:
+	for tab in TABS:
 		var tint := Panel.new()
 		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tint.visible = false  # carved look: the plaque tint shows the open tab
 		_panel.add_child(tint)
 		_tab_tints[tab] = tint
 		var b := Button.new()
-		b.name = tab.capitalize() + "Tab"  # tutorial targets EquipmentTab / OutfitTab / SkillsTab
+		b.name = tab.capitalize() + "Tab"  # tutorial targets EquipmentTab / OutfitTab
 		b.focus_mode = Control.FOCUS_ALL
 		b.text = CardTokens.t("tab_" + tab)
 		b.pressed.connect(select_tab.bind(tab))
@@ -274,7 +248,7 @@ func _build_panel() -> void:
 	_equip_page.add_child(_store_scroll)
 	_store_grid = GridContainer.new()
 	_store_scroll.add_child(_store_grid)
-	# Outfit / Skills placeholder page
+	# Outfit placeholder page
 	_other_page = Control.new()
 	_other_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_other_page.visible = false
@@ -287,15 +261,6 @@ func _build_panel() -> void:
 	_other_button.text = CardTokens.t("open_editor")
 	_other_button.pressed.connect(func() -> void: outfit_requested.emit(card))
 	_other_page.add_child(_other_button)
-	# Skills page: the card's skill tree
-	_skills = SkillTreeTab.new()
-	_skills.visible = false
-	_skills.send = _send_tree
-	_skills.notify = _say
-	_skills.changed.connect(func() -> void:
-		changed.emit()
-		_refresh_skills())
-	_panel.add_child(_skills)
 
 
 func _build_detail() -> void:
@@ -320,7 +285,6 @@ func open(class_id: String, ids: Array, deck: Dictionary) -> void:
 func close() -> void:
 	if not visible:
 		return
-	_race_picker.close()
 	visible = false
 	closed.emit()
 
@@ -333,7 +297,7 @@ func set_deck(deck: Dictionary) -> void:
 
 ## -1 previous card, +1 next card (wraps).
 func switch_card(step: int) -> void:
-	if _ids.is_empty() or _race_picker.visible:
+	if _ids.is_empty():
 		return
 	var at := _ids.find(card)
 	_show_card(str(_ids[posmod(at + step, _ids.size())]))
@@ -435,16 +399,11 @@ func _layout() -> void:
 	var sw_w := CardTokens.CHAR_SWITCH_W * s
 	var sw_y := CardTokens.CHAR_SWITCH_Y * s - sw_h * 0.5
 	var sw_x := _title.position.x
-	# the race button: right of the card name, centred on its line (races-and-classes.md 3.9)
 	var title_w := CardTokens.display_font().get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(round(CardTokens.FONT_CHAR_TITLE * s)), CardTokens.FONT_MIN)).x
-	var race_h := CardTokens.tap(CardTokens.RACE_BUTTON.y, _phone) * s
-	_race_button.size = Vector2(CardTokens.RACE_BUTTON.x * s, race_h)
 	_title_ribbon.size = Vector2(title_w + tail * 2.0, ribbon_h)
 	_title_ribbon.position = Vector2(_title.position.x - tail, _title.position.y + (title_h - ribbon_h) * 0.5 + ribbon_h * 0.06)
-	_race_button.position = Vector2(_title.position.x + title_w + tail + CardTokens.RACE_BUTTON_GAP * s, _title.position.y + (title_h - race_h) * 0.5)
-	_layout_race_button(s)
 	if _panel.position.y - sw_h < _title.position.y + title_h * 0.8:  # no room under the title: the switcher goes right of it
-		sw_x = _race_button.position.x + _race_button.size.x + CardTokens.CHAR_GAP * s * 2.0
+		sw_x = _title_ribbon.position.x + _title_ribbon.size.x + CardTokens.CHAR_GAP * s * 2.0
 		sw_y = _title.position.y + (title_h - sw_h) * 0.5
 	_prev.position = Vector2(sw_x, sw_y)
 	_prev.size = Vector2(sw_w, sw_h)
@@ -464,7 +423,7 @@ func _layout() -> void:
 	var sx := pw / CardTokens.CHAR_PANEL_ART.x
 	var sy := ph / CardTokens.CHAR_PANEL_ART.y
 	var i := 0
-	for tab in ["equipment", "outfit", "skills"]:
+	for tab in TABS:
 		var plate: Vector3 = CardTokens.CHAR_TABS[i]
 		var b: Button = _tabs[tab]
 		b.position = Vector2(plate.x * sx, 0.0)
@@ -478,10 +437,8 @@ func _layout() -> void:
 	_hint.position.y = minf(_hint.position.y, size.y - _hint.size.y)
 	CardTokens.hub_fit(_hint, _hint.text, CardTokens.FONT_HUB_HINT, size.x - side * 2.0 - CarvedLook.HINT_PAD * 2.0 * s, CardTokens.HUB_INK, s, 0, "medium")
 	_place_hint_strip()
-	_race_picker.size = size
 	_layout_equipment(pw, ph)
 	_layout_other(pw, ph)
-	_layout_skills(pw, ph)
 	_refresh_tabs()
 
 
@@ -567,23 +524,6 @@ func _place_hint_strip() -> void:
 	_hint_strip.position = Vector2(_hint.position.x + (_hint.size.x - w) * 0.5, _hint.position.y + (_hint.size.y - h) * 0.5)
 
 
-## The race button's look: parchment plate, the race badge, the race name.
-func _layout_race_button(s: float) -> void:
-	var p = _profile()
-	var race := CardDeck.race_of(p.card_deck, card) if p != null and not card.is_empty() else ""
-	CarvedLook.chip_button(_race_button, s)
-	var h := _race_button.size.y
-	var edge := CardTokens.RACE_BUTTON.y * s * CardTokens.RACE_BUTTON_BADGE
-	var inset := (CardTokens.RACE_BUTTON.y * s - edge) * 0.5
-	_race_badge.position = Vector2(inset, (h - edge) * 0.5)
-	_race_badge.show_race(race, edge)
-	_race_name.text = CardTokens.race_name(race) if not race.is_empty() else ""
-	_race_name.position = Vector2(inset * 2.0 + edge, 0.0)
-	_race_name.size = Vector2(_race_button.size.x - _race_name.position.x - inset, h)
-	CardTokens.hub_fit(_race_name, _race_name.text, CardTokens.FONT_RACE_BUTTON_NAME, _race_name.size.x, CardTokens.HUB_INK, s)
-	_race_button.tooltip_text = "%s: %s" % [CardTokens.t("race_change"), _race_name.text]
-
-
 func _layout_other(pw: float, ph: float) -> void:
 	var s := _s
 	_other_page.position = Vector2.ZERO
@@ -596,33 +536,6 @@ func _layout_other(pw: float, ph: float) -> void:
 	_other_button.position = Vector2((pw - _other_button.size.x) * 0.5, ph * 0.55)
 	CarvedLook.plate_button(_other_button, s)
 	CardTokens.hub_text(_other_button, CardTokens.FONT_CHAR_BUTTON, CardTokens.HUB_INK, s)
-
-
-func _layout_skills(pw: float, ph: float) -> void:
-	var s := _s
-	var inner := CardTokens.TREE_CONTENT  # thinner margins than the other tabs: the tree is the page (Boss 2026-11-23)
-	_skills.position = Vector2(inner.position.x * s, inner.position.y * s)
-	_skills.size = Vector2(pw - (inner.position.x + inner.size.x) * s, ph - (inner.position.y + inner.size.y) * s)
-	_skills.s = s
-	_skills.phone = _phone
-	_refresh_skills()
-
-
-## The Skills tab's commands go through the hub's sender like the gear commands.
-func _send_tree(request: Dictionary) -> Dictionary:
-	if not send.is_valid():
-		return {"ok": false, "error": "no_session"}
-	return await send.call(request)
-
-
-## Redraws the Skills tab from the profile (its card deck and gold).
-func _refresh_skills() -> void:
-	var p = _profile()
-	if _skills == null or p == null or card.is_empty():
-		return
-	_skills.show_card(card, p.card_deck, p.stash.gold)
-	if _gold_label != null:
-		_gold_label.text = str(p.stash.gold)
 
 
 func _refresh_tabs() -> void:
@@ -642,14 +555,13 @@ func _refresh_tabs() -> void:
 	CardTokens.panel(_underline, CardTokens.hub_line(CardTokens.HUB_INK))
 	_equip_page.visible = _tab == "equipment"
 	_other_page.visible = _tab == "outfit"
-	_skills.visible = _tab == "skills"
-	var hint := CarvedLook.hint_text(CardTokens.tt("tree_hint") if _tab == "skills" else CardTokens.t("char_hint_touch"), CarvedLook.touch_hints(size))
+	var hint := CarvedLook.hint_text(CardTokens.t("char_hint_touch"), CarvedLook.touch_hints(size))
 	if _hint.text != hint:
 		_hint.text = hint
 		CardTokens.hub_fit(_hint, hint, CardTokens.FONT_HUB_HINT, _hint.size.x - CarvedLook.HINT_PAD * 2.0 * s, CardTokens.HUB_INK, s, 0, "medium")
 		_place_hint_strip()
 	_other_button.visible = _tab == "outfit"
-	_other_text.text = CardTokens.t("outfit_body") if _tab == "outfit" else CardTokens.t("skills_soon")
+	_other_text.text = CardTokens.t("outfit_body")
 
 
 # ================================================================== data -> picture
@@ -672,8 +584,6 @@ func refresh() -> void:
 	_next.text = CardTokens.t("next_card") % CardTokens.class_name_of(str(_ids[posmod(at + 1, count)])) if not _ids.is_empty() else ""
 	_count.text = CardTokens.t("card_of") % [at + 1, count]
 	_gold_label.text = str(p.stash.gold)
-	if _race_badge.race != CardDeck.race_of(p.card_deck, card):
-		_layout_race_button(_s)
 	var worn = p.loadout_of(card)
 	if worn == null:
 		return
@@ -690,7 +600,7 @@ func refresh() -> void:
 	if selected_item == null:
 		_sel_item = ""
 	var sel_slot_id := _sel_slot.split(":")[0] if not _sel_slot.is_empty() else ""
-	var race := CardDeck.gear_race(p.card_deck, card)  # icons show the VIEWED card's race (not the lead card's)
+	var race := CardDeck.gear_art(card)  # icons show the VIEWED card's gear art (not the lead card's)
 	_detail.cell.card_race = race
 	# the portrait wears what this card wears: re-dress it when the worn pieces change (equip, unequip, tier up)
 	var worn_now := str(worn.items().map(func(piece): return [piece.slot, piece.id, piece.item_id, piece.refine_level]))
@@ -907,23 +817,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:
-		if key.keycode == KEY_R:
-			open_race_picker()
-		elif key.keycode == KEY_Q:
+		if key.keycode == KEY_Q:
 			switch_card(-1)
 		elif key.keycode == KEY_E:
 			switch_card(1)
-		elif key.keycode >= KEY_1 and key.keycode <= KEY_3:
-			select_tab(["equipment", "outfit", "skills"][key.keycode - KEY_1])
+		elif key.keycode >= KEY_1 and key.keycode < KEY_1 + TABS.size():
+			select_tab(TABS[key.keycode - KEY_1])
 		else:
 			return
 		get_viewport().set_input_as_handled()
 		return
 	var pad := event as InputEventJoypadButton
 	if pad != null and pad.pressed:
-		if pad.button_index == JOY_BUTTON_Y:
-			open_race_picker()
-		elif pad.button_index == JOY_BUTTON_LEFT_SHOULDER:
+		if pad.button_index == JOY_BUTTON_LEFT_SHOULDER:
 			switch_card(-1)
 		elif pad.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			switch_card(1)
@@ -1017,35 +923,6 @@ func _relic_unsocket(item_id: String) -> void:
 static func _relic_name(relic: String) -> String:
 	var info: Dictionary = GameState.item_rules.catalog.relics.get(relic, {}) if GameState.item_rules != null else {}
 	return str(info.get("name_th" if CardTokens.language == "th" else "name", info.get("name", relic)))
-
-
-## Opens the race picker of this card (also R / gamepad Y).
-func open_race_picker() -> void:
-	var p = _profile()
-	if p == null or card.is_empty() or not visible:
-		return
-	_race_picker.size = size
-	var Unlocks := preload("res://logic/unlocks.gd")
-	_race_picker.locked_races = Unlocks.locked_races().filter(func(r): return not Unlocks.is_race_unlocked(p, str(r)))
-	_race_picker.open(card, p.card_deck)
-	tutorial_event.emit({"event": "race_picker_open", "class": card})
-
-
-## The picker chose a race: send `card_race` (free; logic/commands.gd refunds the race + combo branches) and redraw.
-func _change_race(race: String) -> void:
-	var result := await _run({"type": "card_race", "class": card, "race": race})
-	var p = _profile()
-	if result.get("ok", false) and p != null:
-		var refunded := int(result.get("result", {}).get("tree_refunded", 0))
-		_say(CardTokens.t("race_changed_refund") % [CardTokens.race_name(race), refunded] if refunded > 0 else CardTokens.t("race_changed") % CardTokens.race_name(race))
-		_race_picker.show_card(card, p.card_deck)
-		_deck = p.card_deck
-		_portrait.set_look(CardDeck.look_of(p.card_deck, card))  # the race head shows at once (Boss 2026-11-14)
-		_layout_race_button(_s)
-		_refresh_skills()
-	_race_picker.finish(result.get("ok", false))
-	if result.get("ok", false):
-		tutorial_event.emit({"event": "card_race_ok", "class": card, "race": race})
 
 
 ## Sends one command; a refusal shows its reason. Returns the result.

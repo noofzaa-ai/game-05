@@ -149,7 +149,7 @@ static func _refill(p, rules, card: String, slot_id: String, index: int) -> void
 				worn.equip(bag.take_item(at), index)
 				return
 	var kits: Dictionary = Profile.starter_kits()
-	var piece := Profile.starter_piece(rules, card, slot_id, CardDeck.gear_race(p.card_deck, card))
+	var piece := Profile.starter_piece(rules, card, slot_id)
 	var tier := 0
 	for t in rules.tiers.size():
 		if str(rules.tiers[t]["id"]) == str(kits.get("tier", "normal")):

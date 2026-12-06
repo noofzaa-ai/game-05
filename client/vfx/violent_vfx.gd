@@ -1,12 +1,11 @@
 extends Node
 ## Plays the "violent" light-and-scatter look (client/vfx/violence.gd; Boss 2026-11-19: L3 light approved, no ground rings,
-## no dimming, no hit-stop) on every race ultimate, every class skill and the mummy bosses' big moves, on top of what each
+## no dimming, no hit-stop) on every class skill and the bosses' big moves, on top of what each
 ## already shows (its daiyooo bundle, its old layers). Display only: it reads the sim's events, never changes the fight.
 ## WHAT plays is data (data/combat/vfx.json "violence".skills: <key> -> preset, colour, scale, on, at, ahead); HOW a preset
 ## looks is the actions "violent/<preset>/<level>[_phone]" played by client/effects.gd (pooled, prewarmed for the active
-## level only). Keys: "race_ult/<race>_<class>" (the ultimate's vfx key), "class_skill/<id>", "monster/<move|area|shot>".
+## level only). Keys: "class_skill/<id>", "monster/<move|area|shot>".
 ## Where a blow lands:
-##   race ultimates : where its first action lands (race_burst / race_zone / race_taunt pos), else on the caster
 ##   class skills   : on "release" at the caster (or the target: at = target), on "impact" at the burst point
 ##   monsters       : attack_active (on the attacker, `ahead` metres along its facing), area_detonated, projectile_ended,
 ##                    wave_arrived (under each summoner of the wave)
@@ -21,7 +20,6 @@ const WAVE_KEY := "monster/summon"
 ## Phones / slow devices: at most this many violent blows a second (a token bucket); in a boss wave the extra blows keep
 ## only their own look (bundle / old layers). Desktop has no cap.
 const PHONE_BLOWS_PER_SECOND := 3.0
-const ULT_EVENTS := ["race_burst", "race_zone", "race_taunt", "race_heal", "race_shield", "race_skill_refresh", "race_ult_resolved"]
 
 var effects  ## client/effects.gd
 var session  ## the stage's session (bodies, fighters)
@@ -31,7 +29,6 @@ var map_colors: Dictionary = {}  ## colour name ("rock", "dust", "smoke") -> Col
 var played: Array[String] = []  ## keys played (tests); the last 64
 var _flash_clock := 99.0
 var _phone_tokens := PHONE_BLOWS_PER_SECOND
-var _ult_wait: Dictionary = {}  ## player id -> ult key, from ultimate_cast until its first action lands
 var _summoners: Array = []  ## enemy types whose arrival plays WAVE_KEY
 ## VFX hierarchy (Boss 2026-11-25, data "violence".tiers / budget): preset -> tier A | B; only flash_tiers flash the
 ## screen; debris (style chunk) and smoke particles alive at once are capped (lower on phones).
@@ -147,17 +144,7 @@ func glow_keep(layers: Array, phone: bool) -> int:
 func handle_events(events: Array) -> void:
 	for event in events:
 		var type := str(event.get("type", ""))
-		if type == "ultimate_cast":
-			_ult_wait[int(event.get("player", -1))] = str(event.get("vfx", ""))
-		elif type in ULT_EVENTS:
-			var id := int(event.get("player", -1))
-			if _ult_wait.has(id) and bool(event.get("ultimate", false)):
-				var key: String = _ult_wait[id]
-				_ult_wait.erase(id)
-				var at = event.get("pos") if event.get("pos") is Vector3 else _feet(id)
-				if at != null and GraphicsOptions.enabled("ultimate_vfx"):
-					play(key, at, _facing(id))
-		elif type == "class_skill_release":
+		if type == "class_skill_release":
 			var key := "class_skill/" + str(event.get("skill", ""))
 			var spec: Dictionary = specs.get(key, {})
 			if spec.is_empty() or spec["on"] != "release" or int(event.get("index", 0)) != 0:

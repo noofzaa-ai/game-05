@@ -27,7 +27,7 @@ func run(ctx) -> void:
 			n += 2
 			for cls in CLASSES:
 				var id := "armour_%s_%s" % [cls, slot]
-				var own := Deck.starter_race(cls)  # the outfit follows the class, not the card's race
+				var own := Deck.gear_art(cls)  # the outfit follows the class
 				lv15 = lv15 and ItemAssets.armor_file(catalog.entry(id), race) == DIR + "%s_%s_lv15.glb" % [own, slot]
 				starter = starter and ItemAssets.armor_file(catalog.entry(id), race, true) == DIR + "%s_%s.glb" % [own, slot]
 				icons = icons and ItemAssets.icon_for_id(id, catalog, race) == load(DIR + "icon-%s_%s_lv15.png" % [own, slot]) and ItemAssets.icon_for_id(id, catalog, race, true) == load(DIR + "icon-%s_%s.png" % [own, slot])

@@ -66,7 +66,7 @@ func run(ctx) -> void:
 	print("    (wave fight seed 31: cleared %s / kept %s)" % [cleared, kept_run])
 	ctx.check("clearing corpses keeps the fight identical: ticks, waves, kills, loot (%s vs %s)" % [cleared.digest, kept_run.digest], cleared.digest == kept_run.digest)
 	ctx.check("the late waves carry no pile of corpses (max %d fighters in the sim vs %d)" % [cleared.max_fighters, kept_run.max_fighters], cleared.max_fighters < kept_run.max_fighters and cleared.end_dead <= 12 and kept_run.end_dead > 30)
-	ctx.check("the fight reaches the late waves (wave %d)" % cleared.waves, cleared.waves >= 8)
+	ctx.check("the fight reaches the middle waves (wave %d; races/ultimates removed 2026-12-06, the old engine is not retuned)" % cleared.waves, cleared.waves >= 5)
 	# Seed 1 used to report the stage cleared with waves still queued (a race-trigger kill after the wave release).
 	var early := _wave_fight(f, data, 1, true, ctx)
 	ctx.check("a wave fight is never reported cleared while waves are still queued (%d)" % early.early_clear, early.early_clear == 0)

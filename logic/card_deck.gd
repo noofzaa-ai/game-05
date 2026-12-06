@@ -10,11 +10,10 @@ extends RefCounted
 ## card = {"hair": "a", "outfit": "none"|"silver", "eye_color": id or "#rrggbb", "skin": id or "#rrggbb",
 ##         "makeup": "anime_soft"|"sharp_wing"|"none", "iris_style": id of data/cosmetics/iris_styles.json,
 ##         "hair_color": "" (the hair's Studio default) or any "#rrggbb" (Studio #hair-color free input), "skills": [],
-##         "race": a race id of data/races/ (design/gdd/races-and-classes.md 3.7; changed only by the card_race command),
 ##         "progress": {"level", "xp"} (design/gdd/skill-tree.md 3.2, logic/card_progress.gd; optional: missing = level 1,
-##         changed only by the run-end XP grant),
-##         "skill_tree": {"class": [node ids], "race": [...], "combo": [...]} (design/gdd/skill-tree.md 3.3, logic/skill_tree.gd;
-##         optional: missing = nothing learned; changed only by the tree_* commands and card_race)}
+##         changed only by the run-end XP grant)}
+## Races, the old per-card skill tree and ultimates were removed (Boss 2026-12-06, build system step 1): an old card's
+## "race" and "skill_tree" fields are dropped by repaired() on load (its looks, level and gear stay).
 
 const CLASS_FOLDER := "res://data/classes/"
 const CLASS_ORDER: Array[String] = ["sword_shield", "greatsword", "longbow", "magic"]
@@ -24,12 +23,9 @@ const MAKEUPS: Array[String] = ["anime_soft", "sharp_wing", "none"]  ## Studio e
 const PARTS: Array[String] = ["hair", "outfit", "eye_color", "skin", "makeup", "iris_style", "hair_color"]
 ## Parts added after cards shipped: a saved card without them uses this value (the card stays valid).
 const LATER_PARTS := {"iris_style": "0", "hair_color": ""}
+## Old card fields that no longer exist (races, the per-card skill tree: Boss 2026-12-06). repaired() drops them.
+const RETIRED_FIELDS: Array[String] = ["race", "skill_tree"]
 ## Starter flavour palette (Boss 2026-11-13): new cards draw distinct hair colours from it. Not an option list.
-## The card's race (Boss 2026-11-13: any card may be any race, switchable any time). Not a look PART: card_look cannot
-## change it, only the server-validated `card_race` command. A saved card without it is valid and uses its class's
-## starter race (data/races/rules.json starter_races), like LATER_PARTS.
-const RACE_PART := "race"
-const RaceData := preload("res://logic/race_data.gd")
 const CardProgress := preload("res://logic/card_progress.gd")
 const STARTER_HAIR_COLORS := "res://data/cosmetics/starter_hair_colors.json"
 ## The card each class starts with. Every class starts in its class armor (outfit "none", PO default 2026-11-12,
@@ -40,8 +36,8 @@ const STARTERS := {
 	"longbow": {"hair": "e", "outfit": "none"},
 	"magic": {"hair": "f", "outfit": "none"},
 }
-## The squad an old save falls back to (Boss 2026-11-11): Sword & Shield, Great Sword, Bow. A NEW player starts with an
-## empty squad and raceless cards (design/gdd/tutorial.md 2); Magic is locked until wave 12 (logic/unlocks.gd).
+## The squad a new player starts with and an old save falls back to, cut to SQUAD_MAX (Boss 2026-12-06: the first card,
+## Sword & Shield, joins at once). Magic is locked until the unlock wave (logic/unlocks.gd).
 const STARTER_SQUAD: Array[String] = ["sword_shield", "greatsword", "longbow"]
 
 static var _class_cache := {}
@@ -110,61 +106,29 @@ static func starter_card(class_id: String, cosmetics) -> Dictionary:
 		"iris_style": str(cosmetics.defaults.get("iris_style", "0")) if cosmetics != null else "0",
 		"hair_color": "",
 		"skills": [],
-		"race": NO_RACE,  # tutorial.md 2: a new card has no race until the player picks one
 	}
 
 
-## A card's race before the player picks one (tutorial.md 2). Such a card cannot join the squad or fight.
-const NO_RACE := ""
+## The art folder key of a class's gear (data/classes/<id>.json "gear_art": human / viking / elf / runeborn). The gear art
+## was delivered per old race (art/weapons/race_<key>/, the {race} placeholder of catalog paths); it is NOT a race.
+static func gear_art(class_id: String) -> String:
+	return str(class_data(class_id).get("gear_art", ""))
 
 
-## True when the card has a race (old cards without the field use their starter race, so they count).
-static func has_race(deck: Dictionary, class_id: String) -> bool:
-	return deck.get("cards", {}).has(class_id) and not race_of(deck, class_id).is_empty()
-
-
-## The race a card's GEAR uses (starter kit, race drops, legacy conversion): its race, else its class's starter race
-## while it has none (tutorial.md R4: a raceless new card still wears its white class kit).
-static func gear_race(deck: Dictionary, class_id: String) -> String:
-	var race := race_of(deck, class_id)
-	return race if not race.is_empty() else starter_race(class_id)
-
-
-## The race a card of this class starts with (and an old card without a race has).
-static func starter_race(class_id: String) -> String:
-	return RaceData.load_default().starter_race(class_id)
-
-
-## The card's race: its own, or its class's starter race (an older card).
-static func race_of(deck: Dictionary, class_id: String) -> String:
-	var card: Dictionary = deck.get("cards", {}).get(class_id, {})
-	return str(card.get(RACE_PART, starter_race(class_id)))
-
-
-## The squad's races in squad order (for the run-start synergy, logic/race_passives.gd). Raceless cards are left out.
-static func squad_races(deck: Dictionary) -> Array:
-	return deck.get("squad", []).map(func(class_id): return race_of(deck, str(class_id))).filter(func(race): return not str(race).is_empty())
-
-
-## Switches one card's race. Returns false (nothing changed) for an unknown class or race; "" is never accepted.
-static func set_race(deck: Dictionary, class_id: String, race: String) -> bool:
-	if not deck.get("cards", {}).has(class_id) or not RaceData.load_default().has_race(race):
-		return false
-	deck["cards"][class_id][RACE_PART] = race
-	return true
-
-
-## A brand new player's deck (tutorial.md 2): every class's starter card with no race, and an empty squad.
+## A brand new player's deck: every class's starter card, and the starter squad (Boss 2026-12-06: the first card joins
+## at once; there is no race pick any more).
 static func initial(cosmetics = null) -> Dictionary:
 	var cards := {}
 	for class_id in classes():
 		cards[class_id] = starter_card(class_id, cosmetics)
-	return {"v": 1, "cards": cards, "squad": []}
+	var deck := {"v": 1, "cards": cards, "squad": []}
+	deck["squad"] = fallback_squad(deck)
+	return deck
 
 
-## The old-save fallback squad: STARTER_SQUAD cards the deck has that have a race.
+## The fallback squad: STARTER_SQUAD cards the deck has, cut to SQUAD_MAX.
 static func fallback_squad(deck: Dictionary) -> Array:
-	return STARTER_SQUAD.filter(func(class_id): return has_race(deck, class_id)).slice(0, SQUAD_MAX)
+	return STARTER_SQUAD.filter(func(class_id): return deck.get("cards", {}).has(class_id)).slice(0, SQUAD_MAX)
 
 
 ## Boss 2026-11-13: a NEW player's cards do not all look alike. Each card gets its own iris style (no two
@@ -265,7 +229,7 @@ static func validate(deck: Variant, cosmetics = null) -> String:
 		if not deck["cards"].has(class_id):
 			return "missing_card"
 	var squad: Array = deck["squad"]
-	if squad.size() > SQUAD_MAX:  # empty = a new player before the race steps (tutorial.md 2)
+	if squad.size() > SQUAD_MAX:
 		return "bad_squad"  # (a saved 3-card squad is cut to its first card by repaired() on load)
 	var seen := {}
 	for class_id in squad:
@@ -287,22 +251,9 @@ static func validate_card(class_id: String, card: Variant, cosmetics = null) -> 
 			return "bad_card"
 	if not card.get("skills") is Array or not (card["skills"] as Array).is_empty():
 		return "bad_card"  # skills are not part of cards yet
-	if card.has(RACE_PART) and (not card[RACE_PART] is String or (card[RACE_PART] != NO_RACE and not RaceData.load_default().has_race(card[RACE_PART]))):
-		return "bad_card"
 	if card.has(CardProgress.PROGRESS) and not CardProgress.problem(card[CardProgress.PROGRESS]).is_empty():
 		return "bad_card"
-	if card.has("skill_tree") and not _tree_shape_ok(card["skill_tree"]):
-		return "bad_card"  # the node rules themselves are checked by logic/skill_tree.gd (repair on load, commands)
-	return ""
-
-
-static func _tree_shape_ok(tree) -> bool:
-	if not tree is Dictionary or tree.size() != 3 or not tree.has_all(["class", "race", "combo"]):
-		return false
-	for branch in tree:
-		if not tree[branch] is Array or not (tree[branch] as Array).all(func(id): return id is String):
-			return false
-	return true
+	return ""  # (an old card's retired "race" / "skill_tree" fields are ignored here and dropped by repaired())
 
 
 static func _part_allowed(class_id: String, part: String, choice: String, cosmetics) -> bool:
@@ -330,14 +281,14 @@ static func set_look(deck: Dictionary, class_id: String, part: String, choice: S
 	return true
 
 
-## Sets the squad (class ids, 1..SQUAD_MAX, no repeats, every one a card the deck has that has a race).
+## Sets the squad (class ids, 1..SQUAD_MAX, no repeats, every one a card the deck has).
 static func set_squad(deck: Dictionary, squad: Array) -> bool:
 	if squad.is_empty() or squad.size() > SQUAD_MAX:
 		return false
 	var seen := {}
 	var clean: Array = []
 	for class_id in squad:
-		if not class_id is String or not deck.get("cards", {}).has(class_id) or seen.has(class_id) or not has_race(deck, class_id):
+		if not class_id is String or not deck.get("cards", {}).has(class_id) or seen.has(class_id):
 			return false
 		seen[class_id] = true
 		clean.append(class_id)
@@ -346,7 +297,7 @@ static func set_squad(deck: Dictionary, squad: Array) -> bool:
 
 
 ## What the card looks like, as plain data the client dresses a model with:
-## {"class", "hair", "silver", "eye_color", "skin", "makeup", "iris_style", "hair_color", "race"}.
+## {"class", "hair", "silver", "eye_color", "skin", "makeup", "iris_style", "hair_color"}.
 static func look_of(deck: Dictionary, class_id: String) -> Dictionary:
 	var card: Dictionary = deck.get("cards", {}).get(class_id, {})
 	return {
@@ -358,7 +309,6 @@ static func look_of(deck: Dictionary, class_id: String) -> Dictionary:
 		"makeup": str(card.get("makeup", "none")),
 		"iris_style": str(card.get("iris_style", LATER_PARTS["iris_style"])),
 		"hair_color": str(card.get("hair_color", LATER_PARTS["hair_color"])),
-		"race": race_of(deck, class_id),
 	}
 
 
@@ -370,13 +320,12 @@ static func squad_looks(deck: Dictionary) -> Array:
 	return looks
 
 
-## Cleans a deck loaded from storage: anything missing or no longer valid falls back to the starter card.
+## Cleans a deck loaded from storage: anything missing or no longer valid falls back to the starter card. Old saves
+## (Boss 2026-12-06): a card's "race" and "skill_tree" are dropped (tree points are simply gone, the level stays: the new
+## build tree replaces it); looks, level and progress are kept; an empty or invalid squad gets the starter squad.
 static func repaired(deck: Variant, cosmetics = null) -> Dictionary:
 	var fresh := initial(cosmetics)
-	for class_id in fresh["cards"]:  # a card the save lacks is an old-save card: it uses its starter race (no field)
-		fresh["cards"][class_id].erase(RACE_PART)
 	if not deck is Dictionary:
-		fresh["squad"] = fallback_squad(fresh)
 		return fresh
 	var saved_cards = deck.get("cards", {})
 	if saved_cards is Dictionary:
@@ -384,18 +333,12 @@ static func repaired(deck: Variant, cosmetics = null) -> Dictionary:
 			if not saved_cards.has(class_id) or not saved_cards[class_id] is Dictionary:
 				continue
 			var saved_card: Dictionary = (saved_cards[class_id] as Dictionary).duplicate(true)
-			if saved_card.has(RACE_PART) and str(saved_card[RACE_PART]) != NO_RACE and not RaceData.load_default().has_race(str(saved_card[RACE_PART])):
-				saved_card[RACE_PART] = RaceData.load_default().default_race()  # a removed race file (GDD 5): keep the card, default race
+			for field in RETIRED_FIELDS:
+				saved_card.erase(field)
 			if saved_card.has(CardProgress.PROGRESS):  # JSON floats or an out-of-range block: keep the card, clean its level
 				saved_card[CardProgress.PROGRESS] = CardProgress.clean(saved_card[CardProgress.PROGRESS])
-			if saved_card.has("skill_tree"):  # GDD 5: unknown ids dropped, invalid deepest tiers refunded (load(): no preload cycle)
-				var level: int = int(CardProgress.clean(saved_card.get(CardProgress.PROGRESS))["level"])
-				var race := str(saved_card.get(RACE_PART, starter_race(class_id)))
-				saved_card["skill_tree"] = load("res://logic/skill_tree.gd").repaired(saved_card["skill_tree"], class_id, race, CardProgress.points(int(level)))
 			if validate_card(class_id, saved_card, cosmetics).is_empty():
 				fresh["cards"][class_id] = saved_card
-	if deck.get("squad") is Array and (deck["squad"] as Array).is_empty() and STARTER_SQUAD.all(func(c): return not has_race(fresh, c)):
-		return fresh  # a new player before the race steps keeps the empty squad
 	if deck.get("squad") is Array and set_squad(fresh, (deck["squad"] as Array).slice(0, SQUAD_MAX)):
 		return fresh  # (an old save's bigger squad keeps its first card: Boss 2026-12-06, one on the field)
 	fresh["squad"] = fallback_squad(fresh)

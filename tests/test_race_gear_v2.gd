@@ -7,7 +7,7 @@ const Profile := preload("res://logic/profile.gd")
 const ItemSystem := preload("res://logic/item_system.gd")
 const Commands := preload("res://logic/commands.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
-const RaceDrops := preload("res://logic/race_drops.gd")
+const RaceDrops := preload("res://logic/gear_drops.gd")
 const CLASSES := ["sword_shield", "greatsword", "longbow", "magic"]
 const ARMOUR := ["shirt", "pants", "armband", "shoes"]
 const RACES := ["human", "viking", "elf", "runeborn"]
@@ -60,7 +60,7 @@ func _class_bound(ctx, rules) -> void:
 	for card in CLASSES:
 		var shirt = ItemSystem.create_item(rules, "t-shirt", "shirt", 0, RandomNumberGenerator.new(), "", "armour_%s_shirt" % card)
 		for race in RACES:
-			same = same and rules.catalog.race_piece(race, card, "shirt") == shirt.item_id and Profile.card_can_wear(card, shirt, rules)
+			same = same and rules.catalog.class_piece(race, card, "shirt") == shirt.item_id and Profile.card_can_wear(card, shirt, rules)
 	ctx.check("class armour: every race resolves to the same class armour and may wear it", same)
 	# The Equipment tab filter agrees with the equip rule (hides other classes' armour).
 	var items: Array = []

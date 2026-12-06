@@ -47,10 +47,6 @@ func run() -> void:
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
 	var deck: Dictionary = gs.profile.card_deck
-	var races := ["human", "viking", "elf", "runeborn"]
-	for i in squad.size():
-		if deck["cards"].has(squad[i]):
-			deck["cards"][squad[i]]["race"] = races[i % races.size()]
 	for id in deck["cards"]:
 		deck["cards"][id]["progress"] = {"level": 25, "xp": 0}
 	deck["squad"] = squad
@@ -111,8 +107,6 @@ func _scan(sim, events: Array) -> void:
 				if bool(e.get("crit", false)): side = "crit"
 				_want(side)
 			"class_skill_release": _want("skill_" + str(e.get("skill", "")))
-			"ultimate_cast": _want("ult_" + str(e.get("race", "")) + "_" + str(e.get("class", "")))
-			"combo": _want("combo")
 			"effect_applied": _want("status_" + str(e.get("effect", "")))
 			"attack_started":
 				var f = sim.fighters.get(int(e.get("player", -1)))

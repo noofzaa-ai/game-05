@@ -146,7 +146,7 @@ func _check_finale(ctx, combat) -> void:
 ## resistance stays well under 100.
 func _check_boss_resistance(ctx, combat) -> void:
 	var Effects = load("res://logic/effects.gd")
-	var bosses: Array = load("res://logic/race_data.gd").load_default().rules.get("boss_types", [])
+	var bosses: Array = preload("res://logic/enemy_ranks.gd").boss_types()
 	ctx.check("boss_types lists the two pyramid bosses %s" % [bosses], bosses.has("mummy_boss") and bosses.has("mummy_high_wizard"))
 	var world := SimWorld.new()
 	world.half_width = 8.0

@@ -2,7 +2,7 @@ extends RefCounted
 ## Strict, bounded binary data codec. Never decodes executable Objects/Variants.
 static var last_encode_error: Dictionary = {}
 const MAGIC := 0x585a
-const VERSION := 4  ## 3: FIGHTER_FIELDS gained skill_net/race_net (logic/net/skill_net.gd); skill_view on the wire drops class_cast. 4: relic_state removed (Relics removed, Boss 2026-11-14)
+const VERSION := 4  ## 3: FIGHTER_FIELDS gained skill_net/race_net (logic/net/skill_net.gd); skill_view on the wire drops class_cast. 4: relic_state removed (Relics removed, Boss 2026-11-14). race_net is always [] since races/ultimates were removed (Boss 2026-12-06; kept so the format is unchanged)
 const MAX_FRAME := 65536
 const SkillNet := preload("res://logic/net/skill_net.gd")
 const INPUT := 1

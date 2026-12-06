@@ -47,10 +47,10 @@ static func start_party(journey_data, trips: Dictionary, rules, loot, weapons: A
 		j.health_by_player[id] = 1.0
 		j.gauge_by_player[id] = 0.0
 	j.run = trips[leader]
-	if squads and j.owners().size() > 1:  # several squads: each is its own synergy group unless the caller named one (4-player room)
+	if squads and j.owners().size() > 1:  # several squads: each is its own party unless the caller named one (4-player room)
 		for id in ids:
-			if str(trips[id].squad_synergy.get("group", "")).is_empty():
-				trips[id].squad_synergy["group"] = "p%d" % owner_of[id]
+			if str(trips[id].party).is_empty():
+				trips[id].party = "p%d" % owner_of[id]
 	j._generate()
 	return j
 

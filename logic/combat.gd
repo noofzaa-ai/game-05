@@ -10,8 +10,7 @@ const CombatData := preload("res://logic/combat_data.gd")
 const Effects := preload("res://logic/effects.gd")
 const Fighter := preload("res://logic/fighter.gd")
 const Movement := preload("res://logic/movement.gd")
-const RacePassives := preload("res://logic/race_passives.gd")
-const TreeMechanics := preload("res://logic/skill_tree_mechanics.gd")  ## skill tree mechanic nodes (Titan Swing, Deadeye, Pack Hunt ...)
+const ClassPassives := preload("res://logic/class_passives.gd")
 const SimBody := preload("res://logic/sim_body.gd")
 const SimInput := preload("res://logic/sim_input.gd")
 
@@ -105,7 +104,6 @@ static func resolve_hits(fighters: Dictionary, bodies: Dictionary, data: CombatD
 		if not is_attack_active(attacker, data) or float(data.moves[attacker.move_id]["power"]) <= 0.0 or not data.moves[attacker.move_id]["melee"]:
 			continue  # (a move with no power is a pure cast; a ranged move hits only with what it fires)
 		var box := hitbox_world(bodies[attacker_id], attacker, data)
-		var titan := TreeMechanics.titan_radius(attacker, attacker.move_id)  # Titan's Swing: a heavy is a full circle
 		for target_id in ids:
 			if target_id == attacker_id or attacker.hit_ids.has(target_id):
 				continue
@@ -113,22 +111,17 @@ static func resolve_hits(fighters: Dictionary, bodies: Dictionary, data: CombatD
 			if target.team == attacker.team or not target.is_alive() or is_invulnerable(target, data):
 				continue
 			var target_box:AABB=historical_boxes.get(attacker_id,{}).get(target_id,bodies[target_id].aabb()) if attacker.team=="player" and target.team=="enemy" else bodies[target_id].aabb()
-			if titan > 0.0:
-				if Vector2(bodies[target_id].position.x - bodies[attacker_id].position.x, bodies[target_id].position.z - bodies[attacker_id].position.z).length() <= titan + SimBody.HALF_WIDTH:
-					landed.append(Vector2i(attacker_id, target_id))
-					moves_used[Vector2i(attacker_id, target_id)] = attacker.move_id
-				continue
 			if target_box.intersects(box) and hits_footprint(bodies[attacker_id], attacker, data,target_box):
 				landed.append(Vector2i(attacker_id, target_id))
 				moves_used[Vector2i(attacker_id, target_id)] = attacker.move_id
-	# Cleave (greatsword class signature, GDD races 3.2): a heavy swing deals more per extra enemy it hits.
+	# Cleave (greatsword class signature): a heavy swing deals more per extra enemy it hits.
 	var swing_size := {}  ## attacker id -> enemies this swing has hit, counting this tick's landings
 	for pair in landed:
 		swing_size[pair.x] = int(swing_size.get(pair.x, fighters[pair.x].hit_ids.size())) + 1
 	for pair in landed:
 		var cleave := 1.0
-		if str(moves_used[pair]).contains("heavy") and not fighters[pair.x].race_state.is_empty():
-			cleave = RacePassives.cleave_mul(fighters[pair.x], int(swing_size[pair.x]))
+		if str(moves_used[pair]).contains("heavy") and not fighters[pair.x].class_state.is_empty():
+			cleave = ClassPassives.cleave_mul(fighters[pair.x], int(swing_size[pair.x]))
 		apply_hit(pair.x, pair.y, moves_used[pair], fighters, bodies, data, rng, events, {}, cleave)
 
 
@@ -359,13 +352,6 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 	var roll := compute_damage(attacker, target, move, data, rng)
 	var damage: float = roll["damage"]
 	var crit: bool = roll["crit"]
-	var deadeye := TreeMechanics.deadeye(attacker, target, source)  # every Nth marked shot: a forced crit that pierces
-	if deadeye and not crit:
-		crit = true
-		damage = roundf(damage * attacker.stat("CRIDMG", 100.0) / 100.0)
-	var mark_mul: float = ClassSkills.Combos.mark_mul(target)  # combo: any hit on a marked enemy +15% (Boss 2026-11-25)
-	damage_mul *= mark_mul
-	damage_mul *= TreeMechanics.dealt_mul(fighters, attacker_id, target, false) * TreeMechanics.taken_mul(target, int(target.skill_state.get("now", 0)))
 	if damage_mul != 1.0:
 		damage = roundf(damage * damage_mul)
 	if blocked:
@@ -375,12 +361,8 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 		if damage <= 0.0: return "blocked"
 	if not target.skill_state.is_empty():  # class skills v2: Warding Veil, Iron Guard (+ counter), Intercept link (class-skills.md 4.2)
 		damage = ClassSkills.incoming(target_id, attacker_id, damage, not ranged, fighters, bodies, data, events, int(target.skill_state.get("now", 0)))
-	if mark_mul > 1.0:
-		ClassSkills.Combos.add_bonus(fighters, attacker_id, damage * (1.0 - 1.0 / mark_mul))
-	var absorbed := target.absorb(damage)  # race shield first (GDD races 4.3); the event keeps the full damage
+	var absorbed := target.absorb(damage)  # shield first; the event keeps the full damage
 	target.hp = maxf(0.0, target.hp - (damage - absorbed))
-	if target.hp <= 0.0 and TreeMechanics.cheat_death(target_id, target, events):
-		target.hp = 1.0  # Valhalla's Call: a death save holds the card at 1 HP
 	if attacker.skill_base_hit.is_valid(): attacker.skill_base_hit.call(target_id, damage)
 	Effects.wake(target_id, target, data, events)  # a blow wakes a sleeper
 
@@ -389,27 +371,13 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 	target.hitstop = int(move["hitstop"])
 
 	var killed := target.hp <= 0.0
-	if deadeye and source.has("dir"):
-		var next := TreeMechanics.pierce_next(fighters, bodies, attacker_id, target_id, Vector2(source["dir"]))
-		if next >= 0:
-			var pierce := source.duplicate()
-			pierce["pierce_copy"] = true
-			pierce["pos"] = bodies[next].position
-			apply_hit(attacker_id, next, move_id, fighters, bodies, data, rng, events, pierce)
 	var hit_point: Vector3 = source["pos"] if source.has("pos") else target_body.position + Vector3(-push.x * 0.25, 1.1, -push.y * 0.25)  ## roughly where the blow lands
 	if blocked and not killed:
 		target_body.knockback = push * float(move["knockback"]) * float(data.rules["guard_knockback_factor"])
 		events.append({"type": "blocked", "attacker": attacker_id, "target": target_id, "damage": int(damage), "pos": hit_point, "dir": push, "move": move_id, "ranged": ranged, "absorbed": absorbed})
 		return "blocked"
 
-	# The ultimate gauge is hard to fill: it only grows by landing hits (taking hits adds
-	# gauge_per_hit_taken, which is 0 in the shipped data).
-	# A squad card with race ultimates on fills its gauge in the race engine instead (GDD races 3.10.6, formula 4.7).
-	var gauge_max := float(data.rules["ultimate_gauge_max"])
-	if not RacePassives.owns_gauge(attacker):
-		attacker.gauge = minf(gauge_max, attacker.gauge + float(data.rules["gauge_per_hit_dealt"]))
-	if not RacePassives.owns_gauge(target):
-		target.gauge = minf(gauge_max, target.gauge + float(data.rules["gauge_per_hit_taken"]))
+	# (The ultimate gauge was removed with ultimates, Boss 2026-12-06: Fighter.gauge stays 0.)
 
 	attacker.combo_dealt += 1
 	attacker.combo_damage += int(damage)
@@ -418,11 +386,8 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 	# Poise is armor against flinching: each hit wears it down and the target keeps doing what it
 	# was doing (a brute keeps swinging) until it is gone, then it staggers and the armor comes back.
 	var armored := false
-	var immune: bool = not killed and (TreeMechanics.TreeEffects.control_immune(target) or Effects.control_resist_immune(target))  # CONTROL_IMMUNE: no stagger, knockback or launch
-	# A race ultimate's wind-up is not staggered by hits (unbreakable poise, GDD races 3.10.3); stun/death still end it.
+	var immune: bool = not killed and Effects.control_resist_immune(target)  # CTRL_RES >= 100: no stagger, knockback or launch
 	if immune:
-		armored = true
-	elif not killed and target.state == Fighter.State.ATTACK and target.move_id == str(target.race_state.get("ult", {}).get("move", "-")):
 		armored = true
 	elif not killed and ClassSkills.armored(target, int(target.skill_state.get("now", 0))):
 		armored = true  # mid class skill / Iron Guard / Battle Trance: hits do not stagger (class-skills.md 3.2-3.3)
@@ -527,11 +492,9 @@ static func _tick_timers(fighter: Fighter, data: CombatData) -> void:
 			fighter.poise_wait -= 1
 		else:
 			fighter.poise = minf(fighter.max_poise, fighter.poise + fighter.max_poise / 120.0)
-	# Health (HPREGEN) and the ultimate gauge (ULTREGEN) also refill by themselves.
+	# Health (HPREGEN) also refills by itself.
 	if fighter.is_alive():
 		fighter.hp = minf(fighter.max_hp(), fighter.hp + fighter.stat("HPREGEN") / 60.0 * fighter.heal_factor())
-		if not RacePassives.owns_gauge(fighter):  # the race gauge ignores ULTREGEN (GDD races 3.10.2)
-			fighter.gauge = minf(float(data.rules["ultimate_gauge_max"]), fighter.gauge + fighter.stat("ULTREGEN") / 60.0)
 
 
 static func _spend_energy(fighter: Fighter, amount: float, data: CombatData) -> void:
@@ -558,13 +521,6 @@ static func _update_idle(id: int, fighter: Fighter, body: SimBody, input: SimInp
 			return SimInput.new()
 		if body.grounded and fighter.dodge_cooldown <= 0:
 			events.append({"type": "out_of_stamina", "player": id, "action": "dodge"})
-	# The ultimate runs on its gauge and costs no stamina.
-	if input.ultimate and body.grounded and style.has("ultimate") and not RacePassives.owns_gauge(fighter):  # race cards: GameSim routes it (races 3.10.6)
-		var move: Dictionary = data.moves[style["ultimate"]]
-		if fighter.gauge >= float(move["gauge_cost"]):
-			fighter.gauge -= float(move["gauge_cost"])
-			_start_move(id, fighter, style["ultimate"], events)
-			return SimInput.new()
 	# A monster with several skills (ai.skills) names the one it starts; each keeps its own cooldown.
 	if input.special and input.special_move != "" and body.grounded and data.moves.has(input.special_move) and fighter.cooldowns.get(input.special_move, 0) <= 0:
 		if _start_attack(id, fighter, input.special_move, data, events):
@@ -677,7 +633,7 @@ static func _start_dodge(id: int, fighter: Fighter, body: SimBody, input: SimInp
 	direction = direction.normalized()
 	body.knockback = direction * float(data.rules["dodge_speed"]) * float(fighter.stats.get("EQUIPMENT_DODGE_FACTOR",1.0))
 	fighter.dodge_left = int(data.rules["dodge_ticks"])
-	fighter.dodge_cooldown = maxi(1,roundi(float(data.rules["dodge_cooldown"]) * float(fighter.skill_view.get("dodge_cd_mul",1)) * TreeMechanics.dodge_cd_mul(fighter)))  # Skirmisher
+	fighter.dodge_cooldown = maxi(1,roundi(float(data.rules["dodge_cooldown"]) * float(fighter.skill_view.get("dodge_cd_mul",1)) ))
 	_spend_energy(fighter, float(data.rules["dodge_energy"]), data)
 	fighter.move_id = ""
 	fighter.buffered = ""

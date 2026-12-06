@@ -53,12 +53,15 @@ static func quote(p, rules, item, card_hint: String = "") -> Dictionary:
 	var card := wearing_card(p, item)
 	if card.is_empty():
 		card = card_hint
-	if card.is_empty() or not p.has_card(card) or not CardDeck.has_race(p.card_deck, card):
+	if card.is_empty() or not p.has_card(card):
 		out["reason"] = "no_card"
 		return out
 	out["card"] = card
 	out["card_level"] = CardProgress.level_of(p.card_deck, card)
-	var target := str(cfg["paths"][item.slot]).format({"race": CardDeck.race_of(p.card_deck, card), "class": card})
+	var art := str(rules.catalog.entry(item.item_id).get("art", ""))  # a weapon keeps its own art: tier-up changes its level only
+	if art.is_empty() or not str(rules.catalog.entry(item.item_id).get("class", "")) == card:
+		art = CardDeck.gear_art(card)
+	var target := str(cfg["paths"][item.slot]).format({"art": art, "class": card})
 	if rules.catalog.entry(target).is_empty() or str(rules.catalog.entry(target).get("slot", "")) != item.slot:
 		return out
 	out["target"] = target

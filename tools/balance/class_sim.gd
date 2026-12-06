@@ -286,11 +286,6 @@ func _trip(seed: int):
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
 	var profile = Profile.new_player(rules, camp, r)
-	for card in Deck.classes():  # tutorial.md 2: new cards are raceless; the tutorial gives S&S/GS/Bow Human/Viking/Elf
-		Deck.set_race(profile.card_deck, card, Deck.starter_race(card))
-	for arg in OS.get_cmdline_user_args():  # "race:magic=human": a card's race for this measurement only
-		if arg.begins_with("race:") and arg.contains("="):
-			Deck.set_race(profile.card_deck, arg.substr(5, arg.find("=") - 5), arg.substr(arg.find("=") + 1))
 	profile.unlocks["magic_runeborn"] = true
 	if gear_tier >= 0 or card_level > 1:
 		_progress(profile, r)
@@ -302,10 +297,7 @@ func _trip(seed: int):
 ## and its points spent greedily: class nodes in data order, then race, then the combo (first legal pick wins).
 func _progress(profile, r: RandomNumberGenerator) -> void:
 	const Items := preload("res://logic/item_system.gd")
-	const Tree := preload("res://logic/skill_tree.gd")
-	const TreeData := preload("res://logic/skill_tree_data.gd")
 	const Progress := preload("res://logic/card_progress.gd")
-	var tree_data = TreeData.load_default()
 	for card in Deck.classes():
 		var worn = profile.loadout_of(card)
 		if gear_tier >= 0 and worn != null:
@@ -320,14 +312,6 @@ func _progress(profile, r: RandomNumberGenerator) -> void:
 						worn.equip(item, index)
 		if card_level > 1 and profile.card_deck.get("cards", {}).has(card):
 			profile.card_deck["cards"][card][Progress.PROGRESS] = {"level": card_level, "xp": 0}
-			var race := Deck.race_of(profile.card_deck, card)
-			var order: Array = tree_data.class_nodes(card) + tree_data.race_nodes(race)
-			var combo: Dictionary = tree_data.combo_node(race, card)
-			if not combo.is_empty():
-				order.append(combo)
-			for _pass in 3:  # later tiers open once earlier ones are paid for
-				for n in order:
-					Tree.learn(profile.card_deck, card, str(n["id"]), tree_data)
 
 
 ## One fight of the wave journey with these classes (1 = solo). Returns totals and one entry per member.
@@ -394,7 +378,7 @@ func play(classes: Array, seed: int) -> Dictionary:
 		members[id]["atk"] = sim.fighters[id].stat("ATK")
 		for skill in sim.fighters[id].skill_state.get("skills", []):
 			members[id]["per_skill"][str(skill)] = {"dmg": 0.0, "casts": 0, "ticks": 0, "hits": 0}
-		members[id]["race"] = str(sim.fighters[id].race_state.get("race", ""))
+		members[id]["race"] = ""
 	var waves := 1
 	var loot_seen := {"drops": 0, "gold": 0, "items": 0, "materials": 0, "lost_items": 0, "kinds": {}}  ## "loot" events: what reached a run bag
 	var wave_taken := []
@@ -410,7 +394,7 @@ func play(classes: Array, seed: int) -> Dictionary:
 	hp_pre[1] = hp_last
 	hp_min[1] = hp_last
 	var tick := 0
-	var gauge_max := float(combat.rules["ultimate_gauge_max"])
+	var gauge_max := 100.0  # (ultimates removed: the gauge never fills)
 	while tick < MAX_TICKS and sim.living_enemy_count() + sim.pending_wave_count() > 0:
 		var any_alive := false
 		for id in ids:
@@ -466,7 +450,7 @@ func play(classes: Array, seed: int) -> Dictionary:
 						members[a]["dealt"] += float(event["damage"])
 						if bool(event.get("ultimate", false)):
 							members[a]["ult_dealt"] += float(event["damage"])
-				"race_heal", "race_shield":  # heal + shield given to the squad (ultimate part measured apart)
+				"class_heal":  # heal + shield given to the squad (ultimate part measured apart)
 					var a := int(event.get("player", -1))
 					if members.has(a):
 						members[a]["support"] += float(event["amount"])

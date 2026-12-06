@@ -35,9 +35,7 @@ func run(ctx) -> void:
 		panel._order = [1]
 		panel.classes = {1: "greatsword"}
 		panel._rebuild()
-		panel.ultimate_callout(1, "Ragnarok Whirl", "viking")
-		var card: Dictionary = panel._cards[1]
-		ctx.check("popup style %s: ult callout draws the option node, labels kept for tests" % opt, panel.ultimate_banner_shown(1) and card.has("ult_ink") and card["ult_ink"].visible and card["ult_name"].text == "Ragnarok Whirl")
+		ctx.check("popup style %s: the squad card has no ultimate banner (removed)" % opt, not panel._cards[1].has("ult_banner"))
 		var hud: CanvasLayer = Hud.new()
 		holder.add_child(hud)
 		await ctx.process_frame

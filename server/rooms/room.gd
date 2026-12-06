@@ -148,7 +148,8 @@ static func cards_per_player(players: int, combat) -> int:
 	return mini(CardDeck.SQUAD_MAX, cap / maxi(1, players))
 
 ## GDD 3.8: "" when the raw profile (as received) may field its first `k` squad cards, else the reason. Profile.from_dict
-## repairs a deck quietly (bad squad -> starter squad, bad tree -> refunded), so anything the repair changed is a tamper.
+## repairs a deck quietly (bad squad -> starter squad), so a squad the repair changed is a tamper. (An old card's retired
+## "race" / "skill_tree" fields are dropped by the repair and are not a tamper: races and the tree were removed, Boss 2026-12-06.)
 static func squad_profile_problem(raw: Dictionary, p, k: int) -> String:
 	if k < 1: return "too_many_players"
 	var deck = raw.get("card_deck")
@@ -157,34 +158,22 @@ static func squad_profile_problem(raw: Dictionary, p, k: int) -> String:
 	var gear = raw.get("card_gear")
 	for card in p.card_deck.squad.slice(0, k):
 		if not gear is Dictionary or not gear.has(card) or not p.card_gear.has(card): return "missing_card_gear"
-		var saved_card = deck.cards.get(card)
-		var tree = saved_card.get("skill_tree") if saved_card is Dictionary else null
-		if tree == null: continue
-		var kept: Dictionary = p.card_deck.cards[card].get("skill_tree", {})
-		if not tree is Dictionary: return "bad_tree"
-		for branch in ["class", "race", "combo"]:
-			if not tree.get(branch, []) is Array or Array(tree.get(branch, [])).map(func(id): return str(id)) != Array(kept.get(branch, [])): return "bad_tree"
 	return ""
 
 ## Squad rooms: every player's first k cards as SquadMembers of that player's own trip. Fighter ids: a player's first
 ## card takes the player's slot id (slot-keyed presence/ping/actor paths keep pointing at a real fighter), the other
-## cards take the lowest free ids in player order (1 player = ids 1..3, as solo). 4 players x 1 card share one room
-## synergy group (GDD 3.2). Fills owner_by_fighter; returns {} when a squad is empty.
+## cards take the lowest free ids in player order (1 player = ids 1..3, as solo). Several players x 1 card share one
+## room party (class solo passives then see allies). Fills owner_by_fighter; returns {} when a squad is empty.
 func _squad_trips(profiles: Dictionary, config: Dictionary) -> Dictionary:
 	var slots := profiles.keys()
 	slots.sort()
 	var k := cards_per_player(slots.size(), config.combat)
 	var picked := {}
-	var races: Array = []
 	for slot in slots:
 		var cards: Array = profiles[slot].card_deck.squad.slice(0, k)
 		if cards.is_empty(): return {}
 		picked[slot] = cards
-		for card in cards:
-			var race := CardDeck.race_of(profiles[slot].card_deck, str(card))
-			if not race.is_empty(): races.append(race)  # tutorial.md R4: a raceless card adds no race
 	var room_group := k == 1 and slots.size() > 1
-	var override: Dictionary = preload("res://logic/race_data.gd").load_default().synergy_for(races) if room_group else {}
 	var used := {}
 	var ids := {}
 	for slot in slots:
@@ -199,7 +188,7 @@ func _squad_trips(profiles: Dictionary, config: Dictionary) -> Dictionary:
 	var trips := {}
 	owner_by_fighter.clear()
 	for slot in slots:
-		var members: Array = SquadMember.make_squad(Run.start(profiles[slot], config.camp), picked[slot], override, "room" if room_group else "")
+		var members: Array = SquadMember.make_squad(Run.start(profiles[slot], config.camp), picked[slot], "room" if room_group else "")
 		for i in members.size():
 			trips[ids[slot][i]] = members[i]
 			owner_by_fighter[ids[slot][i]] = slot
@@ -308,7 +297,7 @@ func _start_goblin_waves(map) -> void:
 
 func _spawn_goblin_wave(map) -> bool:
 	var roster = preload("res://logic/goblin_wave_roster.gd").build(journey.data, goblin_waves.wave)
-	sim.reward_wave = goblin_waves.wave  # race gear drop shares by wave (logic/race_drops.gd)
+	sim.reward_wave = goblin_waves.wave  # class gear drop shares by wave (logic/gear_drops.gd)
 	var scale := float(sim.combat.coop["hp_multiplier"][fighter_ids().size() - 1]) if sim.coop_enabled else 1.0
 	var ids: Array = preload("res://logic/goblin_wave_roster.gd").spawn(sim, map, roster, _goblin_next_id, scale)
 	if ids.is_empty(): return false
@@ -360,8 +349,8 @@ func _open_goblin_chest(id: int) -> bool:
 			var reward_rng = journey._rng_for("goblin-chest-%d" % player, wave)
 			var item = journey.treasure_item(reward_rng)
 			item.id = "wave-chest-%d-%d-%d" % [_seed, wave, player]
-			var RaceDrops = load("res://logic/race_drops.gd")  # race gear share of the chest (design/gdd/race-gear-sets.md 3.12)
-			item = RaceDrops.convert_piece(journey.item_rules, item, RaceDrops.picks_for(trip), RaceDrops.CHEST, wave, load("res://logic/gear_levels.gd").unlocked_level(trip.profile))  # each player own unlocked gear level
+			var GearDrops = load("res://logic/gear_drops.gd")  # class gear share of the chest
+			item = GearDrops.convert_piece(journey.item_rules, item, GearDrops.picks_for(trip), GearDrops.CHEST, wave, load("res://logic/gear_levels.gd").unlocked_level(trip.profile))  # each player own unlocked gear level
 			trip.loot_into_bag({"gold": 0, "materials": {}, "items": [item]})
 	journey.treasure_pending = false
 	status = "active"
@@ -771,26 +760,19 @@ func public_state(viewer: int, borrowed: bool = false) -> Dictionary:
 	return state.duplicate(true)
 
 
-## Squad rooms (GDD online-squads chunk 5): who owns which card, each synergy group, and the auto-continue clock.
-## meta.squads = {slot: [{fighter, card, race}]} (slot order = fighter order); meta.synergy = [{group, players, kind,
-## race, name}]; meta.auto_continue = {left, total} in room ticks while a route/camp choice waits (else absent).
+## Squad rooms (GDD online-squads chunk 5): who owns which card and the auto-continue clock.
+## meta.squads = {slot: [{fighter, card}]} (slot order = fighter order); meta.auto_continue = {left, total} in room ticks
+## while a route/camp choice waits (else absent). (meta.synergy and the card race were removed with races, Boss 2026-12-06.)
 ## About 60 B per card + 40 B per group before compression; the values only change on depart/stage change.
 func _squad_meta(meta: Dictionary) -> void:
 	var cards := {}
-	var groups := {}
 	for fid in fighter_ids():
 		var trip = trip_of_fighter(fid)
 		var slot := int(owner_by_fighter.get(fid, fid))
 		if not cards.has(slot): cards[slot] = []
 		var card := str(trip.card_id) if trip is SquadMember else ""
-		cards[slot].append({"fighter": fid, "card": card, "race": CardDeck.race_of(trip.profile.card_deck, card) if not card.is_empty() else ""})
-		var synergy: Dictionary = trip.squad_synergy if trip is SquadMember else {}
-		var group := str(synergy.get("group", "p%d" % slot))
-		if group.is_empty(): group = "p%d" % slot
-		if not groups.has(group): groups[group] = {"group": group, "players": [], "kind": str(synergy.get("kind", "none")), "race": str(synergy.get("race", "")), "name": str(synergy.get("name", ""))}
-		if not groups[group].players.has(slot): groups[group].players.append(slot)
+		cards[slot].append({"fighter": fid, "card": card})
 	meta["squads"] = cards
-	meta["synergy"] = groups.values()
 	var total := int(_combat.coop.get("auto_continue_seconds", 20)) * 60
 	if _idle_since >= 0 and _idle_epoch == epoch and status in ["route", "camp"] and not journey.upcoming_choices().is_empty():
 		meta["auto_continue"] = {"left": maxi(0, total - (clock_tick - _idle_since)), "total": total}

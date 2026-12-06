@@ -199,24 +199,15 @@ func _validation(ctx) -> void:
 	ctx.check("net authority skill_view itself is untouched by the wire copy", room.sim.fighters[1].skill_view.has("class_cast"))
 
 
+## race_net is retired with races and ultimates (Boss 2026-12-06): the field stays on the wire (format and protocol
+## version unchanged) but is always [], and a client ignores any row an older server still sends.
 func _race_net(ctx) -> void:
 	var room = _room(["sword_shield", "magic"], "skill-net-race")
 	var fighter = room.sim.fighters[1]
-	fighter.race_state["tree"] = {"gauge": {"fire_at": 60.0, "fire_below_hp": 0.5}}
-	fighter.race_state["ult"] = {"move": "%s_%s_ultimate" % [fighter.race_state.get("race", ""), fighter.race_state.get("class", "")], "at": 3, "done": false}
-	var row: Array = SkillNet.pack_race(fighter)
-	var client = Remote.new().make_sim(room.public_state(2), preload("res://logic/map_loader.gd").load_by_id(room.public_state(2).meta.map))
-	var shown = client.fighters[1]
-	ctx.check("net race_net: remote client knows the race, the ultimate and the move (%s)" % [row],
-		not fighter.race_state.is_empty() and shown.race_state.get("race") == fighter.race_state["race"] and not shown.race_state.get("ultimate", {}).is_empty()
-		and shown.race_state.get("ult", {}).get("move") == fighter.race_state["ult"]["move"])
-	ctx.check("net race_net: the tree fire threshold reaches the client (squad panel 'full')",
-		is_equal_approx(preload("res://logic/skill_tree_effects.gd").fire_threshold(shown, 100.0), preload("res://logic/skill_tree_effects.gd").fire_threshold(fighter, 100.0)))
-	ctx.check("net race_net row is compact (%d B)" % Wire.encode(row).size(), Wire.encode(row).size() <= SkillNet.RACE_MAX_BYTES)
-	var bad := row.duplicate(); bad[1] = "dragon"
-	var bad_move := row.duplicate(); bad_move[6] = "other_move"
-	ctx.check("net race_net: unknown race / mismatched move rejected", SkillNet.read_race(bad).is_empty() and SkillNet.read_race(bad_move).is_empty())
-	ctx.check("net wire VERSION is 4 and carries skill_net/race_net", Wire.VERSION == 4 and Wire.FIGHTER_FIELDS.has("skill_net") and Wire.FIGHTER_FIELDS.has("race_net"))
+	ctx.check("net race_net: always an empty row", SkillNet.pack_race(fighter).is_empty() and Wire.fighter_value(fighter, "race_net") == [])
+	var before: Dictionary = fighter.class_state.duplicate(true)
+	ctx.check("net race_net: an old row is ignored, nothing changes", SkillNet.apply_race(fighter, [1, "elf", "longbow", "X", -1.0, 0.0, ""]) and fighter.class_state == before)
+	ctx.check("net wire VERSION is still 4 and still carries skill_net/race_net", Wire.VERSION == 4 and Wire.FIGHTER_FIELDS.has("skill_net") and Wire.FIGHTER_FIELDS.has("race_net"))
 
 
 ## Bytes per 20 Hz snapshot (zstd var_to_bytes, the netfox metadata path) for a 2-card room casting skills.

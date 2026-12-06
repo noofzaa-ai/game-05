@@ -1,7 +1,7 @@
 extends SceneTree
 ## Battle-screen buttons + name tags shots (ux-ui 2026-11-30, Boss on staging 0df47c06ef45): the Lag Report button
-## (client/network_status.gd), the squad room's "Next card" button + synergy line (client/online/squad_room_hud.gd), the
-## hero name tags (PartyStatus Label3D / client/ink_name_tag.gd) and the fighters' floating words (client/combo_fight.gd).
+## (client/network_status.gd), the squad room's "Next card" button (client/online/squad_room_hud.gd), the
+## hero name tags (PartyStatus Label3D / client/ink_name_tag.gd) and the fighters' floating words (client/fight_overlay.gd).
 ##   godot --path . --script res://tools/ui/battle_buttons_shots.gd -- --style=<current|A> --size=1601x720 --shots=<dir>
 ## Runs the local wave fight and attaches those online-only nodes with display stubs (no network). Run windowed.
 const Options := preload("res://client/graphics_options.gd")
@@ -30,7 +30,6 @@ class StubSession:
 	func is_squad_room() -> bool: return true
 	func is_lobby() -> bool: return false
 	func party_view() -> Dictionary: return {"members": [{"id": 1, "name": "Mai"}, {"id": 4, "name": "Ton"}]}
-	func synergy_groups() -> Array: return [{"group": "mine", "players": [1], "kind": "pair", "race": "elf", "name": "Pair"}, {"group": "b", "players": [4], "kind": "trio", "race": "viking", "name": "Trio"}]
 	func player_id() -> int: return 1
 	func fighters_of() -> Array: return [1, 2, 3]
 	func auto_continue_left() -> float: return -1.0
@@ -57,9 +56,7 @@ func run() -> void:
 	var game_state = root.get_node("GameState")
 	game_state.ensure_profile()
 	var deck: Dictionary = game_state.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		deck["cards"][pair[0]]["race"] = pair[1]
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	seed(7)
 	game_state.start_journey(game_state.DEFAULT_JOURNEY, 7)
 	await _frames(360)
@@ -74,7 +71,7 @@ func run() -> void:
 	net.session = stub
 	net.hud = stage.get("_hud")
 	stage.add_child(net)
-	# the squad room HUD: synergy line + Next card
+	# the squad room HUD: Next card
 	var room = load("res://client/online/squad_room_hud.gd").new()
 	room.session = stub
 	stage.add_child(room)
@@ -101,11 +98,11 @@ func run() -> void:
 			else: tag3d.modulate = Color(0.7, 0.85, 1.0)
 		inked += 1
 	# floating words over fighters (the fight text lanes: DOWN / REVIVED / a status)
-	var fight = stage.get("_combo_fight")
+	var fight = stage.get("_fight_overlay")
 	var ids: Array = stage.get("_squad_panel").get("_order")
 	for id in session.fighters:
 		if session.fighters[id].team != "player" and session.fighters[id].is_alive():
-			fight.say(int(id), "ultimate", "ENRAGED", Color(1.0, 0.5, 0.35))
+			fight.say(int(id), "info", "ENRAGED", Color(1.0, 0.5, 0.35))
 			break
 	fight.say(int(ids[0]), "squad_state", "REVIVED", Color.PALE_GREEN)
 	await _wait(0.5)
@@ -113,7 +110,7 @@ func run() -> void:
 	var rig = stage.get("_rig")
 	if rig != null:
 		for i in 10: rig._orbit(Vector2.ZERO, 0.7)
-	fight.say(int(ids[1]), "squad_state", "DOWN", Color.MEDIUM_PURPLE)
+	fight.say(int(ids[-1]), "squad_state", "DOWN", Color.MEDIUM_PURPLE)
 	await _wait(1.0)
 	await _shot(shots, tag + "_2_close")
 	if not had_config: DirAccess.remove_absolute(ProjectSettings.globalize_path(Options.PATH))

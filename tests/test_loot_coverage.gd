@@ -106,12 +106,12 @@ func _room(ctx, f: Dictionary) -> void:
 			gold_total += int(e["gold"])
 			for it in e["items"]:
 				levels[f.rules.catalog.req_level(str(it["item_id"]))] = true
-				races[str(f.rules.catalog.entry(str(it["item_id"])).get("race", ""))] = true
+				races[str(f.rules.catalog.entry(str(it["item_id"])).get("class", ""))] = true
 		if room.journey.state != Journey.IN_STAGE: break
 	ctx.check("loot room: every orc type paid loot events %s" % [by_type], ORC.all(func(t): return by_type.has(t) and by_type[t][0] > 0))
 	ctx.check("loot room: items dropped during the waves (%d items, %d gold)" % [item_total, gold_total], item_total > 0 and gold_total > 0)
 	ctx.check("loot room: dropped piece levels respect the orc gear cap 20 %s" % [levels.keys()], not levels.is_empty() and levels.keys().all(func(l): return int(l) <= GearLevels.zone_level("orc_camp")))
-	ctx.check("loot room: drops are race pieces of random races %s" % [races.keys()], races.size() >= 2)
+	ctx.check("loot room: drops are class pieces of random classes %s" % [races.keys()], races.size() >= 2)
 	ctx.check("loot room: the run is won", room.journey.state == Journey.WON)
 	if room.journey.state != Journey.WON:
 		return

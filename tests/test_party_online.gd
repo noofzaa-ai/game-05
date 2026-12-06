@@ -40,11 +40,9 @@ func run(ctx) -> void:
 	var boss := Node3D.new()
 	var remote = preload("res://client/session/netfox_session.gd").new()
 	remote.server_state = {"tick":10,"epoch":2,"meta":{"boss_intro":{"tick":0,"duration":90,"epoch":2,"boss":100}}}
-	camera.update(remote,{100:boss},false)
+	camera.update(remote,{100:boss})
 	ctx.check("M5 shared boss intro follows server clock",camera.active and rig.target == boss)
-	camera.update(remote,{100:boss},true)
-	ctx.check("M5 local ultimate takes camera priority",not camera.active and rig._overrides.is_empty())
-	remote.server_state.tick = 91;camera.update(remote,{100:boss},false)
+	remote.server_state.tick = 91;camera.update(remote,{100:boss})
 	ctx.check("M5 late boss intro does not restart cinematic",not camera.active)
 	camera.free();rig.free();boss.free()
 	var wire := preload("res://logic/net_wire.gd")

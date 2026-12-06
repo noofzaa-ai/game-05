@@ -1,8 +1,9 @@
 extends RefCounted
-## Compact, versioned wire views of a fighter's class-skill cast and race state (logic/net_wire.gd FIGHTER_FIELDS
-## "skill_net" / "race_net"). The authority packs them from Fighter.skill_state / race_state (Fighter getters);
-## clients validate and unpack them into the presentation fields the views already read (skill_view.class_cast,
-## race_state). Plain values only. The server stays authoritative: nothing here feeds back into rules.
+## Compact, versioned wire view of a fighter's class-skill cast (logic/net_wire.gd FIGHTER_FIELDS "skill_net"). The
+## authority packs it from Fighter.skill_state; clients validate and unpack it into skill_view.class_cast. Plain values
+## only. The server stays authoritative: nothing here feeds back into rules.
+## "race_net" (the race / race-ultimate view) is RETIRED with races and ultimates (Boss 2026-12-06): the field stays in
+## FIGHTER_FIELDS so the wire format and protocol version do not change, but it is always [] and clients ignore it.
 ##
 ## Tick domain: cast ticks are sent RELATIVE to the sim tick the snapshot was taken after (skill_state.now - 1), so a
 ## client rebuilds them in the snapshot's own clock (state.tick, the room clock). Remote bodies are sampled on that
@@ -11,13 +12,12 @@ extends RefCounted
 ## skill_net v1: [] or [1, skill, start_rel, end_rel, time_mul_milli, flags, travel_from_rel, travel_to_rel,
 ##                      from: Vector3, to: Vector3, stance_end_rel, counters_rel: Array (<= 8), target]
 ##   flags: 1 travel, 2 travel stopped (wall), 4 stance end present.
-## race_net v1:  [] or [1, race, class, ult_name, fire_at (-1 none), fire_below_hp, ult_move ("" when not casting)]
+## race_net: always [] (retired).
 
 const SkillData := preload("res://logic/class_skills/skill_data.gd")
 const Wire := preload("res://logic/net_wire.gd")
 const VERSION := 1
 const SKILL_MAX_BYTES := 128  ## encoded with logic/net_wire.gd; a cast row is ~70 B
-const RACE_MAX_BYTES := 128  ## ~50-80 B with the ultimate name
 const MAX_REL := 36000  ## +-10 min of ticks around the snapshot
 const MAX_COORD := 10000.0
 const MAX_COUNTERS := 8
@@ -26,7 +26,6 @@ const LINGER_TICKS := 30  ## > the 18-tick max remote interpolation delay (runti
 
 static var rejected := 0  ## client-side validation failures (rate-limited log)
 static var _last_log_ms := -100000
-static var _classes: Array = []
 
 
 # ---------------------------------------------------------------- authority: pack
@@ -64,15 +63,9 @@ static func pack_skill(fighter) -> Array:
 		clampi(int(cast.get("target", -1)), -1, 1000000)]
 
 
-static func pack_race(fighter) -> Array:
-	var r: Dictionary = fighter.race_state
-	if r.is_empty():
-		return []
-	var gauge: Dictionary = r.get("tree", {}).get("gauge", {})
-	var fire_at := float(gauge["fire_at"]) if gauge.has("fire_at") else -1.0
-	return [VERSION, str(r.get("race", "")).left(MAX_TEXT), str(r.get("class", "")).left(MAX_TEXT),
-		str(r.get("ultimate", {}).get("name", "")).left(MAX_TEXT) if not r.get("ultimate", {}).is_empty() else "",
-		snappedf(fire_at, 0.01), snappedf(float(gauge.get("fire_below_hp", 0.0)), 0.001), str(r.get("ult", {}).get("move", "")).left(MAX_TEXT * 2 + 10)]
+## Retired race_net view: always [] (the field stays on the wire, Boss 2026-12-06).
+static func pack_race(_fighter) -> Array:
+	return []
 
 
 static func _rel(tick: int, base: int) -> int:
@@ -112,29 +105,6 @@ static func read_skill(value) -> Dictionary:
 		"to_tick": value[7], "from": value[8], "to": value[9], "stance_end": value[10], "counters": value[11], "target": value[12]}
 
 
-static func read_race(value) -> Dictionary:
-	if not value is Array:
-		return _reject("race_type")
-	if value.is_empty():
-		return {"empty": true}
-	if Wire.encode(value).size() > RACE_MAX_BYTES or value.size() != 7 or typeof(value[0]) != TYPE_INT or value[0] != VERSION:
-		return _reject("race_shape")
-	for i in [1, 2, 3, 6]:
-		if not value[i] is String:
-			return _reject("race_text")
-	var races: Array = preload("res://logic/race_data.gd").load_default().ids()
-	if not (value[1] == "" or races.has(value[1])) or not (value[2] == "" or _class_ids().has(value[2])):
-		return _reject("race_id")
-	if not (value[6] == "" or value[6] == "%s_%s_ultimate" % [value[1], value[2]]):
-		return _reject("race_move")
-	for i in [4, 5]:
-		if typeof(value[i]) != TYPE_FLOAT or not is_finite(value[i]):
-			return _reject("race_number")
-	if value[4] > 1000.0 or (value[4] < 0.0 and value[4] != -1.0) or value[5] < 0.0 or value[5] > 1.0:
-		return _reject("race_number")
-	return {"race": value[1], "class": value[2], "ult_name": value[3], "fire_at": value[4], "fire_below_hp": value[5], "ult_move": value[6]}
-
-
 ## Writes a validated skill_net row into fighter.skill_view.class_cast, in the clock of the snapshot (`state_tick`).
 ## An invalid row leaves the view as the plain skill_view row set it. Returns false when rejected.
 ## `previous`: the class_cast this fighter showed before this row (skill_view was just replaced from the wire).
@@ -160,19 +130,8 @@ static func apply_skill(fighter, value, state_tick: int, previous: Dictionary = 
 	return true
 
 
-static func apply_race(fighter, value) -> bool:
-	var row := read_race(value)
-	if row.is_empty():
-		return false
-	if row.has("empty"):
-		fighter.race_state = {}
-		return true
-	var state := {"race": row["race"], "class": row["class"], "ultimate": {"name": row["ult_name"]} if not str(row["ult_name"]).is_empty() else {}, "net": true}
-	if row["fire_at"] >= 0.0:
-		state["tree"] = {"gauge": {"fire_at": row["fire_at"], "fire_below_hp": row["fire_below_hp"]}}
-	if not str(row["ult_move"]).is_empty():
-		state["ult"] = {"move": row["ult_move"]}
-	fighter.race_state = state
+## Retired race_net: ignored (an older server may still send a row; nothing reads it any more). Always true.
+static func apply_race(_fighter, _value) -> bool:
 	return true
 
 
@@ -218,12 +177,6 @@ static func remote_position(view: Dictionary, sampled: Vector3, clock: float, ha
 
 static func _coord_ok(v: Vector3) -> bool:
 	return is_finite(v.x) and is_finite(v.y) and is_finite(v.z) and absf(v.x) <= MAX_COORD and absf(v.y) <= MAX_COORD and absf(v.z) <= MAX_COORD
-
-
-static func _class_ids() -> Array:
-	if _classes.is_empty():
-		_classes = Array(preload("res://logic/card_deck.gd").classes())
-	return _classes
 
 
 static func _reject(reason: String) -> Dictionary:

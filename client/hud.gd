@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The player's heads-up display: health, stamina and ultimate bars, status chips, skill icons with
+## The player's heads-up display: health and stamina bars, status chips, skill icons with
 ## cooldowns, the trip line (enemies, bag, gold), the combo counter, the skill-name banner, the
 ## stage banner, help lines and screen flashes.
 ## Built from plain rectangles and labels so it needs no art; it only displays what the
@@ -28,9 +28,7 @@ const TEXT := {
 	"hp": "HP  %d / %d",
 	"stamina": "STAMINA  %d / %d",
 	"no_stamina": "NOT ENOUGH STAMINA",
-	"ultimate": "ULT  %d%%",
-	"ultimate_ready": "ULT READY  [%s]",
-	"guard": "Guard", "dodge": "Dodge", "special": "Skill", "ultimate_icon": "Ultimate",
+	"guard": "Guard", "dodge": "Dodge", "special": "Skill",
 	"enemies": "Enemies  %d",
 	"hit_combo": "HIT COMBO",
 	"combo_damage": "%s DMG",
@@ -45,7 +43,6 @@ const CHIPS_PER_ROW := 3
 const HP_BAR_WIDTH := 360.0
 const ENERGY_BAR_WIDTH := 260.0  ## width of the stamina bar at the base 100 STAMINA
 const ENERGY_SCALE_MAX := 1.4  ## the bar grows with STAMINA up to this many times (stays clear of the banner)
-const GAUGE_BAR_WIDTH := 260.0
 const MARGIN := 24.0
 const BANNER_SIZE := Vector2(480.0, 106.0)
 const BOSS_BAR_WIDTH := 440.0
@@ -57,8 +54,8 @@ const COMPACT_SCALE := 1.8
 const COMPACT_AUTO_SCALE := 1.3
 const COMPACT_AUTO_BOSS_WIDTH := 200.0
 const COMPACT_LOOT_LINES := 3
-const SKILL_KEYS := ["guard", "dodge", "special", "ultimate"]
-const SKILL_FALLBACK_KEYS := {"guard": "F", "dodge": "C", "special": "1", "ultimate": "2"}
+const SKILL_KEYS := ["guard", "dodge", "special"]  ## (no ultimate: removed with the ultimates, Boss 2026-12-06)
+const SKILL_FALLBACK_KEYS := {"guard": "F", "dodge": "C", "special": "1"}
 
 ## Set above zero to force a HUD scale (a future "HUD size" setting); 0 = automatic.
 var ui_scale_override := 0.0
@@ -77,7 +74,6 @@ var _new_skills: CanvasLayer
 var _root: Control
 var _hp: Dictionary
 var _energy: Dictionary
-var _gauge: Dictionary
 var _chips: Dictionary = {}  ## effect id -> {"root", "label"}: the player's buffs and debuffs
 var _chip_order: Array = []
 var _mobile_feedback := {}
@@ -137,7 +133,6 @@ func _ready() -> void:
 	add_child(_root)
 	_hp = _bar(Vector2(HP_BAR_WIDTH, 28.0), InkUi.HP, true, "hp")
 	_energy = _bar(Vector2(ENERGY_BAR_WIDTH, 18.0), InkUi.STAMINA, false, "bar")
-	_gauge = _bar(Vector2(GAUGE_BAR_WIDTH, 16.0), InkUi.ULT, false, "bar_small")
 	_boss = _bar(Vector2(BOSS_BAR_WIDTH, 16.0), InkUi.HP, true, "bar_small", 20)
 	_leather_boss = _leather_plate(_root, CardTokens.HUD_TRIP_LEATHER, CardTokens.HUB_RADIUS * 0.4)
 	_root.move_child(_leather_boss, _boss["back"].get_index())  # (behind the boss bar)
@@ -146,8 +141,7 @@ func _ready() -> void:
 	_root.add_child(_boss_name)
 	set_boss("", 0.0)
 	for key in SKILL_KEYS:
-		var name_key: String = "ultimate_icon" if key == "ultimate" else key
-		_skill_icon(key, InputReader.key_label(key, SKILL_FALLBACK_KEYS[key]), TEXT[name_key])
+		_skill_icon(key, InputReader.key_label(key, SKILL_FALLBACK_KEYS[key]), TEXT[key])
 	_build_combo()
 	_build_overlays()
 	_loot_feed = VBoxContainer.new()
@@ -168,8 +162,6 @@ func _process(delta: float) -> void:
 	_set_bar(_hp, _hp_shown, _hp_trail, low)
 	_combo_alpha = move_toward(_combo_alpha, 0.0 if _last_combo == 0 else 1.0, delta * 6.0)
 	_combo_box.modulate.a = _combo_alpha
-	var pulse := 0.65 + 0.35 * sin(_clock * 8.0)
-	_gauge["fill"].color = InkUi.ULT.lerp(InkUi.HUD_TEXT, 0.5 * pulse) if _gauge["full"] else InkUi.ULT
 	_flash_clock += delta
 	if _flash_peak > 0.0:  # ramp in over FLASH_RISE, never a one-frame pop (tech-artist 2026-11-28: web flicker)
 		_flash.color.a = move_toward(_flash.color.a, _flash_peak, delta * _flash_peak / FLASH_RISE)
@@ -286,13 +278,6 @@ func update_from(fighter: Fighter, data: CombatData, enemies_left: int, camera_t
 	_energy["fill"].color = InkUi.STAMINA_EXHAUSTED if fighter.exhausted else InkUi.STAMINA
 	_energy["label"].text = TEXT["stamina"] % [int(fighter.energy), int(energy_max)]
 
-	var gauge_max := float(data.rules["ultimate_gauge_max"])
-	var gauge_ratio := clampf(fighter.gauge / gauge_max, 0.0, 1.0)
-	_gauge["full"] = fighter.gauge >= gauge_max
-	_set_bar(_gauge, gauge_ratio, gauge_ratio)
-	_gauge["label"].text = TEXT["ultimate_ready"] % _icons["ultimate"]["key"].text if _gauge["full"] else TEXT["ultimate"] % int(gauge_ratio * 100.0)
-	InkUi.style_text(_gauge["label"], InkUi.ULT_READY_TEXT if _gauge["full"] else InkUi.HUD_TEXT)
-
 	var style: Dictionary = data.styles.get(fighter.style, data.styles["fists"])
 	_set_icon("guard", 0.0, "", fighter.state == Fighter.State.GUARD, true)
 	var dodge_total := float(data.rules["dodge_cooldown"])
@@ -302,13 +287,6 @@ func update_from(fighter: Fighter, data: CombatData, enemies_left: int, camera_t
 	var special_left := Combat.special_cooldown_left(fighter, data)
 	var special_ok := fighter.energy >= float(special_move["energy_cost"])
 	_set_icon("special", float(special_left) / maxf(1.0, float(special_move["cooldown"])), _seconds(special_left), false, special_ok)
-	_set_icon("ultimate", 0.0, "", false, true, not _gauge["full"])
-	_mobile_feedback["ultimate"]["gauge"] = gauge_ratio
-	if _gauge["full"]:
-		_icons["ultimate"]["root"].color = InkUi.ULT_ICON_PULSE_A.lerp(InkUi.ULT_ICON_PULSE_B, 0.5 + 0.5 * sin(_clock * 8.0))
-	_icons["ultimate"]["fill"].size.y = ICON_SIZE.y * gauge_ratio
-	_icons["ultimate"]["fill"].position.y = ICON_SIZE.y - _icons["ultimate"]["fill"].size.y
-
 	_update_effects(fighter, data)
 	_update_combo(fighter, data)
 	if auto_battle:
@@ -320,9 +298,7 @@ func update_from(fighter: Fighter, data: CombatData, enemies_left: int, camera_t
 	_place_leather()
 	if _new_skills != null:
 		_new_skills.update_from(fighter)
-		for key in ["back","trail","fill","frame","decor","label","pill"]:
-			if _gauge.get(key) is CanvasItem: _gauge[key].visible = false
-		for key in ["special","ultimate"]:
+		for key in ["special"]:
 			for value in _icons[key].values():
 				if value is CanvasItem: value.visible = false
 
@@ -352,7 +328,7 @@ func _update_effects(fighter: Fighter, data: CombatData) -> void:
 
 
 func _place_chips() -> void:
-	var top: float = _gauge["back"].position.y + _gauge["back"].size.y + 12.0
+	var top: float = _energy["back"].position.y + _energy["back"].size.y + 12.0
 	var chip_scale := 1.0 / ui_scale if compact else 1.0
 	var column := 0
 	for id in _chip_order:
@@ -566,17 +542,15 @@ func _layout() -> void:
 	_root.position = Vector2.ZERO
 	_root.size = area
 
-	# Top left: the three bars, then the status chips.
+	# Top left: the two bars, then the status chips.
 	var hp_width := HP_BAR_WIDTH if not compact else 300.0
 	_hp["width"] = hp_width
 	_place_bar(_hp, Vector2(MARGIN, 18.0), Vector2(hp_width, 28.0))
 	_place_bar(_energy, Vector2(MARGIN, 52.0), Vector2(float(_energy["width"]), 18.0))
-	_place_bar(_gauge, Vector2(MARGIN, 74.0), Vector2(GAUGE_BAR_WIDTH, 16.0))
 	if compact:
 		_place_bar(_hp, Vector2(16, 16) / ui_scale, Vector2(300, 24) / ui_scale)
 		_place_bar(_energy, Vector2(16, 44) / ui_scale, Vector2(minf(float(_energy["width"]) * ui_scale, 280), 19) / ui_scale)
-		_place_bar(_gauge, Vector2(16, 67) / ui_scale, Vector2(230, 17) / ui_scale)
-		for bar in [_hp, _energy, _gauge]:
+		for bar in [_hp, _energy]:
 			InkUi.text_size(bar["label"], maxi(8, roundi(InkUi.FONT_BODY / ui_scale)))
 			_place_bar_label(bar)
 	_place_chips()
@@ -667,7 +641,7 @@ func _layout() -> void:
 func _apply_auto_battle() -> void:
 	if not auto_battle:
 		return
-	for bar in [_hp, _energy, _gauge]:
+	for bar in [_hp, _energy]:
 		for key in ["back", "trail", "fill", "frame", "decor", "label", "pill"]:
 			if bar.get(key) is CanvasItem:
 				bar[key].visible = false
@@ -933,7 +907,7 @@ func _skill_icon(key: String, key_text: String, name_text: String) -> void:
 	var root := _rect(InkUi.HUD_PANEL)
 	root.size = ICON_SIZE
 	_root.add_child(root)
-	var fill := _rect(Color(InkUi.ULT, InkUi.ULT_ICON_FILL_ALPHA))  # fills from the bottom: the ultimate gauge
+	var fill := _rect(Color(InkUi.ULT, InkUi.ULT_ICON_FILL_ALPHA))  # fills from the bottom (no icon uses it now)
 	fill.size = Vector2(ICON_SIZE.x, 0.0)
 	fill.position = Vector2(0.0, ICON_SIZE.y)
 	root.add_child(fill)
@@ -990,7 +964,7 @@ func _skill_icon(key: String, key_text: String, name_text: String) -> void:
 
 
 ## `usable` false = the player cannot afford it (red); `charging` = not ready yet but nothing is
-## wrong (dim, e.g. the ultimate filling up).
+## wrong (dim).
 func _set_icon(key: String, cooldown_ratio: float, time_text: String, active: bool, usable: bool, charging: bool = false) -> void:
 	_mobile_feedback[key] = {"ratio": cooldown_ratio, "time": time_text, "active": active, "usable": usable, "charging": charging}
 	var icon: Dictionary = _icons[key]
@@ -1141,5 +1115,5 @@ func trip_bottom() -> float:
 
 
 func lag_report_position() -> Vector2:
-	var bounds: Rect2 = _gauge["back"].get_global_rect()
+	var bounds: Rect2 = _energy["back"].get_global_rect()
 	return Vector2(bounds.end.x + 8.0, bounds.get_center().y - 14.0)

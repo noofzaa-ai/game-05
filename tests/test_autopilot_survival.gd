@@ -46,13 +46,11 @@ static func _members() -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = 3
 	var profile = preload("res://logic/profile.gd").new_player(_kit["rules"], _kit["camp"], r)
-	for card in Deck.classes():
-		Deck.set_race(profile.card_deck, card, Deck.starter_race(card))
 	profile.unlocks["magic_runeborn"] = true
 	return preload("res://logic/squad_member.gd").make_squad(preload("res://logic/run.gd").start(profile, _kit["camp"]), SQUAD)
 
 
-## Open floor, the squad (race-less cards; their class pilot comes from race_state.class) and one enemy at `boss_at`.
+## Open floor, the squad (race-less cards; their class pilot comes from class_state.class) and one enemy at `boss_at`.
 static func _arena(combat, enemy_type: String, boss_at: Vector3, seed: int = 5) -> GameSim:
 	var world := SimWorld.new()
 	world.half_width = 16.0

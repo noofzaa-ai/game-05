@@ -266,19 +266,6 @@ static func medallion(rect: TextureRect, icon: String) -> void:
 		picture.texture = tex(ICON_PREFIX + icon)
 
 
-## A race tile of the race picker: a parchment inset; the current race ringed in its colour, the pending one in amber.
-static func race_tile(b: Button, race: String, current: bool, pending: bool, s: float) -> void:
-	var sk := skin_of(b)
-	sk.set_nine(INSET, INSET_MARGIN, INSET_K * s)
-	sk.follow_button = true
-	sk.base = TINT_NORMAL
-	var edge: Color = CardTokens.race_plate(race) if current else (CardTokens.RACE_PICK_RING if pending else Color(0, 0, 0, 0))
-	var ring := CardTokens.ring(edge, CardTokens.RACE_TILE_LINE_ON, CardTokens.RACE_TILE_RADIUS, s)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, ring.duplicate())
-	b.add_theme_stylebox_override("focus", CardTokens.hub_focus(s, CardTokens.RACE_TILE_RADIUS))
-
-
 ## A Theme for the older dialogs built from containers (online room, friends): ink text on parchment, plain Buttons
 ## and LineEdits as parchment insets with an ink line, and every PanelContainer the carved board (its content
 ## margins clear the frame). Uses StyleBoxTexture at a fixed art scale, so it needs no layout calls.

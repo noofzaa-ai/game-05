@@ -18,11 +18,11 @@ func run(ctx) -> void:
 	ctx.check("offhand: the rules load without errors", rules.errors.is_empty() and not rules.slot("offhand").is_empty())
 	ctx.check("offhand: open to Sword & Shield only", rules.slot_open_for("offhand", "sword_shield") and not rules.slot_open_for("offhand", "greatsword") and not rules.slot_open_for("offhand", "longbow") and not rules.slot_open_for("offhand", "magic"))
 	ctx.check("offhand: other slots stay open to every class", rules.slot_open_for("ring", "magic") and rules.slot_open_for("weapon", "longbow"))
-	ctx.check("offhand: the catalog has a shield item per race", ["human", "viking", "elf", "runeborn"].all(func(r): return rules.catalog.entry(Profile.starter_shield(rules, r)).get("slot") == "offhand"))
+	ctx.check("offhand: the catalog has a shield item per gear art", ["human", "viking", "elf", "runeborn"].all(func(r): return rules.catalog.entry(rules.catalog.class_shield(r)).get("slot") == "offhand"))
 
 	# New player: the Sword & Shield card wears a starter shield; the other cards do not.
 	var p = Profile.new_player(rules, camp, rng)
-	var STARTER_SHIELD := Profile.starter_shield(rules, preload("res://logic/card_deck.gd").gear_race(p.card_deck, "sword_shield"))
+	var STARTER_SHIELD := Profile.starter_shield(rules, "sword_shield")
 	var shield = p.loadout_of("sword_shield").item_at("offhand", 0)
 	ctx.check("offhand: a new Sword & Shield card wears the starter shield", shield != null and shield.id == "starter-offhand-v1-sword_shield" and shield.item_id == STARTER_SHIELD and STARTER_SHIELD.ends_with("_shield"))
 	ctx.check("offhand: other cards get no shield", ["greatsword", "longbow", "magic"].all(func(c): return p.loadout_of(c).item_at("offhand", 0) == null))

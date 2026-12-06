@@ -89,7 +89,7 @@ func _hud_shots(out: String) -> void:
 	player.stats["STAMINA"] = 100.0
 	player.hp = player.max_hp() * 0.5
 	player.energy = player.max_energy() * 0.6
-	player.gauge = float(data.rules["ultimate_gauge_max"]) * 0.6
+	player.gauge = 60.0
 	var hud: CanvasLayer = load("res://client/hud.gd").new()
 	root.add_child(hud)
 	await _frames(6)

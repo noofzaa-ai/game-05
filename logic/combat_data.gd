@@ -10,10 +10,7 @@ var rules: Dictionary = {}  ## defense_constant, min_damage, down_ticks, wakeup_
 var styles: Dictionary = {}  ## style id -> {"ground_light", "ground_heavy", "air_light"} (move ids)
 var moves: Dictionary = {}  ## move id -> Dictionary (see combat_data_loader.gd for the fields)
 var enemies: Dictionary = {}  ## enemy id -> {"style", "color", "model", "model_height", "stats", "ai"}
-var weapons: Dictionary = {}  ## weapon id -> {"name", "summary", "color", "params", "ultimate_skill"} (the style with the same id holds its moves)
-## The imported skill packs (data/combat/ultimates.json): {"knobs", "skills" (id -> the pack's facts),
-## "defaults" (weapon type -> skill id), "by_element"}. Empty when the file is missing.
-var ultimates: Dictionary = {}
+var weapons: Dictionary = {}  ## weapon id -> {"name", "summary", "color", "params"} (the style with the same id holds its moves)
 var weapon_ids: Array[String] = []  ## the player's weapons, in the order of weapons.json
 var projectiles: Dictionary = {}  ## projectile id -> {"look", "speed", "range", "radius", "pierce", "gravity", "lift", "homing", "walls", "aim_cone"} (projectiles.gd)
 var areas: Dictionary = {}  ## ground area id -> {"look", "radius", "delay", "active", "height", "range", "aim_cone", "guardable"} (projectiles.gd)

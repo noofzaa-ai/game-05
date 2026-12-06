@@ -49,14 +49,14 @@ func run(ctx) -> void:
 			not BossLoot.set_pieces(rules, "boss_mummy_high_wizard").has(id) and not BossLoot.set_pieces(rules, "boss_orc_warlock").has(id)
 			and not BossLoot.shop_offers(rules).any(func(o): return o.id == id))
 		ctx.check("boss weapon %s: no normal drop candidate at any level, never a race shield / gear-level sibling" % id,
-			not rules.catalog.candidates(slot, spec[1], 99).has(id) and not ["human", "viking", "elf", "runeborn"].any(func(r): return rules.catalog.race_shield(r) == id)
+			not rules.catalog.candidates(slot, spec[1], 99).has(id) and not ["human", "viking", "elf", "runeborn"].any(func(r): return rules.catalog.class_shield(r) == id)
 			and rules.catalog.items.keys().all(func(other): return GearLevels.sibling(rules, str(other), 20) != id))
 		var item = ItemSystem.create_item(rules, "bw-" + id, slot, 1, RandomNumberGenerator.new(), "", id)
 		ctx.check("boss weapon %s: wearable by %s at 20, not at 19, not by %s" % [id, cls, spec[5]],
 			Profile.slot_problem(cls, item, rules, 20) == "" and Profile.slot_problem(cls, item, rules, 19) == "level_too_low"
 			and Profile.slot_problem(spec[5], item, rules, 25) != "")
 		# the level-15 reference: the race weapon of the class; the shield: the race shield (no level-15 shield item exists)
-		var ref_id: String = rules.catalog.race_piece("human", cls, "weapon") if slot == "weapon" else rules.catalog.race_shield("human")
+		var ref_id: String = rules.catalog.class_piece("human", cls, "weapon") if slot == "weapon" else rules.catalog.class_shield("human")
 		var ref = ItemSystem.create_item(rules, "bw-ref", slot, 1, RandomNumberGenerator.new(), "", ref_id)
 		# Boss 2026-11-22: a level-20 boss weapon at refine +0 has exactly the main stat of the level-15 weapon of the same
 		# type/tier at refine +10 (for the shield: the race shield x the level-15 multiplier, since no level-15 shield item
@@ -126,7 +126,7 @@ func _epic_drops(ctx, rules, camp) -> void:
 			ctx.check("boss weapon %s: the grant path drops it" % id, false)
 			continue
 		var w = got[0]
-		var ref_id: String = rules.catalog.race_piece("human", spec[2], "weapon") if spec[0] == "weapon" else rules.catalog.race_shield("human")
+		var ref_id: String = rules.catalog.class_piece("human", spec[2], "weapon") if spec[0] == "weapon" else rules.catalog.class_shield("human")
 		var r = ItemSystem.create_item(rules, "bw-epic-ref", spec[0], epic, RandomNumberGenerator.new(), "", ref_id)
 		var l15: float = rules.catalog.level_mul(15) / rules.catalog.main_stat_mul(ref_id, r.id)  # the race shield: x1.5 base
 		var ref0: float = r.main_value(rules) * l15

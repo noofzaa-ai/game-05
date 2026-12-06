@@ -11,9 +11,8 @@ const CardProgress := preload("res://logic/card_progress.gd")
 func _deck(lv: int) -> Dictionary:
 	var deck := Deck.initial()
 	for id in deck["cards"]:
-		deck["cards"][id]["race"] = "human"
 		deck["cards"][id]["progress"] = {"level": lv, "xp": 0}
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	return deck
 
 

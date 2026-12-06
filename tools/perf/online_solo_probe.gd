@@ -53,9 +53,7 @@ func run() -> void:
 	else:
 		gs.ensure_profile()
 		var deck: Dictionary = gs.profile.card_deck
-		for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-			deck["cards"][pair[0]]["race"] = pair[1]
-		deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+		deck["squad"] = ["sword_shield"]
 		print("PROBE start local solo: ", gs.start_journey(gs.WAVE_JOURNEY, 7))
 	# wait for the stage
 	var t0 := Time.get_ticks_msec()

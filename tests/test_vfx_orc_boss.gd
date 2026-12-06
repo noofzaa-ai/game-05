@@ -79,7 +79,6 @@ func run(ctx) -> void:
 	ctx.check("impact reduced motion: no hold, no shockwave, softer flash", not ImpactFrame.held() and not calm.wave_active() and s < 0.3 * 0.5)
 	calm.queue_free()
 	ImpactFrame.reset()
-	ctx.check("combo_moment fires the impact frame", FileAccess.get_file_as_string("res://client/combo_moment.gd").contains("impact.fire(\"combo\""))
 	ctx.check("impact frame never sets time_scale", not FileAccess.get_file_as_string("res://client/vfx/impact_frame.gd").contains("time_scale ="))
 	# overdraw: large additive layers capped at once
 	var v = ViolentVfx.new()

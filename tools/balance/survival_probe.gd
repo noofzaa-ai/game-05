@@ -28,7 +28,6 @@ const Profile := preload("res://logic/profile.gd")
 const Run := preload("res://logic/run.gd")
 const ClassSkills := preload("res://logic/class_skills/engine.gd")
 const SkillData := preload("res://logic/class_skills/skill_data.gd")
-const RaceUltimates := preload("res://logic/race_ultimates.gd")
 
 const WINDOW := 300  ## the last 5 s before a death
 ## The reference squads per zone (the journeys' own _tuning notes): goblin level 1 starter gear, mummy level 15 tier 1,
@@ -115,8 +114,6 @@ func _trip(seed: int, z: Dictionary):
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
 	var profile = Profile.new_player(rules, camp, r)
-	for card in Deck.classes():
-		Deck.set_race(profile.card_deck, card, Deck.starter_race(card))
 	profile.unlocks["magic_runeborn"] = true
 	_progress(profile, r, int(z["gear"]), int(z["level"]))
 	return Run.start(profile, camp)
@@ -125,10 +122,7 @@ func _trip(seed: int, z: Dictionary):
 ## The same progressed account as tools/balance/class_sim.gd gear= / level=.
 func _progress(profile, r: RandomNumberGenerator, gear_tier: int, card_level: int) -> void:
 	const Items := preload("res://logic/item_system.gd")
-	const Tree := preload("res://logic/skill_tree.gd")
-	const TreeData := preload("res://logic/skill_tree_data.gd")
 	const Progress := preload("res://logic/card_progress.gd")
-	var tree_data = TreeData.load_default()
 	for card in Deck.classes():
 		var worn = profile.loadout_of(card)
 		if gear_tier >= 0 and worn != null:
@@ -143,14 +137,6 @@ func _progress(profile, r: RandomNumberGenerator, gear_tier: int, card_level: in
 						worn.equip(item, index)
 		if card_level > 1 and profile.card_deck.get("cards", {}).has(card):
 			profile.card_deck["cards"][card][Progress.PROGRESS] = {"level": card_level, "xp": 0}
-			var race := Deck.race_of(profile.card_deck, card)
-			var order: Array = tree_data.class_nodes(card) + tree_data.race_nodes(race)
-			var combo: Dictionary = tree_data.combo_node(race, card)
-			if not combo.is_empty():
-				order.append(combo)
-			for _pass in 3:
-				for n in order:
-					Tree.learn(profile.card_deck, card, str(n["id"]), tree_data)
 
 
 static func inside_shape(shape: Dictionary, point: Vector3, margin: float = 0.3) -> bool:
@@ -294,7 +280,7 @@ func play(z: Dictionary, classes: Array, seed: int) -> Dictionary:
 			var allies := ids.filter(func(o): return o != id and sim.fighters[o].is_alive()).size()
 			var samples: Array = mem[id]["samples"]
 			samples.append({"t": tick, "hp": f.hp / maxf(1.0, f.max_hp()), "en": f.energy, "state": f.state, "dist": nd, "targeted": targeted, "skills": ready_skills,
-				"ult": RaceUltimates.ready(sim, id), "allies": allies,
+				"ult": false, "allies": allies,
 				"what": "STUNNED" if f.incapacitated else ("CASTING SKILL" if ClassSkills.busy(f) else ("ROOTED" if f.rooted else str(Fighter.State.keys()[f.state])))})
 			if samples.size() > WINDOW:
 				samples.pop_front()

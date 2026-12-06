@@ -63,11 +63,9 @@ func run() -> void:
 	await process_frame
 	var game_state = root.get_node("GameState")
 	game_state.ensure_profile()
-	# New decks start with an empty squad (tutorial, 2026-11-15): give the probe a raced 3-card squad.
+	# The probe fights with the starter card (one on the field, Boss 2026-12-06).
 	var deck: Dictionary = game_state.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		deck["cards"][pair[0]]["race"] = pair[1]
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	seed(7)
 	game_state.start_journey(game_state.DEFAULT_JOURNEY, 7)
 	if _series_wanted():

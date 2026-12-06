@@ -1,6 +1,6 @@
 extends RefCounted
 ## Description language (Boss 2026-11-25): "en" or "th", device-local (user://language.cfg, like graphics_options.gd).
-## NARROW scope: only descriptive text follows it (skill / skill-tree / race passive + ultimate descriptions, combo
+## NARROW scope: only descriptive text follows it (skill descriptions, item set / relic / boss option text, quest text; the old
 ## state names, payoff effects and the "works with" line, item set / relic / boss option text, quest descriptions).
 ## Menus, buttons, tabs, titles, HUD labels and proper names (skills, items, monsters) stay English: they read
 ## CardTokens.language, which this setting never changes. Read through CardTokens.desc_language() / CardTokens.desc().

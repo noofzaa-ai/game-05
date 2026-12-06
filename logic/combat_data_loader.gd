@@ -10,15 +10,13 @@ const SimBody := preload("res://logic/sim_body.gd")
 const DATA_PATH := "res://data/combat/combat.json"
 const WEAPONS_PATH := "res://data/combat/weapons.json"
 const EFFECTS_PATH := "res://data/combat/effects.json"
-const ULTIMATES_PATH := "res://data/combat/ultimates.json"
 const SUPPORTED_VERSION := 1
 const MIN_TELEGRAPH_STARTUP := 20  ## ticks (a third of a second): the shortest warning that is fair to react to
 const STYLE_ENTRIES: Array[String] = ["ground_light", "ground_heavy", "air_light"]
-const OPTIONAL_STYLE_ENTRIES: Array[String] = ["special", "ultimate", "run_light", "run_heavy", "air_heavy"]
+const OPTIONAL_STYLE_ENTRIES: Array[String] = ["special", "run_light", "run_heavy", "air_heavy"]
 const RULE_NUMBERS: Array[String] = [
 	"defense_constant", "min_damage", "down_ticks", "wakeup_invulnerable_ticks", "guard_damage_reduction",
 	"guard_knockback_factor", "dodge_ticks", "dodge_invulnerable_ticks", "dodge_cooldown", "dodge_speed",
-	"ultimate_gauge_max", "gauge_per_hit_dealt", "gauge_per_hit_taken",
 	"energy_regen_delay_ticks", "run_energy_per_second", "run_resume_energy", "dodge_energy", "combo_window_ticks",
 	"jump_energy", "guard_energy_per_power", "poise_damage_per_power", "poise_regen_delay_ticks",
 	"enemy_max_attackers", "attack_assist_range", "run_attack_min_ticks", "run_attack_grace_ticks",
@@ -79,10 +77,10 @@ static func is_stat_name(stat, effects: Dictionary = {}) -> bool:
 	return _shipped_derived.has(name)
 
 ## The moves every weapon has (the template names in weapons.json) and which style entry each fills.
-const TEMPLATE_KEYS: Array[String] = ["light_1", "light_2", "light_3", "heavy", "air", "air_heavy", "run_light", "run_heavy", "special", "ultimate"]
+const TEMPLATE_KEYS: Array[String] = ["light_1", "light_2", "light_3", "heavy", "air", "air_heavy", "run_light", "run_heavy", "special"]
 const STYLE_FROM_TEMPLATE := {
 	"ground_light": "light_1", "ground_heavy": "heavy", "air_light": "air", "air_heavy": "air_heavy",
-	"run_light": "run_light", "run_heavy": "run_heavy", "special": "special", "ultimate": "ultimate",
+	"run_light": "run_light", "run_heavy": "run_heavy", "special": "special",
 }
 const WEAPON_NUMBERS: Array[String] = ["speed", "reach", "width", "power", "knockback", "launch", "stun", "stamina"]
 const INT_FIELDS: Array[String] = ["startup", "active", "recovery", "hitstun", "hitstop", "cooldown", "invuln_from", "invuln_to"]
@@ -108,7 +106,7 @@ static func load_default() -> CombatData:
 
 
 ## `weapons_text` and `effects_text` default to the shipped files (tests pass their own to try broken ones).
-static func parse(text: String, weapons_text: String = "", effects_text: String = "", ultimates_text: String = "") -> CombatData:
+static func parse(text: String, weapons_text: String = "", effects_text: String = "") -> CombatData:
 	var data := CombatData.new()
 	var json := JSON.new()
 	if json.parse(text) != OK:
@@ -125,7 +123,6 @@ static func parse(text: String, weapons_text: String = "", effects_text: String 
 	_parse_effects(effects_text, data)
 	_parse_ranged(root, data)
 	_parse_moves(root, data)
-	_parse_ultimates(ultimates_text, data)
 	_parse_weapons(weapons_text, data)
 	_parse_styles(root, data)
 	_parse_enemies(root, data)
@@ -459,125 +456,6 @@ static func _parse_moves(root: Dictionary, data: CombatData) -> void:
 				data.errors.append("moves.%s.%s points to unknown move '%s'" % [id, chain, target])
 
 
-## Reads data/combat/ultimates.json: which imported skill pack (art deleted 2026-11-13; numbers kept) every weapon type's
-## ultimate uses, and the facts of each pack (hit times, range in body lengths, dash window, when
-## locomotion is released). The file is generated from the packs by tools/skills/sync_ultimates.py.
-## A missing or broken file is not fatal: the weapons keep the plain template ultimate.
-static func _parse_ultimates(text: String, data: CombatData) -> void:
-	if text.is_empty():
-		if not FileAccess.file_exists(ULTIMATES_PATH):
-			return
-		text = FileAccess.get_file_as_string(ULTIMATES_PATH)
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		data.errors.append("ultimates.json: top level must be an object")
-		return
-	var root: Dictionary = parsed
-	if int(root.get("version", 0)) != SUPPORTED_VERSION:
-		data.errors.append("ultimates.json: unsupported version (expected %d)" % SUPPORTED_VERSION)
-	var knobs := {
-		"body_length_m": float(root.get("body_length_m", 1.7)),
-		"min_active_ticks": int(root.get("min_active_ticks", 6)),
-		"dash_front_body_lengths": float(root.get("dash_front_body_lengths", 0.35)),
-	}
-	if knobs["body_length_m"] <= 0.0 or knobs["min_active_ticks"] < 1 or knobs["dash_front_body_lengths"] < 0.0:
-		data.errors.append("ultimates.json: body_length_m and min_active_ticks must be above 0, dash_front_body_lengths 0 or more")
-	var skills := {}
-	var raw_skills: Dictionary = root.get("skills", {}) if typeof(root.get("skills")) == TYPE_DICTIONARY else {}
-	for id in raw_skills:
-		var label := "ultimates.skills.%s" % id
-		if typeof(raw_skills[id]) != TYPE_DICTIONARY:
-			data.errors.append("%s must be an object" % label)
-			continue
-		var skill: Dictionary = (raw_skills[id] as Dictionary).duplicate(true)
-		skill["id"] = str(id)
-		var events: Array = skill.get("events", []) if typeof(skill.get("events")) == TYPE_ARRAY else []
-		if events.is_empty():
-			data.errors.append("%s needs at least one gameplay event" % label)
-			continue
-		var previous := -1.0
-		for event in events:
-			if typeof(event) != TYPE_DICTIONARY or not event.has("time_s") or not event.has("range_factor"):
-				data.errors.append("%s.events need time_s and range_factor" % label)
-				continue
-			if float(event["time_s"]) < previous:
-				data.errors.append("%s.events must be in time order" % label)
-			previous = float(event["time_s"])
-			if float(event["range_factor"]) <= 0.0 or float(event["range_factor"]) > 1.0:
-				data.errors.append("%s.events range_factor must be above 0 and at most 1" % label)
-		if float(skill.get("range_body_lengths", 0.0)) <= 0.0 or float(skill.get("duration_s", 0.0)) <= 0.0:
-			data.errors.append("%s needs range_body_lengths and duration_s above 0" % label)
-		if previous > float(skill.get("duration_s", 0.0)):
-			data.errors.append("%s has a hit event after the clip ends" % label)
-		if str(skill.get("caster_motion", "in_place")) == "forward_dash" and typeof(skill.get("dash")) != TYPE_DICTIONARY:
-			data.errors.append("%s moves the caster forward but has no dash window" % label)
-		skills[str(id)] = skill
-	var defaults := {}
-	var raw_defaults: Dictionary = root.get("defaults", {}) if typeof(root.get("defaults")) == TYPE_DICTIONARY else {}
-	for weapon_type in raw_defaults:
-		var chosen := str(raw_defaults[weapon_type])
-		if not skills.has(chosen):
-			data.errors.append("ultimates.defaults.%s: no skill pack called '%s'" % [weapon_type, chosen])
-		elif str(skills[chosen]["weapon_type"]) != str(weapon_type):
-			data.errors.append("ultimates.defaults.%s: '%s' belongs to weapon type %s" % [weapon_type, chosen, skills[chosen]["weapon_type"]])
-		else:
-			defaults[str(weapon_type)] = chosen
-	for weapon_type in root.get("by_element", {}):
-		for element in root["by_element"][weapon_type]:
-			var chosen := str(root["by_element"][weapon_type][element])
-			if not skills.has(chosen) or str(skills[chosen]["weapon_type"]) != str(weapon_type):
-				data.errors.append("ultimates.by_element.%s.%s: '%s' is not a skill of that weapon type" % [weapon_type, element, chosen])
-	data.ultimates = {"knobs": knobs, "skills": skills, "defaults": defaults, "by_element": root.get("by_element", {})}
-
-
-## The move numbers a skill pack dictates, as frames of the 60 Hz simulation and metres:
-## when it hits (startup), how long its hit window lasts (active, the traveling wave grows over it),
-## how long the fighter is held afterwards (recovery, from the pack's locomotion release and blend
-## out), the forward box, and the dash window for packs that carry the caster forward.
-static func ultimate_numbers(skill: Dictionary, knobs: Dictionary) -> Dictionary:
-	var body := float(knobs.get("body_length_m", 1.7))
-	var events: Array = skill["events"]
-	var first: Dictionary = events[0]
-	var last: Dictionary = events[events.size() - 1]
-	var startup := maxi(1, roundi(float(first["time_s"]) * 60.0))
-	var active := maxi(int(knobs.get("min_active_ticks", 6)), roundi((float(last["time_s"]) - float(first["time_s"])) * 60.0) + 1)
-	# The fighter is held until the last hit has landed and the pack releases locomotion (plus its
-	# blend out); the effect keeps playing on its own after that (vfx_end_s).
-	var hold := maxf(float(last["time_s"]), float(skill.get("locomotion_resume_s", 0.0))) + float(skill.get("blend_out_s", 0.1))
-	var recovery := maxi(2, roundi(hold * 60.0) - startup - active)
-	var near_m := float(skill.get("near_body_lengths", 0.05)) * body
-	var far_m := float(skill["range_body_lengths"]) * body
-	var height := float(skill.get("height_body_lengths", 1.0)) * body
-	var numbers := {
-		"startup": startup,
-		"active": active,
-		"recovery": recovery,
-		"hit_offset": Vector3((near_m + far_m) * 0.5, height * 0.5, 0.0),
-		"hit_size": Vector3(far_m - near_m, height, float(skill.get("width_body_lengths", 1.1)) * body),
-		"grow_from": clampf(float(first["range_factor"]), 0.01, 1.0),
-		"invuln_from": 0,
-		"invuln_to": startup + active,
-		"fixed_reach": true,
-		"dash_distance": 0.0,
-		"dash_from": 0.0,
-		"dash_to": 0.0,
-	}
-	if typeof(skill.get("dash")) == TYPE_DICTIONARY:
-		# The caster crosses the ground instead of sending a wave: it hits what it ran through, from
-		# the point it cast at to a little past where it lands (the box is written behind the body,
-		# which is where the cast origin is once the dash is over).
-		var dash: Dictionary = skill["dash"]
-		var run_m := float(dash["distance_body_lengths"]) * body
-		var front_m := float(knobs.get("dash_front_body_lengths", 0.35)) * body
-		numbers["dash_distance"] = run_m
-		numbers["dash_from"] = roundi(float(dash["start_time_s"]) * 60.0)
-		numbers["dash_to"] = maxi(roundi(float(dash["start_time_s"]) * 60.0) + 1, roundi(float(dash["end_time_s"]) * 60.0))
-		numbers["hit_offset"] = Vector3((front_m - run_m) * 0.5, height * 0.5, 0.0)
-		numbers["hit_size"] = Vector3(run_m + front_m, height, float(skill.get("width_body_lengths", 1.1)) * body)
-		numbers["grow_from"] = 1.0  # the whole trail is live: the box sweeps with the body
-	return numbers
-
-
 ## Builds every weapon's moves and style from the shared templates and the weapon's numbers.
 static func _parse_weapons(text: String, data: CombatData) -> void:
 	if text.is_empty():
@@ -636,20 +514,11 @@ static func _parse_weapons(text: String, data: CombatData) -> void:
 			color = [1.0, 1.0, 1.0]
 
 		var style := {}
-		# Which imported skill pack this weapon type's ultimate shows and is timed to ("" = none,
-		# e.g. the fists: they keep the plain template ultimate).
-		var ultimate_skill := str(data.ultimates.get("defaults", {}).get(str(weapon_id), ""))
 		for key in TEMPLATE_KEYS:
 			if not templates.has(key):
 				continue
 			var move_label := "%s.%s" % [label, key]
 			var move := _scale_template(templates[key], params, str(weapon_id))
-			if key == "ultimate" and ultimate_skill != "":
-				# The imported skill pack decides when the ultimate hits and how far it reaches;
-				# the weapon's own overrides below can still change any of it.
-				var numbers := ultimate_numbers(data.ultimates["skills"][ultimate_skill], data.ultimates["knobs"])
-				for field in numbers:
-					move[field] = numbers[field]
 			var changes: Dictionary = overrides.get(key, {}) if typeof(overrides.get(key)) == TYPE_DICTIONARY else {}
 			_apply_overrides(move, changes, move_label, data)
 			_check_move(move, move_label, data)
@@ -666,18 +535,17 @@ static func _parse_weapons(text: String, data: CombatData) -> void:
 			"skill_names": _skill_names(weapon, str(weapon_id), label, data),
 			"color": Color(float(color[0]), float(color[1]), float(color[2])),
 			"params": params,
-			"ultimate_skill": ultimate_skill,
 			"grounded_shots_only": bool(weapon.get("grounded_shots_only",false)),
 		}
 		if not bool(weapon.get("class_only", false)):  # class weapons are fighting styles for the squad only: no loot, no gear
 			data.weapon_ids.append(str(weapon_id))
 
 
-## The names shown when the weapon's special skill and ultimate are used (a missing one gets a plain default).
+## The names shown when the weapon's special skill is used (a missing one gets a plain default).
 static func _skill_names(weapon: Dictionary, weapon_id: String, label: String, data: CombatData) -> Dictionary:
 	var raw: Dictionary = weapon.get("skill_names", {}) if typeof(weapon.get("skill_names")) == TYPE_DICTIONARY else {}
 	var names := {}
-	for kind in ["special", "ultimate"]:
+	for kind in ["special"]:
 		var text := str(raw.get(kind, "")).strip_edges()
 		if text.is_empty():
 			text = "%s %s" % [str(weapon.get("name", weapon_id)), kind.capitalize()]

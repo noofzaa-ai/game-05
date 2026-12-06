@@ -32,8 +32,6 @@ const GraphicsPanel := preload("res://client/graphics_panel.gd")
 const CombatDataLoader := preload("res://logic/combat_data_loader.gd")
 const PackFetcher := preload("res://client/pack_fetcher.gd")  ## web: the battle packs (the loading overlay waits for them)
 const FightLoading := preload("res://client/fight_loading.gd")  ## FIGHT: the loading overlay (no summon, Boss 2026-11-14)
-const RaceBadge := preload("res://client/race_badge.gd")  ## race mockup badge (races-and-classes.md 3.8)
-const RaceData := preload("res://logic/race_data.gd")
 const HubLook := preload("res://client/hub_look.gd")  ## the class emblem cut from the card frame (tray)
 const CarvedStrip := preload("res://client/carved_strip.gd")  ## carved hub pills / ribbons (3-slice)
 const CarvedLook := preload("res://client/carved_look.gd")  ## the carved look of the other screens (Coming soon panel)
@@ -41,8 +39,6 @@ const TutorialMarks := preload("res://client/tutorial_marks.gd")  ## tutorial.md
 const TutorialOverlay := preload("res://client/tutorial_overlay.gd")
 const Unlocks := preload("res://logic/unlocks.gd")
 const Tutorial := preload("res://logic/tutorial.gd")
-const ComboUi := preload("res://client/combo_ui.gd")  ## cross-class skill combos (Boss 2026-11-25)
-const SquadCombos := preload("res://client/squad_combos.gd")
 const HubQuestTracker := preload("res://client/hub_quest_tracker.gd")  ## the next zone's unlock quest (Boss 2026-11-18)
 
 signal card_selected(class_id: String)
@@ -97,14 +93,7 @@ var _row: Control
 var _hint: Label
 var _hint_strip: Control  ## parchment ribbon behind the hint line
 var _bar: Control  ## the squad tray
-var _combo_pill: Button  ## "Combos in squad: N pairs" next to the synergy ribbon; opens the squad combo board
-var _squad_combos: Control
 var _slots: Array = []  ## TraySlot
-var _synergy: Panel  ## the squad's race synergy under the tray (Pair / Trio / Alliance + race badges + bonus)
-var _synergy_kind: Label
-var _synergy_strip: Control
-var _synergy_text: Label
-var _synergy_badges: Array = []  ## RaceBadge, one per squad card
 var _fight: Button
 var _fight_art: TextureRect
 var _fight_label: Label
@@ -495,8 +484,6 @@ class HubCard extends Control:
 	var number := 0
 	var s := 1.0
 	var phone := false
-	var race := ""
-	var _race_badge: RaceBadge
 	var _glow: Panel
 	var _mask: Panel
 	var _back: TextureRect
@@ -512,7 +499,7 @@ class HubCard extends Control:
 	var _level_rule: Label  ## style 1: the ink dot between SQUAD and the level
 	var _level_art: Control  ## style 2: the carved tab, style 3: the medallion
 	var _lock: Label
-	var _mark: Control  ## tutorial.md 5: padlock (locked) or "?" (no race) medallion over the race badge
+	var _mark: Control  ## tutorial.md 5: padlock medallion of a locked card
 	var _focus: Panel
 	var _back_glow: TextureRect  ## soft class light on the backdrop (slides with the backdrop: the depth cue)
 	var _scene_back: CardSceneLayers  ## painted far + mid + contact shadow (replaces _back / _back_glow when the art exists)
@@ -586,8 +573,6 @@ class HubCard extends Control:
 		add_child(_frame)
 		_name = CardTokens.hub_label("", CardTokens.FONT_HUB_CARD_NAME, CardTokens.HUB_INK, 1.0)
 		add_child(_name)
-		_race_badge = RaceBadge.new()
-		add_child(_race_badge)
 		_lock = CardTokens.hub_label(CardTokens.t("locked"), CardTokens.FONT_HUB_LOCKED, CardTokens.HUB_CREAM, 1.0, CardTokens.OUTLINE_HUB)
 		_lock.visible = false
 		add_child(_lock)
@@ -649,9 +634,8 @@ class HubCard extends Control:
 	func level_shown() -> bool:
 		return level_box != null and level_box.visible
 
-	func apply(look: Dictionary, p_in_squad: bool, p_number: int, p_locked: bool, p_race: String = "", p_level: int = 0) -> void:
+	func apply(look: Dictionary, p_in_squad: bool, p_number: int, p_locked: bool, p_level: int = 0) -> void:
 		level = p_level
-		race = p_race
 		in_squad = p_in_squad
 		number = p_number
 		locked = p_locked
@@ -669,12 +653,11 @@ class HubCard extends Control:
 		_frame.material = TutorialMarks.locked_material() if locked else null
 		_lock.visible = false  # tutorial.md 5: the padlock medallion + the wave-12 label replace the LOCKED word
 		_name.text = TutorialOverlay.word("locked_wave") if locked else CardTokens.class_name_of(class_id)
-		var want := TutorialMarks.Kind.LOCK if locked else TutorialMarks.Kind.UNKNOWN
-		if _mark != null and (_mark.kind != want or not (locked or race.is_empty())):
+		if _mark != null and not locked:
 			_mark.queue_free()
 			_mark = null
-		if _mark == null and (locked or race.is_empty()):
-			_mark = TutorialMarks.new(want)
+		if _mark == null and locked:
+			_mark = TutorialMarks.new(TutorialMarks.Kind.LOCK)
 			add_child(_mark)
 		_squad_label.text = "" if locked else (CardTokens.t("squad_n") % number if in_squad else CardTokens.t("squad_add"))
 		squad_button.tooltip_text = CardTokens.t("remove_from_squad" if in_squad else "add_to_squad")
@@ -709,11 +692,8 @@ class HubCard extends Control:
 		_name.size = Vector2(nr.size.x * w, nr.size.y * h)
 		# the locked hint is longer than a class name: keep it off the ribbon's dark curled ends
 		CardTokens.hub_fit(_name, _name.text, CardTokens.CARVED_FONT_CARD_NAME, _name.size.x * (LOCKED_RIBBON_FILL if locked else 1.0), CardTokens.HUB_SLOT_TEXT if locked else CardTokens.HUB_INK, unit)
-		_race_badge.position = Vector2(CardTokens.CARVED_BADGE_CARD_AT.x * w, CardTokens.CARVED_BADGE_CARD_AT.y * h)
-		_race_badge.show_race(race, CardTokens.CARVED_BADGE_CARD * w)
-		_race_badge.modulate = CardTokens.HUB_LOCKED if locked else CardTokens.HUB_WHITE
 		if _mark != null:
-			var mark_edge := CardTokens.CARVED_BADGE_CARD * w * (1.25 if locked else 1.0)
+			var mark_edge := CardTokens.CARVED_BADGE_CARD * w * 1.25
 			_mark.place(Vector2(CardTokens.CARVED_BADGE_CARD_AT.x * w, CardTokens.CARVED_BADGE_CARD_AT.y * h), mark_edge)
 		var sr := CardTokens.HUB_CARD_SQUAD
 		_squad_label.position = Vector2(sr.position.x * w, sr.position.y * h)
@@ -876,7 +856,7 @@ class HubCard extends Control:
 			_clip_mat = ShaderMaterial.new()
 			_clip_mat.shader = TILT_CLIP_SHADER
 		var mat: ShaderMaterial = _tilt_mat if on else null
-		for node in [_glow, _mask, _name, _race_badge, _lock, _squad_label, squad_button, _focus, level_box, _level_rule]:
+		for node in [_glow, _mask, _name, _lock, _squad_label, squad_button, _focus, level_box, _level_rule]:
 			if node != null:
 				node.material = mat
 		# While tilted the mask draws its own flat window (warped) and the content clips itself in the shader.
@@ -1079,8 +1059,8 @@ class MenuEntry extends Button:
 		_medal.scale = _icon.scale
 
 
-## One squad pick (Boss 2026-11-14: emblem only, no tray board): a small carved medallion with the class icon, the race
-## letter badge on its rim and the fight-order number on a tab above it; empty = a faded "+".
+## One squad pick (Boss 2026-11-14: emblem only, no tray board): a small carved medallion with the class icon and the
+## fight-order number on a tab above it; empty = a faded "+".
 ## Tap a filled slot = take that card out; drag between slots = reorder; drop a deck card = put it here.
 class TraySlot extends Button:
 	var index := 0
@@ -1090,7 +1070,6 @@ class TraySlot extends Button:
 	var _medal: TextureRect  ## carved medallion (art/ui/hub_carved/medallion.png)
 	var _emblem: TextureRect
 	var _plus: Label
-	var _badge: RaceBadge
 	var _tab: CarvedStrip  ## the squad number tab over the medallion top
 	var _number: Label
 
@@ -1111,10 +1090,8 @@ class TraySlot extends Button:
 		add_child(_tab)
 		_number = CardTokens.hub_label(str(index + 1), CardTokens.FONT_HUB_TRAY_NUM, CardTokens.HUB_CREAM, 1.0, CardTokens.OUTLINE_HUB)
 		_tab.add_child(_number)
-		_badge = RaceBadge.new()
-		add_child(_badge)
 
-	func show_card(id: String, _look: Dictionary, s: float, race: String = "") -> void:
+	func show_card(id: String, _look: Dictionary, s: float) -> void:
 		class_id = id
 		CardTokens.bare_button(self, s, size.x * 0.5 / maxf(s, 0.001))
 		var d := size.x
@@ -1130,10 +1107,6 @@ class TraySlot extends Button:
 		_number.size = tab
 		_number.position = Vector2.ZERO
 		CardTokens.hub_text(_number, CardTokens.FONT_HUB_TRAY_NUM, CardTokens.HUB_CREAM, s, CardTokens.OUTLINE_HUB)
-		# race letter badge on the lower-left rim
-		var edge := d * CardTokens.HUB_TRAY_BADGE
-		_badge.position = d * CardTokens.HUB_TRAY_BADGE_AT
-		_badge.show_race(race if not id.is_empty() else "", edge)
 		_emblem.visible = not id.is_empty()
 		if id.is_empty():
 			return
@@ -1250,27 +1223,6 @@ func _build_deck_layer() -> void:
 		slot.pressed.connect(_on_tray_pressed.bind(slot))
 		_bar.add_child(slot)
 		_slots.append(slot)
-	_combo_pill = Button.new()
-	_combo_pill.name = "ComboPill"
-	_combo_pill.focus_mode = Control.FOCUS_ALL
-	_combo_pill.pressed.connect(open_squad_combos)
-	_deck_layer.add_child(_combo_pill)
-	_synergy = Panel.new()  # the synergy line under the tray (races-and-classes.md 3.5, 3.8)
-	_synergy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_deck_layer.add_child(_synergy)
-	_synergy_strip = CarvedStrip.new(CardTokens.CARVED_SYNERGY, CardTokens.CARVED_SYNERGY_CAP)
-	_synergy_strip.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_synergy.add_child(_synergy_strip)
-	_synergy_kind = CardTokens.hub_label("", CardTokens.FONT_HUB_SYNERGY_KIND, CardTokens.HUB_SYNERGY_KIND, 1.0, 0)
-	_synergy_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_synergy.add_child(_synergy_kind)
-	for i in CardDeck.SQUAD_MAX:
-		var badge := RaceBadge.new()
-		_synergy.add_child(badge)
-		_synergy_badges.append(badge)
-	_synergy_text = CardTokens.hub_label("", CardTokens.FONT_HUB_SYNERGY, CardTokens.HUB_INK, 1.0, 0, "medium")
-	_synergy_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_synergy.add_child(_synergy_text)
 	_fight_glow = Panel.new()
 	_fight_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deck_layer.add_child(_fight_glow)
@@ -1407,7 +1359,7 @@ func _build_character_screen() -> void:
 	_character.changed.connect(func() -> void:
 		if GameState.profile != null:
 			set_gold(GameState.profile.stash.gold)
-			_deck = GameState.profile.card_deck.duplicate(true)  # a race change shows on the hub badges and synergy line
+			_deck = GameState.profile.card_deck.duplicate(true)
 			_refresh_all())
 
 
@@ -1570,37 +1522,19 @@ func _layout() -> void:
 	var tap_h := maxf(stage_h, CardTokens.tap(0.0, _phone) * s * 0.6)
 	_map_button.position = _stage_strip.position - Vector2(0.0, (tap_h - stage_h) * 0.5)
 	_map_button.size = Vector2(stage_w, tap_h)
-	# the squad: three small carved medallions in a row (no board), the synergy ribbon right under them, the group
-	# centred where the tray used to sit and kept left of FIGHT
+	# the squad: the carved medallion row (no board) at the foot of the hub, centred where the tray used to sit and
+	# kept left of FIGHT (the race synergy ribbon under it is gone with the races, Boss 2026-12-06)
 	var medal := CardTokens.HUB_TRAY_MEDAL * s
 	var medal_gap := CardTokens.HUB_TRAY_MEDAL_GAP * s
 	var row_w := medal * _slots.size() + medal_gap * (_slots.size() - 1)
-	var syn_h := CardTokens.HUB_SYNERGY_H * s
-	var syn_w := minf(CardTokens.HUB_SYNERGY_W * s, fight_x - gap - tray_x)
-	var group_w := maxf(row_w, syn_w)
-	var centre := minf(tray_x + tray_w * 0.5, fight_x - gap - group_w * 0.5)
-	_synergy.size = Vector2(syn_w, syn_h)
-	_synergy.position = Vector2(centre - syn_w * 0.5, size.y - CardTokens.HUB_SYNERGY_BOTTOM * s - syn_h)
-	var row_bottom := _synergy.position.y - CardTokens.HUB_SYNERGY_GAP * s
+	var centre := minf(tray_x + tray_w * 0.5, fight_x - gap - row_w * 0.5)
+	var row_bottom := size.y - CardTokens.HUB_TRAY_BOTTOM * s
 	_bar.position = Vector2(centre - row_w * 0.5, row_bottom - medal)
-	# the combo chip: small parchment chip in the free space right of the medallions (never over them, the side
-	# panel, the hint ribbon or the Alliance line); kept left of FIGHT
-	var pill_h := maxf(CardTokens.COMBO_CHIP_H * s, CardTokens.tap(0.0, _phone) * s * 0.6)
-	var pill_w := CardTokens.COMBO_CHIP_W * s
-	var pill_x := centre + row_w * 0.5 + CardTokens.COMBO_CHIP_GAP * s
-	var chip_y := row_bottom - medal * 0.5 - pill_h * 0.5
-	if pill_x + pill_w > fight_x - gap:  # no room beside the row: sit just above its right end
-		pill_x = centre + row_w * 0.5 - pill_w
-		chip_y = row_bottom - medal - pill_h - CardTokens.COMBO_CHIP_GAP * s * 0.5
-	_combo_pill.size = Vector2(pill_w, pill_h)
-	_combo_pill.position = Vector2(pill_x, chip_y)
-	_style_combo_pill()
 	_bar.size = Vector2(row_w, medal)
 	for i in _slots.size():
 		var slot: TraySlot = _slots[i]
 		slot.size = Vector2(medal, medal)
 		slot.position = Vector2((medal + medal_gap) * i, 0.0)
-	CardTokens.panel(_synergy, CardTokens.clear_style())
 	_layout_quest_tracker(side, gap)
 	_refresh_squad_bar()
 	_layout_editor()
@@ -1624,8 +1558,8 @@ func _fit_row_hang() -> void:
 	_row.custom_minimum_size.y = _row_base_h + extra
 
 
-## The quest tracker: bottom left, under the last side-menu entry, left of the squad medallions and above the synergy
-## ribbon (it never overlaps the tray, FIGHT or the stage strip; with too little room it hides).
+## The quest tracker: bottom left, under the last side-menu entry, left of the squad medallions (it never overlaps the
+## tray, FIGHT or the stage strip; with too little room it hides).
 func _layout_quest_tracker(side: float, _gap: float) -> void:
 	if _quest_tracker == null:
 		return
@@ -1634,7 +1568,7 @@ func _layout_quest_tracker(side: float, _gap: float) -> void:
 	var top: float = (_menu[-1].position.y + _menu[-1].size.y + g) if not _menu.is_empty() else size.y * 0.66
 	var left := side + CardTokens.HUB_MENU_X * s * 0.5
 	var right := minf(_bar.position.x - g, _stage_strip.position.x - g)
-	var bottom := _synergy.position.y - g * 0.5
+	var bottom := _bar.position.y + _bar.size.y
 	var w := minf(right - left, CardTokens.HUB_QUEST_MAX_W * s)
 	_quest_tracker.place_in(Rect2(left, top, maxf(w, 0.0), maxf(bottom - top, 0.0)), s, _screen_k())
 	_refresh_quest_tracker()
@@ -1719,7 +1653,7 @@ func _refresh_all() -> void:
 			continue
 		var at := squad.find(id)
 		card.screen_k = _screen_k()
-		card.apply(CardDeck.look_of(_deck, id), at >= 0, at + 1, locked_classes.has(id), CardDeck.race_of(_deck, id), CardProgress.level_of(_deck, id))
+		card.apply(CardDeck.look_of(_deck, id), at >= 0, at + 1, locked_classes.has(id), CardProgress.level_of(_deck, id))
 		if at >= 0 and squad.size() <= 1:
 			card.squad_button.tooltip_text = CardTokens.t("squad_need_one")
 	_fit_row_hang()
@@ -1743,115 +1677,13 @@ func _refresh_squad_bar() -> void:
 	for i in _slots.size():
 		var slot: TraySlot = _slots[i]
 		var id := str(squad[i]) if i < squad.size() else ""
-		slot.show_card(id, CardDeck.look_of(_deck, id) if not id.is_empty() else {}, _s, CardDeck.race_of(_deck, id) if not id.is_empty() else "")
-	_refresh_synergy(squad)
-
-
-## The synergy line: Pair / Trio / Alliance (or none), the squad's race badges, the one-line bonus (data/races via
-## logic/race_data.gd synergy_for, the same rule the run start uses). Redrawn with the squad and after a race change.
-func _refresh_synergy(squad: Array) -> void:
-	if _synergy == null:
-		return
-	var s := _s
-	var races: Array = squad.map(func(id): return CardDeck.race_of(_deck, str(id))).filter(func(race): return not str(race).is_empty())  # tutorial.md R4
-	var synergy: Dictionary = RaceData.load_default().synergy_for(races)
-	var kind := str(synergy.get("kind", "none"))
-	var h := _synergy.size.y
-	var pad := CardTokens.HUB_SYNERGY_PAD * s
-	_synergy_kind.text = CardTokens.synergy_name(kind)
-	_synergy_kind.position = Vector2(pad, 0.0)
-	_synergy_kind.size = Vector2(_synergy.size.x * 0.16, h)
-	CardTokens.hub_fit(_synergy_kind, _synergy_kind.text, CardTokens.CARVED_FONT_SYNERGY, _synergy_kind.size.x, CardTokens.HUB_SYNERGY_KIND if kind != "none" else CardTokens.HUB_SLOT_TEXT, s)
-	var font := CardTokens.display_font()
-	var kind_w := minf(_synergy_kind.size.x, font.get_string_size(_synergy_kind.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _synergy_kind.get_theme_font_size("font_size")).x if font != null else _synergy_kind.size.x)
-	var x := pad + kind_w + pad * 0.3
-	var edge := minf(CardTokens.CARVED_SYNERGY_BADGE * s, h * 0.62)
-	for i in _synergy_badges.size():
-		var badge: RaceBadge = _synergy_badges[i]
-		var race := str(races[i]) if i < races.size() else ""
-		badge.position = Vector2(x, (h - edge) * 0.5)
-		badge.show_race(race, edge)
-		# a Pair / Trio dims the badges that do not count
-		var counts := kind == "alliance" or race == str(synergy.get("race", ""))
-		badge.modulate = CardTokens.HUB_WHITE if counts or kind == "none" else CardTokens.HUB_LOCKED
-		if not race.is_empty():
-			x += edge + pad * 0.35
-	x += pad * 0.25
-	var text := _synergy_desc(synergy) if kind != "none" else CardTokens.t("synergy_none_hint")
-	_synergy_text.text = text
-	_synergy_text.position = Vector2(x, 0.0)
-	_synergy_text.size = Vector2(maxf(_synergy.size.x - x - pad, 1.0), h)
-	CardTokens.hub_fit(_synergy_text, text, CardTokens.CARVED_FONT_SYNERGY, _synergy_text.size.x, CardTokens.HUB_INK if kind != "none" else CardTokens.HUB_SLOT_TEXT, s)
-	_synergy.tooltip_text = "%s: %s" % [_synergy_kind.text, text]
-	_refresh_combo_pill(squad)
-
-
-func _refresh_combo_pill(squad: Array) -> void:
-	if _combo_pill == null:
-		return
-	var skills := {}
-	for id in squad:
-		skills[str(id)] = ComboUi.class_skills(str(id))
-	var links := ComboUi.squad_links(skills)
-	_combo_pill.visible = squad.size() >= 2 and not ComboUi.load_default().is_empty()
-	_combo_pill.text = ComboUi.chip_text(links)
-	_combo_pill.tooltip_text = ComboUi.pairs_text(links, squad.size())
-	_combo_live = not links.is_empty()
-	_style_combo_pill()
-
-
-var _combo_live := false
-var _combo_icons: Control
-
-
-## Parchment chip: cream face, gold edge, warm hover, darker pressed; two linked state icons at the left.
-func _style_combo_pill() -> void:
-	if _combo_pill == null:
-		return
-	var s := _s
-	var icon_w := _combo_pill.size.y * 1.45
-	CardTokens.combo_chip_button(_combo_pill, s, icon_w, _combo_live)
-	if _combo_icons == null:
-		_combo_icons = Control.new()
-		_combo_icons.name = "ComboIcons"
-		_combo_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_combo_icons.draw.connect(_draw_combo_icons)
-		_combo_pill.add_child(_combo_icons)
-	_combo_icons.position = Vector2(6.0 * s, 0.0)
-	_combo_icons.size = Vector2(icon_w, _combo_pill.size.y)
-	_combo_icons.queue_redraw()
-
-
-## Two state icons joined by a short link (the "sets -> pays off" idea), faded when the squad has no combo.
-func _draw_combo_icons() -> void:
-	var h := _combo_icons.size.y
-	var rad := h * 0.22
-	var a := Vector2(rad + 2.0, h * 0.5)
-	var b := Vector2(_combo_icons.size.x - rad - 2.0, h * 0.5)
-	var alpha := 1.0 if _combo_live else 0.45
-	_combo_icons.draw_line(a, b, Color(CardTokens.HUB_GOLD_EDGE, alpha), maxf(2.0, rad * 0.35), true)
-	var states: Array = ComboUi.load_default().get("states", {}).keys()
-	var s1: String = str(states[0]) if states.size() > 0 else "burn"
-	var s2: String = str(states[1]) if states.size() > 1 else s1
-	ComboUi.draw_state_icon(_combo_icons, a, rad, s1, null, alpha)
-	ComboUi.draw_state_icon(_combo_icons, b, rad, s2, null, alpha)
-
-
-## The squad combo board (client/squad_combos.gd) over the hub.
-func open_squad_combos() -> void:
-	if _squad_combos == null:
-		_squad_combos = SquadCombos.new()
-		add_child(_squad_combos)
-	_squad_combos.open(_squad())
+		slot.show_card(id, CardDeck.look_of(_deck, id) if not id.is_empty() else {}, _s)
 
 
 # ================================================================== squad
 func _toggle_squad(class_id: String) -> void:
 	if locked_classes.has(class_id):
 		toast(TutorialOverlay.word("locked_full"))
-		return
-	if not CardDeck.has_race(_deck, class_id) and not _squad().has(class_id):
-		_blocked_text(TutorialOverlay.word("no_race"))  # tutorial.md 2: a raceless card cannot join the squad
 		return
 	var squad := _squad()
 	var at := squad.find(class_id)
@@ -1891,9 +1723,6 @@ func _on_slot_drop(from: int, to: int) -> void:
 func _on_card_drop(class_id: String, to: int) -> void:
 	if locked_classes.has(class_id):
 		toast(TutorialOverlay.word("locked_full"))
-		return
-	if not CardDeck.has_race(_deck, class_id):
-		_blocked_text(TutorialOverlay.word("no_race"))
 		return
 	var squad := _squad()
 	var at := squad.find(class_id)
@@ -2865,13 +2694,9 @@ func _read_gates() -> void:
 	locked_classes = Unlocks.locked_classes().filter(func(id): return not Unlocks.is_class_unlocked(p, str(id)))
 
 
-## tutorial.md 2: FIGHT stays disabled until 3 cards have a race (only while the deck has that many cards).
+## FIGHT needs an unlocked card in the squad (the server checks the same: Commands.fight_problem).
 func fight_ready() -> bool:
-	var with_race := 0
-	for id in _class_ids:
-		if CardDeck.has_race(_deck, str(id)) and not locked_classes.has(id):
-			with_race += 1
-	return with_race >= mini(CardDeck.SQUAD_MAX, _class_ids.size() - locked_classes.size())
+	return _squad().any(func(id): return not locked_classes.has(id))
 
 
 ## tutorial.md 6: the Online button only after battle_tip.
@@ -2936,15 +2761,13 @@ func tutorial_close_panels() -> void:
 		_close_service()
 
 
-## Resume (tutorial.md 6): the character screen of `class_id`, and its race picker when `picker`.
-func tutorial_open_character(class_id: String, picker: bool) -> void:
+## Resume (tutorial.md 6): the character screen of `class_id`.
+func tutorial_open_character(class_id: String) -> void:
 	tutorial_close_panels()
 	if _mode == "character" and _character.card != class_id:
 		_character.close()
 	if _mode != "character":
 		open_character(class_id)
-	if picker and not _character._race_picker.visible:
-		_character.open_race_picker()
 
 
 func tutorial_after_step() -> void:
@@ -2957,13 +2780,3 @@ func tutorial_hide_hint(hidden: bool) -> void:
 		_hint.visible = not hidden
 		_hint_strip.visible = not hidden
 
-
-## The synergy's description in the description language: the race file's synergy block (or the Alliance rule) text_th.
-func _synergy_desc(synergy: Dictionary) -> String:
-	var races = RaceData.load_default()
-	var block: Dictionary = {}
-	match str(synergy.get("kind", "")):
-		"alliance": block = races.rules.get("alliance", {})
-		"pair": block = races.races.get(str(synergy.get("race", "")), {}).get("synergy", {}).get("2", {})
-		"trio": block = races.races.get(str(synergy.get("race", "")), {}).get("synergy", {}).get("3", {})
-	return CardTokens.desc(block) if block.has("text") else str(synergy.get("text", ""))

@@ -4,16 +4,20 @@ extends RefCounted
 ##
 ## profile.tutorial.step is the CURRENT step: the one the player is on now ("" = not started, the first step;
 ## "done" = nothing left). `tutorial_step {step: X}` completes X and is accepted only when X is the current step,
-## or "skip_tour" while the current step is a tour step. Steps about a card that already has a race are passed
-## automatically (a second device, tutorial.md 6). The unlock group runs once unlocks are set and unlock_seen is false.
+## or "skip_tour" while the current step is a tour step. The unlock group runs once unlocks are set and unlock_seen is
+## false. (The race-pick group was removed with races, Boss 2026-12-06: an old save standing on a removed step resumes at
+## the first step that still exists after it, see current().)
 
 const PATH := "res://data/tutorial/steps.json"
 const DONE := "done"
 const SKIP_TOUR := "skip_tour"
 const FIELDS := ["id", "group", "screen", "target", "text_th", "text_en", "done_on", "skippable"]
-const GROUPS := ["race", "fight", "tour", "unlock"]
+const GROUPS := ["start", "fight", "tour", "unlock"]
+## Steps of the removed race group (and the removed tour/unlock steps): a save standing on one resumes at the step below.
+const RETIRED_STEPS := {"race_ss_card": "fight", "race_ss_button": "fight", "race_ss_pick": "fight", "race_gs_card": "fight",
+	"race_gs_button": "fight", "race_gs_pick": "fight", "race_lb_card": "fight", "race_lb_button": "fight", "race_lb_pick": "fight",
+	"alliance": "fight", "tour_skills": "tour_smith", "unlock_pick": DONE}
 const MAX_TEXT := 60
-const CardDeck := preload("res://logic/card_deck.gd")
 const Unlocks := preload("res://logic/unlocks.gd")
 
 static var _cache = null
@@ -92,7 +96,7 @@ static func group_of(id: String) -> String:
 
 ## The step the player is on now ("" in the save = the first step).
 static func current(profile) -> String:
-	var step := str(profile.tutorial.get("step", DONE))
+	var step := retired_to(str(profile.tutorial.get("step", DONE)))
 	if step.is_empty() and not steps().is_empty():
 		return str(steps()[0]["id"])
 	if step == DONE and _unlock_pending(profile):
@@ -100,9 +104,14 @@ static func current(profile) -> String:
 	return step
 
 
+## A saved step id mapped to one that still exists (a removed step -> the step after it), else the id itself.
+static func retired_to(step: String) -> String:
+	return str(RETIRED_STEPS.get(step, step))
+
+
 ## True once the player is past `id` (or finished): e.g. past("battle_tip") opens online rooms (tutorial.md 6).
 static func past(profile, id: String) -> bool:
-	var step := str(profile.tutorial.get("step", DONE))
+	var step := retired_to(str(profile.tutorial.get("step", DONE)))
 	if step == DONE:
 		return true
 	if step.is_empty():
@@ -151,18 +160,8 @@ static func _unlock_pending(profile) -> bool:
 
 ## Stores `next` as the current step after passing every step that is already true.
 static func _store(profile, next: String) -> void:
-	while next != DONE and _already_true(profile, step_data(next)):
-		if next == _last_of("unlock"):
-			profile.tutorial["unlock_seen"] = true
-		next = _next_after(index_of(next))
 	profile.tutorial["step"] = next
 	profile.tutorial["version"] = version()
-
-
-## A card step whose card already has a race (tutorial.md 6: auto-advance).
-static func _already_true(profile, data: Dictionary) -> bool:
-	var card := str(data.get("card", ""))
-	return not card.is_empty() and CardDeck.has_race(profile.card_deck, card)
 
 
 ## The step after index `at`; the unlock group only when it is pending, else "done".

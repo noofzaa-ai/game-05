@@ -14,7 +14,7 @@ func _shot(path: String, screen: Control) -> void:
 	var image := root.get_texture().get_image()
 	image.save_png(path + ".png")
 	var bar: Control = screen._bar
-	var r := Rect2i(Vector2i(bar.global_position) - Vector2i(10, 40), Vector2i(bar.size) + Vector2i(20, 50 + int(screen._synergy.size.y) + 20))
+	var r := Rect2i(Vector2i(bar.global_position) - Vector2i(10, 40), Vector2i(bar.size) + Vector2i(20, 70))
 	r = r.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
 	image.get_region(r).save_png(path + "_crop.png")
 	print("SHOT ", path)

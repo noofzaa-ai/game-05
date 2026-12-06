@@ -298,12 +298,10 @@ const CARVED_FIGHT := "fight_plaque"
 const CARVED_FIGHT_RIBBON := "fight_ribbon"
 const CARVED_STAGE := "stage_pill"
 const CARVED_HINT := "hint_ribbon"
-const CARVED_SYNERGY := "synergy_ribbon"
 ## Horizontal 3-slice end caps of the strips (client/carved_strip.gd), in art px.
 const CARVED_PILL_CAP := 110.0
 const CARVED_STAGE_CAP := 60.0
 const CARVED_RIBBON_CAP := 40.0
-const CARVED_SYNERGY_CAP := 50.0
 const CARVED_PLAQUE_CAP := Vector2(60.0, 120.0)  ## menu plaque: left, right (the arrow tip)
 const CARVED_FIGHT_RIBBON_CAP := 180.0
 ## Left menu entry: the round medallion over the left end of the arrow plaque, fractions of the entry width / height.
@@ -345,17 +343,15 @@ const CARVED_FONT_CARD_NAME := 30
 const CARVED_FONT_CARD_PLATE := 25
 const CARVED_FONT_MENU := 40
 const CARVED_FONT_HINT := 24
-const CARVED_FONT_SYNERGY := 23
 const CARVED_FONT_STAGE := 25
 const CARVED_FONT_LOADING := 25
 const CARVED_FONT_ONLINE := 26
-const CARVED_BADGE_CARD := 0.16  ## card race badge edge, of the card width
+const CARVED_BADGE_CARD := 0.16  ## card corner medallion (the locked padlock) edge, of the card width
 const CARVED_BADGE_CARD_AT := Vector2(0.105, 0.17)
-const CARVED_SYNERGY_BADGE := 36.0
 const HUB_DECK_PHONE_SAFE_X := 0.0  ## the hub's own extra phone inset (the target uses the full width); the device safe area still applies
-## Hub quest tracker (Boss 2026-11-18): a parchment inset under the side menu, left of the squad tray, above the
-## synergy ribbon (sizes at 1080, like the rest of the hub)
-const HUB_QUEST_GAP := 14.0  ## clear of the menu, the tray and the synergy ribbon
+## Hub quest tracker (Boss 2026-11-18): a parchment inset under the side menu, left of the squad tray (sizes at
+## 1080, like the rest of the hub)
+const HUB_QUEST_GAP := 14.0  ## clear of the menu and the tray
 const HUB_QUEST_MIN := Vector2(300.0, 96.0)  ## less room than this: the tracker hides (it never overlaps)
 const HUB_QUEST_MAX_W := 760.0
 const HUB_QUEST_PAD := 22.0
@@ -533,12 +529,10 @@ const HUB_SHEEN_WIDTH := 0.17  ## band half-width, fraction of the card
 const HUB_SHEEN_COLOR := Color(1.0, 0.86, 0.62)
 const HUB_SHEEN_FADE_SECONDS := 0.2
 ## Squad picks (Boss 2026-11-14: emblem only, no tray board): three small carved medallions (hub_carved/medallion.png)
-## about the size of the top-bar round buttons, the synergy ribbon right under them. Sizes at 1080.
+## about the size of the top-bar round buttons. Sizes at 1080.
 const HUB_TRAY_MEDAL := 116.0  ## medallion diameter
 const HUB_TRAY_MEDAL_GAP := 40.0
 const HUB_TRAY_ICON := 0.56  ## class icon box, of the medallion
-const HUB_TRAY_BADGE := 0.36  ## race letter badge edge, of the medallion
-const HUB_TRAY_BADGE_AT := Vector2(-0.06, 0.62)  ## its top-left, fractions of the medallion (lower-left rim)
 const HUB_TRAY_TAB := Vector2(64.0, 34.0)  ## the squad number tab (hub_carved/stage_pill.png)
 const HUB_TRAY_TAB_RISE := 0.55  ## how much of the tab sits above the medallion top
 const HUB_TRAY_EMPTY_TINT := Color(1.0, 1.0, 1.0, 0.6)  ## an empty medallion fades back
@@ -721,7 +715,6 @@ const STRINGS := {
 	"tab_eyes": ["ตา", "Eyes"],
 	"tab_outfit": ["ชุด", "Outfit"],
 	"tab_body": ["ตัว", "Body"],
-	"tab_skills": ["สกิล", "Skills"],
 	"coming_soon": ["เร็วๆ นี้", "Coming soon"],
 	"eye_color": ["สีตา", "Eye colour"],
 	"eye_makeup": ["แต่งตา", "Eye makeup"],
@@ -821,7 +814,6 @@ const STRINGS := {
 	"char_hint": ["แตะ = รายละเอียด · แตะสองครั้ง = สวม / ถอด · Esc / B = กลับ", "Tap a piece = details  ·  Double-tap = wear / take off  ·  Esc / B = back"],
 	"outfit_body": ["ผม ตา ชุด และสีผิวของการ์ดนี้แต่งได้ที่ตัวแต่งหน้าตา", "Hair, eyes, outfit and skin of this card are set in the look editor."],
 	"open_editor": ["เปิดตัวแต่งหน้าตา", "Open the look editor"],
-	"skills_soon": ["สกิลของคลาส: เร็วๆ นี้", "Class skills: coming soon"],
 	"worn_ok": ["สวมแล้ว", "Equipped"],
 	"took_off_ok": ["ถอดไปไว้ในคลังแล้ว", "Moved to Storage"],
 	"err_wrong_weapon_family": ["คลาสนี้ใช้อาวุธนี้ไม่ได้", "This class can't use that weapon"],
@@ -1022,9 +1014,7 @@ const STRINGS := {
 	"gfx_fog": ["หมอก", "Fog"],
 	"gfx_glow": ["แสงฟุ้ง", "Glow"],
 	"gfx_metal": ["ประกายโลหะ", "Metal shine"],
-	"gfx_ult_vfx": ["เอฟเฟกต์อัลติ", "Ultimate effects"],
 	"gfx_combat_vfx": ["เอฟเฟกต์ต่อสู้ / ริ้วอาวุธ", "Combat effects / trails"],
-	"gfx_ult_camera": ["กล้องอัลติ", "Ultimate camera"],
 	"lang_row": ["Language", "Language"],  ## a menu label: English in both (only descriptions change language)
 	"lang_en": ["EN", "EN"],
 	"lang_th": ["TH", "TH"],
@@ -1611,24 +1601,6 @@ const FONT_SQUAD_HUD_NAME := 17
 const FONT_SQUAD_HUD_HP := 14
 const FONT_SQUAD_HUD_CALLOUT := 22
 const SQUAD_HUD_DEAD := Color(0.55, 0.52, 0.5, 0.75)  ## a fallen card: dimmed (plus the grey shader and "DOWN")
-## Race ultimate on the squad card (ui-programmer 2026-11-13): a gauge strip in the race colour between the name and
-## the HP bar, a race-coloured ring that pulses round the card while the gauge is full, and the ultimate's name banner
-## (race badge + name) above the card for ULT_CALLOUT_SECONDS when it fires.
-const SQUAD_HUD_ULT_H := 8.0  ## gauge strip height
-const SQUAD_HUD_ULT_BACK := Color("2A140C")  ## empty gauge (the leather edge)
-const SQUAD_HUD_ULT_FULL_LIFT := 0.35  ## a full gauge's fill is lifted this far toward cream
-const SQUAD_HUD_ULT_NAME_LIFT := 0.6  ## the banner name: race colour lifted toward cream (readable on leather)
-const SQUAD_HUD_ULT_RING := 4.0  ## the full-gauge ring width round the card
-const SQUAD_HUD_ULT_PULSE := 0.9  ## seconds per ring pulse (steady ring with reduced motion)
-const SQUAD_HUD_ULT_PULSE_LOW := 0.35  ## ring alpha at the low point of the pulse
-const SQUAD_HUD_ULT_CALLOUT := Vector2(360.0, 54.0)  ## the name banner (wider than the card; kept on screen)
-const SQUAD_HUD_ULT_CALLOUT_GAP := 6.0  ## between the banner and the skill pill below it
-const SQUAD_HUD_ULT_CALLOUT_LINE := 4.0  ## the banner's race-colour rim
-const SQUAD_HUD_ULT_BADGE := 38.0  ## race badge edge on the banner
-const SQUAD_HUD_ULT_CALLOUT_SECONDS := 1.2
-const SQUAD_HUD_ULT_POP := 1.25  ## the banner pops in from this scale (none with reduced motion)
-const FONT_SQUAD_HUD_ULT_CALLOUT := 30
-const FONT_SQUAD_HUD_ULT_TAG := 16  ## the small "ULTIMATE" word over the name
 ## --- Stamina strip on the squad card (ux-ui 2026-11-19, Boss request): a thin strip under the HP bar, always shown
 ## while the fighter stands, fill = Fighter.energy / max_energy(). Thinner than the ult strip (8); 6 so it stays
 ## >= 3 window px on a 844x390 phone (stage scale 0.54). The card grew by SQUAD_HUD_STA_ROOM so the name, the ult
@@ -1693,391 +1665,14 @@ const STRINGS_HUB_LOOK := {
 	"squad_down": ["ล้ม", "DOWN"],
 }
 
-# ------------------------------------------------------------------ Skills tab (design/gdd/skill-tree.md 9)
-## Art of the card skill tree (art/ui/skill_tree/manifest.json, Boss-approved 2026-11-12).
-const TREE_MANIFEST := "res://art/ui/skill_tree/manifest.json"
-## Node size (Boss 2026-11-23: "pictures too small, too many frames"): the icon IS the node, one ring around it. One base
-## size N per layout, fitted to the room; each kind is N x TREE_NODE_KIND. Reference px (x the layout scale).
-const TREE_NODE_KIND := {"minor": 1.0, "major": 1.0, "capstone": 1.1, "combo": 1.2}
-const TREE_NODE_MAX := 132.0  ## largest base node (big screens stop growing here)
-const TREE_NODE_MIN := 80.0  ## smallest base node on a PC screen; under it the tree scrolls instead of shrinking
-const TREE_NODE_MIN_PHONE := HUB_TAP_MIN_PHONE  ## smallest base node on a phone (the finger size); scrolls under it
-## Smallest base node in the compact (short phone) layout: ~56 px at 844x390 (1.6x the old 35 px); the tree scrolls up
-## (it opens at the bottom, T1) when four rows do not fit.
-const TREE_NODE_MIN_COMPACT := 125.0
-const TREE_ROW_PAD := 1.1  ## a tier row is this x its tallest node (rows never touch)
-const TREE_ROW_PAD_COMPACT := 1.04  ## the same on the compact (phone) layout: the pictures get the height
-const TREE_PAIR_GAP := 0.36  ## the gap inside an OR pair, x N (the "or" word sits in it)
-const TREE_GROUP_GAP := 0.3  ## the least gap between node groups in a row (and at the row ends), x N
-const TREE_GROUP_GAP_COMPACT := 0.12
-const TREE_BRANCH_GAP := 0.4  ## room between the class and the race branch, x N
-const TREE_RING := 0.06  ## the one ring's width, of the node size
-const TREE_RING_TAKEN_X := 1.5  ## a learned node's ring is this much thicker
-const TREE_RING_MIN := 2.5  ## thinnest ring, reference px
-const TREE_HEADER_H := 96.0
-const TREE_DETAIL_W := 340.0  ## detail panel width (or TREE_DETAIL_SHARE of the tab, the larger): compact, the tree gets the room
-const TREE_DETAIL_SHARE := 0.22
-const TREE_GAP := 14.0
-## The Skills tab's inner margins on the card panel (left, top, right, bottom): thinner than CHAR_CONTENT so the tree gets
-## the height the other tabs use for their own headings.
-const TREE_CONTENT := Rect2(90.0, 100.0, 90.0, 60.0)
-const TREE_PLATE_MIN_SCALE := 0.8  ## below this layout scale the Skills tab buttons use the flat parchment skin
-## Compact (phone) Skills tab (ux-ui 2026-11-13): below this tab height in reference px (height / scale) the header is one
-## row, the tree takes the full width and the node details open as a sheet on the side away from the selected node.
-const TREE_COMPACT_BELOW := 600.0
-const TREE_SHEET_W := 0.5  ## compact detail sheet width, share of the tab width
-const TREE_COMPACT_BUTTON_W := 230.0  ## compact header button width (the label wraps to two lines)
-const TREE_MAP_CROP := 0.035  ## the map art's own leather border, cut off each side (the card board is the only frame)
-const TREE_PATH_W := 3.0
-const TREE_FONT_COST := 18
-const TREE_FONT_OR := 16
-const TREE_FONT_HEAD := 22
-const TREE_FONT_NAME := 30
-const TREE_FONT_BODY := 20
-const TREE_FONT_GATE := 18
-## Node states (GDD 9.2) as a modulate on the node art.
-const TREE_LOCKED := Color(0.52, 0.47, 0.42)
-const TREE_AVAILABLE := Color(0.82, 0.82, 0.82)
-const TREE_TAKEN := Color(1.0, 1.0, 1.0)
-const TREE_DRAFT := Color(1.0, 0.96, 0.84)
-const TREE_PATH_OFF := Color(0.29, 0.19, 0.11, 0.45)  ## ink path to a node not taken
-const TREE_PATH_ON := Color(0.48, 0.16, 0.09, 0.9)  ## ink path to a taken node (class branch)
-const TREE_COST_NO := Color("B3261E")  ## cost in red ink: not enough points
-const TREE_SELECT := Color("FFE7A8")  ## selected node: the soft glow outside its ring
-## The one ring of a node, by state (lightness differs too, so it reads without colour vision).
-const TREE_RING_LOCKED := Color("3A2414")  ## dark ink
-const TREE_RING_OPEN := Color("F3E6C8")  ## light parchment: can be learned
-const TREE_RING_TAKEN := Color("E2A93B")  ## brass gold: learned (solid, thick) / draft (dashed)
-const TREE_SHADOW := Color(0.16, 0.09, 0.04, 0.35)  ## the soft drop under a node
-const TREE_PLATE_OFF := Color(0.55, 0.5, 0.46)  ## a disabled Skills button: the same plate, clearly dimmed
-const TREE_TEXT_OFF := Color("E8D9BC")  ## its text in light parchment ink: readable on the dimmed plate
-const TREE_BAND := Color(0.29, 0.19, 0.11, 0.18)  ## tier contour line
-const TREE_CANVAS := Color(0.95, 0.89, 0.76, 0.0)  ## the map art is the canvas; this only fills if the art is missing
 
-const STRINGS_TREE := {
-	"tree_level": ["เลเวล %d", "Level %d"],
-	"tree_xp": ["%d / %d XP", "%d / %d XP"],
-	"tree_xp_max": ["สูงสุด", "MAX"],
-	"tree_points": ["แต้ม %d", "Points %d"],
-	"tree_branch_points": ["คลาส %d · เผ่า %d · คอมโบ %d", "Class %d · Race %d · Combo %d"],
-	"tree_reset_class": ["รีเซ็ตคลาส (%d ทอง)", "Reset Class (%d gold)"],
-	"tree_reset_race": ["รีเซ็ตเผ่า (ฟรี)", "Reset Race (free)"],
-	"tree_confirm": ["ยืนยัน", "Confirm"],
-	"tree_cancel": ["ยกเลิกร่าง", "Cancel draft"],
-	"tree_learn": ["เรียน", "Learn"],
-	"tree_unlearn": ["เอาออก (ร่าง)", "Unlearn (draft)"],
-	"tree_cost": ["ใช้ %d แต้ม", "Cost %d"],
-	"tree_gate": ["ต้องลงแต้มในสาขานี้ %d", "Needs %d points in this branch"],
-	"tree_gate_combo": ["ต้องมีแต้มคลาส %d และเผ่า %d", "Needs Class %d and Race %d points"],
-	"tree_or": ["เลือกได้อย่างเดียว: %s", "Only one: %s"],
-	"tree_state_locked": ["ยังล็อก", "Locked"],
-	"tree_state_available": ["เรียนได้", "Available"],
-	"tree_state_no_points": ["แต้มไม่พอ", "Not enough points"],
-	"tree_state_taken": ["เรียนแล้ว", "Learned"],
-	"tree_state_draft": ["ร่าง (ยังไม่ยืนยัน)", "Draft (not confirmed)"],
-	"tree_branch_class": ["สาขาคลาส", "Class branch"],
-	"tree_branch_race": ["สาขาเผ่า", "Race branch"],
-	"tree_branch_combo": ["คอมโบ", "Combo"],
-	"tree_pick": ["แตะโหนดเพื่อดูรายละเอียด", "Tap a node to see it"],
-	"tree_needs": ["ต้องการ %d", "Needs %d"],
-	"tree_needs_short": ["%d+", "%d+"],
-	"tree_or_word": ["หรือ", "or"],
-	"tree_hint": ["แตะ = รายละเอียด · แตะสองครั้ง = เรียน · Q / E = เปลี่ยนการ์ด · Esc / B = กลับ", "Tap = details  ·  Double-tap = learn  ·  Q / E = switch card  ·  Esc / B = back"],
-	"tree_saved_ok": ["บันทึกต้นไม้สกิลแล้ว", "Skill tree saved"],
-	"tree_reset_ok": ["รีเซ็ตแล้ว คืน %d แต้ม", "Reset: %d points back"],
-	"tree_complete": ["ต้นไม้ครบแล้ว", "Tree complete"],
-	"tree_reset_confirm": ["กดอีกครั้งเพื่อยืนยัน", "Tap again to confirm"],
-	"err_unknown_node": ["ไม่พบโหนดนี้", "Unknown skill"],
-	"err_not_enough_points": ["แต้มไม่พอ", "Not enough points"],
-	"err_gate_not_met": ["ยังไม่ถึงขั้นนี้", "Spend more points in this branch first"],
-	"err_exclusive_conflict": ["เลือกอีกทางไปแล้ว", "You took the other path"],
-	"err_combo_mismatch": ["คอมโบนี้ไม่ใช่ของการ์ดนี้", "This combo is not for this card"],
-	"err_in_run": ["แก้ต้นไม้ระหว่างรอบไม่ได้", "Not during a run"],
-	"err_already_learned": ["เรียนไปแล้ว", "Already learned"],
-	"err_confirmed_removed": ["เอาโหนดที่ยืนยันแล้วออกไม่ได้", "Learned skills need a reset"],
-	"err_nothing_to_reset": ["ไม่มีอะไรให้รีเซ็ต", "Nothing to reset"],
-	"err_bad_tree": ["ต้นไม้ไม่ถูกต้อง", "That tree is not valid"],
-}
+const FONT_SQUAD_HUD_PIN := 16  ## the "PIN" tab on a pinned squad card
 
-
-## A word of the Skills tab (STRINGS_TREE), else of the shared table.
-static func tt(key: String) -> String:
-	if STRINGS_TREE.has(key):
-		var entry: Array = STRINGS_TREE[key]
-		return str(entry[0 if language == "th" else 1])
-	return t(key)
-
-
-## A tree command refusal in words.
-static func tree_error(reason: String) -> String:
-	return tt("err_" + reason) if STRINGS_TREE.has("err_" + reason) else error_text(reason)
-
-
-## Race colour from its race file ("color"), for the race branch paths.
-static func race_color(race_id: String) -> Color:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/races/%s.json" % race_id)) if FileAccess.file_exists("res://data/races/%s.json" % race_id) else null
-	var hex := str(parsed.get("color", "")) if parsed is Dictionary else ""
-	return Color.html(hex) if Color.html_is_valid(hex) else HUB_GOLD_EDGE
-
-
-## The thin ink line of a tree path / tier band.
-static func tree_line(color: Color) -> StyleBox:
-	return hub_line(color)
-
-
-## A disabled Skills button keeps readable ink (not the faded default).
-static func tree_disabled_text(button: Button) -> void:
-	button.add_theme_color_override("font_disabled_color", TREE_TEXT_OFF)
-
-
-## A disabled Skills button keeps its own plate (the art or the parchment box), dimmed by TREE_PLATE_OFF; not the grey box.
-static func tree_keep_plate_when_disabled(button: Button) -> void:
-	var plate: StyleBox = button.get_theme_stylebox("normal").duplicate()
-	if plate is StyleBoxTexture:
-		(plate as StyleBoxTexture).modulate_color = TREE_PLATE_OFF
-	elif plate is StyleBoxFlat:
-		(plate as StyleBoxFlat).bg_color = (plate as StyleBoxFlat).bg_color * TREE_PLATE_OFF
-	button.add_theme_stylebox_override("disabled", plate)
-
-
-## A round ring (selected node) from tokens.
-static func tree_ring(color: Color, s: float, radius: float) -> StyleBoxFlat:
-	return ring(color, 4.0, radius, s)
-
-
-# ------------------------------------------------------------------ races (design/gdd/races-and-classes.md 3.5, 3.7-3.9)
-## Mockup look of a race (3.8): every colour and letter comes from the race file's `mockup` block (data/races/).
-const RaceData := preload("res://logic/race_data.gd")
-const RACE_BADGE_CARD := 0.125  ## hub card: badge edge, of the card width
-const RACE_BADGE_CARD_AT := Vector2(0.11, 0.18)  ## its top-left, fractions of the card (inside the window corner)
-const RACE_BADGE_LETTER := 0.62  ## letter size / badge edge
-const RACE_BADGE_LINE := 0.08  ## rim width / badge edge
-const RACE_BADGE_RADIUS := 0.3  ## corner radius / badge edge
-const RACE_INK_LUMA := 0.5  ## plate lighter than this: dark letter, else cream letter
-## Character screen race button (next to the card name).
-const RACE_BUTTON := Vector2(230.0, 60.0)
-const RACE_BUTTON_BADGE := 0.72  ## badge edge / button height
-const RACE_BUTTON_GAP := 20.0
-const FONT_RACE_BUTTON_NAME := 24
-## Race picker panel (client/race_picker.gd).
-const RACE_PANEL := Vector2(1640.0, 860.0)
-const RACE_PANEL_PAD := 30.0
-const RACE_TILE_GAP := 18.0
-const RACE_TILE_PAD := 18.0
-const RACE_TILE_LINE := 3.0
-const RACE_TILE_LINE_ON := 7.0  ## the current race's tile: a thick ring in its colour
-const RACE_TILE_RADIUS := 18.0
-const RACE_BADGE_PICKER := 64.0
-const RACE_HEADER_H := 112.0
-const RACE_FOOT_H := 96.0
-const RACE_CLOSE := Vector2(200.0, 64.0)
-const RACE_CONFIRM_BUTTON := Vector2(360.0, 64.0)
-const FONT_RACE_TITLE := 40
-const FONT_RACE_SUB := 20
-const FONT_RACE_NAME := 34
-const FONT_RACE_TAG := 18
-const FONT_RACE_HEAD := 21
-const FONT_RACE_BODY := 19
-const FONT_RACE_BUTTON := 24
-const FONT_RACE_WARN := 24
-const RACE_HEAD_INK := Color("7A2E1C")  ## "Passive · name" / "Ultimate · name" headings on parchment
-const RACE_PICK_RING := Color("E8A93A")  ## the race waiting for the refund confirmation
-const RACE_WARN_INK := Color("B3261E")  ## the refund warning line
-## Hub synergy line under the squad tray (3.5, 3.8).
-const COMBO_CHIP_W := 168.0  ## hub combo chip ("13 combos" + two linked state icons)
-const COMBO_CHIP_H := 44.0
-const COMBO_CHIP_GAP := 18.0  ## medallion row right edge to the chip
-const FONT_COMBO_CHIP := 20
-const HUB_SYNERGY_H := 67.0
-const HUB_SYNERGY_GAP := 6.0  ## medallion row bottom to the ribbon top
-const HUB_SYNERGY_BOTTOM := 28.0
-const HUB_SYNERGY_W := 860.0  ## ribbon width (it holds the kind word, three badges and the bonus line)
-const HUB_SYNERGY_PAD := 48.0  ## clear of the ribbon's pointed ends
-const HUB_SYNERGY_BADGE := 30.0
-const FONT_HUB_SYNERGY := 20
-const FONT_HUB_SYNERGY_KIND := 22
-const HUB_SYNERGY_KIND := Color("3A2414")  ## the Pair / Trio / Alliance word (ink on the parchment ribbon)
-## Battle ground marker (3.8): a thin race-coloured ring at a squad card's feet (client/fighter_view.gd), drawn with the
-## existing ground layer shader (client/vfx/vfx_ground.gdshader): mode 0 ring held at a late progress (thin stroke),
-## mode 3 glyph for Runeborn.
-const RACE_RING_SIZE := 1.2  ## metres across
-const RACE_RING_PROGRESS := 0.7  ## ring mode: where its stroke is thin and near the outer edge
-const RACE_RING_OPACITY := 2.6  ## the ring mode fades with progress; this brings it back to a clear line
-const RACE_GLYPH_PROGRESS := 0.4  ## glyph mode: fully shown
-const RACE_GLYPH_OPACITY := 0.9
-const RACE_GLYPH_SPIN := 0.35  ## radians per second (0 with reduced motion)
-const RACE_RING_GLYPH := ["runeborn"]  ## races whose marker is the glyph ring
-const RACE_RING_LIFT := 0.03  ## metres above the feet (under the class skill ground marks)
-
+# Small shared words that used to live in the race table (kept: the boss set lines and the pin badge use them).
 const STRINGS_RACE := {
-	"race_name_human": ["มนุษย์", "Human"],
-	"race_name_viking": ["ไวกิ้ง", "Viking"],
-	"race_name_elf": ["เอลฟ์", "Elf"],
-	"race_name_runeborn": ["รูนบอร์น", "Runeborn"],
-	# Race gear set line in the item details (design/gdd/race-gear-sets.md 3.15; client/item_text.gd race_set_lines)
-	"set_race_line": ["%s %d/%d", "%s %d/%d"],
-	"set_race_step": ["%d ชิ้น %s [%s, %s]: %s", "%d pcs %s [%s, %s]: %s"],
+	"set_line": ["%s %d/%d", "%s %d/%d"],
+	"set_step": ["%d ชิ้น %s [%s, %s]: %s", "%d pcs %s [%s, %s]: %s"],
 	"set_step_on": ["ทำงาน", "on"],
 	"set_step_off": ["ไม่ทำงาน", "off"],
-	"set_needs_race": ["ออปชันชุดไม่ทำงาน: ต้องเป็นเผ่า%s", "Set option inactive: needs %s"],
-	"race_change": ["เปลี่ยนเผ่า", "Change race"],
-	"race_title": ["เลือกเผ่าของ %s", "Choose a race for %s"],
-	"race_sub": ["เปลี่ยนได้ฟรีทุกเมื่อในฮับ · ซินเนอร์จีของทัพมาจากเผ่าของการ์ดในทัพ", "Free to change any time in the hub  ·  The squad's synergy comes from its cards' races"],
-	"race_passive": ["พาสซีฟ · %s", "Passive · %s"],
-	"race_ultimate": ["ท่าไม้ตาย · %s", "Ultimate · %s"],
-	"race_current": ["เผ่าปัจจุบัน", "CURRENT"],
-	"race_refund_warn": ["แต้มเผ่าและคอมโบ (%d) จะถูกคืน", "Race and Combo points (%d) will be returned"],
-	"race_confirm": ["เปลี่ยนเป็น %s", "Change to %s"],
-	"race_cancel": ["ยกเลิก", "Cancel"],
-	"race_close": ["ปิด", "Close"],
-	"race_changed": ["เปลี่ยนเผ่าเป็น %s แล้ว", "Race changed to %s"],
-	"race_changed_refund": ["เปลี่ยนเผ่าเป็น %s แล้ว · คืน %d แต้ม", "Race changed to %s  ·  %d points returned"],
-	"race_hint": ["แตะเผ่าเพื่อเลือก · Esc / B = ปิด", "Tap a race to choose it  ·  Esc / B = close"],
-	"synergy_pair": ["คู่", "Pair"],
-	"synergy_trio": ["ทรีโอ", "Trio"],
-	"synergy_alliance": ["พันธมิตร", "Alliance"],
-	"synergy_none": ["ไม่มีซินเนอร์จี", "No synergy"],
-	"synergy_none_hint": ["เผ่าเดียวกัน 2 = คู่ · 3 = ทรีโอ · ต่างกันทั้ง 3 = พันธมิตร", "2 of a race = Pair  ·  3 = Trio  ·  3 different = Alliance"],
-	"err_invalid_race": ["ไม่มีเผ่านี้", "Unknown race"],
-	# Race ultimates in battle (client/squad_panel.gd): the tag over the name and each ultimate's name by its vfx key
-	# (race_ult/<race>_<class|default>, data/races/*.json). A key missing here falls back to the data name.
-	"ult_tag": ["ท่าไม้ตาย", "ULTIMATE"],
 	"pin_badge": ["ปักหมุด", "PIN"],  # a pinned squad card (client/card_pin.gd)
-	"ult_name_human_sword_shield": ["เสียงสั่งแม่ทัพ", "Commander's Call"],
-	"ult_name_human_greatsword": ["ฟันปรมาจารย์", "Masterstroke"],
-	"ult_name_human_longbow": ["ศรหมายตา", "Called Shot"],
-	"ult_name_human_magic": ["บทเพลงมหาเวท", "Grand Recital"],
-	"ult_name_human_default": ["รวมพล", "Rally"],
-	"ult_name_viking_sword_shield": ["คำรามไม่ก้มหัว", "Unbowed Roar"],
-	"ult_name_viking_greatsword": ["วังวนแร็กนาร็อก", "Ragnarok Whirl"],
-	"ult_name_viking_longbow": ["ห่าศรเพชฌฆาต", "Executioner's Volley"],
-	"ult_name_viking_magic": ["จันทร์โลหิต", "Blood Moon"],
-	"ult_name_viking_default": ["โทสะสงคราม", "Battle Fury"],
-	"ult_name_elf_sword_shield": ["ป้อมแก่นพฤกษา", "Heartwood Bastion"],
-	"ult_name_elf_greatsword": ["ฟันบุปผาหนาม", "Thornbloom Cleave"],
-	"ult_name_elf_longbow": ["ศรเมล็ดพิทักษ์", "Guardian Seedshot"],
-	"ult_name_elf_magic": ["บุปผาคืนชีพ", "Rebirth Bloom"],
-	"ult_name_elf_default": ["คลื่นบุปผาชีวา", "Lifebloom Surge"],
-	"ult_name_runeborn_sword_shield": ["อักขระป้อมปราการ", "Bastion Glyph"],
-	"ult_name_runeborn_greatsword": ["ผู้ทำลายรูน", "Runebreaker"],
-	"ult_name_runeborn_longbow": ["ห่าอักขระ", "Glyph Barrage"],
-	"ult_name_runeborn_magic": ["เอกภาวะอาคม", "Arcane Singularity"],
-	"ult_name_runeborn_default": ["รูนพิทักษ์", "Rune Ward"],
 }
-
-
-## A race ultimate's player-facing name from its vfx key ("race_ult/elf_magic"); `fallback` (the data name) when the
-## key has no entry.
-static func ultimate_name(vfx_key: String, fallback: String) -> String:
-	var key := "ult_name_" + vfx_key.trim_prefix("race_ult/")
-	return t(key) if STRINGS_RACE.has(key) else fallback
-
-
-## The race's mockup block (plate_color, rim_color, badge_text); {} for an unknown race.
-static func race_mockup(race_id: String) -> Dictionary:
-	var race = RaceData.load_default().races.get(race_id, {})
-	var mockup = race.get("mockup", {}) if race is Dictionary else {}
-	return mockup if mockup is Dictionary else {}
-
-
-static func _hex(text: String, fallback: Color) -> Color:
-	return Color.html(text) if Color.html_is_valid(text) else fallback
-
-
-## The race plate colour (mockup.plate_color, else the race colour).
-static func race_plate(race_id: String) -> Color:
-	return _hex(str(race_mockup(race_id).get("plate_color", "")), race_color(race_id))
-
-
-## The rim (mockup.rim_color): Runeborn's violet edge on its cyan plate. A rim equal to the plate = the leather edge.
-static func race_rim(race_id: String) -> Color:
-	var plate := race_plate(race_id)
-	var rim := _hex(str(race_mockup(race_id).get("rim_color", "")), plate)
-	return HUB_LEATHER_EDGE if rim.is_equal_approx(plate) else rim
-
-
-## The battle ground ring colour (3.8: gold / red / green / cyan = the plate colour).
-static func race_ring(race_id: String) -> Color:
-	return race_plate(race_id)
-
-
-static func race_letter(race_id: String) -> String:
-	var text := str(race_mockup(race_id).get("badge_text", ""))
-	return text if not text.is_empty() else race_id.left(1).to_upper()
-
-
-## Dark letter on a light plate, cream on a dark one.
-static func race_ink(race_id: String) -> Color:
-	return HUB_OUTLINE if race_plate(race_id).get_luminance() > RACE_INK_LUMA else HUB_CREAM
-
-
-static func race_name(race_id: String) -> String:
-	var key := "race_name_" + race_id
-	if STRINGS_RACE.has(key):
-		return t(key)
-	var race = RaceData.load_default().races.get(race_id, {})
-	return str(race.get("name", race_id.capitalize())) if race is Dictionary else race_id.capitalize()
-
-
-## Pair / Trio / Alliance / No synergy.
-static func synergy_name(kind: String) -> String:
-	return t("synergy_" + kind) if STRINGS_RACE.has("synergy_" + kind) else t("synergy_none")
-
-
-## The badge plate: race colour, rim, rounded square. `edge` in screen px.
-static func race_badge_box(race_id: String, edge: float) -> StyleBoxFlat:
-	return flat(race_plate(race_id), race_rim(race_id), maxf(1.0, edge * RACE_BADGE_LINE), edge * RACE_BADGE_RADIUS, 1.0, true)
-
-
-## The badge letter, sized to the badge (may go under FONT_MIN: it is a single glyph inside a coloured plate).
-static func race_badge_text(control: Control, race_id: String, edge: float) -> void:
-	style_text(control, 1, race_ink(race_id), 1.0, 0, "display")
-	control.add_theme_font_size_override("font_size", maxi(int(round(edge * RACE_BADGE_LETTER)), 8))
-
-
-## A race tile of the picker: parchment; the current race's rim in its colour, the pending choice in amber.
-static func race_tile(race_id: String, current: bool, pending: bool, s: float) -> StyleBoxFlat:
-	var edge: Color = race_plate(race_id) if current else (RACE_PICK_RING if pending else HUB_PAPER_EDGE)
-	return flat(HUB_PAPER, edge, RACE_TILE_LINE_ON if current or pending else RACE_TILE_LINE, RACE_TILE_RADIUS, s, true)
-
-
-## Skins a race tile button (normal, lighter hover, darker pressed, the hub focus ring).
-static func race_tile_button(button: Button, race_id: String, current: bool, pending: bool, s: float) -> void:
-	var normal := race_tile(race_id, current, pending, s)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = FRAME_LIGHT
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = PAPER_SHADOW
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("hover_pressed", pressed)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.add_theme_stylebox_override("focus", hub_focus(s, RACE_TILE_RADIUS))
-
-
-## A filled tray slot's plate: the race colour with its rim (the class emblem sits on it).
-## The synergy line's dark pill under the squad tray.
-static func hub_synergy_box(s: float) -> StyleBoxFlat:
-	return flat(HUB_PILL, HUB_GOLD_EDGE, 2.0, HUB_SYNERGY_H * 0.5, s)
-
-
-## The hub's small combo chip: cream parchment face, gold edge, brighter on hover, darker pressed; room at the left
-## for the linked state icons (drawn by the hub); green ink when the squad has combos.
-static func combo_chip_button(button: Button, s: float, icon_w: float, live: bool) -> void:
-	var r := COMBO_CHIP_H * 0.5
-	var normal := flat(PAPER, HUB_GOLD_EDGE, 2.0, r, s, true)
-	var hover := flat(Color("FFFBF2"), HUB_GOLD_EDGE.lightened(0.15), 3.0, r, s, true)
-	var pressed := flat(PAPER_SHADOW, HUB_GOLD_EDGE.darkened(0.2), 3.0, r, s)
-	for box in [normal, hover, pressed]:
-		box.content_margin_left = icon_w + 6.0 * s
-		box.content_margin_right = 12.0 * s
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("hover_pressed", pressed)
-	button.add_theme_stylebox_override("focus", hub_focus(s, r))
-	var ink := HUB_GOOD if live else HUB_INK
-	hub_fit(button, button.text, FONT_COMBO_CHIP, button.size.x - icon_w - 18.0 * s, ink, s)
-	for k in ["font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(k, ink)

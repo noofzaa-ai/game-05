@@ -69,14 +69,6 @@ static func start(journey_data: JourneyData, trip: Run, rules, loot, weapons: Ar
 
 
 ## The stage the player is about to play or is playing (1-based).
-## The squad's race synergy for this run (design/gdd/races-and-classes.md 3.5), read-only for the UI.
-## {"kind": "none", ...} for a trip that is not a squad (single profile, old saves).
-func synergy() -> Dictionary:
-	if run != null and run.has_method("synergy"):
-		return run.synergy()
-	return {"kind": "none", "race": "", "name": "", "text": "", "effects": []}
-
-
 func stage_number() -> int:
 	return mini(completed + 1, total_stages())
 
@@ -181,8 +173,8 @@ func loot_factor() -> float:
 func treasure_drop(what: String, trip = null, factor: float = -1.0) -> Dictionary:
 	var item = treasure_item(_rng_for(what, completed + 1))
 	# Race gear (design/gdd/race-gear-sets.md 3.12): a chest piece may become a race piece of a squad card.
-	var RaceDrops = load("res://logic/race_drops.gd")
-	item = RaceDrops.convert_piece(item_rules, item, RaceDrops.picks_for(run if trip == null else trip), RaceDrops.CHEST, waves_cleared if data.wave_mode else completed + 1, load("res://logic/gear_levels.gd").unlocked_level((run if trip == null else trip).profile))
+	var GearDrops = load("res://logic/gear_drops.gd")
+	item = GearDrops.convert_piece(item_rules, item, GearDrops.picks_for(run if trip == null else trip), GearDrops.CHEST, waves_cleared if data.wave_mode else completed + 1, load("res://logic/gear_levels.gd").unlocked_level((run if trip == null else trip).profile))
 	var pays := _rng_for(what + "-pays", completed + 1).randf() < (loot_factor() if factor < 0.0 else factor)
 	return {"gold": 0, "materials": {}, "items": [item] if pays else []}
 

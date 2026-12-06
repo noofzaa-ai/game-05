@@ -4,7 +4,7 @@ extends RefCounted
 ## 15 on both; a new zone with gear level 25 (fake table + fake catalog piece, no code change) adds 25; a missing value is 1.
 const GL := preload("res://logic/gear_levels.gd")
 const Zones := preload("res://logic/world_zones.gd")
-const RaceDrops := preload("res://logic/race_drops.gd")
+const RaceDrops := preload("res://logic/gear_drops.gd")
 const Loot := preload("res://logic/loot.gd")
 const Profile := preload("res://logic/profile.gd")
 const Commands := preload("res://logic/commands.gd")
@@ -176,7 +176,7 @@ func _sim_paths(ctx) -> void:
 		var got1 := 0
 		var got15 := 0
 		for s in 12:
-			var fx = preload("res://tests/test_race_passives.gd").squad(["viking", "elf", "elf"])
+			var fx = preload("res://tests/online_fixture.gd").squad_fight()
 			var sim = fx.sim
 			var player: int = sim.runs.keys()[0]
 			var prof = sim.runs[player].profile

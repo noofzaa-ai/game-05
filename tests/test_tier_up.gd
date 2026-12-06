@@ -1,6 +1,7 @@
 extends RefCounted
 ## Equipment tier-up (Boss 2026-11-16; design/gdd/race-gear-sets.md "Tier-up path"; logic/tier_up.gd; data/items/tier_up.json):
-## a level-1 starter piece becomes the level-15 piece of the card's race x class, keeping tier/durability ratio/refine/
+## a level-1 starter piece becomes the level-15 piece of the card's class (a weapon keeps its own gear art: an old player's
+## Viking-art longbow stays Viking art; races were removed Boss 2026-12-06), keeping tier/durability ratio/refine/
 ## sockets/substats; card level must reach the target's req_level; 2500 gold flat; the old substat Upgrade is gone.
 const Profile := preload("res://logic/profile.gd")
 const ItemSystem := preload("res://logic/item_system.gd")
@@ -10,7 +11,7 @@ const TierUp := preload("res://logic/tier_up.gd")
 const Runner := preload("res://server/profile/runner.gd")
 const CLASSES := ["sword_shield", "greatsword", "longbow", "magic"]
 const SLOTS := ["weapon", "shirt", "pants", "armband", "shoes"]
-const RACES := ["human", "viking", "elf", "runeborn"]
+const ARTS := ["human", "viking", "elf", "runeborn"]  ## the weapon gear art folders (the old races)
 const COST := 2500
 
 
@@ -24,8 +25,8 @@ func run(ctx) -> void:
 	_matrix(ctx, rules, camp, cosmetics, rng)
 	_main_stat(ctx, rules, camp, cosmetics, rng)
 	_gate_and_gold(ctx, rules, camp, cosmetics, rng)
-	_raceless(ctx, rules, camp, cosmetics, rng)
-	_worn_and_race_change(ctx, rules, camp, cosmetics, rng)
+	_new_player(ctx, rules, camp, cosmetics, rng)
+	_worn(ctx, rules, camp, cosmetics, rng)
 	_ineligible(ctx, rules, camp, cosmetics, rng)
 	_old_upgrade_gone(ctx, rules, camp, cosmetics, rng)
 	_runner(ctx, rules, camp, rng)
@@ -39,14 +40,13 @@ func _prep(rules, camp, rng, card_level: int = 15, gold: int = 100000):
 	var p = Profile.new_player(rules, camp, rng)
 	for card in CLASSES:
 		p.card_deck["cards"][card]["progress"] = {"level": card_level, "xp": 0}
-		CardDeck.set_race(p.card_deck, card, CardDeck.starter_race(card))  # a new card has no race until the player picks one
 	p.stash.gold = gold
 	return p
 
 
 ## A level-1 piece in the stash: a starter instance (id starter-*), `tier`, odd durability / refine / level / relic.
-func _starter_piece(rules, id: String, slot: String, tier: int, class_id: String, race: String):
-	var catalog_id: String = rules.catalog.race_piece(race, class_id, slot)
+func _starter_piece(rules, id: String, slot: String, tier: int, class_id: String, art: String):
+	var catalog_id: String = rules.catalog.class_piece(art, class_id, slot)
 	var item = ItemSystem.create_item(rules, id, slot, tier, RandomNumberGenerator.new(), "", catalog_id)
 	item.durability = item.max_durability * 0.37
 	item.refine_level = 3
@@ -61,7 +61,7 @@ func _data(ctx, rules) -> void:
 	ctx.check("tier-up data: enabled, flat 2500 gold, a path for the 5 slots", bool(cfg.get("enabled", false)) and int(cfg.get("cost_gold", 0)) == COST and (cfg.get("paths", {}) as Dictionary).size() == 5)
 	var ok := true
 	for slot in SLOTS:
-		ok = ok and (cfg["paths"] as Dictionary).has(slot) and rules.catalog.req_level(str(cfg["paths"][slot]).format({"race": "human", "class": "magic"})) == 15
+		ok = ok and (cfg["paths"] as Dictionary).has(slot) and rules.catalog.req_level(str(cfg["paths"][slot]).format({"art": "human", "class": "magic"})) == 15
 	ctx.check("tier-up data: every path lands on a level-15 catalog item", ok)
 	ctx.check("tier-up data: shield, back and boss accessories have no path", not (cfg["paths"] as Dictionary).has("offhand") and not (cfg["paths"] as Dictionary).has("back") and not (cfg["paths"] as Dictionary).has("ring"))
 
@@ -71,22 +71,20 @@ func _matrix(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 	var count := 0
 	var first_bad := ""
 	for card in CLASSES:
-		for race in RACES:
+		for race in ARTS:
 			for tier in 4:
 				var p = _prep(rules, camp, rng)
-				CardDeck.set_race(p.card_deck, card, race)
 				var state := _state(p, rules, camp, cosmetics)
 				for slot in SLOTS:
 					if slot == "weapon" and not CardDeck.class_data(card).has("weapon_families"):
 						continue
-					# The starter piece is of ANOTHER race on purpose: the weapon must become the CARD's race weapon.
-					var other: String = RACES[(RACES.find(race) + 1) % 4]
-					var piece = _starter_piece(rules, "starter-t-%s-%s-%d" % [card, slot, tier], slot, tier, card, other)
+					# A class weapon of any gear art keeps that art (an owned item never changes look); armour is class armour.
+					var piece = _starter_piece(rules, "starter-t-%s-%s-%d" % [card, slot, tier], slot, tier, card, race)
 					p.stash.add_item(piece)
 					var subs: Array = piece.substats.duplicate(true)
 					var gold_before: int = p.stash.gold
 					var res: Dictionary = Commands.apply(state, {"type": "tier_up", "item": piece.id, "card": card}, rng)
-					var want: String = rules.catalog.race_piece(race, card, slot)
+					var want: String = rules.catalog.class_piece(race, card, slot)
 					var good: bool = res.get("ok", false) and piece.item_id == want and piece.tier == tier and not piece.id.begins_with("starter-") \
 						and p.stash.gold == gold_before - COST and absf(piece.durability_ratio() - 0.37) < 0.001 and piece.refine_level == 3 and piece.level == 2 \
 						and piece.upgrade_count == 2 and piece.substats == subs and p.stash.items.has(piece) and piece.slot == slot
@@ -98,7 +96,7 @@ func _matrix(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 						all_ok = false
 						if first_bad.is_empty():
 							first_bad = "%s/%s/tier%d/%s -> %s %s" % [card, race, tier, slot, piece.item_id, str(res)]
-	ctx.check("tier-up: lv15 item for 4 tiers x 5 slots x 4 classes x 4 races, tier/durability/refine/substats kept, gold exact (%d cases) %s" % [count, first_bad], all_ok and count >= 4 * 4 * 4 * 5 - 4 * 4)
+	ctx.check("tier-up: lv15 item for 4 tiers x 5 slots x 4 classes x 4 weapon arts, tier/durability/refine/substats kept, gold exact (%d cases) %s" % [count, first_bad], all_ok and count >= 4 * 4 * 4 * 5 - 4 * 4)
 
 
 ## PO placeholder (data/items/tier_up.json level_stat_mul): a non-starter level-15 piece has its MAIN stat x1.5, a starter x1.0.
@@ -111,7 +109,7 @@ func _main_stat(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void
 		for slot in SLOTS:
 			for tier in 4:
 				var p = _prep(rules, camp, rng)
-				var piece = _starter_piece(rules, "starter-m-%s-%s-%d" % [card, slot, tier], slot, tier, card, CardDeck.starter_race(card))
+				var piece = _starter_piece(rules, "starter-m-%s-%s-%d" % [card, slot, tier], slot, tier, card, CardDeck.gear_art(card))
 				p.stash.add_item(piece)
 				var before: float = piece.main_value(rules)
 				var totals_before: Dictionary = piece.stat_totals(rules)
@@ -158,25 +156,24 @@ func _gate_and_gold(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> 
 	ctx.check("tier-up: unknown item is refused (item_not_owned)", no_card.get("error", "") == "item_not_owned")
 
 
-func _raceless(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
-	var p = Profile.new_player(rules, camp, rng)  # a brand new player: cards have no race yet
+func _new_player(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
+	var p = Profile.new_player(rules, camp, rng)  # a brand new player (no race pick exists any more: every card can tier up)
 	p.card_deck["cards"]["magic"]["progress"] = {"level": 15, "xp": 0}
 	p.stash.gold = COST
-	var piece = _starter_piece(rules, "starter-raceless", "weapon", 0, "magic", "human")
+	var piece = _starter_piece(rules, "starter-new", "weapon", 0, "magic", "runeborn")
 	p.stash.add_item(piece)
-	var res: Dictionary = Commands.apply(_state(p, rules, camp, cosmetics), {"type": "tier_up", "item": "starter-raceless", "card": "magic"}, rng)
-	ctx.check("tier-up: a card without a race is refused (no_card)", res.get("error", "") == "no_card" and piece.id == "starter-raceless")
+	var res: Dictionary = Commands.apply(_state(p, rules, camp, cosmetics), {"type": "tier_up", "item": "starter-new", "card": "magic"}, rng)
+	ctx.check("tier-up: a new player's card tiers up at once (%s)" % str(res.get("error", "")), res.get("ok", false) and piece.item_id == "race_runeborn_magic_weapon" and not piece.id.begins_with("starter-"))
 
 
-func _worn_and_race_change(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
+func _worn(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 	var p = _prep(rules, camp, rng)
 	var state := _state(p, rules, camp, cosmetics)
 	var worn = p.loadout_of("longbow").item_at("weapon", 0)
 	var old_id: String = worn.id
 	ctx.check("tier-up: the new player's weapon is a starter piece", old_id.begins_with("starter-"))
-	CardDeck.set_race(p.card_deck, "longbow", "elf")
 	var res: Dictionary = Commands.apply(state, {"type": "tier_up", "item": old_id}, rng)
-	ctx.check("tier-up: a worn piece needs no card, becomes the weapon of the card's CURRENT race, stays worn", res.get("ok", false) and p.loadout_of("longbow").item_at("weapon", 0) == worn and worn.item_id == "race_elf_longbow_weapon" and worn.weapon_type == "longbow")
+	ctx.check("tier-up: a worn piece needs no card, becomes the class weapon, stays worn", res.get("ok", false) and p.loadout_of("longbow").item_at("weapon", 0) == worn and worn.item_id == "race_elf_longbow_weapon" and worn.weapon_type == "longbow")
 	var bare: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "shoes", "magic")}, rng)
 	ctx.check("tier-up: a stash piece without a card is refused (no_card)", bare.get("error", "") == "no_card")
 	var stranger: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "pants", "magic"), "card": "ghost"}, rng)
@@ -244,7 +241,6 @@ func _runner(ctx, rules, camp, rng: RandomNumberGenerator) -> void:
 	var made := runner.execute({"v": 1, "state": null, "seed": "abcdef012345678", "name": "", "command": null})
 	var p = Profile.from_dict(made.profile, runner.rules, runner.camp)
 	p.card_deck["cards"]["magic"]["progress"] = {"level": 15, "xp": 0}
-	CardDeck.set_race(p.card_deck, "magic", "human")
 	p.stash.gold = 5000
 	var piece = _starter_piece(runner.rules, "starter-run", "shoes", 3, "magic", "viking")
 	p.stash.add_item(piece)

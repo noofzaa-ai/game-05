@@ -25,7 +25,7 @@ func run(ctx) -> void:
 	var rules := ItemRulesLoader.load_default()
 	ctx.check("the rule book with the catalog is valid %s" % [rules.errors], rules.is_valid())
 	var catalog = rules.catalog
-	ctx.check("the catalog has the model team's weapons and clothing (%d items, %d sets)" % [catalog.items.size(), catalog.sets.size()], catalog.items.size() >= 41 and catalog.sets.size() >= 4)
+	ctx.check("the catalog has the model team's weapons and clothing (%d items, %d sets)" % [catalog.items.size(), catalog.sets.size()], catalog.items.size() >= 41 and catalog.sets.size() >= 3)  # (the 4 race sets were removed 2026-12-06; the boss sets remain
 	var not_english: Array[String] = []
 	for item_id in catalog.items:
 		var name: String = catalog.items[item_id]["name"]

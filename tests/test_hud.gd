@@ -1,5 +1,5 @@
 extends RefCounted
-## Tests the in-stage HUD: key hints match the real controls, the ultimate names its real key,
+## Tests the in-stage HUD: key hints match the real controls (no ultimate gauge or icon any more),
 ## nothing overlaps in the desktop and the compact (phone) layout, and the HUD never takes clicks.
 
 const CombatDataLoader := preload("res://logic/combat_data_loader.gd")
@@ -51,21 +51,16 @@ func run(ctx) -> void:
 	ctx.root.add_child(hud)
 	await ctx.process_frame
 	hud.set_help("")
-	ctx.check("the skill icons show F / C / 1 / 2", hud._icons["guard"]["key"].text == "F" and hud._icons["dodge"]["key"].text == "C"
-		and hud._icons["special"]["key"].text == "1" and hud._icons["ultimate"]["key"].text == "2")
+	ctx.check("the skill icons show F / C / 1 and no ultimate", hud._icons["guard"]["key"].text == "F" and hud._icons["dodge"]["key"].text == "C"
+		and hud._icons["special"]["key"].text == "1" and not hud._icons.has("ultimate") and not "_gauge" in hud)
 
-	player.gauge = float(data.rules["ultimate_gauge_max"])
 	hud.update_from(player, data, 3, "Camera 8: High", "Bag 2/12    Gold 40")
-	ctx.check("a full ultimate says READY with its real key (%s)" % hud._gauge["label"].text, hud._gauge["label"].text.contains("READY") and hud._gauge["label"].text.contains("[2]"))
 	ctx.check("the trip line shows enemies, bag and gold (%s)" % hud._trip.text, hud._trip.text.contains("Enemies  3") and hud._trip.text.contains("Bag 2/12") and hud._trip.text.contains("Gold 40"))
-	player.gauge = 0.0
-	hud.update_from(player, data, 3, "Camera 8: High", "")
-	ctx.check("an empty ultimate is shown charging (dim), not as an error (red)", hud._icons["ultimate"]["root"].color.r < 0.2)
 
 	# Desktop layout: banner, bars, trip line, combo and icons stay apart and on screen.
 	var area: Vector2 = hud._root.size
 	var banner := _rect(hud._skill_banner, Hud.BANNER_SIZE)
-	var blocks := {"HP bar": _rect(hud._hp["back"]), "stamina bar": _rect(hud._energy["back"]), "ultimate bar": _rect(hud._gauge["back"]), "trip line": _rect(hud._trip)}
+	var blocks := {"HP bar": _rect(hud._hp["back"]), "stamina bar": _rect(hud._energy["back"]), "trip line": _rect(hud._trip)}
 	var clear := true
 	for name in blocks:
 		if banner.intersects(blocks[name]):

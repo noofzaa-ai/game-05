@@ -57,7 +57,7 @@ var starter_shield_kit_version := 0  ## 1 = the offhand starter shield was grant
 var starter_kit_version := 0
 const STARTER_KIT_VERSION := 3
 var beta_kit_version := 0
-## 2 = the old per-run skill tree was turned into card levels (logic/skill_tree.gd migrate_old_builds, skill-tree.md 5).
+## 2 = the old per-run skill tree was turned into card levels (migrate_old_builds below, skill-tree.md 5).
 var tree_migration_version := 0
 ## One-time migration flags {id: true} and their compact removal logs (logic/gear_purge.gd). A missing key = not run yet.
 var migrations: Dictionary = {}
@@ -218,10 +218,10 @@ func wear_problem(card: String, item: Item, item_rules: ItemRules) -> String:
 	return slot_problem(id, item, item_rules, CardProgress.level_of(card_deck, id))
 
 
-## The catalog item every class card that can use the offhand slot starts with: its race's shield (Boss 2026-11-13;
-## data/items/starter_kits.json "offhand", {race} = the card's race). "" when the kit or the catalog has none.
-static func starter_shield(item_rules: ItemRules, race: String) -> String:
-	var id := str(starter_kits().get("offhand", "")).format({"race": race})
+## The catalog item every class card that can use the offhand slot starts with: its class shield (Boss 2026-11-13;
+## data/items/starter_kits.json "offhand", {art} = the class gear art). "" when the kit or the catalog has none.
+static func starter_shield(item_rules: ItemRules, card: String) -> String:
+	var id := str(starter_kits().get("offhand", "")).format({"art": CardDeck.gear_art(card)})
 	return id if not id.is_empty() and not item_rules.catalog.entry(id).is_empty() else ""
 
 
@@ -237,7 +237,7 @@ func ensure_starter_shields(item_rules: ItemRules) -> void:
 			continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("starter-offhand-v1-" + card)
-		var shield_id := starter_shield(item_rules, CardDeck.gear_race(card_deck, card))
+		var shield_id := starter_shield(item_rules, card)
 		if shield_id.is_empty():
 			continue
 		var shield = ItemSystem.create_item(item_rules, "starter-offhand-v1-" + card, "offhand", 0, rng, "", shield_id)
@@ -263,8 +263,8 @@ func ensure_starter_cards(item_rules: ItemRules) -> void:
 const STARTER_KITS_PATH := "res://data/items/starter_kits.json"
 
 
-## data/items/starter_kits.json: {"tier": tier id, "kits": {class: {slot: catalog item id with {race}}}, "offhand": id
-## with {race}}; {} if missing.
+## data/items/starter_kits.json: {"tier": tier id, "kits": {class: {slot: catalog item id with {art}}}, "offhand": id
+## with {art}}; {} if missing ({art} = the class gear art, logic/card_deck.gd gear_art).
 static func starter_kits() -> Dictionary:
 	if not FileAccess.file_exists(STARTER_KITS_PATH):
 		return {}
@@ -273,7 +273,7 @@ static func starter_kits() -> Dictionary:
 
 
 ## One-time white starter outfit for old saves (starter_kit_version 3, race-gear-sets.md 3.3; Boss 2026-11-13):
-## each class card gets its race's starter outfit (else the class kit piece) in its EMPTY slots only (worn gear is
+## each class card gets its class starter outfit in its EMPTY slots only (worn gear is
 ## never replaced or downgraded). A worn weapon the class can no longer hold (an old blade on a greatsword/longbow/
 ## magic card) goes to the stash first, so the class weapon takes its place. Runs once; a slot emptied later stays empty.
 func ensure_starter_kit_v2(item_rules: ItemRules) -> void:
@@ -309,8 +309,7 @@ func stash_wrong_class_armour(item_rules: ItemRules) -> int:
 	return moved
 
 
-## Puts the starter pieces into the empty slots of `card`: the white race starter outfit of the card's race
-## (catalog race_<race>_<class>_<slot>, Boss 2026-11-13).
+## Puts the starter pieces into the empty slots of `card`: the white class starter outfit (data/items/starter_kits.json).
 ## Ids "starter-kit-v3-<class>-<slot>"; each piece is rolled with a fixed seed per class and slot, so every
 ## authority makes the same items. A piece whose id the account already holds anywhere is skipped.
 func _fill_starter_kit(item_rules: ItemRules, card: String) -> void:
@@ -338,7 +337,7 @@ func _fill_starter_kit(item_rules: ItemRules, card: String) -> void:
 		var id := "starter-kit-v3-%s-%s" % [card, slot_id]
 		if owned.has(id):
 			continue
-		var piece := starter_piece(item_rules, card, slot_id, CardDeck.gear_race(card_deck, card))
+		var piece := starter_piece(item_rules, card, slot_id)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
 		var item = ItemSystem.create_item(item_rules, id, slot_id, tier, rng, "", piece)
@@ -346,11 +345,11 @@ func _fill_starter_kit(item_rules: ItemRules, card: String) -> void:
 			worn.equip(item)
 
 
-## The catalog item a new `card` of `race` starts with in `slot_id` (starter_kits.json kits, {race} filled in);
+## The catalog item a new `card` starts with in `slot_id` (starter_kits.json kits, {art} = the class gear art);
 ## "" for none or an id the catalog does not have.
-static func starter_piece(item_rules: ItemRules, card: String, slot_id: String, race: String) -> String:
+static func starter_piece(item_rules: ItemRules, card: String, slot_id: String) -> String:
 	var kit: Dictionary = starter_kits().get("kits", {}).get(card, {})
-	var id := str(kit.get(slot_id, "")).format({"race": race, "class": card, "slot": slot_id})
+	var id := str(kit.get(slot_id, "")).format({"art": CardDeck.gear_art(card), "class": card, "slot": slot_id})
 	return id if not id.is_empty() and not item_rules.catalog.entry(id).is_empty() else ""
 
 
@@ -380,7 +379,7 @@ func refund_removed_slots(item_rules: ItemRules) -> int:
 
 
 ## The old one-time spare blade (blade_01) is gone with the legacy items (Boss 2026-11-13): every class card gets its
-## race weapon from the starter kit instead. Only the flag is set, so an old save never receives the retired grant.
+## class weapon from the starter kit instead. Only the flag is set, so an old save never receives the retired grant.
 func ensure_starter_weapons(_item_rules: ItemRules, _rng: RandomNumberGenerator) -> void:
 	starter_weapon_kit_version = maxi(starter_weapon_kit_version, 1)
 
@@ -478,6 +477,30 @@ func to_dict() -> Dictionary:
 	return out
 
 
+## The old per-run skill build (v1 skill_build {v, start, allocated, skills}) becomes card levels, once
+## (design/gdd/skill-tree.md 5): n = old allocated nodes not counting the free start node (0..OLD_MAX_POINTS), card level =
+## max(level, 1 + n) with xp 0. (It also used to give the card an empty per-card skill tree; that tree was removed,
+## Boss 2026-12-06.) Returns {card: {"old_nodes", "level"}} for the cards that had an old build.
+const OLD_MAX_POINTS := 12  ## the deleted skill-build system's max_points
+
+
+static func migrate_old_builds(old_builds: Dictionary, deck: Dictionary) -> Dictionary:
+	var report := {}
+	for card in old_builds:
+		var build = old_builds[card]
+		var entry = deck.get("cards", {}).get(card)
+		if not build is Dictionary or not entry is Dictionary:
+			continue
+		var start := "start_" + str(build.get("start", ""))
+		var allocated: Array = build.get("allocated", []) if build.get("allocated") is Array else []
+		var n := clampi(allocated.filter(func(id): return str(id) != start).size(), 0, OLD_MAX_POINTS)
+		var level := maxi(CardProgress.level_of(deck, str(card)), mini(1 + n, CardProgress.max_level()))
+		if level > CardProgress.level_of(deck, str(card)):
+			entry[CardProgress.PROGRESS] = {"level": level, "xp": 0}
+		report[str(card)] = {"old_nodes": n, "level": level}
+	return report
+
+
 ## The tutorial block of an account that finished (or predates) the tutorial.
 static func done_tutorial() -> Dictionary:
 	return {"version": 1, "step": "done", "tour_done": true, "unlock_seen": true}
@@ -558,7 +581,7 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 		p.card_gear["sword_shield"] = {"loadout": worn}
 		old_builds["sword_shield"] = d.get("skill_build")
 	p.refund_removed_slots(item_rules)  # Boss 2026-11-13: hat items (slot removed) -> gold at sell price, once
-	# Boss 2026-11-13: legacy items -> race pieces of the same slot and tier, upgrades and substats kept (once; idempotent).
+	# Boss 2026-11-13: legacy items -> class pieces of the same slot and tier, upgrades and substats kept (once; idempotent).
 	# Before the starter kit below, so a converted worn piece still counts as worn and the kit fills only empty slots.
 	p.legacy_item_version = maxi(0, int(d.get("legacy_item_version", 0)))
 	preload("res://logic/legacy_items.gd").convert_profile(p, item_rules)
@@ -570,7 +593,7 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 	p.ensure_starter_shields(item_rules)  # old saves: the Sword & Shield card gets its starter shield once
 	p.tree_migration_version = maxi(0, int(d.get("tree_migration_version", 0)))
 	if p.tree_migration_version < 2:  # once: old per-run tree points become card levels (skill-tree.md 5)
-		preload("res://logic/skill_tree.gd").migrate_old_builds(old_builds, p.card_deck)
+		migrate_old_builds(old_builds, p.card_deck)
 		p.tree_migration_version = 2
 	# Boss 2026-11-17: level-15 gear already dropped is purged once (logic/gear_purge.gd). Last, so refilled starters are sound.
 	if d.get("migrations") is Dictionary:

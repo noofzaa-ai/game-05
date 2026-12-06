@@ -28,9 +28,7 @@ func run() -> void:
 	var game_state = root.get_node("GameState")
 	game_state.ensure_profile()
 	var deck: Dictionary = game_state.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		deck["cards"][pair[0]]["race"] = pair[1]
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	seed(7)
 	game_state.start_journey(game_state.DEFAULT_JOURNEY, 7)
 	await _frames(420)
@@ -41,42 +39,25 @@ func run() -> void:
 	var tag := "%dx%d" % [size.x, size.y]
 	var hud = stage.get("_hud")
 	var panel = stage.get("_squad_panel")
-	var moment = stage.get("_combo_moment")
-	var fight = stage.get("_combo_fight")
 	var numbers = stage.get("_combat_numbers")
 	var session = stage.get("_session")
-	var ids: Array = panel.get("_order")
 	var enemy := -1
 	for id in session.fighters:
 		if session.fighters[id].team != "player" and session.fighters[id].is_alive():
 			enemy = int(id)
 			break
-	# 1 race ultimates on the squad cards (all three at once: the worst case)
-	var ults := [["Commander's Call", "human"], ["Ragnarok Whirl", "viking"], ["Guardian Seedshot", "elf"]]
-	for i in mini(ids.size(), 3):
-		panel.ultimate_callout(int(ids[i]), ults[i][0], ults[i][1])
+	# 2 a skill name banner on the HUD
+	hud.show_skill_banner("Breaker Slam")
 	await _wait(0.3)
-	await _shot(shots, tag + "_1_ult_cards")
-	await _wait(1.3)
-	# 2 a lone fighter's ultimate (the HUD banner)
-	hud.show_skill_banner("Ragnarok Whirl")
-	await _wait(0.3)
-	await _shot(shots, tag + "_2_lone_ult")
+	await _shot(shots, tag + "_2_banner")
 	await _wait(1.4)
-	# 3 a combo: partner cast, the payoff twice (x2), the counter and combo damage numbers over the target
-	moment.on_event({"type": "skill_cast", "class_skill": true, "skill": "shield_rush", "player": int(ids[0])})
-	var ev := {"type": "combo", "attacker": int(ids[1]), "target": enemy, "skill": "reaping_arc", "states": ["stagger", "sunder"]}
-	for k in 3:
-		fight.on_combo(ev)
-	moment.on_event(ev)
-	moment.on_event(ev)
+	# 3 damage numbers over an enemy (normal and crit)
 	if enemy >= 0:
 		var at: Vector3 = session.bodies[enemy].position
-		numbers.show_amount(at, 486, numbers.COMBO)
-		numbers.show_amount(at + Vector3(0.6, 0, 0), 312, numbers.COMBO)
+		numbers.show_amount(at, 486, 1)
 		numbers.show_amount(at + Vector3(-0.8, 0, 0.3), 57, 0)
 	await _wait(0.35)
-	await _shot(shots, tag + "_3_combo")
+	await _shot(shots, tag + "_3_numbers")
 	await _wait(1.6)
 	# 4 wave banners
 	hud.show_skill_banner("Wave 3")
@@ -92,15 +73,9 @@ func run() -> void:
 	await _wait(0.2)
 	await _shot(shots, tag + "_6_stage_clear")
 	hud.set_banner("")
-	# 8 Thai: the longest ultimate names on the cards + a Thai skill banner + a Thai combo (CardTokens.language = th)
+	# 8 Thai: a Thai loot line + a Thai skill banner (CardTokens.language = th)
 	CardTokens.language = "th"
 	hud.add_loot("+1 ดาบใหญ่บุปผาทองคำแห่งรุ่งอรุณ Lv 15", Color(1, 0.77, 0.3))
-	var thai := [["วังวนแร็กนาร็อก", "viking"], ["ห่าศรเพชฌฆาต", "viking"], ["เอกภาวะอาคม", "runeborn"]]
-	for i in mini(ids.size(), 3):
-		panel.ultimate_callout(int(ids[i]), thai[i][0], thai[i][1])
-	moment.on_event({"type": "combo", "attacker": int(ids[1]), "target": enemy, "skill": "starfall", "states": ["cluster"]})
-	if enemy >= 0:
-		numbers.show_amount(session.bodies[enemy].position, 742, numbers.COMBO)
 	await _wait(0.3)
 	await _shot(shots, tag + "_8_thai")
 	await _wait(1.6)

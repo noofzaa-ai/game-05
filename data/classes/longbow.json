@@ -1,6 +1,8 @@
 {
  "_comment": "One file per class. All classes share the studio05 base body; a class is an animation set plus how our moves map onto its clips. 'animations' is the GLB the clips are read from (same 102-joint rig as the body files), 'clip_marks' its timing marks. weapon_visible/weapon_scale/off_hand: what the hands hold for the look (the combat 'weapon' id keeps owning the stats). Advance (travel) distances live in the weapon's overrides in data/combat/weapons.json.",
  "id": "longbow",
+ "_gear_art": "The art folder of this class gear (art/weapons/race_<gear_art>/, art/armor/race_<gear_art>/, the {race} placeholder in catalog paths): the files were delivered per old race and keep their folders. Not a race: races were removed (Boss 2026-12-06). Read by logic/card_deck.gd gear_art().",
+ "gear_art": "elf",
  "weapon": "longbow",
  "weapon_families": [
   "longbow"
@@ -88,35 +90,5 @@
     }
    ]
   }
- ],
- "_gauge": "GDD races-and-classes 3.10.2: this class's multipliers on the shared race gauge rule (data/races/rules.json gauge, formula 4.7), read by logic/race_passives.gd.",
- "gauge": {
-  "dealt": 1.0,
-  "taken": 0.6,
-  "support": 1.0
- },
- "_skill_tree": "Class branch of the card skill tree (design/gdd/skill-tree.md 3.1, 3.8): 16 nodes T1..T4, validated by logic/skill_tree_data.gd against data/skill_tree/rules.json. excl = OR pair id. Numbers are placeholders.",
- "skill_tree": {"skills": [
-   "heartseeker_shot",
-   "pinning_shot",
-   "rapid_fire",
-   "vault_shot"
-  ], "nodes": [
-  {"id": "lb_t1_pierce", "tier": 1, "type": "minor", "cost": 1, "excl": "", "name": "Marked Line", "text": "Heartseeker pierces, and every enemy it passes through gets Hunter's Mark (`sunder`).", "icon": "res://art/ui/skill_tree/icons/lb_t1_pierce.png", "effects": [{"type": "skill_upgrade", "skill": "heartseeker_shot", "mods": [{"stat": "pierce", "op": 2, "value": 3}, {"stat": "sunder", "op": 2, "value": 7.0}]}]},
-  {"id": "lb_t1_trap", "tier": 1, "type": "minor", "cost": 1, "excl": "", "name": "Light Feet", "text": "Vault Shot distance 4 -> 5 m and `slow` 3 -> 4 s.", "icon": "res://art/ui/skill_tree/icons/lb_t1_trap.png", "effects": [{"type": "skill_upgrade", "skill": "vault_shot", "mods": [{"stat": "distance", "op": 2, "value": 5.0}, {"stat": "slow", "op": 2, "value": 4.0}]}]},
-  {"id": "lb_t1_lance", "tier": 1, "type": "minor", "cost": 1, "excl": "", "name": "Deep Pin", "text": "Pinning Shot `shock` 1.5 -> 2.25 s.", "icon": "res://art/ui/skill_tree/icons/lb_t1_lance.png", "effects": [{"type": "skill_upgrade", "skill": "pinning_shot", "mods": [{"stat": "shock", "op": 2, "value": 2.25}]}]},
-  {"id": "lb_t1_chain", "tier": 1, "type": "minor", "cost": 1, "excl": "", "name": "Hunter's Rhythm", "text": "Rapid Fire 4 -> 5 arrows. Arrows retarget to marked enemies first.", "icon": "res://art/ui/skill_tree/icons/lb_t1_chain.png", "effects": [{"type": "skill_upgrade", "skill": "rapid_fire", "mods": [{"stat": "arrows", "op": 2, "value": 5}, {"stat": "marked_first", "op": 2, "value": 1.0}]}]},
-  {"id": "lb_t2_pierce_a", "tier": 2, "type": "major", "cost": 2, "excl": "lb_pierce", "name": "Split Volley", "text": "+2 arrows in a +-15 degree cone, dmg x0.7.", "icon": "res://art/ui/skill_tree/icons/lb_t2_pierce_a.png", "effects": [{"type": "skill_upgrade", "skill": "heartseeker_shot", "mods": [{"stat": "projectile_count", "op": 0, "value": 2}, {"stat": "damage", "op": 1, "value": 0.7}]}]},
-  {"id": "lb_t2_pierce_b", "tier": 2, "type": "major", "cost": 2, "excl": "lb_pierce", "name": "Heavy Draw", "text": "dmg x1.5, cast x1.6.", "icon": "res://art/ui/skill_tree/icons/lb_t2_pierce_b.png", "effects": [{"type": "skill_upgrade", "skill": "heartseeker_shot", "mods": [{"stat": "damage", "op": 1, "value": 1.5}, {"stat": "cast_time", "op": 1, "value": 1.6}]}]},
-  {"id": "lb_t2_trap_a", "tier": 2, "type": "major", "cost": 2, "excl": "lb_trap", "name": "Smoke Vault", "text": "the take-off spot leaves a 2 s `slow` cloud r2 m (one-shot apply).", "icon": "res://art/ui/skill_tree/icons/lb_t2_trap_a.png", "effects": [{"type": "skill_upgrade", "skill": "vault_shot", "mods": [{"stat": "smoke_radius", "op": 2, "value": 2.0}, {"stat": "smoke_slow", "op": 2, "value": 2.0}]}]},
-  {"id": "lb_t2_trap_b", "tier": 2, "type": "major", "cost": 2, "excl": "lb_trap", "name": "Parting Shot", "text": "the landing shot applies `bleed`, dmg x1.2.", "icon": "res://art/ui/skill_tree/icons/lb_t2_trap_b.png", "effects": [{"type": "skill_upgrade", "skill": "vault_shot", "mods": [{"stat": "damage", "op": 1, "value": 1.2}], "status": "bleed"}]},
-  {"id": "lb_t2_lance_a", "tier": 2, "type": "major", "cost": 2, "excl": "lb_lance", "name": "Through Pin", "text": "Pinning Shot pierces +2 and pins each target hit, dmg x0.9.", "icon": "res://art/ui/skill_tree/icons/lb_t2_lance_a.png", "effects": [{"type": "skill_upgrade", "skill": "pinning_shot", "mods": [{"stat": "pierce", "op": 0, "value": 2}, {"stat": "damage", "op": 1, "value": 0.9}]}]},
-  {"id": "lb_t2_lance_b", "tier": 2, "type": "major", "cost": 2, "excl": "lb_lance", "name": "Quickdraw", "text": "cast x0.7, dmg x0.85.", "icon": "res://art/ui/skill_tree/icons/lb_t2_lance_b.png", "effects": [{"type": "skill_upgrade", "skill": "pinning_shot", "mods": [{"stat": "cast_time", "op": 1, "value": 0.7}, {"stat": "damage", "op": 1, "value": 0.85}]}]},
-  {"id": "lb_t2_chain_a", "tier": 2, "type": "major", "cost": 2, "excl": "lb_chain", "name": "Spread Fire", "text": "arrows alternate between the target and the next nearest enemy, dmg x0.85.", "icon": "res://art/ui/skill_tree/icons/lb_t2_chain_a.png", "effects": [{"type": "skill_upgrade", "skill": "rapid_fire", "mods": [{"stat": "alternate", "op": 2, "value": 1.0}, {"stat": "damage", "op": 1, "value": 0.85}]}]},
-  {"id": "lb_t2_chain_b", "tier": 2, "type": "major", "cost": 2, "excl": "lb_chain", "name": "Staggering Fire", "text": "the last arrow applies `stun` 0.5 s.", "icon": "res://art/ui/skill_tree/icons/lb_t2_chain_b.png", "effects": [{"type": "skill_upgrade", "skill": "rapid_fire", "mods": [{"stat": "last_stun", "op": 2, "value": 0.5}]}]},
-  {"id": "lb_t3_a", "tier": 3, "type": "major", "cost": 2, "excl": "", "name": "Deep Mark", "text": "Hunter's Mark lasts +3 s and also applies `weaken`.", "icon": "res://art/ui/skill_tree/icons/lb_t3_a.png", "effects": [{"type": "signature_mod", "mark_duration_add": 180.0, "extra_actions": [{"action": "apply_status", "status": "weaken", "target": "target"}]}]},
-  {"id": "lb_t3_b", "tier": 3, "type": "major", "cost": 2, "excl": "", "name": "Pack Hunt", "text": "Allies deal +10% damage to marked targets (the squad focus-fires harder).", "icon": "res://art/ui/skill_tree/icons/lb_t3_b.png", "effects": [{"type": "mechanic", "id": "pack_hunt", "marked_damage_mul": 1.1}]},
-  {"id": "lb_t4_a", "tier": 4, "type": "capstone", "cost": 3, "excl": "lb_capstone", "name": "Deadeye", "text": "Every 4th basic shot on a marked target is a forced crit that also pierces.", "icon": "res://art/ui/skill_tree/icons/lb_t4_a.png", "effects": [{"type": "mechanic", "id": "deadeye", "every_n": 4}]},
-  {"id": "lb_t4_b", "tier": 4, "type": "capstone", "cost": 3, "excl": "lb_capstone", "name": "Skirmisher", "text": "`kite_distance` 3 → 5 m and dodge cooldown ×0.6. After each dodge, the next skill casts instantly (cast time 0).", "icon": "res://art/ui/skill_tree/icons/lb_t4_b.png", "effects": [{"type": "pilot_mod", "kite_distance": 5.0}, {"type": "mechanic", "id": "skirmisher", "dodge_cd_mul": 0.6}]}
- ]}
+ ]
 }

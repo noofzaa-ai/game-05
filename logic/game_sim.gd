@@ -25,7 +25,7 @@ const LootData := preload("res://logic/loot_data.gd")
 const Run := preload("res://logic/run.gd")
 const SquadMember := preload("res://logic/squad_member.gd")
 const Wear := preload("res://logic/wear.gd")
-const RacePassives := preload("res://logic/race_passives.gd")
+const ClassPassives := preload("res://logic/class_passives.gd")
 const BossProcs := preload("res://logic/boss_procs.gd")
 const ClassSkills := preload("res://logic/class_skills/engine.gd")
 const ClassSkillUse := preload("res://logic/class_skills/use_rules.gd")
@@ -47,7 +47,7 @@ var skill_system = null  ## Old skill-build runtime: deleted (class-skills.md, B
 
 var item_rules: ItemRules  ## with loot_data: monsters drop loot and gear wears (see attach_run)
 var loot_data: LootData
-## The wave a kill's race-gear drop counts as (logic/race_drops.gd): -1 = the local wave counter (_waves_released + 1);
+## The wave a kill's class-gear drop counts as (logic/gear_drops.gd): -1 = the local wave counter (_waves_released + 1);
 ## the online room sets it, because it spawns each goblin wave itself.
 var reward_wave := -1
 var loot_factor := 1.0  ## loot by squad size (Boss 2026-11-12): set by Journey.populate from JourneyData.loot_for
@@ -128,8 +128,7 @@ func attach_run(id: int, run: Run, rules: ItemRules, loot: LootData) -> void:
 	item_rules = rules
 	loot_data = loot
 	runs[id] = run
-	RacePassives.attach(fighters[id], run)  # a squad card: its race x class passive + the squad synergy (GDD races 3.4-3.5)
-	RacePassives.RaceUltimates.register_move(combat, fighters[id])  # its synthetic <race>_<class>_ultimate move (3.10.3)
+	ClassPassives.attach(fighters[id], run)  # a squad card: its class signature (+ solo block when alone)
 	fighters[id].style = run.loadout().weapon_style(combat.styles.keys())  # the weapon decides the fighting style
 	_apply_class_style(id)
 	_refresh_run_stats(id)
@@ -302,15 +301,8 @@ func tick(prediction_player: int = -1) -> void:
 					attack_slots -= 1
 			else:
 				input = _with_aim_assist(fighter, body, input,id)
-				# Race ultimates (GDD races 3.10.6): a squad card's ultimate press starts its race ultimate, never the
-				# weapon style's. Prediction leaves it to the authority.
-				var race_ult: bool = input.ultimate and RacePassives.owns_gauge(fighter) and not fighter.race_state.get("ultimate", {}).is_empty()
-				if race_ult:
-					input = input.duplicate_input()
-					input.ultimate = false
-					if prediction_player < 0 and RacePassives.RaceUltimates.start(self, id):
-						input = SimInput.new()
-				# Players cast class skills by slot (class-skills.md); the old weapon special/ultimate buttons are off.
+				# Players cast class skills by slot (class-skills.md); the old weapon special/ultimate buttons are off
+				# (ultimates were removed, Boss 2026-12-06: the wire's ultimate bit is ignored).
 				input = input.duplicate_input()
 				input.special = false
 				input.ultimate = false
@@ -343,11 +335,10 @@ func tick(prediction_player: int = -1) -> void:
 		projectiles = _ranged["projectiles"]
 		areas = _ranged["areas"]
 		Combat.resolve_hits(fighters, bodies, combat, rng, events,melee_target_boxes)
-		ClassSkills.Combos.step(self)  # cross-class combo states: count down, Intercept daze (logic/class_skills/combos.gd)
 		ClassSkills.step(self)  # class skills: travel, releases, counters, orbs (logic/class_skills/engine.gd)
 		BossProcs.step(self)  # boss-drop pieces: status-on-hit procs of this tick's landed hits (own RNG streams)
 		_release_waves()
-		RacePassives.step(self)  # after hits, skills and waves of this tick: race triggers react to them
+		ClassPassives.step(self)  # after hits, skills and waves of this tick: class signature triggers react to them
 		_check_stage_clear()
 		_process_economy()
 		Coop.step(self)
@@ -441,7 +432,7 @@ func _with_aim_assist(fighter: Fighter, body: SimBody, input: SimInput,owner:int
 	return aimed
 
 
-## The race engine's taunt hook (GDD races 3.6 aggro/pulse_aggro): monster `id` attacks fighter `by` for `ticks`.
+## The taunt hook (class signature Bulwark, taunting class skills: logic/class_passives.gd pulse_aggro): monster `id` attacks fighter `by` for `ticks`.
 ## Returns false for a fighter without a brain (a player) or when a longer taunt is already running.
 func taunt_enemy(id: int, by: int, ticks: int) -> bool:
 	return _ai.has(id) and fighters[id].is_alive() and _ai[id].taunt(by, ticks)
@@ -539,11 +530,11 @@ func _give_drop(target_id: int, killer_id: int) -> void:
 		roll_rng = _personal_loot_rng(target_id, killer_id)
 		factor = float(loot_players[killer_id][1])
 	var drop := Loot.roll(item_rules, loot_data, dead.enemy_type, dead.level, combat.weapon_ids, roll_rng, factor)
-	# Race gear (design/gdd/race-gear-sets.md 3.12): a share of the dropped pieces become race pieces of a squad card;
-	# the boss's own drops use the boss shares (the only gold race source). Own RNG: the sim stream is unchanged.
-	var RaceDrops = load("res://logic/race_drops.gd")
-	var source: String = RaceDrops.BOSS if RaceDrops.is_boss_type(dead.enemy_type) else RaceDrops.WAVE
-	drop["items"] = RaceDrops.apply(item_rules, drop["items"], RaceDrops.picks_for(runs[killer_id]), source, reward_wave if reward_wave > 0 else _waves_released + 1, load("res://logic/gear_levels.gd").unlocked_level(runs[killer_id].profile))  # gear level cap: the killer own unlocked maps
+	# Class gear (logic/gear_drops.gd): a share of the dropped pieces become class pieces; the boss's own drops use the
+	# boss shares (the only gold source). Own RNG: the sim stream is unchanged.
+	var GearDrops = load("res://logic/gear_drops.gd")
+	var source: String = GearDrops.BOSS if GearDrops.is_boss_type(dead.enemy_type) else GearDrops.WAVE
+	drop["items"] = GearDrops.apply(item_rules, drop["items"], GearDrops.picks_for(runs[killer_id]), source, reward_wave if reward_wave > 0 else _waves_released + 1, load("res://logic/gear_levels.gd").unlocked_level(runs[killer_id].profile))  # gear level cap: the killer own unlocked maps
 	var stored: Dictionary = runs[killer_id].loot_into_bag(drop)
 	var item_summaries: Array[Dictionary] = []
 	for item in stored["items"]:
@@ -566,7 +557,7 @@ func _personal_loot_rng(target_id: int, fighter_id: int) -> RandomNumberGenerato
 func _refresh_run_stats(id: int) -> void:
 	var fighter: Fighter = fighters[id]
 	fighter.stats = combat.full_stats(runs[id].stats(item_rules))
-	RacePassives.apply_stats(fighter)  # race/synergy stat_mod (HP, ATK ...) on top of gear
+	ClassPassives.apply_stats(fighter)  # class signature/solo stat_mod (HP, ATK ...) on top of gear
 	fighter.boss_procs = BossProcs.options_for(runs[id].loadout().items())  # boss-drop pieces' status-on-hit options
 	fighter.hp = minf(fighter.hp, fighter.max_hp())
 	bodies[id].move_speed_multiplier = Stats.move_multiplier(fighter.stats)
@@ -650,7 +641,7 @@ func _aimed_at(id: int) -> bool:
 
 
 func _check_stage_clear() -> void:
-	# (not while waves are queued: a kill by a race trigger after _release_waves this tick left 0 living for a moment,
+	# (not while waves are queued: a kill by a class trigger after _release_waves this tick left 0 living for a moment,
 	# and the fight was reported won at wave 6-8 in ~1 run of 3; the next wave arrives on the next tick)
 	if _had_enemies and not _clear_reported and _waves.is_empty() and living_enemy_count() == 0:
 		_clear_reported = true
@@ -791,8 +782,6 @@ func restore(saved: Dictionary, camp_data = null) -> bool:
 		_fallen[int(fid)] = int(d["fallen"][fid])
 	class_styles = d.get("class_styles", {}).duplicate()
 	# (an old checkpoint's "skill_system" block belongs to the deleted skill-build runtime: ignored)
-	for id in fighters:  # race ultimate moves are built at attach; a restored sim may have fresh combat data
-		RacePassives.RaceUltimates.register_move(combat, fighters[id])
 	return true
 
 

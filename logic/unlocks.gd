@@ -1,6 +1,6 @@
 extends RefCounted
-## Content gates of the new-player tutorial (design/gdd/tutorial.md 2): Magic and Runeborn stay locked until the
-## first goblin_waves run that clears wave 12. Pure rules: reads data/tutorial/unlocks.json and the profile's
+## Content gates of the new-player tutorial (design/gdd/tutorial.md 2): Magic stays locked until the first goblin_waves
+## run that clears the unlock wave (races were removed, Boss 2026-12-06; the flag keeps its old name "magic_runeborn"). Pure rules: reads data/tutorial/unlocks.json and the profile's
 ## `unlocks` dictionary; the server alone sets the flag (on_battle_result). No nodes, no client code.
 
 const PATH := "res://data/tutorial/unlocks.json"
@@ -24,10 +24,6 @@ static func locked_classes() -> Array:
 	return Array(config().get("locked", {}).get("classes", []))
 
 
-static func locked_races() -> Array:
-	return Array(config().get("locked", {}).get("races", []))
-
-
 static func unlock_journey() -> String:
 	return str(config().get("unlock_on", {}).get("journey", ""))
 
@@ -43,10 +39,6 @@ static func unlocked(profile) -> bool:
 
 static func is_class_unlocked(profile, class_id: String) -> bool:
 	return not locked_classes().has(class_id) or unlocked(profile)
-
-
-static func is_race_unlocked(profile, race: String) -> bool:
-	return not locked_races().has(race) or unlocked(profile)
 
 
 ## Server battle-result hook: sets the flag the first time a run of the unlock journey clears the unlock wave.

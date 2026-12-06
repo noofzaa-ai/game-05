@@ -158,7 +158,7 @@ func _on_wave(event: Dictionary) -> void:
 			entry = spec["wave_arrived/" + str(fighter.enemy_type)]
 	if entry.is_empty():
 		return
-	var bosses: Array = Array(load("res://logic/race_data.gd").load_default().rules.get("boss_types", []))
+	var bosses: Array = preload("res://logic/enemy_ranks.gd").boss_types()
 	for id in event.get("enemies", []):
 		if not session.bodies.has(int(id)):
 			continue

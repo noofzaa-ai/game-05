@@ -2,7 +2,7 @@ extends RefCounted
 ## Regression (Boss bug 2026-11-17, live wave 9): the Magic card stood still and never attacked the Goblin Chief.
 ## Starfall (a point skill, kind delayed_circle) was picked by its `boss_near` rule, a race condition that gave no
 ## "point"; ClassSkills.cast refused it ("no_target", nothing spent), so the pilot picked it again every tick and
-## never reached its bolts. Fix: logic/class_skills/use_rules.gd _race_point gives such a choice the boss's position.
+## never reached its bolts. Fix: logic/class_skills/use_rules.gd _shared_point gives such a choice the boss's position.
 const Fixture := preload("res://tests/test_class_skills.gd")
 const UseRules := preload("res://logic/class_skills/use_rules.gd")
 const Skills := preload("res://logic/class_skills/engine.gd")
@@ -18,16 +18,11 @@ func run(ctx) -> void:
 	_pilot_vs_lone_boss(ctx)
 
 
-## A Runeborn Magic card (race_state as RacePassives.attach builds it, so the full tick runs the race step) and the
+## A Magic card (class_state as ClassPassives.attach builds it, so the full tick runs the class passive step) and the
 ## Chief alone (no dense point: only the boss_near rule can pick Starfall).
 static func _scene():
 	var sim = Fixture.world(["magic"], 0)
-	var races = preload("res://logic/race_data.gd").load_default()
-	var effects: Array = []
-	for effect in races.passive_for("runeborn", "magic").get("effects", []):
-		effects.append({"src": "passive", "effect": effect.duplicate(true)})
-	sim.fighters[1].race_state = {"race": "runeborn", "class": "magic", "passive": "", "synergy": "none", "effects": effects, "fx": {}, "pseudo": {},
-		"scaling": [], "wave": 0, "heal_window": [-1, 0.0], "ultimate": races.ultimate_for("runeborn", "magic").duplicate(true), "full_at": -1, "group": ""}
+	sim.fighters[1].class_state = {"class": "magic", "effects": [], "fx": {}, "heal_window": [-1, 0.0]}
 	sim.add_enemy(BOSS, Vector3(6, 0, 0), "goblin_chief")
 	sim.fighters[BOSS].stats["HP"] = 100000.0
 	sim.fighters[BOSS].hp = 100000.0

@@ -7,10 +7,8 @@ const LIFE := 0.9
 var slots: Array = []
 var advances: Array = []
 var sequence := 0
-## Combo payoff look (kind COMBO): the white digit row tinted, drawn larger (data/ui/combo_moment.json numbers).
-const COMBO := 4
-var combo_color := Color("B18CFF")
-var combo_scale := 0.95
+## kinds: 0 hit, 1 crit, 2 heal, 3 incoming (the old combo payoff kind went with the combos, Boss 2026-12-06)
+const LAST_KIND := 3
 ## Screen rectangles the numbers must not cover (the HUD's trip line and banners, the squad cards), in
 ## viewport pixels. The stage refreshes them every frame (hud.gd / squad_panel.gd keep_out_rects()).
 var keep_out: Array[Rect2] = []
@@ -32,7 +30,7 @@ func show_amount(at: Vector3, amount: int, kind: int = 0) -> void:
 			slot.push=minf(slot.push+14.0,64.0)
 	sequence+=1
 	slots[selected]={"age":0.0,"at":at+Vector3(0,2.45,0),"text":("+" if kind==2 else "")+str(amount),
-		"kind":clampi(kind,0,COMBO),"push":0.0,"pushed":0.0,"scatter":float((sequence*17)%21-10)}
+		"kind":clampi(kind,0,LAST_KIND),"push":0.0,"pushed":0.0,"scatter":float((sequence*17)%21-10)}
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -54,9 +52,9 @@ func _draw() -> void:
 		var point := camera.unproject_position(slot.at)
 		point+=Vector2(slot.scatter,-age*48.0-slot.pushed)*responsive
 		var pop := lerpf(0.65,1.22,age/0.07) if age<0.07 else lerpf(1.22,1.0,clampf((age-0.07)/0.11,0,1))
-		var scale_factor: float=[0.56,0.76,0.52,0.6,combo_scale][slot.kind]*responsive*pop
-		var row: int=0 if slot.kind==COMBO else slot.kind
-		var tint: Color=combo_color if slot.kind==COMBO else Color.WHITE
+		var scale_factor: float=[0.56,0.76,0.52,0.6][slot.kind]*responsive*pop
+		var row: int=slot.kind
+		var tint: Color=Color.WHITE
 		var opacity := 1.0-smoothstep(0.48,LIFE,age)
 		var width := 0.0
 		for ch in slot.text:

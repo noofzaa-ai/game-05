@@ -31,14 +31,12 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		"mall_buy": {"part": TYPE_STRING, "choice": TYPE_STRING},
 		"set_name": {"name": TYPE_STRING},
 		"card_look": {"class": TYPE_STRING, "part": TYPE_STRING, "choice": TYPE_STRING}, "card_squad": {"squad": TYPE_ARRAY},
-		"card_race": {"class": TYPE_STRING, "race": TYPE_STRING},  # design/gdd/races-and-classes.md 3.7: free switch (Boss 2026-11-13)
 		# New-player tutorial (design/gdd/tutorial.md 2-3, logic/tutorial.gd): confirm the next step; replay the menu tour.
 		"tutorial_step": {"step": TYPE_STRING}, "tutorial_replay": {},
 		# Daily quests (Boss 2026-11-21, logic/daily_quests.gd): claim a done quest's gold once per server day.
 		"daily_claim": {"quest": TYPE_STRING},
-		# Card skill tree (design/gdd/skill-tree.md 3.3, logic/skill_tree.gd): learn one node, confirm a whole draft, reset a branch.
-		"tree_learn": {"card": TYPE_STRING, "node": TYPE_STRING}, "tree_save": {"card": TYPE_STRING, "draft": TYPE_DICTIONARY},
-		"tree_reset_class": {"card": TYPE_STRING}, "tree_reset_race": {"card": TYPE_STRING},
+		# (card_race and the old skill tree's tree_learn / tree_save / tree_reset_* were removed with races and the per-card
+		# tree, Boss 2026-12-06: they are unknown commands now.)
 		"farm_seed": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_plant": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_harvest": {"plot":TYPE_INT},
 		"shop_buy": {"sku": TYPE_STRING},
 		# Boss Relics (design/gdd/boss-loot.md 2, logic/boss_loot.gd): free, camp only; unsocket returns the relic intact.
@@ -189,32 +187,10 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 					return _error(squad_problem)
 				if not deck_rules.set_squad(p.card_deck, command["squad"]):
 					return _error("invalid_squad")
-		"card_race":
-			if location != "camp": return _error("not_available_here")
-			if not command.has_all(["class", "race"]): return _error("invalid_command")
-			if str(command["race"]).is_empty(): return _error("invalid_race")  # tutorial.md 2: a race can be changed, never removed
-			if not Unlocks.is_class_unlocked(p, command["class"]) or not Unlocks.is_race_unlocked(p, command["race"]):
-				return _error("locked")
-			var old_race := preload("res://logic/card_deck.gd").race_of(p.card_deck, command["class"]) if p.card_deck.get("cards", {}).has(command["class"]) else ""
-			if not preload("res://logic/card_deck.gd").set_race(p.card_deck, command["class"], command["race"]):
-				return _error("invalid_race")
-			# tutorial.md 2: a card given its first race joins the squad when there is room (the new player's
-			# three race picks build the squad the alliance step and FIGHT need).
-			if old_race.is_empty():
-				var squad: Array = p.card_deck.get("squad", [])
-				if not squad.has(command["class"]) and squad.size() < preload("res://logic/card_deck.gd").SQUAD_MAX:
-					squad.append(command["class"])
-					p.card_deck["squad"] = squad
-			if old_race != command["race"]:  # skill-tree.md 3.11: race + combo branches refunded for free, class kept
-				result = {"tree_refunded": preload("res://logic/skill_tree.gd").on_race_change(p.card_deck, command["class"])}
 		"tutorial_step", "tutorial_replay":
 			if location != "camp": return _error("not_available_here")
 			result = Tutorial.step(p, command["step"]) if kind == "tutorial_step" else Tutorial.replay(p)
 			if not result.get("ok", false): return _error(str(result.get("reason", "invalid_step")))
-		"tree_learn", "tree_save", "tree_reset_class", "tree_reset_race":
-			if location != "camp": return _error("in_run")  # the tree never changes during a run (skill-tree.md 3.2)
-			result = preload("res://logic/skill_tree.gd").apply_command(p, command)
-			if not result.get("ok", false): return _error(str(result.get("reason", "bad_tree")))
 		"set_name", "appearance", "randomize_appearance":
 			if location != "camp":
 				return _error("not_available_here")
@@ -265,32 +241,23 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 	return {"ok": true, "changes": changes, "result": result}
 
 
-## tutorial.md 2: "" when these cards may form the squad, "locked" for a locked class, "no_race" for a raceless card.
+## "" when these cards may form the squad, "locked" for a locked class.
 static func squad_problem(p, squad: Array) -> String:
 	for class_id in squad:
 		if class_id is String and not Unlocks.is_class_unlocked(p, class_id):
 			return "locked"
-	for class_id in squad:
-		if class_id is String and p.card_deck.get("cards", {}).has(class_id) and not preload("res://logic/card_deck.gd").has_race(p.card_deck, class_id):
-			return "no_race"
 	return ""
 
 
-## tutorial.md 2 fight-start guard (the one that matters against modified clients): "" when the profile's squad may
-## fight, else "no_squad" (empty), "locked" or "no_race". Every authority that starts a fight calls it.
+## Fight-start guard (the one that matters against modified clients): "" when the profile's squad may fight, else
+## "zone_locked", "no_squad" (empty) or "locked". Every authority that starts a fight calls it.
 static func fight_problem(p, journey_id: String = "") -> String:
 	if preload("res://logic/world_zones.gd").journey_problem(p, journey_id) != "":
 		return "zone_locked"  # a locked zone's journey cannot be started by a crafted request
 	var squad: Array = p.card_deck.get("squad", [])
 	if squad.is_empty():
 		return "no_squad"
-	var problem := squad_problem(p, squad)
-	if not problem.is_empty():
-		return problem
-	for class_id in squad:
-		if not Unlocks.is_race_unlocked(p, preload("res://logic/card_deck.gd").race_of(p.card_deck, str(class_id))):
-			return "locked"
-	return ""
+	return squad_problem(p, squad)
 
 
 static func _error(reason: String) -> Dictionary:

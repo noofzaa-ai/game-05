@@ -2,19 +2,18 @@ extends RefCounted
 ## Auto-pilot rules for the class skills v2 (design/gdd/class-skills.md 3.2-3.5 "AI rule", 3.7; E15). Pure rules,
 ## deterministic (no RNG; ties break by distance, then fighter id). Each skill's `use` block in
 ## data/class_skills/class_skills.json lists conditions: the first `any_of` entry that matches (with its own `and`, and
-## the block's `and`) picks who/where the skill goes. Race conditions (enemies_near, boss_near, elite_near, self_hurt,
+## the block's `and`) picks who/where the skill goes. Shared conditions (enemies_near, boss_near, elite_near, self_hurt,
 ## boss_telegraph, ally_hurt) are logic/auto_pilot.gd use_matches; the skill-only ones are here.
 ## pick() returns the skill to cast now and its choice {"target", "point"}, in the GDD 3.7 priority order.
 
 const SkillData := preload("res://logic/class_skills/skill_data.gd")
 const Skills := preload("res://logic/class_skills/engine.gd")
 const PILOT := "res://logic/auto_pilot.gd"  ## loaded at call time (auto_pilot preloads this file)
-const ULTS := "res://logic/race_ultimates.gd"
-const RACE_CONDITIONS: Array[String] = ["enemies_near", "boss_near", "elite_near", "self_hurt", "boss_telegraph", "ally_hurt"]
+const SHARED_CONDITIONS: Array[String] = ["enemies_near", "boss_near", "elite_near", "self_hurt", "boss_telegraph", "ally_hurt"]
 const ATTACKED_RADIUS := 3.0  ## an enemy this close to an ally counts as attacking it
 const BACKLINE: Array[String] = ["magic", "longbow"]
-## Skill kinds that ClassSkills.cast refuses ("no_target") without a choice "point". A race condition gives none by
-## itself, so _race_point adds one; before, Starfall's boss_near rule was picked, refused, and picked again every tick:
+## Skill kinds that ClassSkills.cast refuses ("no_target") without a choice "point". A shared condition gives none by
+## itself, so _shared_point adds one; before, Starfall's boss_near rule was picked, refused, and picked again every tick:
 ## the Magic card froze for the whole boss fight (Boss bug 2026-11-17, tests/test_skill_point_choice.gd).
 const POINT_KINDS: Array[String] = ["delayed_circle", "leap_slam", "remote_circle"]
 
@@ -38,38 +37,15 @@ static func pick(sim, id: int, target: int) -> Dictionary:
 		var skill: String = row[2]
 		if Skills.cooldown_left(sim, fighter, skill) > 0.0 or fighter.energy < float(data.skill(skill).get("stamina", 0.0)):
 			continue
-		if _hold_for_setup(sim, id, skill):
-			continue  # combo timing: an ally's setup lands within hold_max, wait for it
 		var choice := choose(sim, id, skill, target)
 		if not choice.is_empty():
 			return {"skill": skill, "choice": choice}
 	return {}
 
 
-## True while an ally's cast is about to set a state this skill pays off and nothing here carries it yet (Starfall
-## waits for Hook Sweep's cluster). Bounded by combos.json pilot.hold_max (0.6 s): the wait ends when that release passes.
-static func _hold_for_setup(sim, id: int, skill: String) -> bool:
-	var Combos = Skills.Combos
-	var needs: Array = []
-	for p in Combos.payoffs(skill, "target") + Combos.payoffs(skill, "cast"):
-		var ready := false
-		for e in _enemies(sim, id):
-			if not Combos.matched(sim.fighters[e], p).is_empty():
-				ready = true
-		if ready:
-			return false
-		needs += p.get("needs", [])
-	if needs.is_empty():
-		return false
-	return Combos.setup_coming(sim, id, needs) <= float(Combos.data().get("pilot", {}).get("hold_max", 0.6))
-
-
 ## The skill's use rule now: {} = do not cast, else {"target": id, "point": Vector3 (optional)}.
 static func choose(sim, id: int, skill: String, target: int) -> Dictionary:
 	var use: Dictionary = SkillData.load_default().skill(skill).get("use", {})
-	var remote = load("res://logic/skill_tree_mechanics.gd").remote_choice(sim, id, skill, use)  # tree pilot_mod cast_center: densest
-	if remote != null:
-		return remote
 	for rule in use.get("any_of", []):
 		var choice := matches(sim, id, skill, rule, target)
 		if choice.is_empty():
@@ -90,11 +66,11 @@ static func matches(sim, id: int, skill: String, rule: Dictionary, target: int) 
 	var at: Vector3 = sim.bodies[id].position
 	var kind := str(rule.get("if", ""))
 	var out := {}
-	if RACE_CONDITIONS.has(kind):
+	if SHARED_CONDITIONS.has(kind):
 		if load(PILOT).use_matches(sim, id, rule):
 			out = {"target": target}
 			if POINT_KINDS.has(str(SkillData.load_default().skill(skill).get("kind", ""))):
-				out = _race_point(sim, id, rule, target)  # a point skill (Starfall on boss_near) needs a point, or the cast is refused
+				out = _shared_point(sim, id, rule, target)  # a point skill (Starfall on boss_near) needs a point, or the cast is refused
 	else:
 		match kind:
 			"target_within":
@@ -139,7 +115,7 @@ static func matches(sim, id: int, skill: String, rule: Dictionary, target: int) 
 				if sim.tick_count - since >= SkillData.ticks(float(rule.get("seconds", 3.0))):
 					out = {"target": target}
 			"dense_point":
-				var best: Dictionary = load(ULTS).densest_point(sim, id, float(rule.get("reach", 7.0)), float(rule.get("radius", 2.5)))
+				var best: Dictionary = Skills.densest_point(sim, id, float(rule.get("reach", 7.0)), float(rule.get("radius", 2.5)))
 				if best["pos"] != null and int(best["count"]) >= int(rule.get("min", 1)):
 					var point: Vector3 = best["pos"]
 					var ok := not rule.has("farther_than") or _flat(point - at).length() > float(rule["farther_than"])
@@ -174,7 +150,7 @@ static func matches(sim, id: int, skill: String, rule: Dictionary, target: int) 
 			"enemy_near_backline":
 				var guard: Array = [id]
 				for a in _allies(sim, id):
-					if a != id and BACKLINE.has(str(sim.fighters[a].race_state.get("class", ""))):
+					if a != id and BACKLINE.has(str(sim.fighters[a].class_state.get("class", ""))):
 						guard.append(a)
 				var best := -1
 				var best_d := INF
@@ -218,10 +194,10 @@ static func matches(sim, id: int, skill: String, rule: Dictionary, target: int) 
 	return out
 
 
-## The choice for a point skill picked by a race condition: boss_near / elite_near / boss_telegraph aim at the nearest
+## The choice for a point skill picked by a shared condition: boss_near / elite_near / boss_telegraph aim at the nearest
 ## boss (elite) inside the rule's radius, any other condition at the pilot's target. {} when there is no enemy to aim
 ## at (the skill is then not picked, instead of being refused by the cast).
-static func _race_point(sim, id: int, rule: Dictionary, target: int) -> Dictionary:
+static func _shared_point(sim, id: int, rule: Dictionary, target: int) -> Dictionary:
 	var kind := str(rule.get("if", ""))
 	var aim := target if _enemy(sim, id, target) else -1
 	if kind in ["boss_near", "elite_near", "boss_telegraph"]:

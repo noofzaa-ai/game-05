@@ -15,7 +15,7 @@ const PATH := "user://graphics.cfg"
 const PRESET_VERSION := 5  ## 4: only the player's choices count as fixed (CHOSEN_KEY); 5: drawn_style "on" removed (LEGACY_DRAWN)
 const CHOSEN_KEY := "chosen"  ## [graphics] chosen = the option ids the player picked (the rest follow the device)
 const SCALES := [0.5, 0.75, 1.0]
-const DESKTOP_DEFAULTS := {"ultimate_vfx": true, "combat_vfx": true, "ultimate_camera": true,
+const DESKTOP_DEFAULTS := {"combat_vfx": true,
 	"outline": true, "metal_glint": true, "shadows": true, "decorative_lights": true, "fog": true, "glow": true,
 	"render_scale": 0.5, "antialiasing": 2, "drawn_style": "lite", "frame_cap": 0}
 const PHONE_DEFAULTS := {"shadows": false, "antialiasing": 0, "drawn_style": "lite", "frame_cap": 30}  ## over DESKTOP_DEFAULTS

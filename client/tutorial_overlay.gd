@@ -32,7 +32,6 @@ const WORDS := {
 	"replay_tour": ["ดูทัวร์อีกครั้ง", "Replay tour"],
 	"locked_wave": ["ล้มหัวหน้า", "Beat the Chief"],
 	"locked_full": ["ล้มหัวหน้าก็อบลินเพื่อปลดล็อก", "Beat the Goblin Chief to unlock"],
-	"no_race": ["เลือกเผ่าให้การ์ดนี้ก่อน", "Give this card a race first"],
 	"lost_tip": ["ลองอีกครั้ง ทีมเก่งขึ้นได้ด้วยอุปกรณ์", "Try again. Gear makes the squad stronger."],
 	"unlocked_title": ["ผนึกถูกทำลาย!", "The seal breaks!"],
 }

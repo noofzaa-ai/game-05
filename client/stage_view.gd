@@ -73,7 +73,7 @@ var _popup_stacks := {}  ## spot key -> {frame, count} of the latest popups ther
 var _combat_numbers: Node2D
 var _loot_popups: Node2D
 const FightTextRules := preload("res://client/fight_text_rules.gd")
-var _fight_rules = null  ## data/ui/fight_text.json, shared with _combo_fight (lanes, budget, number filter)
+var _fight_rules = null  ## data/ui/fight_text.json, shared with _fight_overlay (lanes, budget, number filter)
 var _loot_to_feed := false
 var _heal_samples := {}
 var _combat_data
@@ -89,8 +89,7 @@ var _ranged: ProjectileView
 var _class_vfx  ## client/skills/class_skill_vfx.gd: the 16 class skill effects (class_skill/<id>)
 var _monster_vfx  ## client/monster_vfx.gd: baked monster move effects (data/combat/monster_vfx.json)
 var _hud: CanvasLayer
-var _combo_fight: CanvasLayer  ## client/combo_fight.gd
-var _combo_moment: CanvasLayer  ## client/combo_moment.gd: the combo beat (slow-mo, camera, tether, banner)
+var _fight_overlay: CanvasLayer  ## client/fight_overlay.gd: status icons and the fighters' floating words
 var _event_trigger: Node
 var _party_hud
 var _party_camera
@@ -268,7 +267,6 @@ func _physics_frame(_delta: float) -> void:
 					_squad_panel.owner_names[_session.owner_of(squad_id)] = _session.player_name(squad_id)
 		_squad_panel.update_from(_session.fighters, _local_player_id, _combat_data)
 	for id in _views:
-		if _session.has_method("known_move"): _session.known_move(_combat_data, _session.fighters[id])  # online: race ultimates (online_session.gd)
 		_views[id].show_state(_session.bodies[id], _session.fighters[id], _combat_data)
 		if _session.has_method("presentation_position"):
 			_views[id].position=_session.presentation_position(id)
@@ -309,8 +307,7 @@ func _physics_frame(_delta: float) -> void:
 		if _rig.arena and _focus_id >= 0 and _views.has(_focus_id):
 			_rig.action_points = _focus_points(_focus_id)  # the auto framing closes on the picked card and its fight
 	if _party_camera != null:
-		var own_ultimate: bool = player.state == Fighter.State.ATTACK and _combat_data.styles.get(player.style, {}).get("ultimate", "") == player.move_id
-		_party_camera.update(_session, _views, own_ultimate)
+		_party_camera.update(_session, _views)
 	_running_dust()
 	if _journey != null:
 		_update_journey_exits(player, 1.0 / float(Engine.physics_ticks_per_second))
@@ -510,7 +507,7 @@ func _add_fighter_view(id: int, enemy_type: String, is_boss: bool) -> void:
 		view.looks = _player_looks(id)
 	else:
 		view.show_health_bar = true
-		view.status_words = not _is_auto_fight()  # auto-battle: status icons only (client/combo_fight.gd)
+		view.status_words = not _is_auto_fight()  # auto-battle: status icons only (client/fight_overlay.gd)
 		var tier: String = _enemy_bars.tier_for(enemy_type, is_boss)
 		view.bar_style = _enemy_bars.resolve(_map_id, _map_atmosphere, tier)
 		var definition: Dictionary = _combat_data.enemies[enemy_type]
@@ -641,13 +638,13 @@ func _player_looks(id: int = -1) -> Dictionary:
 		looks = {"appearance": ItemAssets.appearance(own)}
 	else:
 		var loadout = trip.loadout()
-		var trip_card := str(trip.card_id) if "card_id" in trip else ""  # a squad member wears its own card's gear: that card's race
+		var trip_card := str(trip.card_id) if "card_id" in trip else ""  # a squad member wears its own card's gear (its art)
 		looks = ItemAssets.looks(loadout, GameState.item_rules.catalog, loadout.weapon_style(_combat_data.styles.keys()), ItemAssets.card_race(owner, trip_card))
 		looks["appearance"] = ItemAssets.appearance(own)
 	if _squad_room() and not _session.card_of(id).is_empty() and owner != null:
 		var card: String = _session.card_of(id)
 		var card_loadout = owner.loadout_of(card)
-		looks = ItemAssets.looks(card_loadout, GameState.item_rules.catalog, card_loadout.weapon_style(_combat_data.styles.keys()), preload("res://logic/card_deck.gd").gear_race(owner.card_deck, card))
+		looks = ItemAssets.looks(card_loadout, GameState.item_rules.catalog, card_loadout.weapon_style(_combat_data.styles.keys()), preload("res://logic/card_deck.gd").gear_art(card))
 		looks["class"] = card
 		looks["appearance"] = ItemAssets.card_appearance(preload("res://logic/card_deck.gd").look_of(owner.card_deck, card), ItemAssets.appearance(own))
 		return looks
@@ -815,24 +812,14 @@ func _build_effects_and_hud() -> void:
 		network_status.session = _session
 		network_status.hud = _hud
 		add_child(network_status)
-	_combo_fight = preload("res://client/combo_fight.gd").new()  # cross-class combos (Boss 2026-11-25): state icons, popup, counter
-	_combo_fight.run_tally = GameState.run_loot
-	_combo_fight.fighter_ids = func() -> Array: return _session.fighters.keys().filter(func(id): return _session.fighters[id].is_alive() and _views.has(id))
-	_combo_fight.fighter_of = func(id): return _session.fighters.get(id)
-	_combo_fight.head_point = _combo_head_point
-	_combo_fight.is_ours = _is_our_team
-	_combo_fight.card_rect = func(id): return _squad_panel.card_rect(id) if _squad_panel != null else null
-	_fight_rules = _combo_fight.rules
-	add_child(_combo_fight)
-	_combo_moment = preload("res://client/combo_moment.gd").new()  # Boss 2026-11-28: make the combo moment obvious
-	_combo_moment.local_session = not _session.has_method("is_remote")  # online: no slow-mo (the server owns time)
-	_combo_moment.rig = _rig
-	_combo_moment.position_of = func(id): return _views[id].position if _views.has(id) else null
-	_combo_moment.is_ours = _is_our_team
-	_combo_fight.show_popup = false  # the moment's centre banner replaces the small top popup
-	var look: Dictionary = _combo_moment.numbers_look()
-	_combat_numbers.combo_color = look["color"]; _combat_numbers.combo_scale = look["scale"]
-	add_child(_combo_moment)
+	_fight_overlay = preload("res://client/fight_overlay.gd").new()  # clean fight screen: status icons, floating words
+	_fight_overlay.fighter_ids = func() -> Array: return _session.fighters.keys().filter(func(id): return _session.fighters[id].is_alive() and _views.has(id))
+	_fight_overlay.fighter_of = func(id): return _session.fighters.get(id)
+	_fight_overlay.head_point = _head_point
+	_fight_overlay.is_ours = _is_our_team
+	_fight_overlay.card_rect = func(id): return _squad_panel.card_rect(id) if _squad_panel != null else null
+	_fight_rules = _fight_overlay.rules
+	add_child(_fight_overlay)
 	_perf = PerfOverlay.new()
 	add_child(_perf)
 
@@ -922,9 +909,6 @@ func _camera_text() -> String:
 func _handle_events() -> void:
 	var skill_impact := {"tier": 0, "crit": false}  # strongest skill blow this frame that involves us
 	for event in _session.events:
-		if _combo_moment != null: _combo_moment.on_event(event)
-		if _combo_fight != null and event.get("type") in ["hit", "skill_hit", "skill_dot", "dot"] and _is_our_team(int(event.get("attacker", event.get("source", -1)))):
-			_combo_fight.on_team_damage(float(event.get("damage", 0.0)))
 		if event.get("type") == "party_ping":
 			_popup(event.pos, preload("res://client/party_hud.gd").TEXT.get(event.kind, ""), Color(0.9, 0.75, 0.3), 0.012)
 		match event["type"]:
@@ -948,13 +932,6 @@ func _handle_events() -> void:
 				if _session.bodies.has(event.target):
 					_spawn_damage_number(_session.bodies[event.target].position, int(ceilf(event.damage)), false, false, int(event.target)==_local_player_id, _max_hp_of(int(event.target)))
 					_play_skill_hit(event, skill_impact)
-			"combo":
-				if _combo_fight != null:
-					_combo_fight.on_combo(event)
-				if _session.bodies.has(int(event.get("target", -1))) and float(event.get("damage", 0.0)) >= 1.0:  # the payoff's bonus is a number worth showing
-					_spawn_damage_number(_session.bodies[int(event.target)].position, int(ceilf(float(event.damage))), false, false, false, 0.0, true)
-			"ultimate_cast":
-				_announce_ultimate(event)
 			"attack_started":
 				_announce_skill(int(event["player"]), str(event["move"]))
 				_play_move(_vfx.windup_key(str(event["move"])), int(event["player"]))
@@ -1111,12 +1088,10 @@ func _update_popup_keep_out() -> void:
 		keep.append_array(_hud.keep_out_rects())
 	if _squad_panel != null:
 		keep.append_array(_squad_panel.keep_out_rects())
-	if _combo_moment != null and _combo_moment.keep_out_rect().has_area():
-		keep.append(_combo_moment.keep_out_rect())
 	_combat_numbers.keep_out = keep
 	_loot_popups.keep_out = keep
-	if _combo_fight != null:
-		_combo_fight.keep_out = keep
+	if _fight_overlay != null:
+		_fight_overlay.keep_out = keep
 
 
 ## A skill's own visual landed (logic/skills: a burst at a point, or a beam from `position` to `end`): its
@@ -1144,7 +1119,7 @@ func _announce_cast(id: int, skill: String) -> void:
 		return
 	var name := skill_display_name(skill)
 	if _fight_rules != null and _squad_panel != null and _fight_rules.category_action("class_skill") == "hide":
-		return  # clean fight screen: normal class skills get no name bubble (ultimates still do)
+		return  # clean fight screen: normal class skills get no name bubble
 	if _squad_panel != null:
 		_squad_panel.callout(id, name, _vfx.skill_color(skill, DEFAULT_WEAPON_COLOR))
 	elif id == _local_player_id:
@@ -1175,25 +1150,11 @@ static func is_class_skill(skill: String) -> bool:
 	return not ClassSkillData.load_default().skill(skill).is_empty()
 
 
-## A race ultimate fired (logic/race_ultimates.gd ultimate_cast: name, race, class, vfx): our squad's caster card shows
-## the ultimate banner (race badge + name, client/squad_panel.gd); a lone fighter gets the HUD banner.
-func _announce_ultimate(event: Dictionary) -> void:
-	var id := int(event.get("player", -1))
-	if not _session.fighters.has(id) or not _is_our_team(id):
-		return
-	var name := CardTokens.ultimate_name(str(event.get("vfx", "")), str(event.get("name", "")))
-	if _squad_panel != null:
-		_squad_panel.ultimate_callout(id, name, str(event.get("race", "")))
-	elif id == _local_player_id:
-		_hud.show_skill_banner(name)
-
-
-## A special skill or ultimate of the local player: its name appears in a brush-stroke banner. (A race ultimate's
-## synthetic move is announced by _announce_ultimate instead.)
+## A special skill of the local player: its name appears in a brush-stroke banner.
 func _announce_skill(id: int, move_id: String) -> void:
-	if id != _local_player_id or str(_session.fighters[id].race_state.get("ult", {}).get("move", "")) == move_id:
+	if id != _local_player_id:
 		return
-	for kind in ["special", "ultimate"]:
+	for kind in ["special"]:
 		if move_id.ends_with("_" + kind):
 			var weapon: Dictionary = _combat_data.weapons.get(_session.fighters[id].style, {})
 			_hud.show_skill_banner(str(weapon.get("skill_names", {}).get(kind, kind.capitalize())))
@@ -1291,13 +1252,13 @@ static func damage_style(damage: int, crit: bool, blocked: bool) -> Dictionary:
 	return {"pixel_size": size, "color": color}
 
 
-func _spawn_damage_number(at: Vector3, damage: int, crit: bool, blocked: bool, incoming: bool = false, max_hp: float = 0.0, combo: bool = false) -> void:
+func _spawn_damage_number(at: Vector3, damage: int, crit: bool, blocked: bool, incoming: bool = false, max_hp: float = 0.0) -> void:
 	if blocked:
 		_say_at(-1, at, "block", "BLOCK", InkUi.DAMAGE_BLOCKED)
-	# Clean fight screen (data/ui/fight_text.json numbers): crits, combo payoffs and big hits only.
-	if _fight_rules != null and not _fight_rules.shows_number(damage, max_hp, crit and not blocked, combo):
+	# Clean fight screen (data/ui/fight_text.json numbers): crits and big hits only.
+	if _fight_rules != null and not _fight_rules.shows_number(damage, max_hp, crit and not blocked):
 		return
-	_combat_numbers.show_amount(at, damage, 3 if incoming else (_combat_numbers.COMBO if combo else (1 if crit and not blocked else 0)))
+	_combat_numbers.show_amount(at, damage, 3 if incoming else (1 if crit and not blocked else 0))
 
 
 ## Observe actual HP increases (including server snapshots); do not invent healing or change HP.
@@ -1325,8 +1286,8 @@ func _update_heal_numbers() -> void:
 
 
 ## Text that floats up from a fighter and fades (damage numbers, status effects).
-## Screen point just above a fighter's 3D health bar (for the combo state icons), null when behind the camera.
-func _combo_head_point(id):
+## Screen point just above a fighter's 3D health bar (for the status icons and words), null when behind the camera.
+func _head_point(id):
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not _session.bodies.has(id):
 		return null
@@ -1339,7 +1300,7 @@ func _combo_head_point(id):
 ## A floating fight word through the text rules (client/fight_text_rules.gd): one lane per fighter, merged, capped.
 ## Without the fight overlay it falls back to the old 3D popup.
 func _say_at(id: int, at: Vector3, category: String, text: String, color: Color) -> void:
-	if _combo_fight == null or _fight_rules == null:
+	if _fight_overlay == null or _fight_rules == null:
 		if not text.is_empty(): _popup(at, text, color, 0.01)
 		return
 	var action: String = _fight_rules.category_action(category)
@@ -1348,7 +1309,7 @@ func _say_at(id: int, at: Vector3, category: String, text: String, color: Color)
 	if id < 0:  # no fighter lane (a block at a spot): a small 3D popup
 		_popup(at, text, color, 0.009)
 		return
-	_combo_fight.say(id, category, text, color)
+	_fight_overlay.say(id, category, text, color)
 
 
 func _max_hp_of(id: int) -> float:

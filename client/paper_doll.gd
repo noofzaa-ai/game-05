@@ -97,7 +97,7 @@ func dress(loadout, style: String, catalog = null, appearance: Dictionary = {}, 
 		model.equipment_rest = true
 		model.set_pose("idle", 0.0, 0.0, true, Vector2(0.0, 1.0), false, "", "", style)  # UI uses the native {weapon}_idle clip
 		# Submit one complete appearance: equipment dressing must not reset the chosen looks.
-		# `race`: the wearing card's gear race (ItemAssets.card_race), "" = the default race.
+		# `race`: the wearing card's gear art key (ItemAssets.card_race), "" = the default art.
 		var looks: Dictionary = ItemAssets.looks(loadout, catalog, style, race) if catalog != null else {"weapon": {"style": style, "family": style, "path": ""}}
 		looks["appearance"] = ItemAssets.appearance(appearance)
 		model.dress(looks)

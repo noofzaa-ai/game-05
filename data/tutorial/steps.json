@@ -1,155 +1,14 @@
 {
- "_comment": "New-player tutorial steps (design/gdd/tutorial.md 3-4). Groups run in file order: race, fight, tour, unlock. target = a node name the client resolves ('' = centre box with Next). done_on.event = the client event that completes the step; the server (logic/tutorial.gd) accepts only the next id. card = the class card a race step is about (the server auto-advances past it when the card already has a race). Texts at most 60 characters.",
+ "_comment": "New-player tutorial steps (design/gdd/tutorial.md 3-4). Groups run in file order: race, fight, tour, unlock. target = a node name the client resolves ('' = centre box with Next). done_on.event = the client event that completes the step; the server (logic/tutorial.gd) accepts only the next id. card = the class card a race step is about (the server auto-advances past it when the card already has a race). Texts at most 60 characters. Boss 2026-12-06 (build system step 1): races are gone, so the race-pick steps, the alliance step, the skill-tree tour step and the Runeborn pick are removed; the first card (Sword & Shield) is in the squad from the start (logic/card_deck.gd initial) and the tutorial goes welcome -> fight -> battle tip -> tour.",
  "version": 1,
  "steps": [
   {
    "id": "welcome",
-   "group": "race",
+   "group": "start",
    "screen": "hub",
    "target": "",
-   "text_th": "ยินดีต้อนรับสู่ ZORX! มาจัดทีมแรกกันเถอะ",
-   "text_en": "Welcome to ZORX! Let's build your first squad.",
-   "done_on": {
-    "event": "next"
-   },
-   "skippable": false
-  },
-  {
-   "id": "race_ss_card",
-   "group": "race",
-   "screen": "hub",
-   "target": "Card_sword_shield",
-   "text_th": "แตะการ์ดโล่และดาบ เพื่อเลือกเผ่า",
-   "text_en": "Tap the Sword & Shield card to pick its race.",
-   "done_on": {
-    "event": "character_open",
-    "class": "sword_shield"
-   },
-   "skippable": false,
-   "card": "sword_shield"
-  },
-  {
-   "id": "race_ss_button",
-   "group": "race",
-   "screen": "character",
-   "target": "RaceButton",
-   "text_th": "แตะปุ่มเผ่า",
-   "text_en": "Tap the race button.",
-   "done_on": {
-    "event": "race_picker_open",
-    "class": "sword_shield"
-   },
-   "skippable": false,
-   "card": "sword_shield"
-  },
-  {
-   "id": "race_ss_pick",
-   "group": "race",
-   "screen": "race_picker",
-   "target": "Race_human",
-   "text_th": "เลือกมนุษย์ แกร่งรอบด้าน",
-   "text_en": "Pick Human: solid all-round.",
-   "done_on": {
-    "event": "card_race_ok",
-    "class": "sword_shield",
-    "race": "human"
-   },
-   "skippable": false,
-   "card": "sword_shield"
-  },
-  {
-   "id": "race_gs_card",
-   "group": "race",
-   "screen": "hub",
-   "target": "Card_greatsword",
-   "text_th": "ต่อไป ดาบใหญ่",
-   "text_en": "Next, the Great Sword.",
-   "done_on": {
-    "event": "character_open",
-    "class": "greatsword"
-   },
-   "skippable": false,
-   "card": "greatsword"
-  },
-  {
-   "id": "race_gs_button",
-   "group": "race",
-   "screen": "character",
-   "target": "RaceButton",
-   "text_th": "แตะปุ่มเผ่า",
-   "text_en": "Tap the race button.",
-   "done_on": {
-    "event": "race_picker_open",
-    "class": "greatsword"
-   },
-   "skippable": false,
-   "card": "greatsword"
-  },
-  {
-   "id": "race_gs_pick",
-   "group": "race",
-   "screen": "race_picker",
-   "target": "Race_viking",
-   "text_th": "ไวกิ้ง ยิ่งเจ็บยิ่งแรง!",
-   "text_en": "Viking: hits harder when hurt!",
-   "done_on": {
-    "event": "card_race_ok",
-    "class": "greatsword",
-    "race": "viking"
-   },
-   "skippable": false,
-   "card": "greatsword"
-  },
-  {
-   "id": "race_lb_card",
-   "group": "race",
-   "screen": "hub",
-   "target": "Card_longbow",
-   "text_th": "สุดท้าย ธนูยาว",
-   "text_en": "Last one, the Longbow.",
-   "done_on": {
-    "event": "character_open",
-    "class": "longbow"
-   },
-   "skippable": false,
-   "card": "longbow"
-  },
-  {
-   "id": "race_lb_button",
-   "group": "race",
-   "screen": "character",
-   "target": "RaceButton",
-   "text_th": "แตะปุ่มเผ่า",
-   "text_en": "Tap the race button.",
-   "done_on": {
-    "event": "race_picker_open",
-    "class": "longbow"
-   },
-   "skippable": false,
-   "card": "longbow"
-  },
-  {
-   "id": "race_lb_pick",
-   "group": "race",
-   "screen": "race_picker",
-   "target": "Race_elf",
-   "text_th": "เอลฟ์ ยิงไว ตาคม",
-   "text_en": "Elf: quick shots, sharp eyes.",
-   "done_on": {
-    "event": "card_race_ok",
-    "class": "longbow",
-    "race": "elf"
-   },
-   "skippable": false,
-   "card": "longbow"
-  },
-  {
-   "id": "alliance",
-   "group": "race",
-   "screen": "hub",
-   "target": "SquadTray",
-   "text_th": "3 เผ่าต่างกัน = พันธมิตร! HP และ ATK +8%",
-   "text_en": "3 different races = Alliance! HP and ATK +8%.",
+   "text_th": "ยินดีต้อนรับสู่ ZORX! การ์ดแรกของคุณพร้อมแล้ว",
+   "text_en": "Welcome to ZORX! Your first card is ready.",
    "done_on": {
     "event": "next"
    },
@@ -190,19 +49,6 @@
    "done_on": {
     "event": "tab_open",
     "tab": "equipment"
-   },
-   "skippable": true
-  },
-  {
-   "id": "tour_skills",
-   "group": "tour",
-   "screen": "character",
-   "target": "SkillsTab",
-   "text_th": "ต้นสกิล อัปการ์ดให้เก่งขึ้น",
-   "text_en": "Skill tree: make the card stronger.",
-   "done_on": {
-    "event": "tab_open",
-    "tab": "skills"
    },
    "skippable": true
   },
@@ -276,32 +122,12 @@
    "group": "unlock",
    "screen": "hub",
    "target": "",
-   "text_th": "ปลดล็อกแล้ว! เวทมนตร์ และ เผ่ารูนบอร์น",
-   "text_en": "Unlocked: Magic and the Runeborn race!",
+   "text_th": "ปลดล็อกแล้ว! การ์ดเวทมนตร์",
+   "text_en": "Unlocked: the Magic card!",
    "done_on": {
     "event": "next"
    },
    "skippable": false
-  },
-  {
-   "id": "unlock_pick",
-   "group": "unlock",
-   "screen": "race_picker",
-   "target": "Race_runeborn",
-   "text_th": "ใส่รูนบอร์นให้การ์ดเวทมนตร์",
-   "text_en": "Give the Magic card the Runeborn race.",
-   "done_on": {
-    "event": "card_race_ok",
-    "class": "magic",
-    "race": "runeborn"
-   },
-   "skippable": false,
-   "card": "magic",
-   "path": [
-    "Card_magic",
-    "RaceButton",
-    "Race_runeborn"
-   ]
   }
  ]
 }

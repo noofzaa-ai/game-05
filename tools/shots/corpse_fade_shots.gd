@@ -22,9 +22,7 @@ func run() -> void:
 	var game_state = root.get_node("GameState")
 	game_state.ensure_profile()
 	var deck: Dictionary = game_state.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"]]:
-		deck["cards"][pair[0]]["race"] = pair[1]
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	seed(7)
 	game_state.start_journey(game_state.DEFAULT_JOURNEY, 7)
 	for i in 240: await process_frame

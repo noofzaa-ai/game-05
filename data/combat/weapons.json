@@ -202,33 +202,6 @@
    "energy_cost": 16,
    "invuln_from": 0,
    "invuln_to": 8
-  },
-  "ultimate": {
-   "_comment": "Model team rule (art/skills/ultimate_defaults.json, Boss 2026-10-08): every ultimate strikes FORWARD, 2 body lengths, never around the user. 1 body length = 1.70 m in game (the chibi's 1.5067 m without hair x its 1.128 scale), so the box runs 0.05..2 body lengths ahead (0.085..3.40 m), 1.1 wide (1.87 m), 1.0 high (1.70 m). fixed_reach: the weapon's reach/width do not change it. grow_from: the front edge travels out like the wave, from half the range to all of it over the active frames (each target is hit once). These numbers are what a weapon WITHOUT an imported skill pack uses (the fists): a weapon that has one (data/combat/ultimates.json) gets its startup/active/recovery/box/dash from the pack's own clip, and only the overrides below are kept on top.",
-   "startup": 14,
-   "active": 18,
-   "recovery": 28,
-   "power": 5.0,
-   "hit_offset": [
-    1.7425,
-    0.85,
-    0.0
-   ],
-   "hit_size": [
-    3.315,
-    1.7,
-    1.87
-   ],
-   "fixed_reach": true,
-   "grow_from": 0.5,
-   "knockback": 12.0,
-   "launch": 10.0,
-   "hitstun": 50,
-   "hitstop": 10,
-   "gauge_cost": 100,
-   "invuln_from": 0,
-   "invuln_to": 34,
-   "ignores_guard": true
   }
  },
  "weapons": {
@@ -241,8 +214,7 @@
     0.1
    ],
    "skill_names": {
-    "special": "Raging Fist",
-    "ultimate": "Heaven Palm"
+    "special": "Raging Fist"
    },
    "speed": 1.0,
    "reach": 1.0,
@@ -275,14 +247,6 @@
       }
      ]
     },
-    "ultimate": {
-     "effects": [
-      {
-       "id": "regen",
-       "target": "self"
-      }
-     ]
-    },
     "air_heavy": {
      "hitstun": 46,
      "knockback": 2.0
@@ -298,8 +262,7 @@
     1.0
    ],
    "skill_names": {
-    "special": "Ember Slash",
-    "ultimate": "Crimson Heaven Edge"
+    "special": "Ember Slash"
    },
    "speed": 1.1,
    "reach": 1.45,
@@ -335,17 +298,6 @@
       }
      ]
     },
-    "ultimate": {
-     "effects": [
-      {
-       "id": "burn"
-      },
-      {
-       "id": "fortify",
-       "target": "self"
-      }
-     ]
-    },
     "run_heavy": {
      "advance": 6.5
     },
@@ -364,8 +316,7 @@
     0.2
    ],
    "skill_names": {
-    "special": "Cleaving Rush",
-    "ultimate": "Giant's Fall"
+    "special": "Cleaving Rush"
    },
    "speed": 1.15,
    "reach": 1.9,
@@ -403,8 +354,7 @@
     0.4
    ],
    "skill_names": {
-    "special": "Arrow Volley",
-    "ultimate": "Rain of Arrows"
+    "special": "Arrow Volley"
    },
    "speed": 1.2,
    "reach": 1.0,
@@ -620,8 +570,7 @@
     1.0
    ],
    "skill_names": {
-    "special": "Arcane Burst",
-    "ultimate": "Star Fall"
+    "special": "Arcane Burst"
    },
    "speed": 1.25,
    "reach": 1.0,

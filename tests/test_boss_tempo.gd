@@ -161,7 +161,7 @@ static func _arena(combat, enemy_type: String, seed: int) -> GameSim:
 func _check_target_priority(ctx, combat) -> void:
 	var ranged: Array = combat.ranged_styles()
 	ctx.check("the ranged styles come from the data (longbow and magic fire, sword/greatsword strike) %s" % [ranged], ranged.has("longbow") and ranged.has("magic") and not ranged.has("sword_shield") and not ranged.has("greatsword"))
-	var bosses: Array = load("res://logic/race_data.gd").load_default().rules.get("boss_types", [])
+	var bosses: Array = preload("res://logic/enemy_ranks.gd").boss_types()
 	for id in bosses:
 		var expected := "" if str(id).begins_with("goblin") else "ranged_first"
 		ctx.check("boss %s target_priority '%s' (goblin chief untouched)" % [id, combat.enemies[id]["ai"]["target_priority"]], str(combat.enemies[id]["ai"]["target_priority"]) == expected)

@@ -227,7 +227,7 @@ func place_grid(grid: GridContainer, rect: Rect2) -> void:
 
 ## Fills `grid` with `items` (at least `min_cells` cells, whole rows). `cells` is the pool of HubItemCell nodes;
 ## a tap calls on_tap(item), a double-tap / right-click on_activate(item).
-## `race`: the gear race of the card whose pieces these are (icons), "" = the lead card's.
+## `race`: the gear art key of the card whose pieces these are (icons), "" = the lead card's.
 func fill_grid(grid: GridContainer, cells: Array, items: Array, min_cells: int, selected_id: String, on_tap: Callable, on_activate: Callable = Callable(), race: String = "") -> void:
 	var rules = GameState.item_rules
 	var columns := maxi(grid.columns, 1)

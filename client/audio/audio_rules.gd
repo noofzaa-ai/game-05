@@ -8,7 +8,7 @@ extends RefCounted
 ##   local (actor is the local player), to_local (target is the local player),
 ##   enemy (actor is a monster), target_enemy (target is a monster),
 ##   weapon (actor's move set: fists/blade/dagger/spear/hammer or a monster style),
-##   kind (the move without its weapon prefix: light_1, heavy, special, ultimate, slam, bite, ...),
+##   kind (the move without its weapon prefix: light_1, heavy, special, slam, bite, ...),
 ##   position (Vector3 or null: where it happened, for distance),
 ##   enemy_type / target_type (the monster id from the combat data, "" for players)
 ## and, per event type, the event's own numbers and flags (crit, launched, armored, power, combo,
@@ -18,7 +18,6 @@ extends RefCounted
 ##   loot: item_count, material_count, best_tier
 ##   vfx_key / vfx_preset / vfx_on: the violent-VFX entry this event shows (data/combat/vfx.json "violence".skills;
 ##     "" when none), so ground / debris sounds follow the same events as the rock-chunk VFX
-##   race_ult_resolved: ult_vfx (the caster's ultimate vfx key, e.g. "race_ult/viking_greatsword")
 ## EXTENDING: a new fact is one more line in facts(); then rules in the data can use it.
 
 const VFX_PATH := "res://data/combat/vfx.json"
@@ -58,9 +57,7 @@ static func facts(event: Dictionary, sim = null, local_id: int = 1) -> Dictionar
 	out["weapon"] = style_of(sim, actor)
 	out["kind"] = move_kind(str(event.get("move", "")), str(out["weapon"]))
 	out["position"] = position_of(event, sim, actor if type != "killed" else target)
-	if type == "race_ult_resolved":
-		out["ult_vfx"] = ult_vfx_of(sim, actor)
-	var vfx_key := violent_key(event, str(out.get("ult_vfx", "")))
+	var vfx_key := violent_key(event)
 	var spec: Dictionary = violent_skills().get(vfx_key, {})
 	out["vfx_key"] = vfx_key if not spec.is_empty() else ""
 	out["vfx_preset"] = str(spec.get("preset", ""))
@@ -150,7 +147,7 @@ static func move_kind(move_id: String, style: String) -> String:
 
 
 ## The violent-VFX key an event plays (client/vfx/violent_vfx.gd uses the same keys), or "".
-static func violent_key(event: Dictionary, ult_vfx: String = "") -> String:
+static func violent_key(event: Dictionary) -> String:
 	match str(event.get("type", "")):
 		"class_skill_release", "class_skill_impact", "class_skill_telegraph":
 			return "class_skill/" + str(event.get("skill", ""))
@@ -160,8 +157,6 @@ static func violent_key(event: Dictionary, ult_vfx: String = "") -> String:
 			return "monster/" + str(event.get("kind", ""))
 		"projectile_ended":
 			return "monster/" + str(event.get("projectile", ""))
-		"race_ult_resolved":
-			return ult_vfx
 	return ""
 
 
@@ -173,15 +168,6 @@ static func violent_skills() -> Dictionary:
 		if parsed is Dictionary and parsed.get("violence") is Dictionary and parsed["violence"].get("skills") is Dictionary:
 			_violent_skills = parsed["violence"]["skills"]
 	return _violent_skills
-
-
-static func ult_vfx_of(sim, id: int) -> String:
-	if sim == null or id < 0 or not sim.fighters.has(id):
-		return ""
-	var state = sim.fighters[id].get("race_state")
-	if not (state is Dictionary) or not (state.get("ultimate") is Dictionary):
-		return ""
-	return str(state["ultimate"].get("vfx", ""))
 
 
 static func is_enemy(sim, id: int) -> bool:

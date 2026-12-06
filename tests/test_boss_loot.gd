@@ -169,9 +169,9 @@ func _weapon_summary(ctx, f: Dictionary) -> void:
 	# race_drops makes a race piece from race_piece / race_shield ids only: never the boss weapons
 	var race_ids := {}
 	for race in ["human", "viking", "elf", "runeborn"]:
-		race_ids[f.rules.catalog.race_shield(race)] = true
+		race_ids[f.rules.catalog.class_shield(race)] = true
 		for cls in ["sword_shield", "greatsword", "longbow", "magic"]:
-			race_ids[f.rules.catalog.race_piece(race, cls, "weapon")] = true
+			race_ids[f.rules.catalog.class_piece(race, cls, "weapon")] = true
 	ctx.check("boss loot: no race-drop target is a boss weapon / shield", race_ids.keys().all(func(id): return str(f.rules.catalog.entry(str(id)).get("boss", "")).is_empty()))
 
 
@@ -427,8 +427,8 @@ func _ac7_online(ctx) -> void:
 	r = runner.execute({"v": 1, "state": state, "seed": "0123456789abcde", "name": "", "command": {"type": "shop_buy", "sku": "boss:boss_goblin_chief_back"}})
 	ctx.check("AC7 profile worker: the coin shop works", r.get("ok", false) and int(r.profile.stash.materials.get(COIN, 0)) == 0)
 	# Party journey (what rooms run): each account gets its own coin and rolls; first kill is per account.
-	var a := Squads.squad_of(41, ["human", "viking", "elf"])
-	var b := Squads.squad_of(42, ["human", "viking", "elf"])
+	var a := Squads.squad_of(41)
+	var b := Squads.squad_of(42)
 	b.profile.unlocks[Zones.boss_key("goblin_base")] = true  # b has beaten the Chief before
 	var party := Squads.party([a, b])
 	win(party.journey)

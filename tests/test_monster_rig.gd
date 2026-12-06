@@ -226,7 +226,7 @@ func _check_orc_warlock(ctx, data) -> void:
 	ctx.check("orc_warlock: in combat.json with family 'orc'", not e.is_empty())
 	if e.is_empty():
 		return
-	var bosses: Array = load("res://logic/race_data.gd").load_default().rules.get("boss_types", [])
+	var bosses: Array = preload("res://logic/enemy_ranks.gd").boss_types()
 	ctx.check("orc_warlock: listed in boss_types with CTRL_RES 100", bosses.has("orc_warlock") and float(e["stats"].get("CTRL_RES", 0.0)) >= 100.0)
 	var skills: Array = e["ai"]["skills"]
 	var statuses := {}

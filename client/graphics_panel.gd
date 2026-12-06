@@ -22,7 +22,7 @@ const QUALITY := [["render_scale", "gfx_render_scale", [0.5, 0.75, 1.0], ["gfx_s
 const DRAWN := [["drawn_style", "gfx_drawn_style", ["lite", "off"], ["gfx_on", "gfx_off"]]]
 const SCENE := [["shadows", "gfx_shadows"], ["decorative_lights", "gfx_lights"], ["fog", "gfx_fog"], ["glow", "gfx_glow"]]
 const LANGUAGE := [["language", "lang_row", ["en", "th"], ["lang_en", "lang_th"]]]  ## client/language_options.gd
-const EFFECTS := [["outline", "gfx_outline"], ["metal_glint", "gfx_metal"], ["ultimate_vfx", "gfx_ult_vfx"], ["combat_vfx", "gfx_combat_vfx"], ["ultimate_camera", "gfx_ult_camera"]]
+const EFFECTS := [["outline", "gfx_outline"], ["metal_glint", "gfx_metal"], ["combat_vfx", "gfx_combat_vfx"]]
 
 var panel: Control  ## the hub panel (SettingsPanel), for tests and shot scripts
 

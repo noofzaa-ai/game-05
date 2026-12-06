@@ -6,7 +6,8 @@ extends RefCounted
 ## piece of the SAME slot and tier. Kept as they are: the instance id, tier, enhancement level, refine level, upgrade
 ## count, every substat (quality, boosts, upgrade bonus), durability and the destroyed flag. Changed: item_id, and the
 ## main stat / weapon type to the new catalog piece's (the same per slot as the old armour after armor_migration v2).
-## Race: the wearing card's race; an unworn piece (stash, vault, run bag) takes the first squad card's race.
+## Gear art (the old "race" of the piece, now only an art folder: races were removed Boss 2026-12-06): the wearing
+## card's class gear art; an unworn piece (stash, vault, run bag) takes the first squad card's class gear art.
 ## Class (whose look and set the piece is): a worn piece takes the wearing card's class (so it still fits that card); an
 ## unworn weapon takes the class of its weapon family, unworn armour the class of its old armour weight (frozen below).
 ## A PLAIN piece (item_id "", made before the catalog) of these slots converts only in the flagged profile pass: the run-bag
@@ -41,30 +42,30 @@ static func convert_profile(profile, rules) -> int:
 		var worn = profile.card_gear[card]["loadout"]
 		if worn == null:
 			continue
-		var race := CardDeck.gear_race(profile.card_deck, str(card))
+		var art := CardDeck.gear_art(str(card))
 		for item in worn._equipped.values():
-			if convert_item(item, rules, race, str(card), true):
+			if convert_item(item, rules, art, str(card), true):
 				changed += 1
 	for bag in [profile.stash, profile.vault]:
-		changed += convert_items(bag.items, rules, first_race(profile.card_deck), true)
+		changed += convert_items(bag.items, rules, first_art(profile.card_deck), true)
 	profile.legacy_item_version = VERSION
 	return changed
 
 
-## Unworn pieces (stash, vault, a saved run bag) with `race`. Returns how many changed.
-static func convert_items(items: Array, rules, race: String, include_plain: bool = false) -> int:
+## Unworn pieces (stash, vault, a saved run bag) with gear art `art`. Returns how many changed.
+static func convert_items(items: Array, rules, art: String, include_plain: bool = false) -> int:
 	var changed := 0
 	for item in items:
-		if convert_item(item, rules, race, "", include_plain):
+		if convert_item(item, rules, art, "", include_plain):
 			changed += 1
 	return changed
 
 
-## The race of the first squad card (else the first class card): the race of an unworn legacy piece.
-static func first_race(deck: Dictionary) -> String:
+## The gear art of the first squad card (else the first class card): the art of an unworn legacy piece.
+static func first_art(deck: Dictionary) -> String:
 	var squad: Array = deck.get("squad", [])
 	var card := str(squad[0]) if not squad.is_empty() else str(CardDeck.classes()[0])
-	return CardDeck.gear_race(deck, card)
+	return CardDeck.gear_art(card)
 
 
 ## True when `item` is a legacy piece (its slot has race pieces, its item_id is not a catalog item; a plain piece with
@@ -75,14 +76,14 @@ static func is_legacy(item, rules, include_plain: bool = false) -> bool:
 	return item.slot == "weapon" or item.slot == "offhand" or ARMOR_SLOTS.has(item.slot)
 
 
-## The race piece id a legacy `item` becomes for `race` (worn by class `card`, "" = unworn); "" when none.
-static func target(item, rules, race: String, card: String) -> String:
+## The class piece id a legacy `item` becomes for gear art `art` (worn by class `card`, "" = unworn); "" when none.
+static func target(item, rules, art: String, card: String) -> String:
 	if item.slot == "offhand":
-		return rules.catalog.race_shield(race)
+		return rules.catalog.class_shield(art)
 	var class_id := card
 	if class_id.is_empty() or not WEAPON_CLASS.values().has(class_id):
 		class_id = str(WEAPON_CLASS.get(item.weapon_type, "sword_shield")) if item.slot == "weapon" else str(WEIGHT_CLASS[weight_of(item.item_id)])
-	return rules.catalog.race_piece(race, class_id, item.slot)  # armour: the class armour (Boss 2026-11-16)
+	return rules.catalog.class_piece(art, class_id, item.slot)  # armour: the class armour (Boss 2026-11-16)
 
 
 ## The old armour weight of a legacy id (frozen WEIGHT_TOKENS; default heavy).
@@ -93,11 +94,11 @@ static func weight_of(old_id: String) -> String:
 	return "heavy"
 
 
-## Turns a legacy `item` into its race piece in place. Returns false for a catalog item or no target.
-static func convert_item(item, rules, race: String, card: String, include_plain: bool = false) -> bool:
+## Turns a legacy `item` into its class piece in place. Returns false for a catalog item or no target.
+static func convert_item(item, rules, art: String, card: String, include_plain: bool = false) -> bool:
 	if not is_legacy(item, rules, include_plain):
 		return false
-	var piece_id := target(item, rules, race, card)
+	var piece_id := target(item, rules, art, card)
 	var entry: Dictionary = rules.catalog.entry(piece_id)
 	if entry.is_empty() or str(entry["slot"]) != item.slot:
 		return false

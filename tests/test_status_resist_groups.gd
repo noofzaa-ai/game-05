@@ -30,7 +30,6 @@ func run(ctx) -> void:
 	_test_per_effect(ctx)
 	_test_unchanged(ctx)
 	_test_physical(ctx)
-	_test_tree_immune(ctx)
 	_test_data(ctx)
 
 
@@ -277,19 +276,6 @@ func _test_physical(ctx) -> void:
 	m.events.clear()
 	Combat.apply_hit(1, 2, "brute_slam", m.fighters, m.bodies, m.combat, m.rng, m.events)
 	ctx.check("a monster with CTRL_RES 100 is not staggered or launched either", m.fighters[2].state != Fighter.State.HITSTUN and not m.fighters[2].launched)
-
-
-func _test_tree_immune(ctx) -> void:
-	var sim := _arena({})
-	var me: Fighter = sim.fighters[1]
-	me.race_state = {"pseudo": {"CONTROL_IMMUNE": {"add": 1.0, "mul": 0.0}}}
-	var events: Array[Dictionary] = []
-	var landed := Effects.apply(2, sim.fighters[2], 1, me, {"id": "stun", "target": "enemy", "on": "hit", "chance": 100.0, "duration": 60}, _data, sim.rng, events)
-	ctx.check("tree CONTROL_IMMUNE still blocks stun and tags control_immune", not landed and events.size() == 1 and events[0].get("control_immune", false))
-	var s := _slam(sim)
-	ctx.check("tree CONTROL_IMMUNE still blocks stagger/knockback/launch", s["state"] != Fighter.State.HITSTUN and s["knock"] == Vector2.ZERO)
-	me.race_state["pseudo"] = {}
-	ctx.check("tree CONTROL_IMMUNE does not touch slow/burn", Effects.apply(2, sim.fighters[2], 1, me, {"id": "slow", "target": "enemy", "on": "hit", "chance": 100.0, "duration": 0}, _data, sim.rng, events))
 
 
 func _test_data(ctx) -> void:

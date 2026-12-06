@@ -82,16 +82,15 @@ func run(ctx) -> void:
 	ctx.check("a new skill replaces the name", hud._skill_label.text == "Mountain Fall")
 	hud.queue_free()
 
-	# Every weapon names its special skill and ultimate.
+	# Every weapon names its special skill (the ultimates were removed, Boss 2026-12-06).
 	var data = CombatDataLoader.load_default()
 	var named := true
 	var distinct := {}
 	for weapon_id in data.weapon_ids:
 		var names: Dictionary = data.weapons[weapon_id]["skill_names"]
-		named = named and not str(names["special"]).is_empty() and not str(names["ultimate"]).is_empty()
-		distinct[names["special"]] = true
-		distinct[names["ultimate"]] = true
-	ctx.check("every weapon names its special and its ultimate, all different (%d names)" % distinct.size(), named and distinct.size() == data.weapon_ids.size() * 2)
+		named = named and not str(names.get("special", "")).is_empty()
+		distinct[names.get("special", "")] = true
+	ctx.check("every weapon names its special, all different (%d names)" % distinct.size(), named and distinct.size() == data.weapon_ids.size())
 
 	# Damage numbers: bigger and more golden for harder hits (HP scale 100: 4 = a light hit, 50 = a huge one).
 	var small := StageView.damage_style(4, false, false)

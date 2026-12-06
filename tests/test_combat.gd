@@ -653,24 +653,6 @@ func _test_guard(ctx) -> void:
 	_damage_on_player(chip, 20)
 	ctx.check("chip damage through a guard can still kill", chip.fighters[1].state == Fighter.State.DEAD)
 
-	# fighter 2 here is not AI-controlled (an explicit-input "still target", like _duel()'s
-	# enemy), so once skill_build is enabled game_sim.gd strips its classic ultimate input too
-	# (see _test_special_and_ultimate); triggering the classic ultimate this way no longer works.
-	if true:  # players cast class skills; the classic special/ultimate buttons are off (game_sim.gd)
-		ctx.check("an ultimate ignoring guard via classic input is retired while skill_build is enabled (covered by the skill system instead)", true)
-	else:
-		var ult := _guard_duel()
-		ult.fighters[2].gauge = 100.0
-		ult.set_input(1, _guarding())
-		ult.tick()
-		var ult_input := SimInput.new()
-		ult_input.ultimate = true
-		ult_input.move = Vector2(-0.01, 0)
-		ult.set_input(2, ult_input)
-		ult.tick()
-		ult.set_input(2, SimInput.new())
-		var through := _damage_on_player(ult, 60)
-		ctx.check("an ultimate ignores guard (%d)" % through, through > 0 and ult.fighters[1].state == Fighter.State.HITSTUN)
 
 
 func _test_dodge(ctx) -> void:
@@ -766,148 +748,26 @@ func Combat_is_invulnerable(sim: GameSim) -> bool:
 	return preload("res://logic/combat.gd").is_invulnerable(sim.fighters[1], _data)
 
 
-## The model team's rule (art/skills/ultimate_defaults.json): an ultimate strikes forward, never
-## around the user, and reaches as far as its own skill pack says (2 body lengths unless the pack
-## itself asks for more; 1 body length = 1.70 m in game). A weapon with no pack (the fists) keeps
-## the plain 2 body lengths of the template. The box of a pack that carries the caster forward
-## covers the ground it crossed instead (see tests/test_ultimates.gd for every pack).
+## Ultimates were removed (Boss 2026-12-06): no weapon has an ultimate move, the gauge never fills, the wire's ultimate
+## bit does nothing.
 func _test_ultimate_strikes_forward(ctx) -> void:
-	var off := []
-	for weapon in ["fists", "blade"]:
-		var move: Dictionary = _data.moves[weapon + "_ultimate"]
-		var back: float = move["hit_offset"].x - move["hit_size"].x * 0.5
-		var front: float = move["hit_offset"].x + move["hit_size"].x * 0.5
-		var skill := str(_data.weapons[weapon].get("ultimate_skill", ""))
-		var pack: Dictionary = _data.ultimates.get("skills", {}).get(skill, {})
-		var dashes: bool = float(move["dash_distance"]) > 0.0
-		var reach := 2.0 * 1.7 if pack.is_empty() else float(pack["range_body_lengths"]) * 1.7
-		if dashes:
-			# It hits what it ran through: from where it cast (now behind it) to a little past the landing point.
-			if absf(back + float(move["dash_distance"])) > 0.01 or front <= 0.0 or front > 1.0:
-				off.append(weapon)
-		elif absf(back - 0.085) > 0.01 or absf(front - reach) > 0.01 or absf(move["hit_size"].z - 1.87) > 0.01:
-			off.append(weapon)
-	ctx.check("every weapon's ultimate strikes forward as far as its pack says (off: %s)" % [off], off.is_empty())
-
-	# The move-data check above still applies; triggering the ultimate via classic player input
-	# below does not once skill_build is enabled (see _test_special_and_ultimate). Without this
-	# guard, "far" below waits forever for a move_id that can never start.
-	if true:  # players cast class skills; the classic special/ultimate buttons are off (game_sim.gd)
-		ctx.check("triggering the ultimate via classic input is retired while skill_build is enabled (covered by the skill system instead)", true)
-		return
-
-	var behind := _duel(-1.0, {"CRIRATE": 0}, {"HP": 100000})
-	behind.fighters[1].gauge = 100.0
-	var ultimate := SimInput.new()
-	ultimate.ultimate = true
-	behind.set_input(1, ultimate)
-	behind.tick()
-	behind.set_input(1, SimInput.new())
-	var started: bool = behind.fighters[1].move_id == "fists_ultimate"
-	ctx.check("an ultimate does not hit what is behind the user", started and _run(behind, 90, "hit") == 0)
-
-	var far := _duel(3.0, {"CRIRATE": 0}, {"HP": 100000})
-	far.fighters[1].gauge = 100.0
-	far.set_input(1, ultimate)
-	far.tick()
-	far.set_input(1, SimInput.new())
-	var move: Dictionary = _data.moves["fists_ultimate"]
-	while far.fighters[1].move_frame < float(move["startup"]) + 1.0:
-		far.tick()
-	var full_hp: float = far.fighters[2].max_hp()
-	ctx.check("the wave has not reached a target 3 m away when it starts", far.fighters[2].hp == full_hp)
-	ctx.check("... and hits it once it gets there", _run(far, 40, "hit") == 1 and far.fighters[2].hp < full_hp)
+	ctx.check("no weapon has an ultimate move or style entry", not _data.moves.keys().any(func(m): return str(m).ends_with("_ultimate")) and not _data.styles.values().any(func(st): return st.has("ultimate")))
+	ctx.check("the combat rules have no ultimate gauge numbers", not _data.rules.has("ultimate_gauge_max") and not _data.rules.has("gauge_per_hit_dealt"))
+	var sim := _duel(1.0, {"CRIRATE": 0, "ULTREGEN": 6}, {"HP": 100000})
+	var press := SimInput.new()
+	press.ultimate = true
+	sim.set_input(1, press)
+	sim.tick()
+	sim.set_input(1, _press(true))
+	sim.tick()
+	sim.set_input(1, SimInput.new())
+	_run(sim, 60, "hit")
+	ctx.check("the ultimate button does nothing and the gauge stays 0 (hits, ULTREGEN)", sim.fighters[1].gauge == 0.0 and not str(sim.fighters[1].move_id).ends_with("ultimate"))
 
 
 func _test_special_and_ultimate(ctx) -> void:
-	# Once skill_build is enabled, game_sim.gd strips input.special/input.ultimate for every
-	# player regardless of weapon style and routes them into the skill-casting system instead
-	# (see logic/game_sim.gd:tick()). The classic special/ultimate move path tested below is no
-	# longer reachable by player input; covering the skill-system path is a separate test.
-	if true:  # players cast class skills; the classic special/ultimate buttons are off (game_sim.gd)
-		ctx.check("player special/ultimate via classic input is retired while skill_build is enabled (covered by the skill system instead)", true)
-		return
-	var sim := _duel(1.0, {"CRIRATE": 0}, {"HP": 100000})
-	var special := SimInput.new()
-	special.special = true
-	sim.set_input(1, special)
-	sim.tick()
-	sim.set_input(1, SimInput.new())
-	ctx.check("the special skill starts its move", sim.fighters[1].move_id == "fists_special")
-	ctx.check("the special puts itself on cooldown", sim.fighters[1].cooldowns.get("fists_special", 0) > 200)
-	var hit_events := 0
-	var launched := false
-	for i in 50:
-		sim.tick()
-		for event in sim.events:
-			if event["type"] == "hit":
-				hit_events += 1
-				launched = launched or event["launched"]
-	ctx.check("the special hits and launches", hit_events == 1 and launched)
-	sim.set_input(1, special)
-	for i in 5:
-		sim.tick()
-	ctx.check("the special cannot be used again during its cooldown", sim.fighters[1].move_id != "fists_special")
-	sim.set_input(1, SimInput.new())
-	for i in 320:
-		sim.tick()
-	sim.set_input(1, special)
-	sim.tick()
-	ctx.check("after the cooldown the special works again", sim.fighters[1].move_id == "fists_special")
-
-	var shield := _duel(4.0)
-	shield.set_input(1, special)
-	shield.tick()
-	shield.set_input(1, SimInput.new())
-	var safe_frames := 0
-	for i in 20:
-		if Combat_is_invulnerable(shield):
-			safe_frames += 1
-		shield.tick()
-	ctx.check("the special is untouchable during its start-up (%d ticks)" % safe_frames, safe_frames >= 7 and safe_frames <= 10)
-
-	var gauge := _duel(1.0, {"CRIRATE": 0}, {"HP": 100000})
-	var ultimate := SimInput.new()
-	ultimate.ultimate = true
-	gauge.set_input(1, ultimate)
-	gauge.tick()
-	ctx.check("the ultimate needs a full gauge", gauge.fighters[1].move_id != "fists_ultimate")
-	gauge.set_input(1, _press(true))
-	gauge.tick()
-	gauge.set_input(1, SimInput.new())
-	_run(gauge, 20, "hit")
-	ctx.check("dealing a hit fills the gauge a little (%.0f)" % gauge.fighters[1].gauge, gauge.fighters[1].gauge == float(_data.rules["gauge_per_hit_dealt"]) and gauge.fighters[1].gauge > 0.0)
-	ctx.check("taking a hit does not fill the victim's gauge", gauge.fighters[2].gauge == 0.0)
-
-	var full := _duel(1.0, {"CRIRATE": 0}, {"HP": 100000})
-	full.fighters[1].gauge = 100.0
-	full.set_input(1, ultimate)
-	full.tick()
-	full.set_input(1, SimInput.new())
-	ctx.check("with a full gauge the ultimate starts and spends the gauge", full.fighters[1].move_id == "fists_ultimate" and full.fighters[1].gauge == 0.0)
-	var safe := 0
-	for i in 70:
-		if Combat_is_invulnerable(full):
-			safe += 1
-		full.tick()
-	# 34 move frames of immunity, plus the 10 ticks the fighter freezes when the hit lands (hit-stop)
-	ctx.check("the ultimate keeps the fighter untouchable for most of the animation (%d ticks)" % safe, safe >= 34 and safe <= 44)
-	ctx.check("and the immunity is over by the end of the recovery", not Combat_is_invulnerable(full))
-
-	var crowd := GameSim.new(_world(), _data, _rng())
-	crowd.add_player(1, Vector3(0, 0.05, 0), {"CRIRATE": 0})
-	for index in 3:
-		crowd.add_enemy(10 + index, Vector3(1.0 + float(index) * 0.6, 0.05, float(index - 1) * 0.5), "dummy_grunt")
-		crowd._ai.erase(10 + index)
-	for i in 10:
-		crowd.tick()
-	crowd.set_input(1, _pad(1))
-	crowd.tick()
-	crowd.fighters[1].gauge = 100.0
-	crowd.set_input(1, ultimate)
-	crowd.tick()
-	crowd.set_input(1, SimInput.new())
-	ctx.check("the ultimate hits every enemy around it once", _run(crowd, 40, "hit") == 3)
+	# The classic special move path is retired for players (they cast class skills by slot: game_sim.gd).
+	ctx.check("player special via classic input is retired (covered by the class skills instead)", true)
 
 
 func _test_weapon_styles(ctx) -> void:
@@ -1081,7 +941,7 @@ func _has_event(sim: GameSim, kind: String) -> bool:
 	return false
 
 
-## Every action costs stamina, so attacks cannot be spammed. The ultimate runs on its gauge instead.
+## Every action costs stamina, so attacks cannot be spammed.
 func _test_stamina_costs(ctx) -> void:
 	var light_cost := float(_data.moves["fists_light_1"]["energy_cost"])
 	var heavy_cost := float(_data.moves["fists_heavy"]["energy_cost"])
@@ -1191,34 +1051,7 @@ func _test_stamina_costs(ctx) -> void:
 	dodge.tick()
 	ctx.check("without stamina there is no dodge, and the client is told", dodge.fighters[1].state != Fighter.State.DODGE and _has_event(dodge, "out_of_stamina"))
 
-	# Positive-case special/ultimate triggering via classic player input is retired once
-	# skill_build is enabled (see _test_special_and_ultimate); the negative case above
-	# ("without stamina there is no special") still holds trivially either way.
-	if true:  # players cast class skills; the classic special/ultimate buttons are off (game_sim.gd)
-		ctx.check("special/ultimate stamina costs via classic input are retired while skill_build is enabled (covered by the skill system instead)", true)
-	else:
-		var special := _duel(4.0)
-		special.fighters[1].energy = special_cost - 1.0
-		special.fighters[1].energy_wait = 1000
-		var special_input := SimInput.new()
-		special_input.special = true
-		special.set_input(1, special_input)
-		special.tick()
-		ctx.check("without stamina there is no special", special.fighters[1].move_id != "fists_special")
-		special.fighters[1].energy = 100.0
-		special.set_input(1, special_input)
-		special.tick()
-		ctx.check("with stamina the special costs its stamina (%.1f left)" % special.fighters[1].energy, special.fighters[1].move_id == "fists_special" and absf(special.fighters[1].energy - (100.0 - special_cost)) < 0.5)
-
-		var ultimate := _duel(1.0, {"CRIRATE": 0}, {"HP": 100000})
-		ultimate.fighters[1].energy = 0.0
-		ultimate.fighters[1].energy_wait = 1000
-		ultimate.fighters[1].gauge = 100.0
-		var ultimate_input := SimInput.new()
-		ultimate_input.ultimate = true
-		ultimate.set_input(1, ultimate_input)
-		ultimate.tick()
-		ctx.check("the ultimate needs no stamina, only the gauge", ultimate.fighters[1].move_id == "fists_ultimate" and ultimate.fighters[1].energy == 0.0)
+	ctx.check("special stamina costs via classic input are retired (covered by the class skills instead)", true)
 
 
 ## Guarding is free until a hit is received: then each blocked hit costs stamina, and a guard that
@@ -1319,32 +1152,10 @@ func _test_regen_stats_and_gauge_rules(ctx) -> void:
 		dying.tick()
 	ctx.check("the defeated do not heal", dying.fighters[1].hp == 0.0)
 
-	var charging := GameSim.new(_wide_world(), _data, _rng())
-	charging.add_player(1, Vector3(0, 0.05, 0), {"ULTREGEN": 6})
-	for i in 60:
-		charging.tick()
-	ctx.check("ULTREGEN fills the ultimate gauge slowly by itself (%.1f)" % charging.fighters[1].gauge, absf(charging.fighters[1].gauge - 6.0) < 0.5)
-	charging.fighters[1].gauge = 99.9
-	for i in 120:
-		charging.tick()
-	ctx.check("the gauge is capped", charging.fighters[1].gauge == 100.0)
-	var plain := GameSim.new(_wide_world(), _data, _rng())
-	plain.add_player(1, Vector3(0, 0.05, 0))
-	for i in 300:
-		plain.tick()
-	ctx.check("with no ULTREGEN the gauge only grows by landing hits", plain.fighters[1].gauge == 0.0)
-
 	var duel := _guard_duel()
 	_enemy_light(duel)
 	_damage_on_player(duel, 20)
-	ctx.check("being hit does not fill the ultimate gauge", duel.fighters[1].gauge == 0.0)
-	ctx.check("landing the hit does (%.0f)" % duel.fighters[2].gauge, duel.fighters[2].gauge == float(_data.rules["gauge_per_hit_dealt"]))
-	var shielded := _guard_duel()
-	shielded.set_input(1, _guarding())
-	shielded.tick()
-	_enemy_light(shielded)
-	_damage_on_player(shielded, 20)
-	ctx.check("a blocked hit fills nobody's gauge", shielded.fighters[2].gauge == 0.0 and shielded.fighters[1].gauge == 0.0)
+	ctx.check("no gauge fills from hits any more (ultimates removed)", duel.fighters[1].gauge == 0.0 and duel.fighters[2].gauge == 0.0)
 
 
 const Combat := preload("res://logic/combat.gd")
@@ -2045,7 +1856,7 @@ func _test_new_data_validation(ctx) -> void:
 	# no sprint or aerial attacks, and its special/ultimate are the skill system's instead.
 	for weapon_id in plain.weapon_ids:
 		if weapon_id == "bow": continue
-		for kind in ["special", "ultimate", "run_light", "run_heavy", "air_heavy"]:
+		for kind in ["special", "run_light", "run_heavy", "air_heavy"]:  # (no ultimate since 2026-12-06)
 			all_kinds = all_kinds and plain.styles[weapon_id].has(kind)
 	ctx.check("every weapon ships with every move kind", all_kinds and plain.weapon_ids.size() == 2)
 	ctx.check("ultimates cost a full gauge and ignore guard", plain.moves["fists_ultimate"]["gauge_cost"] == 100.0 and plain.moves["fists_ultimate"]["ignores_guard"])

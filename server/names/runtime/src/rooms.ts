@@ -85,7 +85,8 @@ var roomCreate: nkruntime.RpcFunction = function(ctx, _logger, nk, payload) {
     } catch (_) { return nameResult("conflict"); }
 };
 // design/gdd/tutorial.md 6: shared rooms open only after the battle tip (logic/tutorial.gd past("battle_tip")).
-// A profile with no tutorial block is an existing account (done). Pre-tour steps: welcome, race_*, alliance, fight, battle_tip.
+// A profile with no tutorial block is an existing account (done). Pre-tour steps: welcome, fight, battle_tip (and the removed
+// race_* / alliance steps an old save may still stand on: logic/tutorial.gd maps them to fight).
 function tutorialBeforeBattleTip(profile: any): boolean {
     var t = profile && profile.tutorial;
     if (!t || typeof t !== "object") { return false; }

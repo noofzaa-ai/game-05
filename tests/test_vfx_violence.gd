@@ -1,7 +1,7 @@
 ﻿extends RefCounted
 ## The violent light-and-scatter looks (Boss 2026-11-19, client/vfx/violence.gd + client/vfx/violent_vfx.gd): the data is
-## valid; every preset has L1/L2/L3 each with a lighter phone twin; no ground decals and only short soft flashes; every race
-## ultimate (16 + defaults), every class skill (16) and the listed mummy boss moves have a look; the shipped level is L3;
+## valid; every preset has L1/L2/L3 each with a lighter phone twin; no ground decals and only short soft flashes; every class
+## skill (16) and the listed boss moves have a look (the race ultimates were removed, Boss 2026-12-06); the shipped level is L3;
 ## one token switches it ("current" plays and prewarms nothing new); the right events trigger the right keys; per-map
 ## debris colours apply; flashes of overlapping blows are rate-limited; reduced motion drops the shake / punch and softens
 ## the flash; glowing (additive) layers are never inked; pooled; the per-frame code allocates nothing.
@@ -11,7 +11,7 @@ const VfxLibrary := preload("res://client/vfx/vfx_library.gd")
 const Violence := preload("res://client/vfx/violence.gd")
 const ViolentVfx := preload("res://client/vfx/violent_vfx.gd")
 const SkillData := preload("res://logic/class_skills/skill_data.gd")
-const SUPPORT := ["ult_aura", "aura"]  ## heal / shield / rally ults, buff / stance skills: the soft floating look
+const SUPPORT := ["ult_aura", "aura"]  ## buff / stance skills: the soft floating look
 const BOSS_MOVES := ["monster/hw_star", "monster/hw_curse", "monster/mummy_hw_sandstorm", "monster/hw_bolt", "monster/summon",
 	"monster/mummy_boss_nova", "monster/pharaoh_sand_crescent", "monster/mummy_knight_bash", "monster/mummy_curse",
 	"monster/orc_warlock_cleave", "monster/orc_warlock_skyfall", "monster/orc_warlock_cataclysm", "monster/orc_warlock_bulwark"]
@@ -82,18 +82,6 @@ static func _soft_layer(l: Dictionary) -> bool:
 
 func _check_coverage(ctx, lib, data) -> void:
 	var skills: Dictionary = data["skills"]
-	var missing: Array = []
-	for race in ["human", "elf", "runeborn", "viking"]:
-		var race_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/races/%s.json" % race))
-		for key in _ult_keys(race_data):
-			if not skills.has(key):
-				missing.append(key)
-	ctx.check("every race ultimate has its own look %s" % [missing], missing.is_empty())
-	var ult_colors := {}
-	for key in skills:
-		if str(key).begins_with("race_ult/"):
-			ult_colors[str(skills[key]["color"])] = true
-	ctx.check("race ultimates have their own colours (%d distinct)" % ult_colors.size(), ult_colors.size() >= 16)
 	var class_missing: Array = []
 	for skill in SkillData.load_default().skills:
 		if not skills.has("class_skill/" + str(skill)):
@@ -104,19 +92,6 @@ func _check_coverage(ctx, lib, data) -> void:
 		ctx.check("%s uses a known preset" % key, lib.has("violent/%s/L3" % str(skills[key]["preset"])))
 	ctx.check("the dark mummy island has lighter debris and dust", data["map_colors"].has("mummy")
 		and Color.html(data["map_colors"]["mummy"]["rock"]).get_luminance() > Color.html(data["map_colors"]["goblin"]["rock"]).get_luminance() + 0.25)
-
-
-func _ult_keys(node) -> Array:
-	var out: Array = []
-	if node is Dictionary:
-		if node.get("ultimate") is Dictionary and node["ultimate"].has("vfx"):
-			out.append(str(node["ultimate"]["vfx"]))
-		for v in node.values():
-			out.append_array(_ult_keys(v))
-	elif node is Array:
-		for v in node:
-			out.append_array(_ult_keys(v))
-	return out
 
 
 func _check_bad_data(ctx) -> void:
@@ -194,19 +169,14 @@ func _check_play(ctx, lib) -> void:
 	ctx.check("the hit flashes the screen softly %s" % [flashes], flashes.size() == 1 and float(flashes[0]) <= 0.16)
 	flashes.clear()
 	violent.handle_events([
-		{"type": "ultimate_cast", "player": 3, "vfx": "race_ult/runeborn_greatsword"},
-		{"type": "race_burst", "player": 3, "pos": Vector3.ZERO, "radius": 3.0, "ultimate": true},
-		{"type": "race_zone", "player": 3, "pos": Vector3.ZERO, "radius": 3.0, "ultimate": true},
-		{"type": "ultimate_cast", "player": 4, "vfx": "race_ult/elf_magic"},
-		{"type": "race_heal", "player": 4, "target": 4, "amount": 10.0, "ultimate": true},
 		{"type": "class_skill_impact", "player": 1, "skill": "arcane_orb", "pos": Vector3(0, 1.1, 0), "radius": 2.0},
 		{"type": "class_skill_release", "player": 1, "skill": "repulse_nova", "index": 0, "pos": Vector3.ZERO, "aim": Vector3.ZERO, "target": -1},
 		{"type": "class_skill_release", "player": 1, "skill": "rapid_fire", "index": 2, "pos": Vector3.ZERO, "aim": Vector3.ZERO, "target": -1},
 		{"type": "projectile_ended", "player": 9, "projectile": "hw_bolt", "reason": "hit", "pos": Vector3.ZERO},
 		{"type": "projectile_ended", "player": 9, "projectile": "hw_bolt", "reason": "gone", "pos": Vector3.ZERO},
 	])
-	ctx.check("ultimates (once each, at their first action), the orb burst, the nova and the bolt play; a volley's later arrows and a vanished bolt do not %s" % [violent.played],
-		violent.played == ["monster/hw_star", "race_ult/runeborn_greatsword", "race_ult/elf_magic", "class_skill/arcane_orb", "class_skill/repulse_nova", "monster/hw_bolt"])
+	ctx.check("the orb burst, the nova and the bolt play; a volley's later arrows and a vanished bolt do not %s" % [violent.played],
+		violent.played == ["monster/hw_star", "class_skill/arcane_orb", "class_skill/repulse_nova", "monster/hw_bolt"])
 	await ctx.process_frame
 	ctx.check("overlapping blows flash at most once (no flicker) %s" % [flashes], flashes.size() <= 1)
 	Violence.override_reduced = 1
@@ -214,7 +184,7 @@ func _check_play(ctx, lib) -> void:
 	rig.punches = 0
 	flashes.clear()
 	violent._flash_clock = 99.0
-	violent.play("race_ult/viking_magic", Vector3.ZERO, Vector2.RIGHT)
+	violent.play("monster/orc_warlock_cataclysm", Vector3.ZERO, Vector2.RIGHT)
 	await ctx.process_frame
 	ctx.check("reduced motion: no camera shake or zoom punch", rig.shakes == 0 and rig.punches == 0)
 	ctx.check("reduced motion: the screen flash is a third as strong %s" % [flashes], flashes.size() == 1 and float(flashes[0]) < 0.06)
@@ -222,15 +192,15 @@ func _check_play(ctx, lib) -> void:
 	rig.shakes = 0
 	flashes.clear()
 	violent._flash_clock = 99.0
-	var soft := violent.play("race_ult/human_magic", Vector3.ZERO, Vector2.RIGHT)
+	var soft := violent.play("class_skill/iron_guard", Vector3.ZERO, Vector2.RIGHT)
 	await ctx.process_frame
-	ctx.check("a support ultimate (Rally) plays the soft floating look with no shake or flash (%s)" % soft, soft == "violent/ult_aura/L3" and rig.shakes == 0 and flashes.is_empty())
+	ctx.check("a support look (Iron Guard) plays the soft floating look with no shake or flash (%s)" % soft, soft == "violent/aura/L3" and rig.shakes == 0 and flashes.is_empty())
 	Violence.override_reduced = 1
 	Violence.override_phone = 1
 	var before := effects.live_count()
-	var action := violent.play("race_ult/viking_magic", Vector3.ZERO, Vector2.RIGHT)
-	ctx.check("a phone plays the phone variant (%s)" % action, action == "violent/ult/L3_phone")
-	ctx.check("the phone variant puts fewer nodes on screen", effects.live_count() - before < lib.layers("violent/ult/L3").filter(func(l) -> bool: return str(l["type"]) in ["sprite", "ground", "burst"]).size())
+	var action := violent.play("monster/orc_warlock_cataclysm", Vector3.ZERO, Vector2.RIGHT)
+	ctx.check("a phone plays the phone variant (%s)" % action, action == "violent/boss/L3_phone")
+	ctx.check("the phone variant puts fewer nodes on screen", effects.live_count() - before < lib.layers("violent/boss/L3").filter(func(l) -> bool: return str(l["type"]) in ["sprite", "ground", "burst"]).size())
 	var waited := 0.0
 	while effects.live_count() > 0 and waited < 6.0:
 		effects._process(0.1)
@@ -238,7 +208,7 @@ func _check_play(ctx, lib) -> void:
 	ctx.check("every violent layer ends and goes back to the pool (%.1f s)" % waited, effects.live_count() == 0)
 	var nodes := effects.get_child_count()
 	violent._phone_tokens = violent.PHONE_BLOWS_PER_SECOND
-	violent.play("race_ult/viking_magic", Vector3.ZERO, Vector2.RIGHT)
+	violent.play("monster/orc_warlock_cataclysm", Vector3.ZERO, Vector2.RIGHT)
 	ctx.check("playing again reuses pooled nodes", effects.get_child_count() == nodes)
 	var got := 0
 	for i in 8:

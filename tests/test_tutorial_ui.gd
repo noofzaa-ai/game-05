@@ -1,6 +1,6 @@
 extends RefCounted
 ## New-player tutorial client (design/gdd/tutorial.md 7): acceptance 7 (every step target resolves to a visible node
-## in the hub, character, picker or battle scene, headless) and 8 (an overlay tap outside the cut-out is blocked,
+## in the hub, character or battle scene, headless) and 8 (an overlay tap outside the cut-out is blocked,
 ## a tap inside reaches the button underneath). Plus the overlay fallback, done_on matching and the locked visuals.
 const Tutorial := preload("res://logic/tutorial.gd")
 const Overlay := preload("res://client/tutorial_overlay.gd")
@@ -21,7 +21,7 @@ func run(ctx) -> void:
 	await _send_timeout_clears_busy(ctx, tree, root)
 	await _follows_late_server_step(ctx, tree, root)
 	await _busy_is_not_refusal(ctx, tree, root)
-	await _done_pick_confirms_itself(ctx, tree, root)
+	await _new_player_hub(ctx, tree, root)
 	root.queue_free()
 	await tree.process_frame
 
@@ -94,8 +94,6 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 	hub.size = Vector2(1920, 1080)
 	root.add_child(hub)
 	var deck := Deck.initial()
-	for id in ["sword_shield", "greatsword", "longbow", "magic"]:
-		deck["cards"][id]["race"] = "human"
 	hub.show_deck(deck, null)
 	await tree.process_frame
 	var screens := {}
@@ -103,11 +101,6 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 	hub.open_character("sword_shield")
 	await tree.process_frame
 	screens["character"] = hub._character
-	var picker = hub._character._race_picker
-	picker.size = Vector2(1920, 1080)
-	picker.open("sword_shield", deck)
-	await tree.process_frame
-	screens["race_picker"] = picker
 	var panel := preload("res://client/squad_panel.gd").new()
 	root.add_child(panel)
 	await tree.process_frame
@@ -122,9 +115,9 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 		if found == null:
 			missing.append("%s:%s" % [step["id"], target])
 	ctx.check("AC7 every step target resolves to a node (missing: %s)" % [missing], missing.is_empty())
-	ctx.check("AC7 the picker target resolves visible", Driver.find_target(picker, "Race_human") != null)
-	ctx.check("AC7 the character RaceButton resolves visible", Driver.find_target(hub._character, "RaceButton") != null)
-	picker.close()
+	ctx.check("AC7 the character EquipmentTab resolves visible", Driver.find_target(hub._character, "EquipmentTab") != null)
+	ctx.check("the character screen has no race button and no Skills tab (removed, Boss 2026-12-06)",
+		hub._character.find_child("RaceButton", true, false) == null and hub._character.find_child("SkillsTab", true, false) == null)
 	hub._character.close()
 	await tree.process_frame
 	ctx.check("AC7 the hub card resolves visible", Driver.find_target(hub, "Card_sword_shield") != null)
@@ -136,33 +129,28 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 	var magic: Control = hub.find_child("Card_magic", true, false)
 	ctx.check("locked Magic card shows the padlock medallion", magic != null and magic.find_child("LockMark", true, false) != null)
 	ctx.check("locked Magic card shows the wave-12 label", magic != null and str(magic._name.text) == Overlay.word("locked_wave"))
-	var raceless := Deck.initial()
+	# a new player's deck: the first card is already in the squad (no race step), FIGHT is open, no "?" marks
+	var fresh := Deck.initial()
 	hub.locked_classes = ["magic"]
-	hub.show_deck(raceless, null)
+	hub.show_deck(fresh, null)
 	await tree.process_frame
-	var ss: Control = hub.find_child("Card_sword_shield", true, false)
-	ctx.check("a raceless card shows the '?' medallion", ss != null and ss.find_child("RacelessMark", true, false) != null)
-	ctx.check("FIGHT disabled while fewer than 3 cards have a race", hub._fight.disabled)
-	hub._toggle_squad("sword_shield")
-	ctx.check("a raceless card cannot join the squad", hub._squad().is_empty())
-	picker.locked_races = ["runeborn"]
-	picker.open("sword_shield", deck)
-	var chosen := []
-	picker.race_chosen.connect(func(r) -> void: chosen.append(r))
-	picker._on_tile("runeborn")
-	ctx.check("a locked Runeborn tile chooses nothing", chosen.is_empty())
-	ctx.check("a locked Runeborn tile shows the padlock", picker.find_child("Race_runeborn", true, false).find_child("LockMark", true, false) != null)
+	ctx.check("a new player's first card is in the squad", hub._squad() == ["sword_shield"])
+	ctx.check("FIGHT is open for a new player", not hub._fight.disabled)
+	ctx.check("no card shows a '?' medallion", hub.find_child("RacelessMark", true, false) == null)
+	ctx.check("the hub has no race synergy strip and no combo chip", hub.find_child("ComboPill", true, false) == null and not "_synergy" in hub)
+	hub._toggle_squad("greatsword")
+	ctx.check("another card swaps in (one on the field)", hub._squad() == ["greatsword"])
 	panel.queue_free()
 	hub.queue_free()
 	await tree.process_frame
 
 
 func _matching(ctx) -> void:
-	ctx.check("done_on matches event + params", Driver.matches({"event": "card_race_ok", "class": "longbow", "race": "elf"}, {"event": "card_race_ok", "class": "longbow", "race": "elf"}))
-	ctx.check("done_on refuses a wrong param", not Driver.matches({"event": "card_race_ok", "class": "longbow", "race": "elf"}, {"event": "card_race_ok", "class": "longbow", "race": "human"}))
+	ctx.check("done_on matches event + params", Driver.matches({"event": "tab_open", "tab": "equipment"}, {"event": "tab_open", "tab": "equipment"}))
+	ctx.check("done_on refuses a wrong param", not Driver.matches({"event": "tab_open", "tab": "equipment"}, {"event": "tab_open", "tab": "outfit"}))
 	ctx.check("FIGHT counts for battle_loaded", Driver.matches({"event": "battle_loaded"}, {"event": "fight_pressed"}))
 	ctx.check("timeout_s is not a param", Driver.matches({"event": "card_name_tap", "timeout_s": 8}, {"event": "card_name_tap"}))
-	# Staging 2026-11-15: every step completed by Next must show the Next button (alliance has a target too).
+	# Staging 2026-11-15: every step completed by Next must show the Next button.
 	for s in Tutorial.steps():
 		if str(s.get("done_on", {}).get("event")) == "next":
 			ctx.check("step %s (done by Next) shows the Next button" % s["id"], Driver.shows_next(s))
@@ -237,13 +225,13 @@ class FakeHub extends Control:
 	func tutorial_after_step() -> void: pass
 	func tutorial_hide_hint(_h: bool) -> void: pass
 
-## Staging 2026-11-15: the server applied `alliance` after our send had given up and re-read the old step; the
-## profile moved on later but the box stayed on alliance. The driver must follow the profile on its own.
+## Staging 2026-11-15: the server applied a step after our send had given up and re-read the old step; the
+## profile moved on later but the box stayed. The driver must follow the profile on its own.
 func _follows_late_server_step(ctx, tree: SceneTree, root: Control) -> void:
 	var gs = tree.root.get_node("GameState")
 	var saved = gs.profile
 	var p = load("res://logic/profile.gd").new()
-	p.tutorial = {"version": 1, "step": "alliance", "tour_done": false, "unlock_seen": false}
+	p.tutorial = {"version": 1, "step": "welcome", "tour_done": false, "unlock_seen": false}
 	gs.profile = p
 	var hub := TourHub.new()
 	hub.size = Vector2(1920, 1080)
@@ -251,11 +239,11 @@ func _follows_late_server_step(ctx, tree: SceneTree, root: Control) -> void:
 	var driver = Driver.attach_hub(hub)
 	await tree.process_frame
 	await tree.process_frame
-	ctx.check("arrange: the box shows alliance", driver.step == "alliance")
+	ctx.check("arrange: the box shows welcome", driver.step == "welcome")
 	p.tutorial["step"] = "fight"  # the server's step arrives through a later refetch, not through our _confirm
 	for i in 3:
 		await tree.process_frame
-	ctx.check("the box follows a server step that changed later (was stuck on alliance)", driver.step == "fight")
+	ctx.check("the box follows a server step that changed later", driver.step == "fight")
 	hub.queue_free()
 	gs.profile = saved
 	await tree.process_frame
@@ -267,14 +255,14 @@ class TourHub extends Control:
 	func toast_index() -> int: return get_child_count()
 	func tutorial_show_hub() -> void: pass
 	func tutorial_first_card() -> String: return ""
-	func tutorial_open_character(_c: String, _p: bool) -> void: pass
+	func tutorial_open_character(_c: String) -> void: pass
 	func tutorial_close_character() -> void: pass
 	func tutorial_close_panels() -> void: pass
 	func tutorial_after_step() -> void: pass
 	func tutorial_hide_hint(_h: bool) -> void: pass
 
-## Local 24 fps walk 2026-11-16: tutorial_step sent while the card_race was still running came back "busy"; the
-## driver treated it as a refusal and the Elf pick never advanced. "busy" must be retried, not refused.
+## Local 24 fps walk 2026-11-16: tutorial_step sent while another command was still running came back "busy"; the
+## driver treated it as a refusal and the step never advanced. "busy" must be retried, not refused.
 func _busy_is_not_refusal(ctx, tree: SceneTree, root: Control) -> void:
 	var driver = Driver.new()
 	var calls := {"sent": 0, "refresh": 0}
@@ -291,30 +279,22 @@ func _busy_is_not_refusal(ctx, tree: SceneTree, root: Control) -> void:
 	await tree.process_frame
 
 
-## The pick went through but its confirm was lost: the step must confirm itself (picking again changes nothing).
-func _done_pick_confirms_itself(ctx, tree: SceneTree, root: Control) -> void:
+## A brand new player's first hub: the welcome step shows (no race steps), on a deck whose first card is in the squad.
+func _new_player_hub(ctx, tree: SceneTree, root: Control) -> void:
 	var gs = tree.root.get_node("GameState")
 	var saved = gs.profile
 	var p = load("res://logic/profile.gd").new()
 	p.card_deck = load("res://logic/card_deck.gd").initial()
-	p.card_deck["cards"]["longbow"]["race"] = "elf"
-	p.tutorial = {"version": 1, "step": "race_lb_pick", "tour_done": false, "unlock_seen": false}
+	p.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
 	gs.profile = p
-	var sent := []
 	var hub := TourHub.new()
 	hub.size = Vector2(1920, 1080)
 	root.add_child(hub)
-	var driver = Driver.new()
-	driver.name = "TutorialDriver"
-	driver.hub = hub
-	driver.send = func(r: Dictionary) -> Dictionary:
-		sent.append(str(r.get("step", "")))
-		return {"ok": false, "error": "invalid_step"}
-	driver.refresher = func() -> void: pass
-	hub.add_child(driver)
+	var driver = Driver.attach_hub(hub)
 	for i in 3:
 		await tree.process_frame
-	ctx.check("a card step whose race is already set confirms itself %s" % [sent], sent.has("race_lb_pick"))
+	ctx.check("a new player starts on the welcome step (%s)" % driver.step, driver.step == "welcome")
+	ctx.check("no tutorial step is about races", Tutorial.steps().all(func(s): return not str(s["id"]).begins_with("race_") and str(s["screen"]) != "race_picker"))
 	hub.queue_free()
 	gs.profile = saved
 	await tree.process_frame

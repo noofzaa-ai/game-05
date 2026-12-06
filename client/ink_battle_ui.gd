@@ -5,7 +5,7 @@ extends RefCounted
 ## keeps its old look. Display only.
 ##  - button(b, quiet): a dry ink stroke behind cream text in the readable face; never under 44 px tall (phone taps).
 ##    quiet = the Lag Report: smaller words, dimmer until hovered/pressed, but always shown.
-##  - plate(control): a dry ink stroke behind a label (the squad room's synergy line).
+##  - plate(control): a dry ink stroke behind a label.
 ##  - name_tag(): the Label3D over a hero (client/ink_name_tag.gd), readable face on a small stroke.
 
 const CardTokens := preload("res://client/card_tokens.gd")

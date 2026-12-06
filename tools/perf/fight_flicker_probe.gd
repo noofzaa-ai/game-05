@@ -26,9 +26,7 @@ func run() -> void:
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
 	var deck: Dictionary = gs.profile.card_deck
-	for pair in [["sword_shield", "human"], ["greatsword", "viking"], ["longbow", "elf"], ["magic", "runeborn"]]:
-		if deck["cards"].has(pair[0]): deck["cards"][pair[0]]["race"] = pair[1]
-	deck["squad"] = ["sword_shield", "greatsword", "longbow"]
+	deck["squad"] = ["sword_shield"]
 	for z in ["goblin_base", "pyramid", "orc_camp", "elder_tree"]: gs.profile.unlocks["boss_" + z] = true
 	for c in deck["cards"]: deck["cards"][c][load("res://logic/card_progress.gd").PROGRESS] = {"level": 30, "xp": 0}
 	print("PROBE q=", load("res://logic/zone_quests.gd").progress(gs.profile, "orc_camp"), " auto=", gs.auto_battle, " acct=", gs.account_session)

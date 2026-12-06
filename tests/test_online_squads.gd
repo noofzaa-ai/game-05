@@ -1,12 +1,10 @@
 extends RefCounted
 ## Online squads (design/gdd/online-squads.md section 9). Chunk 1: a party of several squads (one per player),
-## synergy per group (AC 3), party_v 3 save/load, v2 still loads, one profile never in two squads.
+## parties per squad, party_v 3 save/load, v2 still loads, one profile never in two squads. (Race synergy removed 2026-12-06.)
 const F := preload("res://tests/online_fixture.gd")
 const Party := preload("res://logic/coop_journey.gd")
 const SquadMember := preload("res://logic/squad_member.gd")
 const Deck := preload("res://logic/card_deck.gd")
-const RaceData := preload("res://logic/race_data.gd")
-const RacePassives := preload("res://logic/race_passives.gd")
 const JourneyData := preload("res://logic/journey_data.gd")
 const Map := preload("res://logic/map_loader.gd")
 const World := preload("res://logic/sim_world.gd")
@@ -17,8 +15,7 @@ const CARDS := ["sword_shield", "greatsword", "longbow"]
 
 func run(ctx):
 	_party_of_squads(ctx)
-	_synergy_groups(ctx)
-	_four_player_group(ctx)
+	_party_groups(ctx)
 	_save_load(ctx)
 	_rejects(ctx)
 	_data(ctx)
@@ -33,12 +30,11 @@ func run(ctx):
 	await _ghost_enemies(ctx)
 
 
-## One player's squad on its own profile: `races` per card of `cards`.
-static func squad_of(seed_value: int, races: Array, cards: Array = CARDS, override: Dictionary = {}, group: String = "") -> Dictionary:
+## One player's squad on its own profile. `_races` is ignored (races were removed, Boss 2026-12-06; kept so callers stay
+## short). `party_id` = the party the squad fights in ("" = its own).
+static func squad_of(seed_value: int, _races: Array = [], cards: Array = CARDS, party_id: String = "") -> Dictionary:
 	var f := F.make(seed_value)
-	for i in cards.size():
-		Deck.set_race(f.profile.card_deck, cards[i], races[i])
-	f.members = SquadMember.make_squad(f.run, cards, override, group)
+	f.members = SquadMember.make_squad(f.run, cards, party_id)
 	return f
 
 
@@ -75,7 +71,7 @@ static func sim_for(f: Dictionary, sim_seed: int = 12345):
 
 
 func _party_of_squads(ctx) -> void:
-	var f := party([squad_of(77, ["elf", "elf", "human"]), squad_of(78, ["viking", "viking", "viking"])])
+	var f := party([squad_of(77), squad_of(78)])
 	var j = f.journey
 	ctx.check("online squads: two squads form one party of 6 fighters", j != null and j.player_ids().size() == 6)
 	if j == null: return
@@ -88,43 +84,28 @@ func _party_of_squads(ctx) -> void:
 	ctx.check("online squads: 6 fighters use the 6th hp_multiplier entry", float(f.combat.coop["hp_multiplier"][5]) == 4.0)
 
 
-func _synergy_groups(ctx) -> void:
-	var f := party([squad_of(77, ["elf", "elf", "human"]), squad_of(78, ["viking", "viking", "viking"])])
+## (Races and squad synergy were removed, Boss 2026-12-06.) Each squad of a multi-squad party is its own party id, so
+## the class solo blocks see allies; a 4-player x 1-card room shares the "room" party.
+func _party_groups(ctx) -> void:
+	var f := party([squad_of(77, [], CARDS), squad_of(78, [], CARDS)])
 	var j = f.journey
 	if j == null:
-		ctx.check("online squads: synergy party built", false)
+		ctx.check("online squads: party built", false)
 		return
-	var s1: Dictionary = j.runs_by_player[1].synergy()
-	var s4: Dictionary = j.runs_by_player[4].synergy()
-	ctx.check("online squads AC3: player 1 gets Pair Elf", s1.kind == "pair" and s1.race == "elf")
-	ctx.check("online squads AC3: player 2 gets Trio Viking", s4.kind == "trio" and s4.race == "viking")
-	ctx.check("online squads: each squad is its own synergy group", s1.get("group") == "p1" and s4.get("group") == "p2")
+	ctx.check("online squads: each squad is its own party", j.runs_by_player[1].party == "p1" and j.runs_by_player[4].party == "p2")
 	var sim = sim_for(f)
-	ctx.check("online squads AC3: synergy stays on the owner's cards", sim.fighters[1].race_state.synergy == "pair" and sim.fighters[4].race_state.synergy == "trio" and sim.fighters[1].race_state.group == "p1")
-	var group_allies: Array = RacePassives.targets(sim, 1, "allies_all", {"synergy_group": "p1"})
-	var all_allies: Array = RacePassives.targets(sim, 1, "allies_all", {})
-	ctx.check("online squads: synergy ally targets are the same group only", group_allies == [1, 2, 3])
-	ctx.check("online squads: race passive ally targets reach every friendly card", all_allies == [1, 2, 3, 4, 5, 6])
-
-
-func _four_player_group(ctx) -> void:
-	var races := ["human", "elf", "viking", "runeborn"]
-	var room_synergy: Dictionary = RaceData.load_default().synergy_for(races)
-	ctx.check("online squads AC3: 4 different races = Alliance", room_synergy.kind == "alliance")
+	ctx.check("online squads: every card carries its class passives, no race state", range(1, 7).all(func(id): return str(sim.fighters[id].class_state.get("class", "")) == j.runs_by_player[id].card_id and not sim.fighters[id].class_state.has("race")))
 	var squads: Array = []
 	for i in 4:
-		squads.append(squad_of(80 + i, [races[i]], [CARDS[i % CARDS.size()]], room_synergy, "room"))
-	var f := party(squads)
-	var j = f.journey
-	ctx.check("online squads: 4 players x 1 card party", j != null and j.player_ids().size() == 4 and j.owners() == [1, 2, 3, 4])
-	if j == null: return
-	ctx.check("online squads AC3: Alliance on all 4 cards", range(1, 5).all(func(id): return j.runs_by_player[id].synergy().kind == "alliance" and j.runs_by_player[id].synergy().group == "room"))
-	var trio: Dictionary = RaceData.load_default().synergy_for(["elf", "elf", "elf", "elf"])
-	ctx.check("online squads: 4 of one race = Trio", trio.kind == "trio")
+		squads.append(squad_of(80 + i, [], [CARDS[i % CARDS.size()]], "room"))
+	var g := party(squads)
+	ctx.check("online squads: 4 players x 1 card share the room party", g.journey != null and range(1, 5).all(func(id): return g.journey.runs_by_player[id].party == "room"))
+	var gsim = sim_for(g)
+	ctx.check("online squads: a 1-card squad inside a room is not alone (no solo block)", range(1, 5).all(func(id): return gsim.fighters[id].class_state.get("effects", []).all(func(e): return str(e["src"]) != "solo")))
 
 
 func _save_load(ctx) -> void:
-	var f := party([squad_of(77, ["elf", "elf", "human"]), squad_of(78, ["viking", "viking", "viking"])])
+	var f := party([squad_of(77), squad_of(78)])
 	var j = f.journey
 	if j == null:
 		ctx.check("online squads: save party built", false)
@@ -139,9 +120,9 @@ func _save_load(ctx) -> void:
 	if back == null: return
 	ctx.check("online squads: v3 round trip keeps owners and cards", back.fighters_of(1) == [1, 2, 3] and back.fighters_of(2) == [4, 5, 6] and range(1, 7).all(func(id): return back.runs_by_player[id].card_id == j.runs_by_player[id].card_id))
 	ctx.check("online squads: v3 round trip keeps one bag per squad", back.runs_by_player[1].bag == back.runs_by_player[2].bag and back.runs_by_player[1].bag != back.runs_by_player[6].bag and back.runs_by_player[4].profile != back.runs_by_player[1].profile)
-	ctx.check("online squads: v3 round trip keeps member state", back.runs_by_player[2].died and is_equal_approx(float(back.health_by_player[5]), 0.5) and back.runs_by_player[4].synergy().kind == "trio")
+	ctx.check("online squads: v3 round trip keeps member state", back.runs_by_player[2].died and is_equal_approx(float(back.health_by_player[5]), 0.5) and back.runs_by_player[4].party == "p2")
 	ctx.check("online squads: v3 save is stable", JSON.stringify(back.to_dict()) == JSON.stringify(j.to_dict()))
-	var solo := party([squad_of(79, ["human", "elf", "viking"])])
+	var solo := party([squad_of(79)])
 	var v2: Dictionary = JSON.parse_string(JSON.stringify(solo.journey.to_dict()))
 	ctx.check("online squads: one squad still saves party_v 2", int(v2.party_v) == 2)
 	ctx.check("online squads: party_v 2 still loads", Party.from_dict(v2, solo.data, solo.rules, solo.camp, solo.loot, solo.combat.weapon_ids) != null)
@@ -151,13 +132,13 @@ func _save_load(ctx) -> void:
 
 
 func _rejects(ctx) -> void:
-	var a := squad_of(77, ["elf", "elf", "human"])
+	var a := squad_of(77)
 	var twin := SquadMember.make_squad(a.run, CARDS)  # a second squad on the SAME account trip/profile
 	var trips := {1: a.members[0], 2: a.members[1], 3: twin[0], 4: twin[1]}
 	ctx.check("online squads: one profile in two squads is rejected", Party.start_party(a.data, trips, a.rules, a.loot, a.combat.weapon_ids, 77, 1, {1: 1, 2: 1, 3: 2, 4: 2}) == null)
-	var b := squad_of(78, ["viking", "viking", "viking"])
+	var b := squad_of(78)
 	ctx.check("online squads: two squads cannot share one owner slot", Party.start_party(a.data, {1: a.members[0], 2: b.members[0]}, a.rules, a.loot, a.combat.weapon_ids, 77, 1, {1: 1, 2: 1}) == null)
-	var c := squad_of(81, ["human", "human", "human"])
+	var c := squad_of(81)
 	var seven := {}
 	var next := 1
 	for squad in [a, b, c]:
@@ -196,7 +177,7 @@ func _rooms(ctx) -> void:
 		var room = mgr.rooms[room_id].room
 		var ids: Array = room.fighter_ids()
 		ctx.check("online squads AC2: %d players field %d cards" % pair, ids.size() == pair[1] and ids.all(func(id): return room.sim.fighters.has(id) and room.sim.fighters[id].team == "player"))
-		ctx.check("online squads AC2: each card has its class skills, race and ultimate (%d players)" % pair[0], ids.all(func(id): return str(room.sim.fighters[id].skill_state.get("class", "")) == room.trip_of_fighter(id).card_id and not room.sim.fighters[id].race_state.is_empty()))
+		ctx.check("online squads AC2: each card has its class skills and class passives (%d players)" % pair[0], ids.all(func(id): return str(room.sim.fighters[id].skill_state.get("class", "")) == room.trip_of_fighter(id).card_id and not room.sim.fighters[id].class_state.is_empty()))
 		ctx.check("online squads: room plays the goblin wave journey (%d players)" % pair[0], room.journey.data.id == "goblin_waves" and room.goblin_waves == null and room.sim.pending_wave_count() > 0)
 		ctx.check("online squads: every player slot owns a fighter with its own id (%d players)" % pair[0], range(1, pair[0] + 1).all(func(slot): return room.fighters_of(slot).has(slot)))
 		ctx.check("online squads: no companion bots in squad rooms (%d players)" % pair[0], not room.install_companions([{"id": "arun", "slot": 2}]) and room.companion_slots.is_empty())
@@ -212,14 +193,14 @@ func _tamper(ctx) -> void:
 	var missing: Dictionary = raw[0].profile.duplicate(true)
 	missing.card_gear.erase(missing.card_deck.squad[1])
 	ctx.check("online squads AC7: a squad card without card_gear is rejected", mgr.create("tamper-room-1", 77, [{"id": 1, "profile": missing}]).get("error", "") == "invalid_payload")
-	var greedy: Dictionary = raw[0].profile.duplicate(true)
-	var tree_data = preload("res://logic/skill_tree_data.gd").load_default()
-	var nodes: Array = tree_data.class_nodes(card).map(func(n): return str(n.get("id", "")) if n is Dictionary else str(n))
-	greedy.card_deck.cards[card]["skill_tree"] = {"class": nodes.slice(0, 4), "race": [], "combo": []}
-	ctx.check("online squads AC7: a tree spending unearned points is rejected", nodes.size() >= 1 and mgr.create("tamper-room-2", 77, [{"id": 1, "profile": greedy}]).get("error", "") == "invalid_payload")
-	var unknown: Dictionary = raw[0].profile.duplicate(true)
-	unknown.card_deck.cards[card]["skill_tree"] = {"class": ["no_such_node"], "race": [], "combo": []}
-	ctx.check("online squads AC7: a tree with an unknown node is rejected", mgr.create("tamper-room-3", 77, [{"id": 1, "profile": unknown}]).get("error", "") == "invalid_payload")
+	var old_fields: Dictionary = raw[0].profile.duplicate(true)
+	old_fields.card_deck.cards[card]["race"] = "elf"
+	old_fields.card_deck.cards[card]["skill_tree"] = {"class": ["no_such_node"], "race": [], "combo": []}
+	ctx.check("online squads AC7: an old save's retired race / skill_tree fields are dropped, not a tamper", mgr.create("tamper-room-2", 77, [{"id": 1, "profile": old_fields}]).ok)
+	var locked: Dictionary = raw[0].profile.duplicate(true)
+	locked.unlocks = {"magic_runeborn": false}
+	locked.card_deck.squad = ["magic"]
+	ctx.check("online squads AC7: a locked card in the squad is rejected", not mgr.create("tamper-room-3", 77, [{"id": 1, "profile": locked}]).get("ok", false))
 	var no_squad: Dictionary = raw[0].profile.duplicate(true)
 	no_squad.card_deck.squad = []
 	ctx.check("online squads AC7: an empty squad is rejected", mgr.create("tamper-room-4", 77, [{"id": 1, "profile": no_squad}]).get("error", "") == "invalid_payload")
@@ -338,10 +319,10 @@ static func _haul(trip) -> float:
 func _personal_loot(ctx) -> void:
 	var room_total := [0.0, 0.0]
 	var solo_total := 0.0
-	var race_ok := true
+	var class_ok := true
 	var independent := true
 	for seed_value in 30:
-		var f := party([squad_of(100 + seed_value, ["elf", "elf", "human"]), squad_of(200 + seed_value, ["viking", "viking", "viking"])])
+		var f := party([squad_of(100 + seed_value), squad_of(200 + seed_value)])
 		var sim = sim_for(f, 9000 + seed_value)
 		_strip_enemies(sim)
 		ctx.check("online squads: personal loot set for both players (seed %d)" % seed_value, sim.loot_players.size() == 6 and int(sim.loot_players[4][0]) == 2) if seed_value == 0 else null
@@ -352,10 +333,9 @@ func _personal_loot(ctx) -> void:
 		room_total[1] += _haul(f.journey.runs_by_player[4])
 		for trip in [f.journey.runs_by_player[1], f.journey.runs_by_player[4]]:
 			var mine: Array = trip.squad.map(func(m): return m.card_id)
-			for item in trip.bag.items:
-				var race_set: Dictionary = f.rules.catalog.race_set_of(item.item_id)
-				if not race_set.is_empty() and not mine.has(str(race_set.get("class", ""))): race_ok = false
-		var solo := squad_of(300 + seed_value, ["human", "human", "human"])
+			for item in trip.bag.items:  # class gear drops are uniform over all classes; every piece is a known catalog item
+				if not str(item.item_id).is_empty() and f.rules.catalog.entry(item.item_id).is_empty(): class_ok = false
+		var solo := squad_of(300 + seed_value)
 		var solo_party := party([solo])
 		var solo_sim = sim_for(solo_party, 9000 + seed_value)
 		_strip_enemies(solo_sim)
@@ -366,8 +346,8 @@ func _personal_loot(ctx) -> void:
 	ctx.check("online squads AC5: player 1 haul within 10%% of solo (x%.2f)" % ratio_1, absf(ratio_1 - 1.0) <= 0.10)
 	ctx.check("online squads AC5: player 2 haul within 10%% of solo (x%.2f)" % ratio_2, absf(ratio_2 - 1.0) <= 0.10)
 	ctx.check("online squads AC5: personal rolls never touch the sim RNG stream", independent)
-	ctx.check("online squads AC5: race pieces only fit the owner's cards", race_ok)
-	var three := party([squad_of(400, ["elf", "elf"], CARDS.slice(0, 2)), squad_of(401, ["human", "human"], CARDS.slice(0, 2)), squad_of(402, ["viking", "viking"], CARDS.slice(0, 2))])
+	ctx.check("online squads AC5: every dropped piece is a catalog piece", class_ok)
+	var three := party([squad_of(400, [], CARDS.slice(0, 2)), squad_of(401, [], CARDS.slice(0, 2)), squad_of(402, [], CARDS.slice(0, 2))])
 	ctx.check("online squads 4.3: a 2-card player rolls with loot_by_squad[1]", three.journey != null and is_equal_approx(three.journey.loot_factor_for(2), three.data.loot_for(2)))
 
 
@@ -415,11 +395,8 @@ func _two_clients(ctx) -> void:
 		ctx.check("online squads chunk 5: client %d sees each card's class" % c._player_id, room.fighter_ids().all(func(id): return c.card_of(id) == room.trip_of_fighter(id).card_id))
 		ctx.check("online squads chunk 5: client %d spectates (no combat input)" % c._player_id, c.spectating())
 	ctx.check("online squads chunk 5: my cards come first and are mine", one.fighters_of() == room.fighters_of(1) and two.fighters_of() == room.fighters_of(2))
-	var groups: Array = one.synergy_groups()
-	ctx.check("online squads chunk 5: one synergy group per player", groups.size() == 2 and groups.any(func(g): return g.players == [1]) and groups.any(func(g): return g.players == [2]))
+	ctx.check("online squads chunk 5: room meta has no synergy and no card race", not room.public_state(1).meta.has("synergy") and room.public_state(1).meta.squads.values().all(func(rows): return rows.all(func(r): return not r.has("race"))))
 	ctx.check("online squads chunk 5: a card's name plate is its owner's name", one.player_name(room.fighters_of(2)[1]) == str(room.trip_for(2).profile.name))
-	var line: String = preload("res://client/online/squad_room_hud.gd").synergy_line(groups, {1: "A", 2: "B"}, 1)
-	ctx.check("online squads chunk 5: synergy banner names both groups", line.contains(":") and line.contains("B"))
 	var panel = preload("res://client/squad_panel.gd").new()
 	panel.local_slot = 1
 	for id in room.fighter_ids(): panel.owners[id] = room.owner_by_fighter[id]
@@ -439,7 +416,7 @@ func _two_clients(ctx) -> void:
 	ctx.check("online squads chunk 5: the room plays waves (cleared %d in 30 s)" % waves_seen, waves_seen >= 1)
 	view_into(one, room)
 	ctx.check("online squads chunk 5: snapshot still carries the owners after waves", one.fighters_of(2) == room.fighters_of(2))
-	var meta_bytes := var_to_bytes({"squads": room.public_state(1).meta.squads, "synergy": room.public_state(1).meta.synergy}).size()
+	var meta_bytes := var_to_bytes({"squads": room.public_state(1).meta.squads}).size()
 	ctx.check("online squads chunk 5: squad meta stays small (%d B < 1200 B uncompressed)" % meta_bytes, meta_bytes < 1200)
 
 

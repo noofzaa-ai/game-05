@@ -1,7 +1,7 @@
 extends RefCounted
 ## Starter kits (design/gdd/race-gear-sets.md Part A 3.2-3.3, 8 AC1-AC4; Boss 2026-11-13): every class card of a new
-## player wears its OWN race's white starter outfit for its class (race weapon in the class family + shirt, pants,
-## armband, shoes), nothing goes to the stash, and old saves get the outfit once in their empty slots only. The head
+## player wears its white class starter outfit (class weapon in the class family, gear art data/classes gear_art + shirt,
+## pants, armband, shoes; races were removed Boss 2026-12-06), nothing goes to the stash, and old saves get the outfit once in their empty slots only. The head
 ## armour slot is gone: an old save's hat items are refunded once at their sell price.
 const Profile := preload("res://logic/profile.gd")
 const ItemSystem := preload("res://logic/item_system.gd")
@@ -24,15 +24,15 @@ func run(ctx) -> void:
 	ctx.check("starter kit: a kit for every class in data", CardDeck.classes().all(func(c): return Profile.starter_kits().get("kits", {}).has(c)))
 	ctx.check("starter kit: no hat slot any more", rules.slot("hat").is_empty() and not rules.catalog.items.values().any(func(e): return e["slot"] == "hat"))
 	for card in CardDeck.classes():
-		var race := CardDeck.gear_race(p.card_deck, card)  # tutorial.md R4: a raceless new card wears its class starter race kit
+		var race := CardDeck.gear_art(card)  # the class gear art (the old starter race of the class)
 		var worn = p.loadout_of(card)
 		var weapon = worn.item_at("weapon", 0)
-		ctx.check("starter kit %s: %s race weapon of family %s" % [card, race, FAMILY.get(card)], weapon != null and weapon.item_id == "race_%s_%s_weapon" % [race, card] and weapon.weapon_type == FAMILY.get(card) and Profile.card_can_wear(card, weapon, rules))
+		ctx.check("starter kit %s: %s class weapon of family %s" % [card, race, FAMILY.get(card)], weapon != null and weapon.item_id == "race_%s_%s_weapon" % [race, card] and weapon.weapon_type == FAMILY.get(card) and Profile.card_can_wear(card, weapon, rules))
 		var armor_ok := true
 		for slot in ARMOR_SLOTS:
 			var item = worn.item_at(slot, 0)
 			armor_ok = armor_ok and item != null and item.item_id == "armour_%s_%s" % [card, slot] and rules.catalog.entry(item.item_id)["armor_class"] == WEIGHT[card] and Profile.card_can_wear(card, item, rules)
-		ctx.check("starter kit %s: own race outfit, shirt/pants/armband/shoes of weight %s" % [card, WEIGHT[card]], armor_ok)
+		ctx.check("starter kit %s: class outfit, shirt/pants/armband/shoes of weight %s" % [card, WEIGHT[card]], armor_ok)
 		var white := true
 		for item in worn.items():
 			white = white and item.tier == 0 and item.substats.size() <= int(rules.tiers[0]["substat_count"])
@@ -40,23 +40,23 @@ func run(ctx) -> void:
 		ctx.check("starter kit %s: accessories start empty" % card, ACCESSORY_SLOTS.all(func(s): return worn.item_at(s, 0) == null))
 		var expected := 5 + (1 if rules.slot_open_for("offhand", card) else 0)
 		ctx.check("starter kit %s: %d pieces worn (%d)" % [card, expected, worn.items().size()], worn.items().size() == expected)
-	ctx.check("starter kit: Sword & Shield starts with its race shield", p.loadout_of("sword_shield").item_at("offhand", 0) != null and p.loadout_of("sword_shield").item_at("offhand", 0).item_id == "race_%s_shield" % CardDeck.gear_race(p.card_deck, "sword_shield"))
+	ctx.check("starter kit: Sword & Shield starts with its class shield", p.loadout_of("sword_shield").item_at("offhand", 0) != null and p.loadout_of("sword_shield").item_at("offhand", 0).item_id == "race_%s_shield" % CardDeck.gear_art("sword_shield"))
 	ctx.check("starter kit: a new player has no gear in the stash (no blue armour gift)", p.stash.items.is_empty())
 	ctx.check("starter kit: new player is at kit version 3", p.starter_kit_version == 3)
-	# Every class x race has its white starter outfit in the catalog (5 pieces), and a card of that race gets it.
+	# Every class has its white starter outfit in the catalog (5 pieces, weapon in its own gear art).
 	var all_ok := true
 	for card in CardDeck.classes():
-		for race in RACES:
-			for slot in ["weapon"] + ARMOR_SLOTS:
-				all_ok = all_ok and Profile.starter_piece(rules, card, slot, race) == ("race_%s_%s_weapon" % [race, card] if slot == "weapon" else "armour_%s_%s" % [card, slot])
-	ctx.check("starter kit: every class x race has its starter outfit (16 x 5 pieces)", all_ok)
+		for slot in ["weapon"] + ARMOR_SLOTS:
+			all_ok = all_ok and Profile.starter_piece(rules, card, slot) == ("race_%s_%s_weapon" % [CardDeck.gear_art(card), card] if slot == "weapon" else "armour_%s_%s" % [card, slot])
+	ctx.check("starter kit: every class has its starter outfit (4 x 5 pieces)", all_ok)
+	ctx.check("starter kit: the gear art of each class is fixed (human / viking / elf / runeborn)",
+		CardDeck.gear_art("sword_shield") == "human" and CardDeck.gear_art("greatsword") == "viking" and CardDeck.gear_art("longbow") == "elf" and CardDeck.gear_art("magic") == "runeborn")
 	var deck_rng := RandomNumberGenerator.new()
 	deck_rng.seed = 5
 	var q = Profile.new_player(rules, camp, deck_rng)
 	q.card_gear.erase("longbow")
-	CardDeck.set_race(q.card_deck, "longbow", "viking")
 	q.ensure_starter_cards(rules)
-	ctx.check("starter kit: a Viking longbow card starts in the Viking longbow outfit", q.loadout_of("longbow").item_at("shirt", 0).item_id == "armour_longbow_shirt" and q.loadout_of("longbow").item_at("weapon", 0).item_id == "race_viking_longbow_weapon")
+	ctx.check("starter kit: a regranted longbow card starts in the longbow class outfit", q.loadout_of("longbow").item_at("shirt", 0).item_id == "armour_longbow_shirt" and q.loadout_of("longbow").item_at("weapon", 0).item_id == "race_elf_longbow_weapon")
 	var rng2 := RandomNumberGenerator.new()
 	rng2.seed = 9999
 	var r = Profile.new_player(rules, camp, rng2)
