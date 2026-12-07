@@ -11,7 +11,9 @@ extends RefCounted
 ##         "makeup": "anime_soft"|"sharp_wing"|"none", "iris_style": id of data/cosmetics/iris_styles.json,
 ##         "hair_color": "" (the hair's Studio default) or any "#rrggbb" (Studio #hair-color free input), "skills": [],
 ##         "progress": {"level", "xp"} (design/gdd/skill-tree.md 3.2, logic/card_progress.gd; optional: missing = level 1,
-##         changed only by the run-end XP grant)}
+##         changed only by the run-end XP grant),
+##         "build": {"nodes", "skills"} (optional, the card's round-tree + skill + rune build, logic/build/card_build.gd;
+##         missing = the empty build; changed only by the `card_build` command, cleaned by repaired() on load)}
 ## Races, the old per-card skill tree and ultimates were removed (Boss 2026-12-06, build system step 1): an old card's
 ## "race" and "skill_tree" fields are dropped by repaired() on load (its looks, level and gear stay).
 
@@ -27,6 +29,8 @@ const LATER_PARTS := {"iris_style": "0", "hair_color": ""}
 const RETIRED_FIELDS: Array[String] = ["race", "skill_tree"]
 ## Starter flavour palette (Boss 2026-11-13): new cards draw distinct hair colours from it. Not an option list.
 const CardProgress := preload("res://logic/card_progress.gd")
+const CardBuild := preload("res://logic/build/card_build.gd")
+const BUILD := "build"
 const STARTER_HAIR_COLORS := "res://data/cosmetics/starter_hair_colors.json"
 ## The card each class starts with. Every class starts in its class armor (outfit "none", PO default 2026-11-12,
 ## docs/po_defaults.md); saved cards keep their own choice.
@@ -253,6 +257,8 @@ static func validate_card(class_id: String, card: Variant, cosmetics = null) -> 
 		return "bad_card"  # skills are not part of cards yet
 	if card.has(CardProgress.PROGRESS) and not CardProgress.problem(card[CardProgress.PROGRESS]).is_empty():
 		return "bad_card"
+	if card.has(BUILD) and not CardBuild.shape_problem(card[BUILD]).is_empty():
+		return "bad_card"  # (the build's game rules are checked by the card_build command and repaired() on load)
 	return ""  # (an old card's retired "race" / "skill_tree" fields are ignored here and dropped by repaired())
 
 
@@ -278,6 +284,19 @@ static func set_look(deck: Dictionary, class_id: String, part: String, choice: S
 		var tint := str(cosmetics.entry("iris_style", choice).get("color", ""))
 		if not tint.is_empty():
 			deck["cards"][class_id]["eye_color"] = tint.to_lower()
+	return true
+
+
+## Saves `build` on card `class_id` (already checked by the card_build command: CardBuild.problems). An empty build is
+## stored as no build. False for an unknown card.
+static func set_build(deck: Dictionary, class_id: String, build: Dictionary) -> bool:
+	if not deck.get("cards", {}).has(class_id):
+		return false
+	var clean := CardBuild.canonical(build)
+	if (clean["nodes"] as Array).is_empty() and (clean["skills"] as Array).is_empty():
+		deck["cards"][class_id].erase(BUILD)
+	else:
+		deck["cards"][class_id][BUILD] = clean
 	return true
 
 
@@ -337,6 +356,13 @@ static func repaired(deck: Variant, cosmetics = null) -> Dictionary:
 				saved_card.erase(field)
 			if saved_card.has(CardProgress.PROGRESS):  # JSON floats or an out-of-range block: keep the card, clean its level
 				saved_card[CardProgress.PROGRESS] = CardProgress.clean(saved_card[CardProgress.PROGRESS])
+			if saved_card.has(BUILD):  # bad data: unknown ids dropped, the tree trimmed to a connected allocation within the level's points
+				var level := CardProgress.level_of({"cards": {class_id: saved_card}}, class_id)
+				var clean := CardBuild.repaired(saved_card[BUILD], class_id, level)
+				if (clean["nodes"] as Array).is_empty() and (clean["skills"] as Array).is_empty():
+					saved_card.erase(BUILD)
+				else:
+					saved_card[BUILD] = clean
 			if validate_card(class_id, saved_card, cosmetics).is_empty():
 				fresh["cards"][class_id] = saved_card
 	if deck.get("squad") is Array and set_squad(fresh, (deck["squad"] as Array).slice(0, SQUAD_MAX)):

@@ -5,6 +5,8 @@
 		"_comment": "Card-level rules a build plan's `level` (1-50, default 50) applies in the sim and in logic/build/build_plan.gd validation (design_v3 'unlock levels rescaled to cap 50'; tools/game_studio/plan_data.json mirrors them). points = tree budget (Insight 73); sockets_by_level = [level, rune sockets per skill]; tier_level = level that unlocks rune Tier II / III; Ink cap = ink_base + floor(level x ink_per_level) + tree Ink. Runes past the socket count are not socketed (reported).",
 		"points": 57,
 		"points_insight": 73,
+		"_points_by_level": "Tree points a card has at each level (design_v3 2.3, Boss 2026-11-30): per_level for every level after 1, plus 1 at each bonus level = 57 at level 50 (Insight off). logic/build/card_build.gd points_at.",
+		"points_by_level": {"per_level": 1, "bonus_levels": [10, 15, 20, 25, 30, 35, 40, 45]},
 		"sockets_by_level": [[1, 1], [10, 2], [22, 3]],
 		"tier_level": {"2": 12, "3": 28},
 		"ink_base": 4,

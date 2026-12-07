@@ -26,6 +26,7 @@ const TEST_FILES := [
 	"res://tests/test_card_pin.gd",
 	"res://tests/test_corpse_clear.gd",
 	"res://tests/test_card_deck.gd",
+	"res://tests/test_card_build.gd",
 	"res://tests/test_old_save_migration.gd",
 	"res://tests/test_old_systems_removed.gd",
 	"res://tests/test_tutorial_unlocks.gd",

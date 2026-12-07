@@ -31,6 +31,9 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		"mall_buy": {"part": TYPE_STRING, "choice": TYPE_STRING},
 		"set_name": {"name": TYPE_STRING},
 		"card_look": {"class": TYPE_STRING, "part": TYPE_STRING, "choice": TYPE_STRING}, "card_squad": {"squad": TYPE_ARRAY},
+		# The card's whole build (build system step 3, logic/build/card_build.gd): {nodes: [ids], skills: [{id, runes: [{id, tier}]}]};
+		# refused ("invalid_build" + the problems) unless every build rule holds for the card's level and held weapon.
+		"card_build": {"class": TYPE_STRING, "build": TYPE_DICTIONARY},
 		# New-player tutorial (design/gdd/tutorial.md 2-3, logic/tutorial.gd): confirm the next step; replay the menu tour.
 		"tutorial_step": {"step": TYPE_STRING}, "tutorial_replay": {},
 		# Daily quests (Boss 2026-11-21, logic/daily_quests.gd): claim a done quest's gold once per server day.
@@ -175,10 +178,19 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 			var bought: Dictionary = preload("res://logic/mall.gd").buy(p,state.get("cosmetics"),command.part,command.choice)
 			if not bought.get("ok", false): return _error(str(bought.get("reason", "invalid_cosmetic")))
 			result = bought
-		"card_look", "card_squad":
+		"card_look", "card_squad", "card_build":
 			if location != "camp": return _error("not_available_here")
 			var deck_rules := preload("res://logic/card_deck.gd")
-			if kind == "card_look":
+			if kind == "card_build":
+				if not p.has_card(command["class"]):
+					return _error("invalid_card")
+				var CardBuild := preload("res://logic/build/card_build.gd")
+				var level := preload("res://logic/card_progress.gd").level_of(p.card_deck, command["class"])
+				var problems: Array = CardBuild.problems(command["build"], command["class"], level, CardBuild.weapon_of(p, command["class"]))
+				if not problems.is_empty():
+					return {"ok": false, "error": "invalid_build", "problems": problems}
+				deck_rules.set_build(p.card_deck, command["class"], command["build"])
+			elif kind == "card_look":
 				if not deck_rules.set_look(p.card_deck, command["class"], command["part"], command["choice"], state.get("cosmetics")):
 					return _error("invalid_card")
 			else:
