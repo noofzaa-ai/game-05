@@ -133,7 +133,9 @@ func _build() -> void:
 		_tabs.add_child(tab)
 		Look.plate_button(tab, 1.0)
 	_scroll = ScrollContainer.new()
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Keep horizontal scrolling (arrows and touch drag), without a bar over the row.
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(_scroll)
 	_grid = Control.new()
 	_scroll.add_child(_grid)
@@ -191,7 +193,7 @@ func _zone(entry: Dictionary) -> String:
 func _drop_rate(entry: Dictionary, short: bool = false) -> String:
 	var pct := snappedf(float(entry.get("drop_chance", 0.01)) * 100.0, 0.01)
 	var percent := str(int(pct)) if is_equal_approx(pct, roundf(pct)) else str(pct)  # (1 not 1.0)
-	if str(entry.get("tier", "gold")) == "silver": return T.t("card_drop_kill") % percent
+	if str(entry.get("tier", "gold")) == "silver" and not short: return T.t("card_drop_kill") % percent  # (album: the short form)
 	return T.t("boss_drop_short" if short else "boss_drop_rate") % percent
 
 func _back() -> void:
@@ -252,15 +254,18 @@ func _layout() -> void:
 	_scroll.size = area.size
 	var ids := album_ids(selected_zone)
 	var gap := 24.0
-	var caption_h := 38.0
+	var caption_h := 24.0 if phone else 38.0
+	var row_pad := 16.0 if phone else 32.0
 	var ratio := T.HUB_CARD.y / T.HUB_CARD.x
-	var width := maxf(140.0, minf(260.0, (area.size.y - caption_h - 32.0) / ratio / T.BOSS_ALBUM_ENVELOPE))
+	# Height is the limit: no minimum width may push the plates/captions out of the panel.
+	var width := maxf(1.0, minf(260.0, (area.size.y - caption_h - row_pad) / ratio / T.BOSS_ALBUM_ENVELOPE))
 	var card_h := width * ratio
 	var envelope_h := card_h * T.BOSS_ALBUM_ENVELOPE
 	var row_w := (width + gap) * ids.size() + gap
-	_grid.custom_minimum_size = Vector2(maxf(area.size.x, row_w), envelope_h + caption_h + 24.0)
+	var row_h := envelope_h + caption_h + row_pad - 8.0
+	_grid.custom_minimum_size = Vector2(maxf(area.size.x, row_w), row_h)
 	_grid.size = _grid.custom_minimum_size
-	var top := maxf(0.0, (area.size.y - envelope_h - caption_h - 24.0) * 0.5)
+	var top := maxf(0.0, (area.size.y - row_h) * 0.5)
 	var offset := maxf(gap, (area.size.x - row_w) * 0.5 + gap)
 	for i in cards.size():
 		var card = cards[i]
@@ -274,14 +279,37 @@ func _layout() -> void:
 		card.base_position = Vector2(x, top + (envelope_h - card_h) * 0.5 + 8.0)
 		card.position = card.base_position
 		_labels[i].text = _drop_rate(_entries[card.boss_card_id], true)
-		_labels[i].position = Vector2(x - gap * 0.5, top + envelope_h + 12.0)
+		_labels[i].position = Vector2(x - gap * 0.5, top + envelope_h + (4.0 if phone else 12.0))
 		_labels[i].size = Vector2(width + gap, caption_h)
 
 func _card_text(card) -> void:
 	T.set_font_px(card._name, T.BOSS_NAME_FONT)
 	card._name.clip_text = true
 	card._name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	card._name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	card._name.max_lines_visible = 1
+	var name_rect := T.HUB_CARD_NAME
+	card._name.position = name_rect.position * card.size
+	card._name.size = name_rect.size * card.size
+	var name_skin: Node = card._name.get_node_or_null("CarvedSkin")
+	if name_skin != null: name_skin.hide()
+	var font: Font = card._name.get_theme_font("font")
+	if font.get_string_size(card._name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, T.BOSS_NAME_FONT).x > card._name.size.x:
+		# A short card needs a taller top plate, not smaller-than-16px or truncated names.
+		# Keep this local to the album; the shared class-card frame and desktop stay unchanged.
+		card._name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card._name.max_lines_visible = 2
+		card._name.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		var plate_w: float = card.size.x * 0.94
+		var plate_h: float = font.get_height(T.BOSS_NAME_FONT) * 2.0 + 4.0
+		card._name.position = Vector2((card.size.x - plate_w) * 0.5, card.size.y * 0.035)
+		card._name.size = Vector2(plate_w, plate_h)
+		Look.skin_of(card._name).set_strip(Look.PLAQUE, Look.PLAQUE_CAP, Look.PLAQUE_CENTRE)
+		Look.skin_of(card._name).show()
 	T.set_font_px(card._squad_label, T.BOSS_NAME_FONT)
+	if card._squad_label.get_theme_font("font").get_string_size(card._squad_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, T.BOSS_NAME_FONT).x > card._squad_label.size.x:
+		card._squad_label.position.x = card.size.x * 0.03
+		card._squad_label.size.x = card.size.x * 0.94
 
 func _info_line(text: String, font: int = T.BOSS_FONT) -> Label:
 	var line := T.label(text, font, T.HUB_INK, 1.0)
