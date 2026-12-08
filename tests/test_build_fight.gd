@@ -31,6 +31,7 @@ func run(ctx) -> void:
 	_monster_hits(ctx)
 	_determinism(ctx)
 	_online_room(ctx)
+	_two_cards(ctx)
 	_starter_smoke(ctx)
 
 
@@ -355,6 +356,102 @@ func _online_room(ctx) -> void:
 	bad.card_deck["cards"][bad_cls]["build"] = {"nodes": [], "skills": [{"id": "wide_reap" if CardBuild.weapon_of(bad, bad_cls) != "greatsword" else "scatter_fan", "runes": []}]}
 	var refused: Dictionary = mgr.create("build-room-2", 77, [{"id": 2, "profile": bad.to_dict()}])
 	ctx.check("online: a profile with a build the rules refuse cannot open a room (%s)" % refused.get("error", "ok"), not refused.get("ok", false))
+
+
+# ------------------------------------------------------------------------------------------------ two cards (SQUAD_MAX 2)
+## Director 2026-12-08: two cards on the field, each with its own saved build. A Party journey of the account's two
+## squad cards (the way LocalSession / the room field them).
+static func duo(builds: Dictionary, level: int = 30, seed_value: int = 12345) -> Dictionary:
+	var f := F.make(31)
+	var deck: Dictionary = f.profile.card_deck
+	var cards: Array = builds.keys()
+	CardDeck.set_squad(deck, cards)
+	for cls in cards:
+		deck["cards"][cls][CardProgress.PROGRESS] = {"level": level, "xp": 0}
+		CardDeck.set_build(deck, cls, builds[cls])
+	f.data = preload("res://logic/journey_data.gd").load_by_id("goblin_waves", f.combat.enemies.keys())
+	var members: Array = preload("res://logic/squad_member.gd").make_squad(f.run, cards)
+	var trips := {1: members[0], 2: members[1]}
+	f.journey = preload("res://logic/coop_journey.gd").start_party(f.data, trips, f.rules, f.loot, f.combat.weapon_ids, 77)
+	while f.journey.state != f.journey.IN_STAGE:
+		if f.journey.state == f.journey.CHOOSING: f.journey.choose(0)
+		else: f.journey.leave_node()
+	var map = preload("res://logic/map_loader.gd").load_by_id(str(f.journey.current["map"]))
+	var world := World.new()
+	world.half_width = map.half_width
+	world.half_depth = map.half_depth
+	for solid in map.solids:
+		world.add_solid(solid["box"])
+	var sim := Sim.new(world, f.combat, F.rng(seed_value))
+	f.journey.populate(sim, map, 1, 100)
+	f.sim = sim
+	f.mems = {1: Pilot.new_memory(1), 2: Pilot.new_memory(2)}
+	return f
+
+
+static func duo_tick(f: Dictionary) -> void:
+	for id in [1, 2]:
+		f.sim.set_input(id, SimInput.decode(Pilot.decide(f.sim, f.sim.combat, id, f.mems[id], f.sim.tick_count).encode()))
+	f.sim.tick()
+
+
+func _two_cards(ctx) -> void:
+	ctx.check("SQUAD_MAX is 2 and a new player starts with 1", CardDeck.SQUAD_MAX == 2 and CardDeck.initial()["squad"].size() == 1)
+	var builds := {"sword_shield": {"nodes": [], "skills": [{"id": "clean_stroke", "runes": []}, {"id": "rending_cut", "runes": []}]},
+		"magic": {"nodes": [], "skills": [{"id": "mending_ink", "runes": []}, {"id": "ember_bolt", "runes": [{"id": "fork", "tier": 1}]}]}}
+	var f := duo(builds)
+	var sim = f.sim
+	ctx.check("two cards fight with their own saved builds %s %s" % [sim.build.slot_skills(1), sim.build.slot_skills(2)] if sim.build != null else "no build",
+		sim.build != null and sim.build.slot_skills(1) == ["clean_stroke", "rending_cut"] and sim.build.slot_skills(2) == ["mending_ink", "ember_bolt"])
+	var casters := {}
+	var heals := 0
+	for i in 60 * 60:
+		duo_tick(f)
+		for e in sim.events:
+			if e["type"] == "build_cast":
+				casters[int(e["player"])] = true
+		if sim.living_enemy_count() + sim.pending_wave_count() == 0 or not (sim.fighters[1].is_alive() or sim.fighters[2].is_alive()):
+			break
+	heals = int(sim.build.casts.get("1|mending_ink", 0))
+	ctx.check("both pilots cast their own skills (%s)" % [casters.keys()], casters.has(1) and casters.has(2))
+	ctx.check("an ally skill works between the two cards: Mending Ink heals the hurt one (%d casts, healed %.0f)" % [heals, float(sim.build.heroes[1]["healed"])],
+		heals > 0 and float(sim.build.heroes[1]["healed"]) > 0.0)
+	# determinism + restore with two
+	var a := _duo_digests(builds)
+	ctx.check("two cards: same seed = same digest (20 s)", a == _duo_digests(builds) and a.size() == 20)
+	var g := duo(builds)
+	for i in 60 * 6 + 5:
+		duo_tick(g)
+	var saved: Dictionary = g.sim.snapshot()
+	var copy := Sim.new(g.sim.world, g.combat, F.rng(1))
+	copy.item_rules = g.rules
+	copy.loot_data = g.loot
+	var ok: bool = copy.restore({"v": 1, "checkpoint": JSON.parse_string(JSON.stringify(saved["checkpoint"]))}, g.camp)
+	var h := {"sim": copy, "mems": {}}
+	for id in [1, 2]:
+		var m: Dictionary = g.mems[id]
+		var r := RandomNumberGenerator.new()
+		r.seed = m["rng"].seed
+		r.state = m["rng"].state
+		h.mems[id] = {"rng": r, "decided": m["decided"].duplicate(true), "swings": m["swings"], "slot_ready_at": m["slot_ready_at"].duplicate(), "next_slot": m["next_slot"]}
+	var same: bool = ok and copy.build != null and copy.build.hero_ids.size() == 2
+	for i in 60 * 4:
+		duo_tick(g)
+		duo_tick(h)
+		if (i + 1) % 60 == 0 and Codec.digest(g.sim.snapshot()) != Codec.digest(copy.snapshot()):
+			same = false
+			break
+	ctx.check("two cards: snapshot/restore mid-fight continues exactly (4 s)", same)
+
+
+static func _duo_digests(builds: Dictionary) -> Array:
+	var f := duo(builds)
+	var out: Array = []
+	for i in 60 * 20:
+		duo_tick(f)
+		if (i + 1) % 60 == 0:
+			out.append(Codec.digest(f.sim.snapshot()))
+	return out
 
 
 # ------------------------------------------------------------------------------------------------ balance smoke lock

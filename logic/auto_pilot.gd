@@ -252,7 +252,7 @@ static func _pinned(sim, combat, id: int, me: Fighter, profile: Dictionary, memo
 	if not in_reach.has(target):
 		target = _best(in_reach, func(e): return -_flat(sim.bodies[e].position - at).length())
 	var toward: Vector2 = _flat(sim.bodies[target].position - at)
-	var pinned_build = _build_skill(sim, id, me)
+	var pinned_build = _build_skill(sim, id, me) if home.length() <= radius - 0.4 else null  # (back near the pin first: a cast locks the card)
 	if pinned_build != null:
 		return pinned_build
 	if ClassSkills.has_skills(me) and me.state == Fighter.State.IDLE and not ClassSkills.busy(me):

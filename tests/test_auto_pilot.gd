@@ -143,8 +143,8 @@ func _wave_checks(ctx) -> void:
 	# Wave mode is tuned to be lost sometimes (starter squad ~62% over 120 seeds at squad power 1.68 with no between-wave heal, 2026-11-20, tools/balance/class_sim.gd),
 	# so one fixed seed only has to reach the Chief's wave; the win rate is measured by the sim tool.
 	print("    (starter squad, seed 31: reached wave %d, ticks %d, won %s)" % [waves_reached, tick, sim.living_enemy_count() + sim.pending_wave_count() == 0])
-	# Build system step 2 (2026-12-08): cards fight with their starter builds (skills + damage v2). The squad is one card
-	# on the field now (SQUAD_MAX 1), but this party test still fields the 3-card starter trio: it must reach the late
+	# Build system step 2 (2026-12-08): cards fight with their starter builds (skills + damage v2). The squad is up to two
+	# cards on the field now (SQUAD_MAX 2, director 2026-12-08), but this party test still fields the 3-card starter trio: it must reach the late
 	# waves (re-set from "several waves" after the race/ultimate removal; not "beats the Chief": no balance sweep).
 	ctx.check("the starter squad with its starter builds reaches the late waves (wave %d, ticks %d)" % [waves_reached, tick], boss_seen or waves_reached >= 6)
 	var chief_wave: Dictionary = data.stages[-1]

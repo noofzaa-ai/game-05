@@ -15,7 +15,7 @@ func run(ctx) -> void:
 	var deck := Deck.initial(cosmetics)
 	ctx.check("a new deck is valid", Deck.validate(deck, cosmetics) == "")
 	ctx.check("every class has its own card", deck["cards"].size() == classes.size())
-	ctx.check("a new squad holds the first card (Boss 2026-12-06: no race steps, one card on the field)", deck["squad"] == ["sword_shield"])
+	ctx.check("a new squad holds the first card (a new player starts with one; director 2026-12-08: up to two on the field)", deck["squad"] == ["sword_shield"] and Deck.SQUAD_MAX == 2)
 	ctx.check("the starter cards differ", deck["cards"]["sword_shield"] != deck["cards"]["greatsword"])
 
 	# One card changes, the others stay.
@@ -59,7 +59,9 @@ func run(ctx) -> void:
 	ctx.check("hair colour: an old save without it stays valid and keeps its cards", Deck.validate(pre_tint, cosmetics) == "" and Deck.repaired(pre_tint, cosmetics)["cards"]["greatsword"] == pre_tint["cards"]["greatsword"] and Deck.look_of(pre_tint, "greatsword")["hair_color"] == "")
 
 	# Squad rules.
-	ctx.check("a squad of one is allowed, two is refused (Boss 2026-12-06)", Deck.set_squad(deck, ["longbow"]) and not Deck.set_squad(deck, ["magic", "longbow"]) and Deck.set_squad(deck, ["magic"]))
+	ctx.check("a squad of one or two is allowed, three is refused (director 2026-12-08)", Deck.set_squad(deck, ["longbow"]) and Deck.set_squad(deck, ["magic", "longbow"]) and not Deck.set_squad(deck, ["magic", "longbow", "greatsword"]) and Deck.set_squad(deck, ["magic"]))
+	ctx.check("a repaired bigger squad keeps its first two cards", Deck.repaired({"v": 1, "cards": deck["cards"], "squad": ["longbow", "greatsword", "magic"]}, cosmetics)["squad"] == ["longbow", "greatsword"])
+	ctx.check("a broken squad falls back to the first two starters", Deck.fallback_squad(deck) == ["sword_shield", "greatsword"])
 	ctx.check("a class twice, an unknown class, an empty or a fourth card are refused", not Deck.set_squad(deck, ["magic", "magic"]) and not Deck.set_squad(deck, ["ghost"]) and not Deck.set_squad(deck, []) and not Deck.set_squad(deck, classes + ["magic"]))
 	ctx.check("a refused squad leaves the old squad", deck["squad"] == ["magic"])
 	ctx.check("the squad looks come in squad order", Deck.squad_looks(deck).map(func(l): return l["class"]) == ["magic"])

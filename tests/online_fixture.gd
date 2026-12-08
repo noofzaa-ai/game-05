@@ -20,7 +20,7 @@ static func rng(seed_value: int = 77) -> RandomNumberGenerator:
 
 ## A new player who finished the tutorial (design/gdd/tutorial.md 2): the starter squad, Magic unlocked. Most fixtures test a ready account; tests/test_tutorial_unlocks.gd covers the raw new player.
 static func past_tutorial(profile):
-	Deck.set_squad(profile.card_deck, Deck.STARTER_SQUAD.slice(0, Deck.SQUAD_MAX))  # (Boss 2026-12-06: one on the field)
+	Deck.set_squad(profile.card_deck, Deck.STARTER_SQUAD.slice(0, Deck.NEW_PLAYER_SQUAD))  # (one card, as a new player; tests that need two set them)
 	profile.tutorial = Profile.done_tutorial()
 	profile.unlocks[preload("res://logic/unlocks.gd").flag()] = true
 	return profile

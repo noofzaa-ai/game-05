@@ -741,7 +741,7 @@ const STRINGS := {
 	"deck_title": ["การ์ดของฉัน", "My Cards"],
 	"deck_hint": ["แตะการ์ดเพื่อแต่ง · แตะ + เพื่อลงทัพ", "Tap a card to customise · Tap + to add to squad"],
 	"squad": ["ทัพ", "Squad"],
-	"squad_full": ["ทัพเต็มแล้ว (3)", "Squad full (3)"],
+	"squad_full": ["ทัพเต็มแล้ว (%d)", "Squad full (%d)"],  ## %d = CardDeck.SQUAD_MAX
 	"squad_need_one": ["ต้องมีอย่างน้อย 1 ใบ", "Need at least 1 card"],
 	"squad_ready": ["ทัพครบ", "Full squad"],
 	"fight": ["ออกรบ!", "FIGHT!"],

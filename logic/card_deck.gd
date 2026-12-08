@@ -19,7 +19,7 @@ extends RefCounted
 
 const CLASS_FOLDER := "res://data/classes/"
 const CLASS_ORDER: Array[String] = ["sword_shield", "greatsword", "longbow", "magic"]
-const SQUAD_MAX := 1  ## Boss 2026-12-06 (build-system branch): one character on the field for now (was 3)
+const SQUAD_MAX := 2  ## director 2026-12-08: two characters on the field (was 1 since 2026-12-06, 3 before). A new player still starts with one.
 const OUTFITS: Array[String] = ["none", "silver"]  ## none = the class armor (Studio "ชุดประจำคลาส"); silver = Silver Silk + class weapons
 const MAKEUPS: Array[String] = ["anime_soft", "sharp_wing", "none"]  ## Studio eye-makeup.js: Anime Soft, Sharp Wing, Natural (Boss 2026-11-14)
 const PARTS: Array[String] = ["hair", "outfit", "eye_color", "skin", "makeup", "iris_style", "hair_color"]
@@ -40,8 +40,8 @@ const STARTERS := {
 	"longbow": {"hair": "e", "outfit": "none"},
 	"magic": {"hair": "f", "outfit": "none"},
 }
-## The squad a new player starts with and an old save falls back to, cut to SQUAD_MAX (Boss 2026-12-06: the first card,
-## Sword & Shield, joins at once). Magic is locked until the unlock wave (logic/unlocks.gd).
+## The starter cards in order: a new player's squad is the first NEW_PLAYER_SQUAD (Sword & Shield joins at once), a
+## save with no valid squad falls back to the first SQUAD_MAX of them. Magic is locked until the unlock wave (logic/unlocks.gd).
 const STARTER_SQUAD: Array[String] = ["sword_shield", "greatsword", "longbow"]
 
 static var _class_cache := {}
@@ -126,11 +126,15 @@ static func initial(cosmetics = null) -> Dictionary:
 	for class_id in classes():
 		cards[class_id] = starter_card(class_id, cosmetics)
 	var deck := {"v": 1, "cards": cards, "squad": []}
-	deck["squad"] = fallback_squad(deck)
+	deck["squad"] = fallback_squad(deck).slice(0, NEW_PLAYER_SQUAD)  # a new player starts with one card and adds a second
 	return deck
 
 
-## The fallback squad: STARTER_SQUAD cards the deck has, cut to SQUAD_MAX.
+## Cards in a brand new player's squad (director 2026-12-08: the start puts ONE card in; the player adds a second).
+const NEW_PLAYER_SQUAD := 1
+
+
+## The fallback squad (a save whose squad is missing or invalid): STARTER_SQUAD cards the deck has, cut to SQUAD_MAX.
 static func fallback_squad(deck: Dictionary) -> Array:
 	return STARTER_SQUAD.filter(func(class_id): return deck.get("cards", {}).has(class_id)).slice(0, SQUAD_MAX)
 
@@ -366,6 +370,6 @@ static func repaired(deck: Variant, cosmetics = null) -> Dictionary:
 			if validate_card(class_id, saved_card, cosmetics).is_empty():
 				fresh["cards"][class_id] = saved_card
 	if deck.get("squad") is Array and set_squad(fresh, (deck["squad"] as Array).slice(0, SQUAD_MAX)):
-		return fresh  # (an old save's bigger squad keeps its first card: Boss 2026-12-06, one on the field)
+		return fresh  # (a bigger saved squad keeps its first SQUAD_MAX cards, director 2026-12-08: two on the field)
 	fresh["squad"] = fallback_squad(fresh)
 	return fresh

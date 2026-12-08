@@ -51,6 +51,9 @@ static func _members() -> Array:
 
 
 ## Open floor, the squad (race-less cards; their class pilot comes from class_state.class) and one enemy at `boss_at`.
+static var old_skills := true  ## the old class skills on the arena's cards (test_card_pin turns it off)
+
+
 static func _arena(combat, enemy_type: String, boss_at: Vector3, seed: int = 5) -> GameSim:
 	var world := SimWorld.new()
 	world.half_width = 16.0
@@ -66,6 +69,13 @@ static func _arena(combat, enemy_type: String, boss_at: Vector3, seed: int = 5) 
 		sim.attach_run(i + 1, members[i], _kit["rules"], _kit["loot"])  # real squad cards: class pilot, race, class skills
 		sim.set_class_style(i + 1, str(Deck.class_data(SQUAD[i]).get("weapon", "")))
 		sim.fighters[i + 1].energy = sim.fighters[i + 1].max_energy()
+	if old_skills:
+		# (build system step 2, 2026-12-08: squad cards fight with their builds now. These checks are about the
+		# survival layer of the pilot around the OLD class skills (Iron Guard, Vault Shot ...): give them those back.)
+		sim.build = null
+		for i in 3:
+			sim.fighters[i + 1].build_damage = Callable()
+			preload("res://logic/class_skills/engine.gd").attach(sim, i + 1, SQUAD[i])
 	sim.add_enemy(100, boss_at, enemy_type, 1)
 	return sim
 

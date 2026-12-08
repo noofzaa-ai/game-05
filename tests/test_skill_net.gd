@@ -45,6 +45,9 @@ static func _room(classes: Array, room_id: String):
 		var member = SquadMember.make_squad(room.trip_for(id), [classes[i]])[0]
 		room.sim.runs.erase(id)
 		room.sim.attach_run(id, member, room._rules, room._loot)
+		# (build system step 2, 2026-12-08: squad cards now fight with their builds; this test still checks the old
+		# class-skill wire view, logic/net/skill_net.gd, kept until the old engine is deleted: give them the old skills)
+		Skills.attach(room.sim, id, classes[i])
 		room.sim.fighters[id].energy = 999.0
 	return room
 

@@ -80,7 +80,8 @@ func _party_of_squads(ctx) -> void:
 	ctx.check("online squads: one payer per bag", j._paying_players() == [1, 4])
 	var sim = sim_for(f)
 	ctx.check("online squads: populate places all 6 fighters with co-op on", sim.coop_enabled and range(1, 7).all(func(id): return sim.fighters.has(id)))
-	ctx.check("online squads: each card casts its own class skills", range(1, 7).all(func(id): return str(sim.fighters[id].skill_state.get("class", "")) == j.runs_by_player[id].card_id))
+	# (build-system step 2, 2026-12-08: each card fights with its own card's build, not the old class skills)
+	ctx.check("online squads: each card fights with its own card's build", sim.build != null and range(1, 7).all(func(id): return sim.build.has_hero(id) and sim.build.slot_skills(id) == preload("res://logic/build/card_build.gd").starter(j.runs_by_player[id].card_id)["skills"].map(func(x): return x["id"])))
 	ctx.check("online squads: 6 fighters use the 6th hp_multiplier entry", float(f.combat.coop["hp_multiplier"][5]) == 4.0)
 
 
@@ -157,7 +158,10 @@ const Codec := preload("res://logic/state_codec.gd")
 
 static func players(count: int) -> Array:
 	var out := []
-	for id in range(1, count + 1): out.append({"id": id, "profile": F.make(id).profile.to_dict()})
+	for id in range(1, count + 1):
+		var p = F.make(id).profile
+		preload("res://logic/card_deck.gd").set_squad(p.card_deck, Array(preload("res://logic/card_deck.gd").STARTER_SQUAD).slice(0, preload("res://logic/card_deck.gd").SQUAD_MAX))  # a full squad (2 cards, director 2026-12-08)
+		out.append({"id": id, "profile": p.to_dict()})
 	return out
 
 
@@ -168,7 +172,7 @@ static func squad_manager():
 
 
 func _rooms(ctx) -> void:
-	for pair in [[1, 3], [2, 6], [3, 6], [4, 4]]:
+	for pair in [[1, 2], [2, 4], [3, 6], [4, 4]]:  # k(n) = min(SQUAD_MAX 2, 6 / n) cards each (director 2026-12-08)
 		var mgr = squad_manager()
 		var room_id := "squad-room-%d" % pair[0]
 		var made: Dictionary = mgr.create(room_id, 77, players(pair[0]))
@@ -177,7 +181,7 @@ func _rooms(ctx) -> void:
 		var room = mgr.rooms[room_id].room
 		var ids: Array = room.fighter_ids()
 		ctx.check("online squads AC2: %d players field %d cards" % pair, ids.size() == pair[1] and ids.all(func(id): return room.sim.fighters.has(id) and room.sim.fighters[id].team == "player"))
-		ctx.check("online squads AC2: each card has its class skills and class passives (%d players)" % pair[0], ids.all(func(id): return str(room.sim.fighters[id].skill_state.get("class", "")) == room.trip_of_fighter(id).card_id and not room.sim.fighters[id].class_state.is_empty()))
+		ctx.check("online squads AC2: each card has its build and class passives (%d players)" % pair[0], ids.all(func(id): return room.sim.build != null and room.sim.build.has_hero(id) and not room.sim.fighters[id].class_state.is_empty()))
 		ctx.check("online squads: room plays the goblin wave journey (%d players)" % pair[0], room.journey.data.id == "goblin_waves" and room.goblin_waves == null and room.sim.pending_wave_count() > 0)
 		ctx.check("online squads: every player slot owns a fighter with its own id (%d players)" % pair[0], range(1, pair[0] + 1).all(func(slot): return room.fighters_of(slot).has(slot)))
 		ctx.check("online squads: no companion bots in squad rooms (%d players)" % pair[0], not room.install_companions([{"id": "arun", "slot": 2}]) and room.companion_slots.is_empty())
@@ -400,7 +404,7 @@ func _two_clients(ctx) -> void:
 	var panel = preload("res://client/squad_panel.gd").new()
 	panel.local_slot = 1
 	for id in room.fighter_ids(): panel.owners[id] = room.owner_by_fighter[id]
-	ctx.check("online squads chunk 5: squad panel puts my cards first", panel.ordered(room.fighter_ids()).slice(0, 3) == room.fighters_of(1))
+	ctx.check("online squads chunk 5: squad panel puts my cards first", panel.ordered(room.fighter_ids()).slice(0, room.fighters_of(1).size()) == room.fighters_of(1))
 	panel.free()
 	# Client input does nothing: a client's netfox input never reaches the sim, and the room refuses raw frames.
 	var noise := RandomNumberGenerator.new(); noise.seed = 9
@@ -505,9 +509,11 @@ func _ghost_enemies(ctx):
 		stage.call("_update_remote_views")
 		stage.call("_handle_events")
 		dead_seen = dead_seen or room.sim.fighters.values().any(func(f): return f.team == "enemy" and not f.is_alive())
-		var live: Array = stage.get_children().filter(func(n): return n.get_script() == preload("res://client/fighter_view.gd") and not n.is_queued_for_deletion())
+		# (a retired view fades out and frees itself in _process, which this headless drive never runs: a fading view is
+		# not a ghost; build-system fights kill faster, so more views are mid-fade at once, 2026-12-08)
+		var live: Array = stage.get_children().filter(func(n): return n.get_script() == preload("res://client/fighter_view.gd") and not n.is_queued_for_deletion() and float(n.get("_fade_left")) < 0.0)
 		if live.size() != c._sim.fighters.size() or stage.get("_views").size() != c._sim.fighters.size():
-			views_ok = false; worst = "tick %d: %d views for %d fighters" % [tick, live.size(), c._sim.fighters.size()]
+			views_ok = false; worst = "tick %d: %d views for %d fighters (views %s fighters %s)" % [tick, live.size(), c._sim.fighters.size(), stage.get("_views").keys(), c._sim.fighters.keys()]
 		var shown_bars := 0
 		for view in live:
 			var id := _id_of(stage, view)
@@ -546,6 +552,8 @@ func _ghost_enemies(ctx):
 		m.create("size-room", 77, players(2))
 		var r = m.rooms["size-room"].room
 		r.prune_corpses = prune
+		if not prune:
+			r.sim.corpse_clear_ticks = 0  # (the sim's own wave-mode corpse clearing too: "no prune" keeps every corpse)
 		for tick in 1300:
 			if tick % 300 == 10: _kill_field(r)
 			r.tick()

@@ -45,7 +45,7 @@ func run(ctx) -> void:
 	old["card_deck"]["squad"] = ["sword_shield", "greatsword", "longbow"]
 	var m = Profile.from_dict(old.duplicate(true), f.rules, f.camp)
 	ctx.check("AC2 old save: step done, tour done, unlocked", m != null and m.tutorial["step"] == "done" and m.tutorial["tour_done"] and m.tutorial["unlock_seen"] and Unlocks.unlocked(m))
-	ctx.check("AC2 old save: race dropped, cards otherwise unchanged, squad cut to its first card", m.card_deck["cards"] == cards_before and m.card_deck["squad"] == ["sword_shield"])
+	ctx.check("AC2 old save: race dropped, cards otherwise unchanged, squad cut to its first two cards (SQUAD_MAX 2)", m.card_deck["cards"] == cards_before and m.card_deck["squad"] == ["sword_shield", "greatsword"])
 	var m2 = Profile.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), f.rules, f.camp)
 	ctx.check("AC2 migration is idempotent", m2.to_dict() == m.to_dict())
 

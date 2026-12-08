@@ -197,8 +197,15 @@ func set_class_style(id: int, style: String) -> void:
 	# The class decides the skills: a fighter that is not a squad card gets this class style's 4 (class-skills.md 3.6);
 	# a squad card keeps its own class's. Same class again = keep the running cooldowns.
 	if fighters.has(id) and not (runs.has(id) and runs[id] is SquadMember):
-		if runs.has(id) and (build == null or not build.has_hero(id)):
-			_attach_build(id)
+		if runs.has(id):
+			if build == null or not build.has_hero(id):
+				_attach_build(id)  # a card with a run fights with its build (step 2)
+		else:
+			# a fighter with no run (an online companion, a test dummy) keeps its style's old class skills (not a card)
+			var class_id := ClassSkillData.class_for_style(style)
+			if str(fighters[id].skill_state.get("class", "")) != class_id:
+				fighters[id].skill_state = {}
+				ClassSkills.attach(self, id, class_id)
 
 
 func _apply_class_style(id: int) -> void:

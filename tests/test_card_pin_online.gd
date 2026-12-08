@@ -57,6 +57,9 @@ func run(ctx) -> void:
 	# One pin per player: pinning another own card releases the first and tells everyone.
 	var seq2: int = room.event_sequence
 	room.clock_tick += 120
+	if room.sim.get_pin(card).is_empty() and room.sim.fighters[card].is_alive():
+		_cmd(room, 1, {"type": "card_pin", "card": card, "x": target.x, "z": target.y})  # (a wave end released it meanwhile: pin again)
+		seq2 = room.event_sequence
 	_cmd(room, 1, {"type": "card_pin", "card": mine[0], "x": 0.0, "z": 0.0})
 	ctx.check("pin online: a second own pin releases the first", room.sim.get_pin(card).is_empty() and not room.sim.get_pin(mine[0]).is_empty())
 	ctx.check("pin online: release relayed as card_unpinned", room.events.any(func(r): return int(r.sequence) > seq2 and r.event.type == "card_unpinned" and int(r.event.player) == card))
