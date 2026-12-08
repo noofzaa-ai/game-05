@@ -1,4 +1,190 @@
-# Item slot layout v1 (draft, Boss 2026-12-08)
+# Item slot layout v2 (Boss 2026-12-08, FINAL, wired into the live game)
+
+## สรุปสำหรับ Boss (ไทย)
+
+- **เจาะเกราะเหลือค่าเดียว (PEN)** ใช้กับ DEF เมื่อโจมตีกายภาพ และกับ MDEF เมื่อใช้เวท (ไม่มี MPEN แล้ว) การแยกกายภาพ/เวทยังอยู่ที่ ATK กับ MATK
+- **เครื่องประดับ 8 ชิ้น ชิ้นละ 1 ค่าเท่านั้น** สุ่มเลือก PEN / โอกาสคริ / แรงคริ (แหวนอาจได้ เจาะธาตุ แทน PEN) ทุกช่องได้ทั้งสามแบบ
+  **ค่าไม่สุ่ม** ตายตัวตามเลเวลไอเทม (ระดับความหายากเพิ่มแค่ค่ารอง ตีบวก/รีไฟน์ไม่ขยายค่านี้)
+- **บอส**: DEF/MDEF ตามสูตรเดิม; ต้านคริ (crit_guard = crit_resist) **+15 ต่อโซน**: ก็อบลิน 15, พีระมิด 30, ค่ายออร์ค 45, ป่าโบราณ 60
+  ตัวคูณรายบอสตาม Boss ยกเว้นปรับเล็กน้อย 3 จุดเพื่อให้ห่างไม่เกิน 0.5 เท่าทั้งสายกายภาพและสายเวท (ตารางด้านล่าง)
+- **สายคม 4 โอกาสคริ + 4 แรงคริ** จากเครื่องประดับอย่างเดียว = **คริ 89%** บนบอสเฉลี่ยทุกโซน; **ใส่การ์ดฟาโรห์ = 100%**
+  สายเจาะ 8 ชิ้น = x3.10 ทุกเลเวล; ใส่การ์ดดีที่สุด 2 ใบ ทั้งสองสายขึ้นไปเท่ากันที่ ~106% ของเส้น
+- **การ์ดบอสทอง: อาวุธมี 2 ช่อง เปิดทั้งคู่ ใส่ใบเดียวกันซ้ำไม่ได้** ค่าตายตัวต่อใบ:
+  หัวหน้าก็อบลิน ATK/MATK +3%, ฟาโรห์ โอกาสคริ +12, มหาจอมเวท PEN +5, จอมเวทออร์ค แรงคริ +20, ผู้พิทักษ์พงไพร PEN +5
+- **การ์ดมอนสเตอร์เงิน 16 ใบ** (ตัวเลข/กติกาอยู่ใน `data/items/monster_cards.json` ภาพ/อัลบั้มให้อีกทีมทำ): มอนธรรมดา 0.2% ต่อการฆ่า, มินิบอส 1%
+  อ่อนกว่าการ์ดทองค่าเดียวกันเสมอ ค่ายออร์คไม่มีมินิบอส
+- **อาวุธ 2 ขั้นตามโมเดลที่มี** ไม่ผูกโซน/เผ่า ใครอยากใส่ลายไหนก็ใส่: ขั้น 1 = โมเดลธรรมดาเลเวล 1 (ชื่อ คราม/อักขระ/เหล็ก/ใบไม้), ขั้น 2 = โมเดล _lv15 เลเวล 15 (ชื่อลงท้าย II, ATK x2.16) ดรอปตั้งแต่พีระมิด
+- ทดสอบแล้ว: ทุกบอส ห่างกันไม่เกิน 0.5 เท่า ทั้งไม่มีการ์ด/1 ใบ/2 ใบ ทั้งกายภาพและเวท ทั้งการ์ดทองและทอง+เงิน
+
+## v2.1 What changed from v1
+
+| Topic | v1 (draft) | v2 (FINAL) |
+|---|---|---|
+| Pierce stat | PEN (physical) + MPEN (magic) | ONE `pen` vs DEF (physical hit) or MDEF (magic hit); vocab, damage.gd, tree, runes, monster attacks |
+| Jewellery lines | forced split: earrings crit_rate, necklace + back crit_damage, flex bracelets / rings | every jewellery slot rolls ONE of pen / crit_rate / crit_damage (ring: + element_pen) |
+| Values | authored Lv1 x per_level | DERIVED from the curve: need(L) x 0.9 / pieces, fixed, no roll |
+| Boss crit cover | curve 10 -> 302 / 441 | crit_guard = crit_resist +15 per zone (15 / 30 / 45 / 60; +1.5 per level past Lv30, Lv50 = 90) |
+| Keen target | 100% crit from gear | 4 + 4 = 89% from gear + tree, 100% with the Pharaoh card |
+| Boss cards | 1 socket, +10 ATK / MATK | 2 sockets, five different fixed effects; silver monster cards on the same sockets |
+| Live game | monster table only | beat lines on live jewellery, cards, PEN reach the live damage sheet |
+
+## v2.2 The curve (data/build/monster_defense.json `curve`, logic/build/stat_tables.gd)
+
+- DEF = MDEF = 100 + 14.5 (L - 1). crit_guard = guard_points [[1,15],[15,30],[20,45],[30,60]], linear between, +1.5 / level
+  after Lv30. crit_resist = crit_guard x resist_mul 1.0.
+- need(L) (full build, 90% gear + 10% tree; the hero base PEN 60 excluded):
+  PEN = DEF + 180 - 60; crit_rate = keen_chance 89 - base 5 + guard; crit_damage = 3.1 x 100 + resist - base 150.
+- Per piece = need x 0.9 / pieces (PEN over 8, crit_rate over 4, crit_damage over 4). No rarity, no roll, no
+  enhancement / refine on these lines (logic/item.gd main_value).
+
+Per-piece beat values by item level (`Tables.value_at`; any level 1..50 works, the zones are 1 / 15 / 20 / 30):
+
+| Item Lv | Boss DEF | Boss guard = resist | PEN / piece | crit_rate / piece | crit_damage / piece |
+|---|---|---|---|---|---|
+| 1 | 100 | 15.0 | 24.8 | 22.3 | 39.4 |
+| 5 | 158 | 19.3 | 31.3 | 23.2 | 40.3 |
+| 10 | 230 | 24.6 | 39.4 | 24.4 | 41.5 |
+| 15 | 303 | 30.0 | 47.6 | 25.7 | 42.8 |
+| 20 | 376 | 45.0 | 55.7 | 29.0 | 46.1 |
+| 25 | 448 | 52.5 | 63.9 | 30.7 | 47.8 |
+| 30 | 520 | 60.0 | 72.1 | 32.4 | 49.5 |
+| 35 | 593 | 67.5 | 80.2 | 34.1 | 51.2 |
+| 40 | 666 | 75.0 | 88.4 | 35.8 | 52.9 |
+| 45 | 738 | 82.5 | 96.5 | 37.5 | 54.6 |
+| 50 | 810 | 90.0 | 104.7 | 39.1 | 56.2 |
+
+Element pen (ring option): 12 at Lv1, +2% / level (unchanged, an authored line).
+
+Why PEN per piece is lower than the PO's 78.8 at Lv30: every live hero already has the base PEN 60
+(`live_bridge.json pen_base`, the value that keeps a normal goblin at PEN - DEF = -20), so the gear + tree need is
+DEF + 180 - 60. The full set still lands on exactly x3.10.
+
+Measured (no cards, `tests/test_item_slots.gd`, damage.gd expected): pierce x3.10 at every level 1..50; 4 + 4 keen
+89% crit, x2.78-2.83 (Lv1 2.83 because the hero base PEN still bites through DEF 100 on the 11% non-crits).
+5 + 3 "easy route": 100% crit from gear alone, 0.78-0.90 of pierce (tested range). Elites (x0.9) pierce x3.30-4.72,
+keen x2.89-3.13; normals (x0.8) pierce x3.50-6.34, keen x2.94-3.28: pierce clears trash faster (accepted).
+
+## v2.3 Per-boss multipliers (Boss 2026-12-08, 3 small corrections)
+
+| Boss | DEF | MDEF | crit_guard / crit_resist | Note |
+|---|---|---|---|---|
+| goblin_chief | x1.0 | x1.0 | x1.0 | as decided |
+| mummy_boss (Pharaoh) | x1.08 | **x0.98** (Boss: mirror 0.92) | x1.0 | 0.92 made MAGIC pierce 0.53 ahead of keen; 0.98 = 0.48 |
+| mummy_high_wizard | **x0.98** (Boss: 0.92) | x1.08 | x1.0 | the mirror: physical pierce 0.53 -> 0.48 |
+| orc_warlock | x1.05 | x1.05 | x0.85 | as decided |
+| grove_warden | **x1.0** (Boss: 0.97) | **x1.0** | x1.06 | with 0.97, plain pierce was 0.53 ahead of plain keen |
+
+Families keep only elements (mummy fire weakness, orc storm weakness, grove fire weakness / blight resist); the old
+family DEF / crit multipliers are gone (the boss numbers carry the flavour). Ranks unchanged: normal x0.8, elite x0.9.
+
+## v2.4 Boss cards (data/items/boss_cards.json, logic/boss_cards.gd)
+
+Recommendation applied: **fixed per card** (not by weapon level). Pair A is additive in stat points and the keen gap
+(89 -> 100) is a constant 11 points at every level, so a fixed +12 crit fills it at every zone and beyond; a card that
+scaled with the weapon would turn a cheap low-level weapon into the wrong choice and break "card numbers are readable".
+**Duplicates: not allowed** (two Pharaohs would be +24 crit wasted past 100%, two PEN cards would push pierce past the cap).
+
+| Card | Effect | Why that size |
+|---|---|---|
+| Goblin Chief | ATK / MATK +3% (the weapon's set) | either build's best 2nd card lands ~+3% |
+| Pharaoh | crit_rate +12 | 89% -> 100% (+1 spare) on the average boss at every level |
+| High Wizard | PEN +5 | pierce +~3% per card on the knee-free part of A |
+| Orc Warlock | crit_damage +20 | keen +0.2 A when crit is 100% |
+| Grove Warden | PEN +5 | same as High Wizard (two pierce cards) |
+
+Gap table (A per hit, best 0 / 1 / 2 distinct gold cards each build; physical = ATK vs DEF, magic = MATK vs MDEF):
+
+| Boss | Side | Pierce 0 / 1 / 2 | Keen 0 / 1 / 2 (crit %) | Gap 0 / 1 / 2 |
+|---|---|---|---|---|
+| goblin_chief | phys = magic | 2.94 / 3.04 / 3.13 | 2.68 / 2.94 / 3.13 (89 / 100 / 100) | +0.26 / +0.10 / +0.00 |
+| mummy_boss | physical | 2.35 / 2.44 / 2.53 | 2.50 / 2.79 / 2.97 | -0.15 / -0.35 / -0.44 |
+| mummy_boss | magic | 2.90 / 2.99 / 3.08 | 2.50 / 2.79 / 2.97 | +0.40 / +0.20 / +0.11 |
+| mummy_high_wizard | physical | 2.90 / 2.99 / 3.08 | 2.50 / 2.79 / 2.97 | +0.40 / +0.20 / +0.11 |
+| mummy_high_wizard | magic | 2.35 / 2.44 / 2.53 | 2.50 / 2.79 / 2.97 | -0.15 / -0.35 / -0.44 |
+| orc_warlock | phys = magic | 2.45 / 2.54 / 2.63 | 2.74 / 2.91 / 3.03 (95 / 95 / 100) | -0.29 / -0.37 / -0.40 |
+| grove_warden | phys = magic | 2.64 / 2.72 / 2.80 | 2.25 / 2.54 / 2.71 (85 / 97 / 97) | +0.39 / +0.18 / +0.10 |
+
+(The numbers include each boss's damage_reduction, so x3.10 shows as 2.94 on the Chief: the ratio is what matters.
+Best two cards: pierce = High Wizard + Grove Warden; keen = Pharaoh + Orc Warlock.) Worst gap 0.44 (all <= 0.5).
+On the average boss both builds reach the same ceiling, 3.13 / 2.94 = 106.5% of plain pierce. With gold + silver
+cards together the worst gap is still <= 0.5 (tested).
+
+## v2.5 Silver monster cards (data/items/monster_cards.json; visuals by another worker)
+
+Fields per card: `id`, `tier` "silver", `rank` normal | miniboss, `monster`, `zone`, `name`, `name_th`,
+`effect` {`stat`, `value`} (fixed), `drop_chance` (per kill). Stat words = the gold cards' (`logic/boss_cards.gd STATS`).
+Drop: `logic/game_sim.gd _give_drop` -> `BossCards.grant_kill`, one draw per kill of that monster type on its own
+generator (seed = sim seed, kill, player), x the player's loot factor; the card goes into `profile.boss_cards` and the
+loot event carries `card`. Socket / unsocket / release / save = the gold cards' code.
+
+| Zone | Monster | Rank | Effect | Drop |
+|---|---|---|---|---|
+| Goblin Base | goblin | normal | max_hp +3% | 0.2% (500 kills) |
+| | goblin_archer | normal | crit_rate +4 | 0.2% |
+| | goblin_mage | normal | attack_pct +1 | 0.2% |
+| | goblin_knight | miniboss | pen +3 | 1% (100 kills) |
+| Pyramid | mummy | normal | def +4% | 0.2% |
+| | mummy_archer | normal | crit_damage +7 | 0.2% |
+| | mummy_mage | normal | element_pen +5 | 0.2% |
+| | mummy_knight | miniboss | crit_rate +8 | 1% |
+| Orc Camp (no mini-boss) | orc_grunt | normal | attack_pct +1 | 0.2% |
+| | orc_archer | normal | crit_rate +4 | 0.2% |
+| | orc_mage | normal | pen +2 | 0.2% |
+| Elder Grove | grove_sapling | normal | max_hp +3% | 0.2% |
+| | grove_spore_archer | normal | crit_damage +7 | 0.2% |
+| | grove_moss_druid | normal | status_chance +4 | 0.2% |
+| | grove_thorn_guard | miniboss | def +8% | 1% |
+| | grove_bramble_knight | miniboss | crit_damage +13 | 1% |
+
+Normal tier ~1/3, miniboss ~2/3 of the gold card of the same stat (crit_rate 4 / 8 / 12, crit_damage 7 / 13 / 20,
+pen 2 / 3 / 5, attack_pct 1 / - / 3); `BossCards.problems()` refuses a silver card >= the gold card of its stat.
+
+## v2.6 Live wiring
+
+- `data/items/rules.json beat_lines` + `logic/beat_lines.gd`: a jewellery piece made by `ItemSystem.create_item` rolls
+  its ONE beat line (own generator seeded from the item id: loot streams unchanged) as its main stat; `Item.beat_stat`
+  saved; value = curve value at the piece's item level (boss piece = its zone's gear level, else catalog req_level,
+  starter = 1). Beat stats never roll as substats.
+- `logic/stats.gd`: PEN / ELEMENT_PEN totals; weapon cards via `BossCards.apply_stats` (CARD_* channels, CRIRATE,
+  CRIDMG, ATKSPD, MOVESPD, EFFECT_ACC).
+- `logic/build/stat_bridge.gd hero_sheet`: pen = pen_base 60 + PEN + CARD_PEN; atk / matk x (1 + CARD_ATK_PCT %);
+  element_pen -> live_fight / sim_fight element_pen mods.
+- Load repair (`Profile.repair_beat_lines`, `Item.from_dict`): jewellery gets a beat line (old STAMINA / EFFECT_ACC /
+  ... mains replaced), unknown and beat substats dropped; an old single `boss_card` becomes socket 1; unknown /
+  duplicate / extra cards dropped.
+- `client/boss_cards_screen.gd` (only the 2-socket change): one "Socket N: <card>" line per socket, the action
+  sockets the opened card into the next free socket or removes THAT card, the effect line reads the new effect.
+  `client/card_character_screen.gd`: unsocket sends the card id. `client/card_tokens.gd`: `card_effect_text` + strings.
+
+## v2.7 Weapon tiers (Boss correction 2026-12-08; replaces v1 section 7)
+
+Two tiers by the EXISTING art, not tied to any zone or race: the 4 arts (human, runeborn, viking, elf) are just looks;
+anyone wears any look of their weapon family.
+
+| Tier | Catalog ids | Model | Item / req / drop level | Main stat | Names (EN / TH) |
+|---|---|---|---|---|---|
+| 1 | race_<art>_<class>_weapon, race_<art>_shield | <class>.glb, shield.glb | 1 / 1 / 1 | x1.0 | Teal / Rune / Iron / Leaf + Sword, Greatsword, Longbow, Staff, Shield (คราม / อักขระ / เหล็ก / ใบไม้) |
+| 2 | the same id + `_lv15` | <class>_lv15.glb, shield_lv15.glb | 15 / 15 / 15 | weapon x2.159 (= item_stats atk per_level at Lv15); shield x1.5 (level_stat_mul 15) | "... II" |
+
+human = Teal, runeborn = Rune, viking = Iron, elf = Leaf. Drops: any zone whose gear level reaches the tier (tier 2 from
+the Pyramid on; `logic/gear_levels.gd fit` now also lifts a level-1 weapon to its _lv15 sibling). Starter kit = tier 1.
+Tier-up (data/items/tier_up.json) turns a tier-1 weapon into its _lv15 sibling. The client shows each entry's own file
+(a tier-1 drop keeps the tier-1 model). Boss weapons keep the 2026-11-22 rule "level-20 boss weapon +0 = the level-15
+weapon at refine +10": main_stat_mul 2.159 x 1.13 = 2.4397 (was 1.695). The per-zone `weapon_tiers` block is gone.
+
+## v2.8 Open
+
+1. No droppable jewellery exists yet outside the boss sets (all catalog jewellery is boss `no_drop`); the beat-line
+   code covers any future jewellery drop.
+2. The tree's 10% share is still a stand-in in the balance check (live heroes get it only from real tree nodes).
+3. `tools/items/build_race_gear.py` still writes the OLD weapon names / req 15 if someone reruns it (it rewrites
+   sets.json / starter_kits.json / shop.json wholesale, a 450-line diff today, so it was not rerun): update its tables
+   to the two tiers below before the next run.
+4. The Pharaoh card is the only route to 100% for 4 + 4; a player without it should take the 5 + 3 easy route.
+
+---
+
+# Item slot layout v1 (draft, Boss 2026-12-08; SUPERSEDED by v2 above)
 
 ## สรุปสำหรับ Boss (ไทย)
 
@@ -159,7 +345,7 @@ written around the 8-piece equal share, so B is a data + `_check_budget` change.
   grove crit_resist x1.25, Orc Warlock DEF/MDEF x1.3 and crit_guard / crit_resist x0 (no crit cover), Pharaoh DEF x1.35 /
   MDEF x0.65, High Wizard the reverse.
 
-## 7. Starter weapons become zone weapon tiers (`item_stats.json weapon_tiers`)
+## 7. Starter weapons become zone weapon tiers (SUPERSEDED: see v2.7, two tiers by art, levels 1 and 15)
 
 | Zone (level) | Old art | Sword & Shield | Greatsword | Longbow | Staff | Shield |
 |---|---|---|---|---|---|---|
