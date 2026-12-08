@@ -55,6 +55,9 @@ var energy := 0.0  ## stamina: spent by running, dodging and special skills, ref
 var energy_wait := 0  ## ticks to wait after spending before the energy starts refilling
 var skill_hit_filter: Callable  ## Authority-local callback, excluded from checkpoints/wire.
 var skill_base_hit: Callable
+## Build system (logic/build/live_fight.gd): authority-local, excluded from checkpoints/wire like skill_hit_filter.
+## build_damage.call(kind "basic" | "hurt", other_id, move power, magic: bool) -> {"damage", "crit", "events"} or {}.
+var build_damage: Callable
 var skill_view: Dictionary = {}  ## Read-only presentation state for slots, casts and statuses.
 var skill_state: Dictionary = {}  ## Class skills v2 runtime (logic/class_skills/engine.gd): cooldowns, the cast, stance/veil/link; saved in checkpoints.
 var exhausted := false  ## ran out of energy: cannot run until it refills a little

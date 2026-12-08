@@ -352,6 +352,19 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 	var roll := compute_damage(attacker, target, move, data, rng)
 	var damage: float = roll["damage"]
 	var crit: bool = roll["crit"]
+	# Build system (logic/build/live_fight.gd): a build card's basic on a monster, or a monster's move on a build card,
+	# is a damage v2 hit (set ATK x power, PEN vs DEF, crit, elements) with the build's hooks; shields handled there.
+	var build_done := false
+	var build_roll: Dictionary = {}
+	if attacker.build_damage.is_valid() and target.team == "enemy":
+		build_roll = attacker.build_damage.call("basic", target_id, float(move["power"]), false)
+	elif target.build_damage.is_valid() and attacker.team == "enemy":
+		build_roll = target.build_damage.call("hurt", attacker_id, float(move["power"]), ranged and not str(source.get("projectile", "")).contains("arrow"))
+	if not build_roll.is_empty():
+		build_done = true
+		damage = float(build_roll["damage"])
+		crit = bool(build_roll["crit"])
+		events.append_array(build_roll.get("events", []))
 	if damage_mul != 1.0:
 		damage = roundf(damage * damage_mul)
 	if blocked:
@@ -361,7 +374,7 @@ static func apply_hit(attacker_id: int, target_id: int, move_id: String, fighter
 		if damage <= 0.0: return "blocked"
 	if not target.skill_state.is_empty():  # class skills v2: Warding Veil, Iron Guard (+ counter), Intercept link (class-skills.md 4.2)
 		damage = ClassSkills.incoming(target_id, attacker_id, damage, not ranged, fighters, bodies, data, events, int(target.skill_state.get("now", 0)))
-	var absorbed := target.absorb(damage)  # shield first; the event keeps the full damage
+	var absorbed := 0.0 if build_done else target.absorb(damage)  # shield first (a build hit took its shield already); the event keeps the full damage
 	target.hp = maxf(0.0, target.hp - (damage - absorbed))
 	if attacker.skill_base_hit.is_valid(): attacker.skill_base_hit.call(target_id, damage)
 	Effects.wake(target_id, target, data, events)  # a blow wakes a sleeper

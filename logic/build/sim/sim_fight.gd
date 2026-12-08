@@ -66,6 +66,7 @@ var energy_gain_log := {"from_triggered_rejected": 0, "accepted": 0}
 var dmg := {}  ## "h|source" -> damage
 var casts := {}  ## "h|skill" -> n
 var wave_times: Array = []
+var _last_monster_crit := false  ## the crit of the last monster hit (the real fight shows it)
 
 
 ## builds: [hero sheet x3] (sim_content compile_hero); returns the fight result.
@@ -265,6 +266,12 @@ func _next_wave() -> void:
 			"attack_t": 0.5 + 0.1 * float(j % 5), "heavy_t": float(R["monsters"]["heavy_every"]) if rank == "boss" else -1.0,
 			"windup": {}, "chills": [], "ctrl_immune": -1.0, "stun": -1.0, "moving": false, "boss": rank == "boss",
 			"elite": rank == "elite", "first_hit_by": {}, "atk": a, "target": -1, "hits_by": {}})
+	_heroes_wave_start()
+
+
+## A wave starts: grit kept only up to grit_keep, trigger Energy reset, zones gone, wave_start raised, Snare Seal
+## pre-placed. Shared with the real fight.
+func _heroes_wave_start() -> void:
 	for h in heroes:
 		if not h["alive"]:
 			continue
@@ -285,13 +292,17 @@ func _check_wave() -> void:
 	if enemies.all(func(e): return not e["alive"]):
 		wave_clear_t = t
 		wave_times.append(t - wave_start_t)
-		for h in heroes:
-			if h["alive"]:
-				# grit is lost at wave end (Iron Reserve keeps some: flag grit_keep)
-				h["res"]["grit"] = mini(int(h["res"]["grit"]), int(h["flags"].get("grit_keep", 0)))
+		_heroes_wave_end()
 		if wave + 1 >= (scenario["waves"] as Array).size():
 			done = true
 			won = true
+
+
+## Grit is lost at wave end (Iron Reserve keeps some: flag grit_keep). Shared with the real fight.
+func _heroes_wave_end() -> void:
+	for h in heroes:
+		if h["alive"]:
+			h["res"]["grit"] = mini(int(h["res"]["grit"]), int(h["flags"].get("grit_keep", 0)))
 
 
 func _run_scheduled() -> void:
@@ -311,6 +322,16 @@ func _run_scheduled() -> void:
 
 # ================================================================================================ hero
 func _hero_tick(h: Dictionary) -> void:
+	_hero_upkeep(h)
+	if float(h["lock"]) > 0.0:
+		_track_move(h, 0.0)
+		return
+	_hero_act(h)
+
+
+## Per tick, before any action: cooldowns / charges, lock and timers, flow decay, low_hp, full trigger meters fire, tick
+## procs. Shared with the real fight (logic/build/live_fight.gd).
+func _hero_upkeep(h: Dictionary) -> void:
 	var rate := _cd_rate(h)
 	for k in h["skills"]:
 		if float(k["cd_left"]) > 0.0:
@@ -338,9 +359,11 @@ func _hero_tick(h: Dictionary) -> void:
 			if t - float(k["last_fire"]) >= float(C.data.skill_rules().get("min_trigger_interval_s", 1.0)) - 0.0001:
 				_fire_trigger(h, k)
 	_procs(h, "tick", {})
-	if float(h["lock"]) > 0.0:
-		_track_move(h, 0.0)
-		return
+
+
+## The lab hero's action of this tick: target, pilot skill, else move + basic attack (the real fight moves and swings
+## through the game's own movement and moves instead).
+func _hero_act(h: Dictionary) -> void:
 	_pick_target(h)
 	var e = _enemy(h["target"])
 	if e == null:
@@ -989,6 +1012,7 @@ func _monster_hit(e: Dictionary, h: Dictionary, power: float, heavy: bool) -> vo
 		ex = Damage.expected({"power": 1.0, "tags": tags}, atk, _hero_defence(h), drules)
 		hero_def_cache[key] = ex
 	var crit := rng.randf() * 100.0 < float(ex["crit_chance"])
+	_last_monster_crit = crit
 	var amount := float(ex["crit_total"] if crit else ex["normal_total"]) * power
 	if e["st"].has("hexed"):
 		amount *= 1.0 - float(R["states"]["hexed"]["enemy_damage_less"])
@@ -1534,10 +1558,18 @@ func _rune_id(k: Dictionary, ids: Array) -> String:
 	return str(ids[0])
 
 
-## One damage hit of part `p` of skill k (or a basic: k = null) on enemy `en`.
+## One damage hit of part `p` of skill k (or a basic: k = null) on enemy `en`: the roll (_strike_roll), then the
+## landing (_strike_land: damage, runes, states, events). The real fight (logic/build/live_fight.gd) runs the two halves
+## around the game's own basic-attack hit.
 func _strike(h: Dictionary, k, p: Dictionary, en: Dictionary, o: Dictionary) -> float:
 	if not en["alive"]:
 		return 0.0
+	return _strike_land(h, k, p, en, o, _strike_roll(h, k, p, en, o))
+
+
+## The amount and crit of one hit (one crit draw from the fight RNG; next-hit buffs are spent here).
+## Returns {amount, crit, tags, set, label, exploited, nh_apply}.
+func _strike_roll(h: Dictionary, k, p: Dictionary, en: Dictionary, o: Dictionary) -> Dictionary:
 	var ctx: Dictionary = o.get("ctx", {})
 	var basic := k == null
 	var tags: Array = (ctx.get("tags", []) as Array).duplicate() if not ctx.is_empty() else ((k["tags"] as Array).duplicate() if k != null else [])
@@ -1662,8 +1694,24 @@ func _strike(h: Dictionary, k, p: Dictionary, en: Dictionary, o: Dictionary) -> 
 		amount += float(en["max_hp"]) * float(ctx["max_hp_pct"])
 		ctx.erase("max_hp_pct")
 	amount = maxf(1.0, amount)
-	var label := str(o.get("label", "basic"))
-	_deal(h, en, amount, label)
+	return {"amount": amount, "crit": crit, "tags": tags, "set": set, "label": str(o.get("label", "basic")), "exploited": exploited,
+		"nh_apply": nh_apply}
+
+
+## The landing of a rolled hit `r` (_strike_roll): deals it (unless o.dealt: the real fight already took the HP), then
+## first-hit bookkeeping, Exploit, element memory, on-hit runes and gives, events, kill. Returns the amount.
+func _strike_land(h: Dictionary, k, p: Dictionary, en: Dictionary, o: Dictionary, r: Dictionary) -> float:
+	var ctx: Dictionary = o.get("ctx", {})
+	var basic: bool = k == null
+	var amount := float(r["amount"])
+	var crit: bool = r["crit"]
+	var tags: Array = r["tags"]
+	var set := str(r["set"])
+	var exploited := str(r["exploited"])
+	var nh_apply := str(r["nh_apply"])
+	var label := str(r["label"])
+	if not bool(o.get("dealt", false)):
+		_deal(h, en, amount, label, crit)
 	h["dmg_done"] = float(h.get("dmg_done", 0.0)) + amount
 	if not ctx.is_empty():
 		ctx["outs"]["hit"] = true
@@ -1731,7 +1779,8 @@ func _state_tags(en: Dictionary) -> Array:
 	return out
 
 
-func _deal(h: Dictionary, en: Dictionary, amount: float, label: String) -> void:
+## Removes `amount` HP from enemy `en` (crit: shown only; the real fight overrides this to hit the real monster).
+func _deal(h: Dictionary, en: Dictionary, amount: float, label: String, _crit: bool = false) -> void:
 	en["hp"] = float(en["hp"]) - amount
 	var key := "%d|%s" % [int(h["i"]), label]
 	dmg[key] = float(dmg.get(key, 0.0)) + amount

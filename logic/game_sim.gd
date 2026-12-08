@@ -30,6 +30,9 @@ const BossProcs := preload("res://logic/boss_procs.gd")
 const ClassSkills := preload("res://logic/class_skills/engine.gd")
 const ClassSkillUse := preload("res://logic/class_skills/use_rules.gd")
 const ClassSkillData := preload("res://logic/class_skills/skill_data.gd")
+const LiveFight := preload("res://logic/build/live_fight.gd")
+const CardBuild := preload("res://logic/build/card_build.gd")
+const CardProgress := preload("res://logic/card_progress.gd")
 
 var world: SimWorld
 var combat: CombatData  ## null = movement only, no fighting
@@ -43,6 +46,9 @@ var projectiles: Array = []
 var areas: Array = []
 var _ranged := {"projectiles": [], "areas": [], "next_id": 1}
 var melee_target_boxes:Dictionary={} # Authority-owned historical enemy AABBs per attacker.
+## The build system in this fight (logic/build/live_fight.gd, build-system step 2, Boss 2026-12-08): player cards fight
+## with their saved build (or the starter build): skills, runes, hooks, damage v2. null until a card joins with a build.
+var build = null
 var skill_system = null  ## Old skill-build runtime: deleted (class-skills.md, Boss 2026-11-13). Always null; kept for old checkpoints.
 
 var item_rules: ItemRules  ## with loot_data: monsters drop loot and gear wears (see attach_run)
@@ -57,6 +63,7 @@ var loot_players: Dictionary = {}
 var runs: Dictionary = {}  ## player id (int) -> Run: the bag and gear of a player on a trip (only when attached)
 
 var _inputs: Dictionary = {}  ## id (int) -> SimInput
+var _build_pressed: Dictionary = {}  ## this tick: build hero id -> skill slot its input pressed
 var _ai: Dictionary = {}  ## enemy id (int) -> EnemyAI
 var _coop := {"enabled": false, "players": [], "wiped": false, "paid": {}}
 var coop_enabled: bool:
@@ -134,11 +141,47 @@ func attach_run(id: int, run: Run, rules: ItemRules, loot: LootData) -> void:
 	_refresh_run_stats(id)
 	fighters[id].hp = fighters[id].max_hp()
 	fighters[id].energy = fighters[id].max_energy()
+	_attach_build(id)
+	# (a plain weapon-led run, an online companion, has no class: basics only; PO default 2026-11-13)
+
+
+## Build system (step 2, Boss 2026-12-08): a squad card (or a run whose class style is set) fights with its card's
+## build: the saved one (profile card_deck), else the data starter build, cut to its weapon and level (CardBuild).
+## Replaces the old class skills for player cards. Returns "" or why not (the card then fights with basics only).
+func _attach_build(id: int) -> String:
+	if not runs.has(id) or not fighters.has(id) or combat == null:
+		return "no run"
+	var run = runs[id]
+	var class_id := ""
 	if run is SquadMember:
-		ClassSkills.attach(self, id, run.card_id)  # a squad card casts its class's 4 skills (design/gdd/class-skills.md)
+		class_id = run.card_id
 	elif class_styles.has(id):
-		ClassSkills.attach(self, id, ClassSkillData.class_for_style(class_styles[id]))  # a class was set first (set_class_style)
-	# (a plain weapon-led run, an online companion, has no class: no class skills; PO default 2026-11-13)
+		class_id = ClassSkillData.class_for_style(class_styles[id])
+	if class_id == "" or CardBuild.build_card_of(class_id) == "":
+		return "no class card"
+	var deck: Dictionary = run.profile.card_deck if run.profile != null else {}
+	var level := CardProgress.level_of(deck, class_id) if deck.get("cards", {}).has(class_id) else 1
+	var weapon := CardBuild.weapon_of(run.profile, class_id)
+	var b := CardBuild.fight_build(deck, class_id, level, weapon)
+	if build == null:
+		build = LiveFight.new()
+		build.sim = self
+		build.rng = rng  # every draw from the sim stream (saved in the checkpoint)
+	var full: bool = fighters[id].hp >= fighters[id].max_hp()
+	var why: String = build.add_hero(id, class_id, level, weapon, b, combat.full_stats(run.stats(item_rules)))
+	_bind_build(id)
+	_refresh_run_stats(id)  # (the build's max_hp mods)
+	if full:
+		fighters[id].hp = fighters[id].max_hp()
+	return why
+
+
+## The fighter's damage v2 hook for the game's own hits (logic/combat.gd apply_hit): its basics on monsters and the
+## monsters' moves on it. Rebound after a restore (Callables are not saved).
+func _bind_build(id: int) -> void:
+	if build != null and build.has_hero(id) and fighters.has(id):
+		fighters[id].build_damage = func(kind: String, other: int, power: float, magic: bool) -> Dictionary:
+			return build.basic_hit(id, other, power) if kind == "basic" else build.hurt(id, other, power, magic)
 
 
 ## Auto-battler: the squad member's class decides the fighting style (data/classes/<class>.json "weapon" is a
@@ -154,10 +197,8 @@ func set_class_style(id: int, style: String) -> void:
 	# The class decides the skills: a fighter that is not a squad card gets this class style's 4 (class-skills.md 3.6);
 	# a squad card keeps its own class's. Same class again = keep the running cooldowns.
 	if fighters.has(id) and not (runs.has(id) and runs[id] is SquadMember):
-		var class_id := ClassSkillData.class_for_style(style)
-		if str(fighters[id].skill_state.get("class", "")) != class_id:
-			fighters[id].skill_state = {}
-			ClassSkills.attach(self, id, class_id)
+		if runs.has(id) and (build == null or not build.has_hero(id)):
+			_attach_build(id)
 
 
 func _apply_class_style(id: int) -> void:
@@ -306,9 +347,11 @@ func tick(prediction_player: int = -1) -> void:
 				input = input.duplicate_input()
 				input.special = false
 				input.ultimate = false
-				if prediction_player < 0 and ClassSkills.has_skills(fighter) and input.skill_slot >= 0:
+				if prediction_player < 0 and build != null and build.has_hero(id) and input.skill_slot >= 0:
+					_build_pressed[id] = input.skill_slot  # cast by the build step this tick (logic/build/live_fight.gd)
+				elif prediction_player < 0 and ClassSkills.has_skills(fighter) and input.skill_slot >= 0:
 					_cast_class_skill(id, fighter, body, input)
-			if ClassSkills.busy(fighter):
+			if ClassSkills.busy(fighter) or (build != null and build.locked(id)):
 				input = SimInput.new()  # inside a class-skill clip window: no move, attack or other skill (class-skills.md 3.1 rule 6)
 			if fighter.hitstop > 0:
 				fighter.hitstop -= 1
@@ -335,6 +378,10 @@ func tick(prediction_player: int = -1) -> void:
 		projectiles = _ranged["projectiles"]
 		areas = _ranged["areas"]
 		Combat.resolve_hits(fighters, bodies, combat, rng, events,melee_target_boxes)
+		if build != null:
+			events.append_array(build.step(_build_pressed))  # build skills, runes, hooks, zones, DoTs (damage v2)
+		if tick_count % LiveFight.TICK_EVERY == 0:
+			_build_pressed = {}  # (a press waits for the next build step, every TICK_EVERY ticks)
 		ClassSkills.step(self)  # class skills: travel, releases, counters, orbs (logic/class_skills/engine.gd)
 		BossProcs.step(self)  # boss-drop pieces: status-on-hit procs of this tick's landed hits (own RNG streams)
 		_release_waves()
@@ -557,7 +604,11 @@ func _personal_loot_rng(target_id: int, fighter_id: int) -> RandomNumberGenerato
 func _refresh_run_stats(id: int) -> void:
 	var fighter: Fighter = fighters[id]
 	fighter.stats = combat.full_stats(runs[id].stats(item_rules))
+	if build != null and build.has_hero(id):
+		fighter.stats["HP"] = build.max_hp_of(id, float(fighter.stats["HP"]))  # build tree max_hp mods (Weight, nodes)
 	ClassPassives.apply_stats(fighter)  # class signature/solo stat_mod (HP, ATK ...) on top of gear
+	if build != null and build.has_hero(id):
+		build.refresh_gear(id, fighter.stats)  # the damage v2 sheet follows the gear (wear, swaps)
 	fighter.boss_procs = BossProcs.options_for(runs[id].loadout().items())  # boss-drop pieces' status-on-hit options
 	fighter.hp = minf(fighter.hp, fighter.max_hp())
 	bodies[id].move_speed_multiplier = Stats.move_multiplier(fighter.stats)
@@ -665,7 +716,7 @@ func _checkpoint() -> Array:
 	for id in bodies:
 		body_data[id] = StateCodec.fields(bodies[id])
 	for id in fighters:
-		fighter_data[id] = StateCodec.fields(fighters[id], ["facing", "skill_hit_filter", "skill_base_hit"])
+		fighter_data[id] = StateCodec.fields(fighters[id], ["facing", "skill_hit_filter", "skill_base_hit", "build_damage"])
 	for id in _ai:
 		ai_data[id] = StateCodec.fields(_ai[id], ["world"])
 	for id in _inputs:
@@ -690,7 +741,7 @@ func _checkpoint() -> Array:
 		"ranged": _ranged, "events": events, "waves": _waves, "waves_released": _waves_released,
 		"coop": _coop, "had_enemies": _had_enemies, "clear_reported": _clear_reported,
 		"wave_heal_fraction": wave_heal_fraction, "class_styles": class_styles, "loot_factor": loot_factor, "reward_wave": reward_wave, "loot_players": loot_players,
-		"corpse_clear_ticks": corpse_clear_ticks, "fallen": _fallen})
+		"corpse_clear_ticks": corpse_clear_ticks, "fallen": _fallen, "build": build.to_state() if build != null else {}, "build_pressed": _build_pressed})
 
 
 ## Restore into a sim constructed with the same combat/rules. Supply camp data if runs exist.
@@ -781,6 +832,19 @@ func restore(saved: Dictionary, camp_data = null) -> bool:
 	for fid in d.get("fallen", {}):
 		_fallen[int(fid)] = int(d["fallen"][fid])
 	class_styles = d.get("class_styles", {}).duplicate()
+	build = null
+	_build_pressed = {}
+	for bid in d.get("build_pressed", {}):
+		_build_pressed[int(bid)] = int(d["build_pressed"][bid])
+	var saved_build: Dictionary = d.get("build", {})
+	if not saved_build.is_empty():
+		build = LiveFight.new()
+		build.sim = self
+		build.rng = rng
+		if not build.from_state(saved_build):
+			return false
+		for hid in build.hero_ids:
+			_bind_build(int(hid))
 	# (an old checkpoint's "skill_system" block belongs to the deleted skill-build runtime: ignored)
 	return true
 

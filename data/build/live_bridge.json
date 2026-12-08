@@ -1,0 +1,5 @@
+{
+	"_comment": "Build system in REAL fights (step 2, Boss 2026-12-08; logic/build/stat_bridge.gd). Live gear still carries the old stats (logic/stats.gd: HP, ATK, DEF, CRIRATE, CRIDMG, EFFECT_ACC, EFFECT_RES, ATKSPD); until the item migration (stats_items_monsters.md 3) they are read into the damage v2 sheet here. hero: atk / matk = ATK x atk_per_ATK (matk only on a focus weapon), pen / mpen = pen_base (the band1 weapon implicit stand-in), def / mdef = DEF x def_per_DEF (old DEF ~60-110 is a DEF/(DEF+100) number; v2 DEF is small like monster PEN 20), crit_rate = CRIRATE - 5 (the 5 base is in rules), crit_damage = CRIDMG - 150, status_chance = EFFECT_ACC, attack_speed % = ATKSPD. monster: attack set = data/build/monster_defense.json (family band x rank), base = old ATK x atk_per_ATK; magic = monster ids matching magic_ids. A monster type not in monster_defense.json uses the family of its id prefix, else fallback. All numbers placeholders until the Boss plays.",
+	"hero": {"atk_per_ATK": 1.0, "pen_base": 40, "def_per_DEF": 0.2},
+	"monster": {"atk_per_ATK": 0.55, "magic_ids": ["mage", "wizard", "warlock"], "fallback": "goblin"}
+}

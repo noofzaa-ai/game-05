@@ -158,6 +158,13 @@ static func squad_profile_problem(raw: Dictionary, p, k: int) -> String:
 	var gear = raw.get("card_gear")
 	for card in p.card_deck.squad.slice(0, k):
 		if not gear is Dictionary or not gear.has(card) or not p.card_gear.has(card): return "missing_card_gear"
+		# Build system (step 2): the card fights with its saved build; the server checks it with the same rules as the
+		# card_build command (logic/build/card_build.gd). An empty build = the data starter build (always valid).
+		var CardBuild := preload("res://logic/build/card_build.gd")
+		var saved: Dictionary = CardBuild.of(p.card_deck, str(card))
+		if not (saved.get("skills", []) as Array).is_empty():
+			var level := preload("res://logic/card_progress.gd").level_of(p.card_deck, str(card))
+			if not CardBuild.problems(saved, str(card), level, CardBuild.weapon_of(p, str(card))).is_empty(): return "bad_card_build"
 	return ""
 
 ## Squad rooms: every player's first k cards as SquadMembers of that player's own trip. Fighter ids: a player's first

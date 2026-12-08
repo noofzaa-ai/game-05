@@ -139,6 +139,9 @@ static func decide(sim, combat, id: int, memory: Dictionary, tick: int, reaction
 		return _pinned(sim, combat, id, me, profile, memory, tick, survival, hold_skills, nearest)
 
 	var engage := _engage_range(combat, me, profile)
+	var build_input = _build_skill(sim, id, me)  # build system (logic/build/live_fight.gd): the generic pilot's slot
+	if build_input != null:
+		return build_input
 	var class_pick: Dictionary = {}
 	if ClassSkills.has_skills(me) and me.state == Fighter.State.IDLE and not ClassSkills.busy(me):
 		# class skills v2 (design/gdd/class-skills.md 3.7): the use rules pick the skill and its target; defensive ones
@@ -182,6 +185,26 @@ static func decide(sim, combat, id: int, memory: Dictionary, tick: int, reaction
 	if not class_pick.is_empty():
 		return _skill_input(sim, id, me, class_pick)
 	return _swing(sim, me, profile, memory, tick, hold_skills, input)
+
+
+## Build system (step 2, Boss 2026-12-08): a build card presses the slot the generic pilot picked (setup -> payoff,
+## cooldowns, range and targets: logic/build/sim/sim_fight.gd _pilot on the real positions), aimed at its target. The
+## authority casts it in its build step. null = no build skill now (walk / basic attacks as before).
+static func _build_skill(sim, id: int, me: Fighter):
+	var build = sim.get("build")
+	if build == null or not build.has_hero(id) or me.state != Fighter.State.IDLE:
+		return null
+	var slot: int = build.pilot_slot(id)
+	if slot < 0:
+		return null
+	var input := SimInput.new()
+	input.skill_slot = slot
+	var target: int = build.target_of(id)
+	if target >= 0 and sim.bodies.has(target):
+		var off := _flat(sim.bodies[target].position - sim.bodies[id].position)
+		input.aim = off if off.length() > 0.01 else Vector2(me.direction)
+		input.aim_distance = clampf(off.length(), 0.5, 12.0)
+	return input
 
 
 ## The light/heavy press rhythm once a target is in reach (heavy every Nth press).
@@ -229,6 +252,9 @@ static func _pinned(sim, combat, id: int, me: Fighter, profile: Dictionary, memo
 	if not in_reach.has(target):
 		target = _best(in_reach, func(e): return -_flat(sim.bodies[e].position - at).length())
 	var toward: Vector2 = _flat(sim.bodies[target].position - at)
+	var pinned_build = _build_skill(sim, id, me)
+	if pinned_build != null:
+		return pinned_build
 	if ClassSkills.has_skills(me) and me.state == Fighter.State.IDLE and not ClassSkills.busy(me):
 		var pick := ClassSkillUse.pick(sim, id, target)
 		if not pick.is_empty() and not (survival and (_clip_too_long(sim, id, str(pick["skill"])) or (float(SkillData_priority(str(pick["skill"]))) >= 1.0 				and (hold_skills or _short_of_reserve(sim, id, me, profile, str(pick["skill"])))))):

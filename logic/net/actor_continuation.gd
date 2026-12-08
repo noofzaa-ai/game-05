@@ -4,7 +4,7 @@ extends RefCounted
 const Codec=preload("res://logic/state_codec.gd")
 const VERSION=2
 const MAX_BYTES=262144
-const EXCLUDED=["facing","skill_hit_filter","skill_base_hit"]
+const EXCLUDED=["facing","skill_hit_filter","skill_base_hit","build_damage"]
 ## `validate`=false skips the recursive _value_safe() walk (measured 60-68% of this
 ## function's cost, see docs/tech/lag_analysis_20261101_TH.md). Safe to skip on the
 ## client's per-rollback-tick prediction capture: inspect() independently re-runs

@@ -1,9 +1,9 @@
 {
-	"_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id.",
+	"_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id. starter_skills (build-system step 2, Boss 2026-12-08): the skills (no runes) a card with an EMPTY saved build fights with (logic/build/card_build.gd starter / fight_build); they fit the default weapon.",
 	"cards": {
-		"gravestroke": {"name": "Gravestroke", "start": "start_might", "default_weapon": "greatsword", "default_outfit": "greatsword"},
-		"inkwright": {"name": "Inkwright", "start": "start_arcana", "default_weapon": "magic", "default_outfit": "magic"},
-		"vowkeeper": {"name": "Vowkeeper", "start": "start_spirit", "default_weapon": "blade", "default_outfit": "sword_shield"},
-		"swiftquill": {"name": "Swiftquill", "start": "start_grace", "default_weapon": "longbow", "default_outfit": "longbow"}
+		"gravestroke": {"name": "Gravestroke", "start": "start_might", "default_weapon": "greatsword", "default_outfit": "greatsword", "starter_skills": ["wide_reap", "clean_stroke"]},
+		"inkwright": {"name": "Inkwright", "start": "start_arcana", "default_weapon": "magic", "default_outfit": "magic", "starter_skills": ["ember_bolt", "frost_lance"]},
+		"vowkeeper": {"name": "Vowkeeper", "start": "start_spirit", "default_weapon": "blade", "default_outfit": "sword_shield", "starter_skills": ["clean_stroke", "rending_cut"]},
+		"swiftquill": {"name": "Swiftquill", "start": "start_grace", "default_weapon": "longbow", "default_outfit": "longbow", "starter_skills": ["tracer_shot", "scatter_fan"]}
 	}
 }

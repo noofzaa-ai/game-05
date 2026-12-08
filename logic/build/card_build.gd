@@ -71,6 +71,29 @@ static func of(deck: Dictionary, class_id: String) -> Dictionary:
 	return (b as Dictionary).duplicate(true) if b is Dictionary else empty()
 
 
+## The starter build of class card `class_id` (data/build/cards.json starter_skills, no nodes, no runes): what a card
+## with an empty saved build fights with (build-system step 2, Boss 2026-12-08).
+static func starter(class_id: String) -> Dictionary:
+	var card: Dictionary = content().data.cards.get(build_card_of(class_id), {})
+	var skills: Array = []
+	for id in card.get("starter_skills", []):
+		skills.append({"id": str(id), "runes": []})
+	return {"nodes": [], "skills": skills}
+
+
+## The build card `class_id` fights with: its saved build when it has skills, else the starter build; then cut to what
+## `weapon` and `level` allow (trimmed), so a fight never runs an invalid build.
+static func fight_build(deck: Dictionary, class_id: String, level: int, weapon: String) -> Dictionary:
+	var b := of(deck, class_id)
+	if (b.get("skills", []) as Array).is_empty():
+		var st := starter(class_id)
+		st["nodes"] = b.get("nodes", [])
+		b = st
+	if problems(b, class_id, level, weapon).is_empty():
+		return canonical(b)
+	return trimmed(b, class_id, level, weapon)
+
+
 # ------------------------------------------------------------------------------------------------ shape
 static func _is_int(x) -> bool:
 	return x is int or (x is float and is_finite(x) and x == floor(x))

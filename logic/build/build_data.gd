@@ -32,7 +32,7 @@ const REGION_KEYS: Array[String] = ["kind", "name", "axes", "card", "links"]
 const LATER_WEAPONS: Array[String] = ["dagger", "spear", "hammer", "tome"]
 ## The Phase 0 20-node test tree, kept for the skill/loadout tests (load_from(folder, TEST_TREE)).
 const TEST_TREE := "tree_test"
-const CARD_KEYS: Array[String] = ["name", "start", "default_weapon", "default_outfit"]
+const CARD_KEYS: Array[String] = ["name", "start", "default_weapon", "default_outfit", "starter_skills"]
 
 static var _default = null
 
@@ -655,6 +655,8 @@ func _parse_cards(raw: Dictionary) -> void:
 			errors.append("%s.default_weapon '%s' is not in kits.families" % [label, c.get("default_weapon", "")])
 		if not c.get("name") is String or not c.get("default_outfit") is String:
 			errors.append("%s.name and .default_outfit must be text" % label)
+		if c.has("starter_skills") and not c["starter_skills"] is Array:
+			errors.append("%s.starter_skills must be a list (skill ids of skills_full.json, checked by tests/test_build_fight.gd)" % label)
 		cards[str(id)] = (c as Dictionary).duplicate(true)
 	for id in nodes:
 		if str(nodes[id].get("kind")) == "start" and not starts.has(id):
