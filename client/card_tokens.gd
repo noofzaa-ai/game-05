@@ -737,7 +737,28 @@ const PORTRAIT_IDLE_BLEND := 0.6
 # ------------------------------------------------------------------ strings (§11): Thai first, English second
 ## The game has no localisation system yet; this table is the one place the screen's words live.
 static var language := "en"  ## Boss 2026-11-11: hub and card text in English
+const BOSS_GOLD := Color("e2b65d")
+const BOSS_GOLD_LIGHT := Color("fff0ad")
+const BOSS_SILHOUETTE := Color("080b10")
+const BOSS_FONT := 18
+const BOSS_NAME_FONT := 16
+const BOSS_TILT_ANGLE := Vector2(1.45, 0.35)
 const STRINGS := {
+	"boss_handbook": ["สมุดคู่มือ", "Handbook"],
+	"boss_collection": ["การ์ดบอส", "BOSS CARDS"],
+	"boss_effect": ["อาวุธกายภาพ ATK +%d / อาวุธเวท MATK +%d (ค่าชั่วคราว)", "Physical ATK +%d / Magic MATK +%d (placeholder)"],
+	"boss_drop_where": ["%s · โอกาส 1%% เมื่อชนะ", "%s · 1%% per victory"],
+	"boss_socket": ["ใส่การ์ดบอส", "Socket card"],
+	"boss_unsocket": ["ถอดการ์ดบอส", "Remove card"],
+	"boss_weapon": ["ช่องการ์ดอาวุธ", "WEAPON CARD SOCKET"],
+	"boss_empty": ["ช่องว่าง · แตะการ์ดเพื่อใส่", "Empty socket · tap a card to socket"],
+	"boss_drop": ["ได้รับการ์ดบอส!", "BOSS CARD FOUND!"],
+	"boss_close": ["ปิด", "Close"],
+	"err_boss_card_socket_full": ["ช่องการ์ดอาวุธไม่ว่าง", "The weapon card socket is occupied."],
+	"err_boss_card_socket_empty": ["ไม่มีการ์ดในช่องอาวุธ", "No card in the weapon socket."],
+	"err_invalid_boss_card": ["ไม่พบการ์ดบอสนี้", "Unknown boss card."],
+	"err_card_not_owned": ["ไม่มีการ์ดนี้ในกระเป๋า", "No copy of this card in your bag."],
+	"err_weapon_only": ["ใส่การ์ดบอสได้เฉพาะอาวุธ", "Boss cards require a weapon."],
 	"deck_title": ["การ์ดของฉัน", "My Cards"],
 	"deck_hint": ["แตะการ์ดเพื่อแต่ง · แตะ + เพื่อลงทัพ", "Tap a card to customise · Tap + to add to squad"],
 	"squad": ["ทัพ", "Squad"],

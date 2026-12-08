@@ -1,0 +1,60 @@
+{
+	"_comment": "PLACEHOLDER: +10 ATK physical / +10 MATK magic. One weapon socket. Camp only.",
+	"cards": {
+		"card_goblin_chief": {
+			"id": "card_goblin_chief",
+			"boss": "goblin_chief",
+			"zone": "goblin_base",
+			"name": "Goblin Chief",
+			"name_th": "หัวหน้าก็อบลิน",
+			"effect": {
+				"attack": 10
+			},
+			"drop_chance": 0.01
+		},
+		"card_mummy_boss": {
+			"id": "card_mummy_boss",
+			"boss": "mummy_boss",
+			"zone": "pyramid",
+			"name": "Pharaoh",
+			"name_th": "ฟาโรห์",
+			"effect": {
+				"attack": 10
+			},
+			"drop_chance": 0.01
+		},
+		"card_mummy_high_wizard": {
+			"id": "card_mummy_high_wizard",
+			"boss": "mummy_high_wizard",
+			"zone": "pyramid",
+			"name": "High Wizard",
+			"name_th": "มหาจอมเวท",
+			"effect": {
+				"attack": 10
+			},
+			"drop_chance": 0.01
+		},
+		"card_orc_warlock": {
+			"id": "card_orc_warlock",
+			"boss": "orc_warlock",
+			"zone": "orc_camp",
+			"name": "Orc Warlock",
+			"name_th": "จอมเวทออร์ค",
+			"effect": {
+				"attack": 10
+			},
+			"drop_chance": 0.01
+		},
+		"card_grove_warden": {
+			"id": "card_grove_warden",
+			"boss": "grove_warden",
+			"zone": "elder_tree",
+			"name": "Grove Warden",
+			"name_th": "ผู้พิทักษ์พงไพร",
+			"effect": {
+				"attack": 10
+			},
+			"drop_chance": 0.01
+		}
+	}
+}

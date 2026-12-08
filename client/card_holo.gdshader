@@ -3,8 +3,11 @@ render_mode blend_add;
 // Holographic foil overlay for the active class card (web-safe: one quad, a few maths ops, no texture reads).
 // Drawn over the whole card, clipped to its rounded corners. `tilt` is the smoothed pointer offset (-1..1).
 
-group_uniforms motion;
-uniform vec2 tilt = vec2(0.0);
+#include "res://client/card_tilt.gdshaderinc"
+group_uniforms foil;
+uniform vec4 foil_tint : source_color = vec4(1.0);
+uniform bool gold = false;
+uniform bool perspective = false;
 uniform float time = 0.0;
 uniform float intensity : hint_range(0.0, 1.0) = 1.0; // fades the whole effect in and out
 group_uniforms;
@@ -30,6 +33,13 @@ vec3 hue(float h) {
 	return k;
 }
 
+void vertex() {
+	if (perspective) {
+		vec2 p = card_point(VERTEX, MODEL_MATRIX);
+		VERTEX = card_warp(p, MODEL_MATRIX);
+	}
+}
+
 void fragment() {
 	vec2 p = UV * rect_size;
 	// signed distance to the rounded rectangle: negative inside
@@ -49,5 +59,6 @@ void fragment() {
 	float edge = (1.0 - smoothstep(0.0, edge_width, -d)) * (0.25 + 0.75 * exp(-pow(off / 0.25, 2.0))) * edge_strength;
 
 	vec3 col = vec3(streak + sheen + edge) + rainbow;
+	if (gold) { col = foil_tint.rgb * (streak + sheen + edge + dot(rainbow, vec3(0.333))); }
 	COLOR = vec4(col, mask * intensity);
 }

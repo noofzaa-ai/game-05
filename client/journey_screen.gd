@@ -447,6 +447,17 @@ func _add_boss_loot(j, width: float, s: float) -> void:
 	if int(mine.get("coins", 0)) > 0 and not coin.is_empty():
 		var info: Dictionary = camp.materials.get(coin, {}) if camp != null else {}
 		row.add_child(_amount(_painted(str(info.get("icon_path", "")), coin), CardTokens.t("summary_boss_coin") % [int(mine["coins"]), str(info.get("name", coin))], s))
+	for card_id in mine.get("boss_cards", {}):
+		var button := Button.new()
+		button.text = CardTokens.t("boss_drop")
+		CardTokens.button_skin(button, "primary", s)
+		CardTokens.style_text(button, CardTokens.BOSS_FONT, CardTokens.BOSS_GOLD_LIGHT, maxf(s, 1.0))
+		button.custom_minimum_size = Vector2(240, 48)
+		button.pressed.connect(_show_boss_card.bind(str(card_id)))
+		row.add_child(button)
+		if not _boss_cards_shown.has(str(card_id)):
+			_boss_cards_shown[str(card_id)] = true
+			_show_boss_card.call_deferred(str(card_id))
 	for relic in mine.get("relics", {}):
 		var info: Dictionary = rules.catalog.relics.get(relic, {}) if rules != null else {}
 		row.add_child(_amount(_painted(str(info.get("icon_path", "")), str(relic)), CardTokens.t("summary_boss_relic") % str(info.get("name", relic)), s))
@@ -496,3 +507,15 @@ func _amount(icon: Texture2D, text: String, s: float) -> HBoxContainer:
 		row.add_child(picture)
 	row.add_child(CardTokens.label(text, CardTokens.FONT_SUMMARY_LINE, CardTokens.HUB_INK, s))
 	return row
+
+
+var _boss_cards_shown := {}
+
+func _show_boss_card(id: String) -> void:
+	var popup = load("res://client/boss_cards_screen.gd").new()
+	popup.heading = CardTokens.t("boss_drop")
+	popup.revealed_ids[id] = true
+	popup.setup(GameState.profile)
+	add_child(popup)
+	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	popup.open_card.call_deferred(id)

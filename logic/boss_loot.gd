@@ -194,6 +194,7 @@ static func release_problem(profile, item) -> String:
 
 ## Returns the relic of `item` (if any) to the stash. Call after release_problem() said "".
 static func release(profile, item) -> void:
+	preload("res://logic/boss_cards.gd").release(profile, item)
 	if item != null and not item.relic.is_empty():
 		profile.stash.add_material(item.relic, 1)
 		item.relic = ""
@@ -246,6 +247,7 @@ static func grant(profile, rules, loot, journey_data, first_kill: bool, factor: 
 		if profile.stash.add_material(relic, 1) == 1:
 			summary["relics"][relic] = 1
 	_grant_weapons(profile, rules, entry, weights, factor, rng, id_prefix, summary)
+	preload("res://logic/boss_cards.gd").grant(profile, entry, factor, rng, summary)
 	return summary
 
 

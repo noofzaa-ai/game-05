@@ -43,6 +43,7 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		"farm_seed": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_plant": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_harvest": {"plot":TYPE_INT},
 		"shop_buy": {"sku": TYPE_STRING},
 		# Boss Relics (design/gdd/boss-loot.md 2, logic/boss_loot.gd): free, camp only; unsocket returns the relic intact.
+		"boss_card_socket": {"item": TYPE_STRING, "boss_card": TYPE_STRING}, "boss_card_unsocket": {"item": TYPE_STRING},
 		"relic_socket": {"item": TYPE_STRING, "relic": TYPE_STRING}, "relic_unsocket": {"item": TYPE_STRING},
 		"shop_sell": {"item": TYPE_STRING, "expected_price": TYPE_INT},
 		"shop_sell_batch": {"entries": TYPE_ARRAY, "expected_price": TYPE_INT},
@@ -232,6 +233,8 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 				"shop_sell": result = preload("res://logic/shop.gd").sell_item(p, state["rules"], command.item, int(command.expected_price))
 				"shop_sell_material": result = preload("res://logic/shop.gd").sell_material(p, state["camp"], command.material, int(command.count), int(command.expected_price))
 				"shop_buy": result = preload("res://logic/shop.gd").buy(p, state["rules"], state["camp"], command.sku, _rng)
+				"boss_card_socket": result = preload("res://logic/boss_cards.gd").socket(p, item, command.boss_card)
+				"boss_card_unsocket": result = preload("res://logic/boss_cards.gd").unsocket(p, item)
 				"relic_socket": result = BossLoot.socket(p, state["rules"], item, command.relic)
 				"relic_unsocket": result = BossLoot.unsocket(p, item)
 				"daily_claim": result = preload("res://logic/daily_quests.gd").claim(p, command.quest, int(state.get("now", 0)))

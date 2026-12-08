@@ -123,6 +123,7 @@ const Item := preload("res://logic/item.gd")
 
 
 static func _release_relic(p, item, relics: Dictionary) -> void:
+	preload("res://logic/boss_cards.gd").release(p, item)
 	if str(item.relic).is_empty():
 		return
 	p.stash.add_material(item.relic, 1)  # materials take no slot: always fits

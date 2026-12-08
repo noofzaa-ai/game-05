@@ -36,6 +36,8 @@ var loadout: Loadout:
 		return gear["loadout"] if gear != null else null
 	set(value):
 		_lead_gear()["loadout"] = value
+var boss_cards: Dictionary = {}
+var boss_card_collection: Dictionary = {}
 var camp_level := 1
 var diamonds := int(preload("res://logic/mall.gd").config().initial_diamonds)
 ## Mall pieces owned, one "part:id" entry per purchase (logic/mall.gd). Only parts the Mall still sells are
@@ -466,7 +468,7 @@ func to_dict() -> Dictionary:
 		saved_gear[card] = {"loadout": card_gear[card]["loadout"].to_dict()}
 	# "loadout" below is the lead card's copy, kept for readers that still need it
 	# (server runner/rooms, plaza, admin); plan step 7 removes them. from_dict reads only "card_gear".
-	var out := {"card_gear": saved_gear,
+	var out := {"boss_cards": boss_cards.duplicate(), "boss_card_collection": boss_card_collection.duplicate(), "card_gear": saved_gear,
 		"v": 1, "stash": stash.to_dict(), "vault": vault.to_dict(), "loadout": loadout.to_dict(),
 		"diamonds": diamonds, "mall_owned": mall_owned.duplicate(), "farm": farm.duplicate(true), "camp_level": camp_level, "facility_levels": facility_levels.duplicate(),
 		"appearance": saved_appearance, "name": name, "created": created,
@@ -580,6 +582,7 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 		if d.has("skill_build") and not d["skill_build"] is Dictionary and d["skill_build"] != null: return null
 		p.card_gear["sword_shield"] = {"loadout": worn}
 		old_builds["sword_shield"] = d.get("skill_build")
+	preload("res://logic/boss_cards.gd").restore(p, d)
 	p.refund_removed_slots(item_rules)  # Boss 2026-11-13: hat items (slot removed) -> gold at sell price, once
 	# Boss 2026-11-13: legacy items -> class pieces of the same slot and tier, upgrades and substats kept (once; idempotent).
 	# Before the starter kit below, so a converted worn piece still counts as worn and the kit fills only empty slots.

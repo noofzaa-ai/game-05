@@ -767,6 +767,8 @@ func _refresh_detail(p, rules, worn, stash_item, fits_count: int, none_for_class
 	var repair_button := _detail.add_action(CardTokens.t("repair"), _repair.bind(item.id))
 	repair_button.disabled = str(repair_cost["kind"]) == "none"
 	_detail.add_socket_action(item, rules, p, _relic_socket, _relic_unsocket)
+	if item.slot == "weapon":
+		_detail.add_action(CardTokens.t("boss_socket"), _open_boss_socket.bind(item))
 	_detail.add_action(CardTokens.t("svc_blacksmith"), func() -> void: blacksmith_requested.emit(item.id))
 
 
@@ -968,3 +970,18 @@ func _run(request: Dictionary, say_error: bool = true) -> Dictionary:
 func _say(text: String) -> void:
 	if notify.is_valid():
 		notify.call(text)
+
+
+func _open_boss_socket(item) -> void:
+	var picker = load("res://client/boss_cards_screen.gd").new()
+	picker.setup(_profile(), item)
+	add_child(picker)
+	picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picker.socket_requested.connect(func(item_id: String, boss_card: String):
+		var result := await _run({"type": "boss_card_socket", "item": item_id, "boss_card": boss_card})
+		if result.get("ok", false): picker.queue_free(); refresh()
+		else: _say(CardTokens.error_text(str(result.get("error", "unknown")))))
+	picker.unsocket_requested.connect(func(item_id: String):
+		var result := await _run({"type": "boss_card_unsocket", "item": item_id})
+		if result.get("ok", false): picker.queue_free(); refresh()
+		else: _say(CardTokens.error_text(str(result.get("error", "unknown")))))

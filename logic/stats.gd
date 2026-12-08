@@ -27,6 +27,13 @@ static func totals(rules: ItemRules, worn: Array[Item]) -> Dictionary:
 			result[stat] += from_sets[stat]
 	# Boss sets + socketed Relics (design/gdd/boss-loot.md 2): percent / flat stat_mods after gear and set bonuses.
 	preload("res://logic/boss_loot.gd").apply_stats(rules, worn, result)
+	# Card attack stays in its own channel until the live build bridge.
+	result["BOSS_CARD_ATK"] = 0.0
+	result["BOSS_CARD_MATK"] = 0.0
+	for item in worn:
+		var bonus: Dictionary = preload("res://logic/boss_cards.gd").attack_bonus(item)
+		for channel in bonus:
+			result[channel] += bonus[channel]
 	var mobility := preload("res://logic/equipment_mobility.gd").factors(rules,worn)
 	result["EQUIPMENT_MOVE_FACTOR"] = mobility.move_factor
 	result["EQUIPMENT_DODGE_FACTOR"] = mobility.dodge_factor

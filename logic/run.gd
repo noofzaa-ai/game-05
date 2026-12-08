@@ -73,6 +73,8 @@ func loot_into_bag(drop: Dictionary) -> Dictionary:
 
 ## Throws away the bag item at `index` (a player choice). Returns false if there is none.
 func discard_item(index: int) -> bool:
+	if index < 0 or index >= bag.items.size(): return false
+	preload("res://logic/boss_cards.gd").release(profile, bag.items[index])
 	return bag.take_item(index) != null
 
 

@@ -18,6 +18,8 @@ const DAILY := "daily"
 
 signal zone_requested(zone_id: String)
 
+var _handbook: Control
+var _book_button: Button
 var _hint: Label
 var _empty: Label
 var _scroll: ScrollContainer
@@ -38,6 +40,8 @@ func _init() -> void:
 
 
 func build() -> void:
+	_book_button = plate(CardTokens.t("boss_handbook"), open_handbook)
+	body.add_child(_book_button)
 	for id in [MAIN, DAILY]:
 		var tab := plate(CardTokens.t("quest_tab_" + id), func() -> void: show_page(id))
 		tab.name = "Tab_" + id
@@ -193,10 +197,12 @@ func layout_body(area: Vector2) -> void:
 	var gap := CardTokens.CHAR_GAP * s
 	# the page tabs: big plates (a phone gets the HUB_TAP_MIN_PHONE height)
 	var tab_h := CardTokens.tap(CardTokens.SVC_ROW_H, phone) * s
-	var tab_w := minf(area.x * 0.5 - gap * 0.5, CardTokens.SVC_ROW_H * 6.0 * s)
+	var tab_w := minf(area.x / 3.0 - gap, CardTokens.SVC_ROW_H * 6.0 * s)
 	for i in _tabs.size():
 		_tabs[i].position = Vector2(i * (tab_w + gap), 0.0)
 		_tabs[i].size = Vector2(tab_w, tab_h)
+	_book_button.position = Vector2(2 * (tab_w + gap), 0)
+	_book_button.size = Vector2(tab_w, tab_h)
 	var top := tab_h + gap * 0.6
 	var hint_h := _px(CardTokens.FONT_CHAR_LINE) * 1.8
 	_hint.position = Vector2(0.0, top)
@@ -381,3 +387,11 @@ func _screen_k() -> float:
 		return 1.0
 	var canvas_h := win.get_visible_rect().size.y
 	return clampf(float(win.size.y) / canvas_h / maxf(DisplayServer.screen_get_scale(), 1.0), 0.25, 4.0) if canvas_h > 0.0 else 1.0
+
+func open_handbook() -> void:
+	if _handbook != null and is_instance_valid(_handbook): return
+	_handbook = load("res://client/boss_cards_screen.gd").new()
+	_handbook.setup(_profile())
+	add_child(_handbook)
+	_handbook.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_handbook.closed.connect(func(): _handbook = null)

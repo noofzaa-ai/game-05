@@ -23,6 +23,7 @@ static var ink_look: bool = CardTokens.PORTRAIT_INK
 var viewport: SubViewport
 var model  ## the studio05 character model (null if its file is missing)
 var class_id := ""
+var boss_id := ""
 var framing := "full"  ## "full" body, "bust" (head and shoulders: squad tray), "card" / "card_deck" (old card), "hub" (leather card window) or "stage" (character screen window)
 var _mode := Mode.THROTTLED
 var _pivot: Node3D
@@ -94,6 +95,13 @@ func _build_scene() -> void:
 	viewport.add_child(_camera)
 	_pivot = Node3D.new()
 	viewport.add_child(_pivot)
+	if not boss_id.is_empty():
+		var boss = load("res://client/boss_card_model.gd").new()
+		_pivot.add_child(boss)
+		if boss.load_boss(boss_id):
+			model = boss
+			_fit_camera.call_deferred()
+		return
 	var character := CharacterModel.new()
 	character.ink_outline = true
 	character.card_ink = ink_look  # card-only ink-wash look (hub direction 2026-11-14)
@@ -209,6 +217,7 @@ func is_rendering() -> bool:
 
 # ------------------------------------------------------------------ internals
 func _dress() -> void:
+	if not boss_id.is_empty(): return
 	if model == null or class_id.is_empty():
 		return
 	var look := _look if not _look.is_empty() else {"class": class_id}
@@ -256,12 +265,12 @@ func _restart_variants() -> void:
 	_variant_index = -1
 	_variant_last = -1
 	_variant_left = _variant_rng.randf_range(CardTokens.PORTRAIT_IDLE_GAP_MIN, CardTokens.PORTRAIT_IDLE_GAP_MAX)
-	if model != null:
+	if model != null and boss_id.is_empty():
 		model.play_idle_clip("", 0.0 if not _variants_on else CardTokens.PORTRAIT_IDLE_BLEND)
 
 
 func _step_variants(delta: float) -> void:
-	if not _variants_on or model == null:
+	if not boss_id.is_empty() or not _variants_on or model == null:
 		return
 	_variant_left -= delta
 	if _variant_left > 0.0:

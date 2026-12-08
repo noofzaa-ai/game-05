@@ -22,7 +22,7 @@ static func hero_sheet(gear: Dictionary, _card: Dictionary, weapon: String) -> D
 	var atk := float(gear.get("ATK", 10.0)) * float(h.get("atk_per_ATK", 1.0))
 	var focus := weapon == "magic" or weapon == "tome"
 	var def := float(gear.get("DEF", 0.0)) * float(h.get("def_per_DEF", 0.2))
-	return {"atk": atk, "matk": atk if focus else 0.0, "pen": 0.0 if focus else float(h.get("pen_base", 40)),
+	return {"atk": atk + float(gear.get("BOSS_CARD_ATK", 0.0)), "matk": (atk if focus else 0.0) + float(gear.get("BOSS_CARD_MATK", 0.0)), "pen": 0.0 if focus else float(h.get("pen_base", 40)),
 		"mpen": float(h.get("pen_base", 40)) if focus else 0.0, "crit_rate": maxf(0.0, float(gear.get("CRIRATE", 5.0)) - 5.0),
 		"crit_damage": maxf(0.0, float(gear.get("CRIDMG", 150.0)) - 150.0), "status_chance": float(gear.get("EFFECT_ACC", 0.0)),
 		"def": def, "mdef": def, "max_hp": 0.0}

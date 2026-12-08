@@ -472,6 +472,10 @@ class HubCard extends Control:
 	signal squad_toggled()
 
 	var class_id := ""
+	var boss_id := ""
+	var boss_card_id := ""
+	var boss_foil: Control
+	var always_shine := false
 	var locked := false
 	var portrait: Control
 	var window_slot: Control
@@ -551,6 +555,7 @@ class HubCard extends Control:
 		window_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mask.add_child(window_slot)
 		portrait = CardPortrait.new()
+		portrait.boss_id = boss_id
 		portrait.framing = "hub"
 		portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
 		window_slot.add_child(portrait)
@@ -559,7 +564,7 @@ class HubCard extends Control:
 		_mask.add_child(_scene_front)
 		# Carved hub (2026-11-14): one inked watercolour class scene fills the window (the target art), so the
 		# 3-layer painted scene is used only when that art is missing.
-		var window_art := CardTokens.carved(CardTokens.CARVED_WINDOW_PREFIX + id)
+		var window_art := boss_backdrop() if not boss_id.is_empty() else CardTokens.carved(CardTokens.CARVED_WINDOW_PREFIX + id)
 		var painted := window_art == null and _scene_back.setup(id, CardSceneLayers.Part.BACK) and _scene_front.setup(id, CardSceneLayers.Part.FRONT)
 		if not painted:
 			_scene_back.visible = false
@@ -571,6 +576,11 @@ class HubCard extends Control:
 		if _frame.texture == null:
 			_frame.texture = CardTokens.tex(CardTokens.HUB_CARD_FRAME_PREFIX + id)
 		add_child(_frame)
+		if not boss_id.is_empty():
+			boss_foil = CardHolo.new()
+			boss_foil.gold = true
+			_mask.add_child(boss_foil)
+			boss_foil.set_active(true, true)
 		_name = CardTokens.hub_label("", CardTokens.FONT_HUB_CARD_NAME, CardTokens.HUB_INK, 1.0)
 		add_child(_name)
 		_lock = CardTokens.hub_label(CardTokens.t("locked"), CardTokens.FONT_HUB_LOCKED, CardTokens.HUB_CREAM, 1.0, CardTokens.OUTLINE_HUB)
@@ -591,6 +601,29 @@ class HubCard extends Control:
 		mouse_exited.connect(_hover.bind(false))
 		focus_entered.connect(func() -> void: _focus.visible = true)
 		focus_exited.connect(func() -> void: _focus.visible = false)
+
+	func boss_backdrop() -> Texture2D:
+		var path := "res://art/ui/boss_cards/card_backdrop_" + boss_id + ".png"
+		return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+	func apply_boss(id: String, entry: Dictionary, missing: bool) -> void:
+		boss_card_id = id
+		locked = missing
+		_back.texture = boss_backdrop()
+		_back.visible = true
+		_back_glow.visible = false
+		_scene_back.visible = false
+		_scene_front.visible = false
+		_name.text = "?" if missing else str(entry.get("name_th" if CardTokens.language == "th" else "name", id))
+		CardTokens.set_font_px(_name, CardTokens.BOSS_NAME_FONT)
+		_squad_label.text = "?" if missing else CardTokens.t("boss_tag")
+		portrait.modulate = CardTokens.BOSS_SILHOUETTE if missing else CardTokens.HUB_WHITE
+		_frame.modulate = CardTokens.HUB_LOCKED if missing else CardTokens.BOSS_GOLD_LIGHT
+		squad_button.visible = false
+		_lock.visible = false
+		if boss_foil != null: boss_foil.set_active(not missing, true)
+		_set_warp(not missing)
+		if not missing: _update_warp()
 
 	func _hover(on: bool) -> void:
 		hovered = on
@@ -814,7 +847,7 @@ class HubCard extends Control:
 		_tap_left = maxf(0.0, _tap_left - delta)
 		if _touch_down:
 			_touch_time += delta
-		var active := motion and not locked and (hovered or has_focus() or _tap_left > 0.0 or _touch_down)
+		var active := motion and not locked and (always_shine or hovered or has_focus() or _tap_left > 0.0 or _touch_down)
 		var target := Vector2.ZERO
 		if active:
 			_sway += delta
@@ -843,6 +876,9 @@ class HubCard extends Control:
 		window_slot.position = _tilt * CardTokens.HUB_FIGURE_PARALLAX * win - Vector2(0.0, win.y * CardTokens.HUB_FIGURE_RAISE)
 		_scene_back.set_depth(_tilt, window_slot.position)
 		_scene_front.set_depth(_tilt, window_slot.position)
+		if boss_foil != null:
+			boss_foil.setup(win, CardTokens.HUB_CARD_WINDOW_RADIUS * size.x)
+			boss_foil.set_tilt(_tilt)
 
 	func _set_warp(on: bool) -> void:
 		_warped = on
@@ -851,7 +887,8 @@ class HubCard extends Control:
 			_tilt_mat.shader = TILT_SHADER
 			_sheen_mat = ShaderMaterial.new()
 			_sheen_mat.shader = TILT_SHEEN_SHADER
-			_sheen_mat.set_shader_parameter("sheen_color", CardTokens.HUB_SHEEN_COLOR)
+			_sheen_mat.set_shader_parameter("sheen_color", CardTokens.BOSS_GOLD_LIGHT if not boss_id.is_empty() else CardTokens.HUB_SHEEN_COLOR)
+			_sheen_mat.set_shader_parameter("gold_frame", not boss_id.is_empty())
 			_sheen_mat.set_shader_parameter("sheen_width", CardTokens.HUB_SHEEN_WIDTH)
 			_clip_mat = ShaderMaterial.new()
 			_clip_mat.shader = TILT_CLIP_SHADER
@@ -871,14 +908,17 @@ class HubCard extends Control:
 
 	func _update_warp() -> void:
 		var g := get_global_transform()
+		var angles := CardTokens.BOSS_TILT_ANGLE if not boss_id.is_empty() else CardTokens.HUB_TILT_ANGLE
 		for m in [_tilt_mat, _sheen_mat, _clip_mat]:
 			m.set_shader_parameter("card_size", size)
 			m.set_shader_parameter("card_x", g.x)
 			m.set_shader_parameter("card_y", g.y)
 			m.set_shader_parameter("card_o", g.origin)
 			m.set_shader_parameter("tilt", _tilt)
-			m.set_shader_parameter("max_angle", CardTokens.HUB_TILT_ANGLE)
+			m.set_shader_parameter("max_angle", angles)
 			m.set_shader_parameter("focal", CardTokens.HUB_TILT_FOCAL * size.x)
+		if boss_foil != null:
+			boss_foil.set_card_warp(size, g, angles, CardTokens.HUB_TILT_FOCAL * size.x, true)
 		_sheen_mat.set_shader_parameter("sheen_strength", CardTokens.HUB_SHEEN * _fx)
 		_sheen_mat.set_shader_parameter("edge_strength", CardTokens.HUB_SHEEN_EDGE * _fx)
 		_clip_mat.set_shader_parameter("clip_rect", Vector4(_mask.position.x, _mask.position.y, _mask.size.x, _mask.size.y))

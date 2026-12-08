@@ -28,7 +28,7 @@ static func freeze(value):
 
 func item(value) -> Dictionary:
 	var key: int = value.get_instance_id(); _used[key] = true
-	var signature := [value.id, value.slot, value.tier, value.level, value.refine_level, value.upgrade_count, value.main_stat, value.weapon_type, value.item_id, value.substats, value.destroyed, value.durability, value.max_durability, value.relic]
+	var signature := [value.id, value.slot, value.tier, value.level, value.refine_level, value.upgrade_count, value.main_stat, value.weapon_type, value.item_id, value.substats, value.destroyed, value.durability, value.max_durability, value.relic, value.boss_card]
 	if _items.has(key) and _items[key].signature == signature: return _items[key].data
 	var data: Dictionary = freeze(value.to_dict())
 	_items[key] = {"signature": signature.duplicate(true), "data": data}
@@ -65,7 +65,7 @@ func loadout(value) -> Dictionary:
 func profile(value) -> Dictionary:
 	var key: int = value.get_instance_id(); _used[key] = true
 	var stash := inventory(value.stash); var vault := inventory(value.vault); var worn := loadout(value.loadout)
-	var fields := {"v": 1, "diamonds":value.diamonds, "mall_owned":value.mall_owned, "farm":value.farm, "camp_level": value.camp_level, "facility_levels": value.facility_levels, "appearance": value.appearance, "name": value.name, "created": value.created, "beta_kit_version": value.beta_kit_version, "armor_migration_version": value.armor_migration_version, "legacy_item_version": value.legacy_item_version, "bonus_stash_slots": value.bonus_stash_slots}
+	var fields := {"boss_cards": value.boss_cards, "boss_card_collection": value.boss_card_collection, "v": 1, "diamonds":value.diamonds, "mall_owned":value.mall_owned, "farm":value.farm, "camp_level": value.camp_level, "facility_levels": value.facility_levels, "appearance": value.appearance, "name": value.name, "created": value.created, "beta_kit_version": value.beta_kit_version, "armor_migration_version": value.armor_migration_version, "legacy_item_version": value.legacy_item_version, "bonus_stash_slots": value.bonus_stash_slots}
 	var old: Dictionary = _profiles.get(key, {})
 	if not old.is_empty() and is_same(old.data.stash, stash) and is_same(old.data.vault, vault) and is_same(old.data.loadout, worn) and old.fields == fields: return old.data
 	fields = fields.duplicate(true)

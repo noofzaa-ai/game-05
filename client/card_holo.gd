@@ -7,6 +7,7 @@ extends ColorRect
 const CardTokens := preload("res://client/card_tokens.gd")
 const SHADER := preload("res://client/card_holo.gdshader")
 
+var gold := false
 var _material: ShaderMaterial
 var _sparkles: CPUParticles2D
 var _fade := 0.0
@@ -35,6 +36,8 @@ func _ready() -> void:
 	_material.shader = SHADER
 	material = _material
 	set_strength(strength_scale)
+	_material.set_shader_parameter("gold", gold)
+	_material.set_shader_parameter("foil_tint", CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.TEXT_LIGHT)
 	_sparkles = CPUParticles2D.new()
 	_sparkles.amount = CardTokens.HOLO_SPARKLES
 	_sparkles.lifetime = CardTokens.HOLO_SPARKLE_SECONDS
@@ -47,9 +50,9 @@ func _ready() -> void:
 	_sparkles.angular_velocity_min = -60.0
 	_sparkles.angular_velocity_max = 60.0
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(CardTokens.HOLO_SPARKLE_COLOR, 0.0))
-	ramp.set_color(1, Color(CardTokens.HOLO_SPARKLE_COLOR, 0.0))
-	ramp.add_point(0.3, CardTokens.HOLO_SPARKLE_COLOR)
+	ramp.set_color(0, Color((CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR), 0.0))
+	ramp.set_color(1, Color((CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR), 0.0))
+	ramp.add_point(0.3, (CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR))
 	_sparkles.color_ramp = ramp
 	var star := GradientTexture2D.new()  # a soft round dot; cheap and needs no art
 	star.fill = GradientTexture2D.FILL_RADIAL
@@ -103,6 +106,18 @@ func set_active(on: bool, motion: bool) -> void:
 func set_tilt(tilt: Vector2) -> void:
 	if _material != null:
 		_material.set_shader_parameter("tilt", tilt if _motion else Vector2.ZERO)
+
+
+## The same perspective geometry as the enclosing HubCard, so gold foil stays inside its tilted window.
+func set_card_warp(card_size: Vector2, transform: Transform2D, angles: Vector2, focal: float, on: bool) -> void:
+	if _material == null: return
+	_material.set_shader_parameter("perspective", on)
+	_material.set_shader_parameter("card_size", card_size)
+	_material.set_shader_parameter("card_x", transform.x)
+	_material.set_shader_parameter("card_y", transform.y)
+	_material.set_shader_parameter("card_o", transform.origin)
+	_material.set_shader_parameter("max_angle", angles)
+	_material.set_shader_parameter("focal", focal)
 
 
 func _process(delta: float) -> void:

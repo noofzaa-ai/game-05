@@ -3,6 +3,7 @@
 	"_comment": "Boss loot (design/gdd/boss-loot.md, Boss 2026-11-16), read by logic/boss_loot.gd. One entry per zone boss (key = data/world/zones.json zone id). On a WON run of the zone's journey (server, Journey.pay_card_xp) each account gets: coins_per_kill of `coin` (a camp.json material, never scaled); a `piece_chance` chance of one random piece of `set` (uniform over the set's catalog items), its tier rolled from data/loot/loot.json tier_weights at the boss's level (the journey's last stage, enemy with boss: true); a `relic_chance` chance of one `relic` (a camp.json material). Both chances x that player's loot_by_squad factor. first_kill_min_tier: the account's first win (before unlocks.boss_<zone> is set) guarantees one piece of at least this tier (rerolled tier below it is raised to it); it replaces that run's piece roll. price_coins: the shop price of each set piece in this boss's coin. shop_tier_weights (Boss 2026-11-16): relative weights over rules.json tiers [normal, rare, epic, legendary] for the tier a BOUGHT piece rolls (normal is 0: a bought piece is never white) (server rng, one draw). weapon_drops (Boss 2026-11-21): fixed boss-unique weapons (catalog no_drop, no set, never in the shop, never converted by race_drops.json): each entry is an independent `chance` x factor roll on a WON run, the piece's tier is the entry's fixed `tier` (Boss 2026-11-22: \"epic\" = purple for all four; an entry without `tier` would roll it like a set piece; first kill does not guarantee it). 10% each (Boss 2026-11-22; was 5%). A dropped weapon starts at refine +0 (players refine it further); its main stat at +0 equals the level-15 EPIC weapon of the same type at refine +10 (catalog main_stat_mul 1.695 at the fixed epic tier, Boss 2026-11-22; it still SHOWS the gold boss look). The roll is in logic/boss_loot.gd (_grant_weapons); it runs only for an entry with \"weapon_drops_enabled\": true (absent = off). Boss 2026-11-21: ON for pyramid and orc_camp. PLACEHOLDER numbers (25% / 1% / 500 are the GDD's; the 500-coin farm time is flagged for a Boss check in GDD 3).",
 	"bosses": {
 		"goblin_base": {
+			"card_drops": ["card_goblin_chief"],
 			"enemy": "goblin_chief",
 			"set": "boss_goblin_chief",
 			"coin": "coin_goblin_chief",
@@ -15,6 +16,7 @@
 			"shop_tier_weights": [0, 70, 22, 8]
 		},
 		"pyramid": {
+			"card_drops": ["card_mummy_boss","card_mummy_high_wizard"],
 			"enemy": "mummy_high_wizard",
 			"set": "boss_mummy_high_wizard",
 			"coin": "coin_mummy_high_wizard",
@@ -32,6 +34,7 @@
 			]
 		},
 		"orc_camp": {
+			"card_drops": ["card_orc_warlock"],
 			"_note": "2026-11-21: the Orc Warlock's own accessory set boss_orc_warlock (5 pieces, level 20, stats only, icons art/items/boss/orc_warlock/), coin and relic replace the earlier placeholder that reused the Mummy High Wizard's. Same chances and shop price as the other bosses (its pieces are sold for 500 Warlock coins). Weapon drops (Boss 2026-11-21, ON): the Warlock's sword and shield (boss_orc_warlock_sword / _shield), 10% each (Boss 2026-11-22), never in the shop or the set.",
 			"enemy": "orc_warlock",
 			"set": "boss_orc_warlock",
@@ -50,6 +53,7 @@
 			]
 		},
 		"elder_tree": {
+			"card_drops": ["card_grove_warden"],
 			"_note": "combat-designer 2026-12-05 (Boss: 'the boss drops items too, the gold ones'). The Grove Warden's own accessory set boss_grove_warden (5 pieces, level 25), coin and relic, same chances and shop price as the other bosses. GOLD = rules.json tier 'legendary' (normal white, rare blue, epic purple, legendary gold). Its boss-unique weapons (Heartwood Longbow, Seedheart Staff) drop at the FIXED legendary tier, 10% each (the Warlock's rate; the Warlock's are fixed epic). The first kill guarantees one set piece of at least legendary = gold (the other bosses guarantee rare). The shop keeps the shared [0,70,22,8] weights.",
 			"enemy": "grove_warden",
 			"set": "boss_grove_warden",
