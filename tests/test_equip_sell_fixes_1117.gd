@@ -14,7 +14,7 @@ const RELIC := "relic_goblin_chief"
 static func _piece(f: Dictionary, id: String, slot: String, tier: int, item_id: String = ""):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
-	var catalog_id := item_id if not item_id.is_empty() else ("armour_magic_" + slot if slot != "weapon" else "race_runeborn_magic_weapon")
+	var catalog_id := item_id if not item_id.is_empty() else ("armour_magic_" + slot if slot != "weapon" else "race_runeborn_magic_weapon_lv15")
 	return ItemSystem.create_item(f.rules, id, slot, tier, rng, "", catalog_id)
 
 
@@ -34,7 +34,7 @@ func _state(f: Dictionary) -> Dictionary:
 func _equip_reason(ctx) -> void:
 	var f := F.make()
 	var p = f.profile
-	var blade = _piece(f, "gs-lvl15", "weapon", 2, "race_runeborn_greatsword_weapon")
+	var blade = _piece(f, "gs-lvl15", "weapon", 2, "race_runeborn_greatsword_weapon_lv15")
 	p.stash.add_item(blade)
 	var problem: String = p.wear_problem("greatsword", blade, f.rules)
 	ctx.check("equip reason: a low greatsword card gets level_too_low for a level-15 weapon (%s)" % problem, problem == "level_too_low")
@@ -54,7 +54,7 @@ func _equip_reason(ctx) -> void:
 	ctx.check("unequip state: Thai reason differs", CardTokens.t("unequip_weapon_note") != note)
 	CardTokens.language = "en"
 	# Grandfathered: a worn piece above the card's level stays worn; only wearing checks the level.
-	var worn_piece = _piece(f, "worn-l15", "weapon", 0, "race_viking_greatsword_weapon")
+	var worn_piece = _piece(f, "worn-l15", "weapon", 0, "race_viking_greatsword_weapon_lv15")
 	p.card_deck["cards"]["greatsword"]["progress"] = {"level": 15, "xp": 0}
 	p.loadout_of("greatsword").equip(worn_piece)
 	p.card_deck["cards"]["greatsword"]["progress"] = {"level": 3, "xp": 0}

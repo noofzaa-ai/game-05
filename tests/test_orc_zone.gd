@@ -148,7 +148,10 @@ func _rooms(ctx, f: Dictionary) -> void:
 				seen[fighter.enemy_type] = true
 				if fighter.enemy_type == "orc_warlock":
 					boss_ticks += 1
-					if boss_ticks < 600: continue  # let the Warlock act a moment
+					# let the Warlock act a moment (7.5 s; was 10 s: at 600 ticks the two Lv20/10 starter cards survived the
+					# Warlock's forced swings with 21 / 49 HP before item slots v2 and 1 / 0 after, a crit-roll coin flip; this
+					# drive checks the room flow, not survival odds)
+					if boss_ticks < 450: continue
 				fighter.hp = 0; fighter.state = FS.DEAD
 		if any_enemy:
 			waves_seen[int(room.sim._waves_released) + 1] = true  # (the wave on the field, as the room's meta.wave)

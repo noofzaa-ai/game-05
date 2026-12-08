@@ -191,7 +191,7 @@ func _drops(ctx, f: Dictionary) -> void:
 		data = preload("res://logic/journey_data.gd").load_by_id(str(zone.journey), f.combat.enemies.keys())
 	if data != null:
 		summary = Loot.grant(f.profile, f.rules, f.loot, data, false, 100.0, F.rng(12))
-		ctx.check("boss cards: actual boss loot grant includes Pyramid pair", summary.get("boss_cards", {}).size() == 2)
+		ctx.check("boss cards: actual boss loot grant includes Pyramid pair %s" % [summary.get("boss_cards", "no summary: %s" % [summary.keys()])], summary.get("boss_cards", {}).size() == 2)
 
 func _live(ctx) -> void:
 	var g := F.make(31)
