@@ -1,14 +1,18 @@
 extends RefCounted
-## Damage model v2 DRAFT tables (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md,
-## docs/design/skill_system/item_slots_v1.md):
-##   data/build/item_stats.json       slot layout v1 (Boss 2026-12-08): per-stat Lv1 values + per_level growth (item
-##                                    level 1..50), slots (weapon / jewellery / armour), rarities, edges, the curve
-##                                    budget. Beat-defence lines (PEN family / crit family) only on jewellery, ONE per
-##                                    piece, fixed by level (check_item / roll_item / check_items enforce it)
-##   data/build/monster_defense.json  the boss CURVE by monster level x family x rank x monster override
+## Damage model v2 tables (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md,
+## docs/design/skill_system/item_slots_v1.md section v2):
+##   data/build/item_stats.json       slot layout v2 (Boss 2026-12-08 FINAL): per-stat Lv1 values + per_level growth
+##                                    (item level 1..50), slots (weapon / jewellery / armour), rarities, edges, the curve
+##                                    budget. Beat lines (pen, crit_rate, crit_damage; element_pen on a ring) only on
+##                                    jewellery, ONE per piece, FIXED by item level and DERIVED from the boss curve
+##                                    (value_at / need_at): no rarity, no random range
+##   data/build/monster_defense.json  the boss CURVE v2 (DEF by level, crit_guard = crit_resist +15 per zone) x family x
+##                                    rank x monster override
+## ONE pierce stat (Boss 2026-12-08): `pen` works against DEF on a physical hit and MDEF on a magic hit.
 ## Strict loaders (same rule as build_data.gd: an unknown key / stat / id or a wrong value is a load error) and the
 ## helpers the balance check uses: profile() turns a monster id into a damage.gd target block, gear_stats() turns a
-## build plan into an attacker stat block. Not wired into live gear (live fights read monster profiles only).
+## build plan into an attacker stat block. LIVE: monster profiles (live_fight.gd) and the jewellery beat values
+## (logic/beat_lines.gd) come from here.
 ## Pure rules: no nodes, no client, no GameState.
 
 const Vocab := preload("res://logic/build/vocab.gd")
@@ -16,7 +20,7 @@ const Vocab := preload("res://logic/build/vocab.gd")
 const ITEM_PATH := "res://data/build/item_stats.json"
 const MONSTER_PATH := "res://data/build/monster_defense.json"
 ## Stats an item may roll: the damage-model attack/defence stats + typed element stats + a few non-damage ones.
-const ITEM_STATS: Array[String] = ["atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage",
+const ITEM_STATS: Array[String] = ["atk", "matk", "pen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage",
 	"element_bonus", "element_pen", "status_chance", "max_hp", "def", "mdef", "crit_resist", "crit_guard",
 	"damage_reduction", "flat_reduction", "element_resist", "status_resist", "attack_speed", "move_speed"]
 const GROUPS: Array[String] = ["offense", "defense", "utility"]
@@ -27,17 +31,23 @@ const PROFILE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard"
 const ADD_STATS: Array[String] = ["crit_resist", "crit_guard", "damage_reduction", "status_resist"]
 ## Stats the curve gives (scaled by mul_*), the rest come from the band block (moved by add_*).
 const CURVE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard"]
-const CURVE_KEYS: Array[String] = ["def_lv1", "def_per_level", "pen_margin", "guard_need", "guard_offset", "resist_need", "resist_offset", "target_a", "levels"]
+const CURVE_KEYS: Array[String] = ["def_lv1", "def_per_level", "pen_margin", "guard_points", "guard_per_level_after", "resist_mul",
+	"target_a", "keen_chance", "base_crit_rate", "base_crit_damage", "hero_base_pen", "levels"]
+## The beat stats whose per-piece value comes from the curve (item_stats stats.<id>.curve = true).
+const CURVE_BEATS: Array[String] = ["pen", "crit_rate", "crit_damage"]
 const MODIFIER_KEYS: Array[String] = ["mul_def", "mul_mdef", "mul_crit_resist", "mul_crit_guard", "add_crit_resist", "add_crit_guard",
 	"add_damage_reduction", "add_status_resist", "add_attack_crit_rate", "add_attack_crit_damage"]
 ## A monster's attacking stats against players (bands.<id>.attack); crit_rate / crit_damage take the add_attack_* modifiers.
-const MONSTER_ATTACK: Array[String] = ["pen", "mpen", "crit_rate", "crit_damage"]
+const MONSTER_ATTACK: Array[String] = ["pen", "crit_rate", "crit_damage"]
 const FAVOURS: Array[String] = ["pen", "crit", "magic", "hybrid", "none"]
 const RANKS: Array[String] = ["normal", "elite", "boss"]
 ## The beat-defence axis (Boss 2026-12-03): no hybrid. pierce = PEN family, keen = crit family; one per item.
 const EDGES: Array[String] = ["pierce", "keen"]
 ## Boss 2026-12-08: crit_rate (chance) and crit_damage (size) never share a piece.
 const KEEN_PAIR: Array[String] = ["crit_rate", "crit_damage"]
+
+## The shipped monster table, read lazily for value_at() of curve beat lines when the caller passes none.
+static var _monsters_cache: Dictionary = {}
 
 
 ## Returns {items, errors}.
@@ -109,13 +119,24 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 		if not s is Dictionary:
 			errors.append("%s must be an object" % label)
 			continue
-		_keys(s, ["group", "set", "typed", "main", "sub", "implicit", "per_level"], label, errors)
+		_keys(s, ["group", "set", "typed", "curve", "main", "sub", "implicit", "per_level"], label, errors)
 		if not GROUPS.has(str(s.get("group", ""))):
 			errors.append("%s.group must be one of %s" % [label, GROUPS])
 		if not STAT_SETS.has(str(s.get("set", ""))):
 			errors.append("%s.set must be one of %s" % [label, STAT_SETS])
 		if bool(s.get("typed", false)) != Vocab.TYPED_STATS.has(str(id)):
 			errors.append("%s.typed must be true exactly for %s" % [label, Vocab.TYPED_STATS])
+		# Boss 2026-12-08 v2: the beat lines pen / crit_rate / crit_damage are DERIVED from the boss curve (no number here)
+		if bool(s.get("curve", false)) != CURVE_BEATS.has(str(id)):
+			errors.append("%s.curve must be true exactly for %s (their per-piece value comes from the boss curve)" % [label, CURVE_BEATS])
+			continue
+		if bool(s.get("curve", false)):
+			for k in ["main", "sub", "implicit", "per_level"]:
+				if s.has(k):
+					errors.append("%s: a curve beat line has no %s (fixed by item level from the curve, no roll)" % [label, k])
+			if str(s.get("set", "")) != "both":
+				errors.append("%s.set must be both (one pierce stat for physical and magic hits)" % label)
+			continue
 		if not _num(s.get("main")) or float(s.get("main", 0)) <= 0:
 			errors.append("%s.main must be a positive Lv1 value" % label)
 		if not _num(s.get("per_level")) or float(s.get("per_level", -1)) < 0:
@@ -130,14 +151,9 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 				errors.append("%s: a substat must be smaller than the main stat" % label)
 			if s.has("implicit") and (not _num(s["implicit"]) or float(s["implicit"]) <= 0 or float(s["implicit"]) >= float(s.get("main", 0))):
 				errors.append("%s.implicit must be positive and below the main" % label)
-	for need in ["atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "def", "mdef", "max_hp"]:
+	for need in ["atk", "matk", "pen", "crit_rate", "crit_damage", "def", "mdef", "max_hp"]:
 		if not stats.has(need):
 			errors.append("item_stats.stats is missing %s" % need)
-	if errors.is_empty():
-		var gp := float(stats["pen"]["per_level"])
-		for st in ["mpen", "crit_rate", "crit_damage"]:
-			if absf(float(stats[st]["per_level"]) - gp) > 0.000001:
-				errors.append("item_stats.stats.%s.per_level must equal pen's (every beat line grows with the same boss gear factor)" % st)
 	var hyb = d.get("hybrid")
 	if hyb is Dictionary:
 		_keys(hyb, ["factor", "pairs", "rarities"], "item_stats.hybrid", errors, true)
@@ -188,7 +204,7 @@ static func _check_edges(d: Dictionary, stats: Dictionary, errors: Array[String]
 			if seen.has(st):
 				errors.append("item_stats.edges.families: %s is in both edges (an item must be pierce XOR keen)" % st)
 			seen[st] = e
-	for need in [["pen", "pierce"], ["mpen", "pierce"], ["crit_rate", "keen"], ["crit_damage", "keen"]]:
+	for need in [["pen", "pierce"], ["crit_rate", "keen"], ["crit_damage", "keen"]]:
 		if str(seen.get(need[0], "")) != need[1]:
 			errors.append("item_stats.edges.families: %s must be %s" % need)
 	var w = ed.get("weights", {})
@@ -201,19 +217,15 @@ static func _check_edges(d: Dictionary, stats: Dictionary, errors: Array[String]
 				errors.append("item_stats.edges.weights.%s must be > 0" % e)
 
 
-## THE SLOT LAYOUT (Boss 2026-12-08): every known slot present with a kind. Jewellery: a beat list per edge (each
-## stat of that edge's family), at least one line per edge; no main / no beat stat in subs or implicit. Weapon /
-## armour: main choices, no beat list, no beat stat anywhere. crit_rate and crit_damage are never both reachable as
-## lines of one piece (they only meet as alternatives of a flex slot's single beat line). The keen layout must force
-## a split: at least one jewellery slot can only carry crit_rate and at least one only crit_damage.
+## THE SLOT LAYOUT (Boss 2026-12-08 v2): every known slot present with a kind. Jewellery: a beat list per edge (each
+## stat of that edge's family); EVERY jewellery slot offers pen, crit_rate and crit_damage (the piece rolls ONE of
+## them); no main / no beat stat in subs or implicit. Weapon / armour: main choices, no beat list, no beat stat anywhere.
 static func _check_slots(d: Dictionary, stats: Dictionary, beat: Dictionary, errors: Array[String]) -> void:
 	var slots = d.get("slots")
 	if not slots is Dictionary:
 		errors.append("item_stats.slots must be an object")
 		return
 	var fam: Dictionary = d.get("edges", {}).get("families", {}) if d.get("edges") is Dictionary else {}
-	var only_rate := false
-	var only_dmg := false
 	var jewel_pieces := 0
 	for sid in slots:
 		if str(sid).begins_with("_"):
@@ -267,11 +279,9 @@ static func _check_slots(d: Dictionary, stats: Dictionary, beat: Dictionary, err
 				for st in list:
 					if not (fam.get(e, []) as Array).has(st):
 						errors.append("%s.beat.%s: %s is not a %s stat" % [label, e, st, e])
-			var keen: Array = bl.get("keen", []) if bl.get("keen") is Array else []
-			if keen.size() == 1 and str(keen[0]) == "crit_rate":
-				only_rate = true
-			if keen.size() == 1 and str(keen[0]) == "crit_damage":
-				only_dmg = true
+			for st in CURVE_BEATS:
+				if not (bl.get("pierce", []) as Array).has(st) and not (bl.get("keen", []) as Array).has(st):
+					errors.append("%s.beat: every jewellery slot rolls pen, crit_rate or crit_damage (missing %s)" % [label, st])
 		else:
 			if s.has("beat"):
 				errors.append("%s: %s carries no beat-defence line (jewellery only)" % [label, kind])
@@ -295,52 +305,36 @@ static func _check_slots(d: Dictionary, stats: Dictionary, beat: Dictionary, err
 	for sid in SLOTS:
 		if not slots.has(sid):
 			errors.append("item_stats.slots is missing %s" % sid)
-	if not only_rate or not only_dmg:
-		errors.append("item_stats.slots: the keen layout must have a crit_rate-only slot AND a crit_damage-only slot (the split is a real choice)")
 	var bud = d.get("budget", {})
 	if bud is Dictionary and _num(bud.get("beat_pieces")) and jewel_pieces != int(bud["beat_pieces"]):
 		errors.append("item_stats.budget.beat_pieces (%s) must equal the jewellery pieces worn (%d)" % [bud["beat_pieces"], jewel_pieces])
 
 
-## The curve budget: per-piece beat values = need_lv1 x gear_share / pieces (pen over all beat pieces, crit_rate /
-## crit_damage over keen_split); keen_split fills beat_pieces and is reachable with the slot layout; tree_share =
-## need x (1 - gear_share).
+## The curve budget (v2): gear_share in (0, 1], beat_pieces = the jewellery pieces, keen_split fills them (at least one
+## of each) and the slots can wear it. The per-piece values themselves are derived (value_at), never authored.
 static func _check_budget(d: Dictionary, stats: Dictionary, errors: Array[String]) -> void:
 	var b = d.get("budget")
 	if not b is Dictionary:
 		errors.append("item_stats.budget must be an object")
 		return
-	_keys(b, ["beat_pieces", "gear_share", "need_lv1", "keen_split", "tree_share", "hybrid_share", "hybrid_detour_more", "tank_lines", "light_lines"], "item_stats.budget", errors, true)
+	_keys(b, ["beat_pieces", "gear_share", "keen_split", "hybrid_share", "hybrid_detour_more", "tank_lines", "light_lines"], "item_stats.budget", errors, true)
 	if not _num(b.get("beat_pieces")) or int(b.get("beat_pieces", 0)) < 2:
 		errors.append("item_stats.budget.beat_pieces must be >= 2")
 		return
 	if not _num(b.get("gear_share")) or float(b.get("gear_share", 0)) <= 0 or float(b.get("gear_share", 2)) > 1:
 		errors.append("item_stats.budget.gear_share must be in (0, 1]")
 		return
-	var need = b.get("need_lv1", {})
 	var split = b.get("keen_split", {})
-	var tree = b.get("tree_share", {})
-	if not need is Dictionary or not split is Dictionary or not tree is Dictionary:
-		errors.append("item_stats.budget: need_lv1 / keen_split / tree_share must be objects")
+	if not split is Dictionary:
+		errors.append("item_stats.budget.keen_split must be an object")
 		return
-	_keys(need, ["pen", "crit_rate", "crit_damage"], "item_stats.budget.need_lv1", errors, true)
 	_keys(split, KEEN_PAIR, "item_stats.budget.keen_split", errors, true)
-	_keys(tree, ["pen", "crit_rate", "crit_damage"], "item_stats.budget.tree_share", errors, true)
 	if not errors.is_empty():
 		return
 	var n := int(b["beat_pieces"])
-	var gs := float(b["gear_share"])
 	if int(split["crit_rate"]) + int(split["crit_damage"]) != n or int(split["crit_rate"]) < 1 or int(split["crit_damage"]) < 1:
 		errors.append("item_stats.budget.keen_split must use every beat piece, at least one of each (fair comparison)")
 		return
-	var want := {"pen": float(need["pen"]) * gs / n, "mpen": float(need["pen"]) * gs / n,
-		"crit_rate": float(need["crit_rate"]) * gs / int(split["crit_rate"]), "crit_damage": float(need["crit_damage"]) * gs / int(split["crit_damage"])}
-	for st in want:
-		if stats.has(st) and absf(float(stats[st].get("main", 0)) - float(want[st])) > 0.01:
-			errors.append("item_stats.stats.%s.main must be the equal share of the curve (%.3f, got %s)" % [st, want[st], stats[st].get("main")])
-	for st in ["pen", "crit_rate", "crit_damage"]:
-		if absf(float(tree[st]) - float(need[st]) * (1.0 - gs)) > 0.01:
-			errors.append("item_stats.budget.tree_share.%s must be need x (1 - gear_share) = %.2f" % [st, float(need[st]) * (1.0 - gs)])
 	# keen_split must be wearable: rate-capable pieces >= rate pieces, damage-capable >= damage pieces
 	var slots: Dictionary = d.get("slots", {}) if d.get("slots") is Dictionary else {}
 	var can := {"crit_rate": 0, "crit_damage": 0}
@@ -538,11 +532,28 @@ static func check_monsters(d: Dictionary, errors: Array[String], types: Array = 
 	else:
 		_keys(cv, CURVE_KEYS, "monster_defense.curve", errors, true)
 		for k in CURVE_KEYS:
-			if k != "levels" and not _num(cv.get(k)):
+			if k != "levels" and k != "guard_points" and not _num(cv.get(k)):
 				errors.append("monster_defense.curve.%s must be a number" % k)
-		for k in ["def_lv1", "def_per_level", "pen_margin", "guard_need", "resist_need", "target_a"]:
+		for k in ["def_lv1", "def_per_level", "pen_margin", "resist_mul", "target_a", "keen_chance"]:
 			if _num(cv.get(k)) and float(cv[k]) <= 0:
 				errors.append("monster_defense.curve.%s must be > 0" % k)
+		if _num(cv.get("keen_chance")) and float(cv["keen_chance"]) > 100:
+			errors.append("monster_defense.curve.keen_chance must be <= 100 (a crit chance in %)")
+		if _num(cv.get("hero_base_pen")) and (float(cv["hero_base_pen"]) < 0 or float(cv["hero_base_pen"]) >= float(cv.get("def_lv1", 0)) + float(cv.get("pen_margin", 0))):
+			errors.append("monster_defense.curve.hero_base_pen must be >= 0 and below the Lv1 PEN need")
+		var gp = cv.get("guard_points")
+		var gp_ok: bool = gp is Array and not (gp as Array).is_empty()
+		var gp_last := 0.0
+		var gv_last := -1.0
+		if gp_ok:
+			for pt in gp:
+				if not pt is Array or pt.size() != 2 or not _num(pt[0]) or not _num(pt[1]) or float(pt[0]) <= gp_last or float(pt[1]) < gv_last:
+					gp_ok = false
+					break
+				gp_last = float(pt[0])
+				gv_last = float(pt[1])
+		if not gp_ok:
+			errors.append("monster_defense.curve.guard_points must be [[level, crit_guard], ...] with rising levels and never-falling values")
 		var lv = cv.get("levels")
 		if not lv is Dictionary or not _num(lv.get("min")) or not _num(lv.get("max")) or float(lv["max"]) <= float(lv.get("min", 0)):
 			errors.append("monster_defense.curve.levels must be {min, max > min}")
@@ -568,7 +579,7 @@ static func check_monsters(d: Dictionary, errors: Array[String], types: Array = 
 				errors.append("%s.%s must be a number >= 0" % [label, st])
 		var atk = v.get("attack")
 		if atk is Dictionary:
-			_keys(atk, ["pen", "mpen", "crit_rate", "crit_damage"], label + ".attack", errors, true)
+			_keys(atk, MONSTER_ATTACK, label + ".attack", errors, true)
 			for st in atk:
 				if not str(st).begins_with("_") and (not _num(atk[st]) or float(atk[st]) < 0):
 					errors.append("%s.attack.%s must be a number >= 0" % [label, st])
@@ -635,19 +646,55 @@ static func check_monsters(d: Dictionary, errors: Array[String], types: Array = 
 					errors.append("monster_defense.monsters.%s resolves to %s < 0" % [m, st])
 
 
-## THE BOSS CURVE (Boss 2026-12-08): the average boss's def / mdef / crit_guard / crit_resist at monster level L.
+## THE BOSS CURVE v2 (Boss 2026-12-08): the average boss's def / mdef / crit_guard / crit_resist at monster level L.
+## g = the PEN gear factor (DEF + pen_margin) / (DEF(1) + pen_margin) (kept for reports).
 static func gear_factor(d: Dictionary, level: float) -> float:
 	var c: Dictionary = d["curve"]
 	var def1 := float(c["def_lv1"])
 	return (def1 + float(c["def_per_level"]) * (level - 1.0) + float(c["pen_margin"])) / (def1 + float(c["pen_margin"]))
 
 
+## crit_guard of the average boss at level L: guard_points linear between points (the first value below the first
+## point), + guard_per_level_after per level past the last point (Boss 2026-12-08: +15 per zone).
+static func guard_at(d: Dictionary, level: float) -> float:
+	var c: Dictionary = d["curve"]
+	var pts: Array = c["guard_points"]
+	if level <= float(pts[0][0]):
+		return float(pts[0][1])
+	for i in range(1, pts.size()):
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i]
+		if level <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), (level - float(a[0])) / (float(b[0]) - float(a[0])))
+	var last: Array = pts[pts.size() - 1]
+	return float(last[1]) + float(c["guard_per_level_after"]) * (level - float(last[0]))
+
+
 static func curve_at(d: Dictionary, level: float) -> Dictionary:
 	var c: Dictionary = d["curve"]
-	var g := gear_factor(d, level)
 	var def := float(c["def_lv1"]) + float(c["def_per_level"]) * (level - 1.0)
-	return {"def": def, "mdef": def, "crit_guard": maxf(0.0, float(c["guard_need"]) * g + float(c["guard_offset"])),
-		"crit_resist": maxf(0.0, float(c["resist_need"]) * g + float(c["resist_offset"])), "g": g}
+	var guard := guard_at(d, level)
+	return {"def": def, "mdef": def, "crit_guard": guard, "crit_resist": guard * float(c["resist_mul"]), "g": gear_factor(d, level)}
+
+
+## What a FULL build needs at level L on the average boss (gear 90% + tree 10%), the hero base PEN excluded:
+##   pen          = DEF + pen_margin - hero_base_pen          (pierce: A = target_a)
+##   crit_rate    = keen_chance - base_crit_rate + crit_guard  (the 4 + 4 keen set lands at keen_chance %)
+##   crit_damage  = target_a x 100 + crit_resist - base_crit_damage (a crit hits x target_a)
+static func need_at(d: Dictionary, level: float) -> Dictionary:
+	var c: Dictionary = d["curve"]
+	var cv := curve_at(d, level)
+	return {"pen": float(cv["def"]) + float(c["pen_margin"]) - float(c["hero_base_pen"]),
+		"crit_rate": float(c["keen_chance"]) - float(c["base_crit_rate"]) + float(cv["crit_guard"]),
+		"crit_damage": float(c["target_a"]) * 100.0 + float(cv["crit_resist"]) - float(c["base_crit_damage"])}
+
+
+## The per-piece value of curve beat line `stat` (pen / crit_rate / crit_damage) at item level L: need x gear_share /
+## pieces (pen over beat_pieces, crit over keen_split). FIXED: no rarity, no roll (Boss 2026-12-08).
+static func beat_value(items: Dictionary, monsters: Dictionary, stat: String, level: float) -> float:
+	var b: Dictionary = items["budget"]
+	var pieces := float(b["beat_pieces"]) if stat == "pen" else float(b["keen_split"][stat])
+	return float(need_at(monsters, level)[stat]) * float(b["gear_share"]) / pieces
 
 
 ## The average boss of band `band_id` (a damage.gd target block, no tags): the curve at the band's level + its DR / status.
@@ -707,10 +754,21 @@ static func monster_attack(d: Dictionary, id: String) -> Dictionary:
 
 
 ## The value of `stat` (kind: main / sub / implicit) at ITEM LEVEL `level`: Lv1 value x (1 + per_level x (L - 1)).
-## Edge-free lines = the epic mid roll; beat lines = the fixed value.
-static func value_at(items: Dictionary, stat: String, kind: String, level: float) -> float:
+## Edge-free lines = the epic mid roll; curve beat lines (pen / crit_rate / crit_damage) = beat_value() from the boss
+## curve of `monsters` (the shipped monster_defense.json when not given).
+static func value_at(items: Dictionary, stat: String, kind: String, level: float, monsters: Dictionary = {}) -> float:
 	var s: Dictionary = items["stats"][stat]
+	if bool(s.get("curve", false)):
+		return beat_value(items, monsters if not monsters.is_empty() else shipped_monsters(), stat, level)
 	return float(s[kind]) * (1.0 + float(s.get("per_level", 0.0)) * (level - 1.0))
+
+
+## The shipped data/build/monster_defense.json (cached; {} when it does not load).
+static func shipped_monsters() -> Dictionary:
+	if _monsters_cache.is_empty():
+		var lm := load_monsters()
+		_monsters_cache = lm["monsters"] if (lm["errors"] as Array).is_empty() else {}
+	return _monsters_cache
 
 
 ## value_at() at band index `band`'s gear level (the sims and the zone tables).
@@ -718,13 +776,19 @@ static func value(items: Dictionary, stat: String, kind: String, band: int) -> f
 	return value_at(items, stat, kind, float(band_level(items, band)))
 
 
-## The skill-tree share (budget.tree_share, 10% of the curve need) of `stat` at item level `level` (mpen = pen).
-static func tree_share_at(items: Dictionary, stat: String, level: float) -> float:
-	var t: Dictionary = items["budget"]["tree_share"]
-	var key := "pen" if stat == "mpen" else stat
-	if not t.has(key):
+## The skill-tree share (1 - gear_share of the curve need) of a curve beat `stat` at item level `level`; 0 for others.
+static func tree_share_at(items: Dictionary, stat: String, level: float, monsters: Dictionary = {}) -> float:
+	if not CURVE_BEATS.has(stat):
 		return 0.0
-	return float(t[key]) * (1.0 + float(items["stats"]["pen"]["per_level"]) * (level - 1.0))
+	var m := monsters if not monsters.is_empty() else shipped_monsters()
+	return float(need_at(m, level)[stat]) * (1.0 - float(items["budget"]["gear_share"]))
+
+
+## The hero base PEN every player fighter has (monster_defense.json curve.hero_base_pen; data/build/live_bridge.json
+## hero.pen_base must match it, tested).
+static func hero_base_pen(monsters: Dictionary = {}) -> float:
+	var m := monsters if not monsters.is_empty() else shipped_monsters()
+	return float(m["curve"]["hero_base_pen"])
 
 
 ## An attacker stat block from gear lines at band index `band`. lines: {stat: {main: n, sub: n, implicit: n}}.
@@ -732,12 +796,12 @@ static func gear_stats(items: Dictionary, band: int, lines: Dictionary) -> Dicti
 	return gear_stats_at(items, float(band_level(items, band)), lines)
 
 
-static func gear_stats_at(items: Dictionary, level: float, lines: Dictionary) -> Dictionary:
-	var out := {"atk": 0.0, "matk": 0.0, "pen": 0.0, "mpen": 0.0, "crit_rate": 0.0, "crit_damage": 0.0}
+static func gear_stats_at(items: Dictionary, level: float, lines: Dictionary, monsters: Dictionary = {}) -> Dictionary:
+	var out := {"atk": 0.0, "matk": 0.0, "pen": 0.0, "crit_rate": 0.0, "crit_damage": 0.0}
 	for stat in lines:
 		var total := 0.0
 		for kind in lines[stat]:
-			total += float(lines[stat][kind]) * value_at(items, str(stat), str(kind), level)
+			total += float(lines[stat][kind]) * value_at(items, str(stat), str(kind), level, monsters)
 		out[stat] = float(out.get(stat, 0.0)) + total
 	return out
 

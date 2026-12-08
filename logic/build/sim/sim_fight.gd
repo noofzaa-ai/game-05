@@ -23,7 +23,7 @@ const Mods := preload("res://logic/build/modifiers.gd")
 const Vocab := preload("res://logic/build/vocab.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 
-const DMG_STATS: Array[String] = ["damage", "atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "damage_bonus",
+const DMG_STATS: Array[String] = ["damage", "atk", "matk", "pen", "crit_rate", "crit_damage", "damage_bonus",
 	"flat_damage", "element_bonus", "element_pen", "status_chance", "convert", "gain_as", "stat_as"]
 const ELEMENT_AILMENT := {"fire": "burn", "frost": "chill", "storm": "shock", "blight": "poison", "neutral": "chill"}
 const HERO_STATES: Array[String] = ["still", "low_hp", "shielded", "guarding", "hasted", "near_ally"]
@@ -105,17 +105,19 @@ func _make_hero(i: int, sh: Dictionary) -> Dictionary:
 		for other in ["fire", "frost", "storm", "blight"]:
 			if other != el:
 				dmods.append({"stat": "damage", "kind": "more", "value": -0.5, "tags": [other]})
+	if float(sheet.get("element_pen", 0.0)) > 0.0:  # gear element pen (ring beat line / Mummy Mage card): every element
+		for el in ["fire", "frost", "storm", "blight"]:
+			dmods.append({"stat": "element_pen", "kind": "add", "value": float(sheet["element_pen"]), "type": el})
 	if flags.has("painted_arrow"):
 		var pel := _dominant_element(sh["skills"], "frost")
 		dmods.append({"stat": "gain_as", "from": "neutral", "to": pel, "value": float(flags["painted_arrow"]), "tags": ["projectile", "attack"]})
 	var atk := {"atk": float(sheet.get("atk", 0.0)), "matk": float(sheet.get("matk", 0.0)), "pen": float(sheet.get("pen", 0.0)),
-		"mpen": float(sheet.get("mpen", 0.0)), "crit_rate": float(sheet.get("crit_rate", 0.0)),
+		"crit_rate": float(sheet.get("crit_rate", 0.0)),
 		"crit_damage": float(sheet.get("crit_damage", 0.0)), "damage_bonus": float(sheet.get("damage_bonus", 0.0)),
 		"flat_damage": float(sheet.get("flat_damage", 0.0)), "status_chance": float(sheet.get("status_chance", 0.0)), "mods": dmods}
 	var static_crit := float(atk["crit_rate"]) + Mods.added(mods, "crit_rate", [])
 	if flags.has("crit_to_pen"):
 		atk["pen"] = float(atk["pen"]) + static_crit * float(flags["crit_to_pen"])
-		atk["mpen"] = float(atk["mpen"]) + static_crit * float(flags["crit_to_pen"])
 	var skills: Array = []
 	for s in sh["skills"]:
 		var k: Dictionary = (s as Dictionary).duplicate(true)
@@ -1007,7 +1009,7 @@ func _monster_hit(e: Dictionary, h: Dictionary, power: float, heavy: bool) -> vo
 	var ex = hero_def_cache.get(key)
 	if ex == null:
 		var tags: Array = ["spell"] if e["magic"] else ["attack"]
-		var atk := {"atk": float(e["atk"]), "matk": float(e["atk"]), "pen": float(e["atkb"]["pen"]), "mpen": float(e["atkb"]["mpen"]),
+		var atk := {"atk": float(e["atk"]), "matk": float(e["atk"]), "pen": float(e["atkb"]["pen"]),
 			"crit_rate": float(e["atkb"]["crit_rate"]), "crit_damage": float(e["atkb"]["crit_damage"])}
 		ex = Damage.expected({"power": 1.0, "tags": tags}, atk, _hero_defence(h), drules)
 		hero_def_cache[key] = ex
@@ -1641,7 +1643,6 @@ func _strike_roll(h: Dictionary, k, p: Dictionary, en: Dictionary, o: Dictionary
 		mods.append({"stat": "crit_rate", "kind": "add", "value": snappedf(crit_add, 1.0)})
 	if pen_add != 0.0:
 		mods.append({"stat": "pen", "kind": "add", "value": pen_add})
-		mods.append({"stat": "mpen", "kind": "add", "value": pen_add})
 	# runtime rune payoffs
 	if not basic:
 		var fx: Dictionary = k["fx"]

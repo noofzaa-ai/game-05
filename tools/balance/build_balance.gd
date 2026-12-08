@@ -22,12 +22,12 @@ func _init() -> void:
 		quit(1)
 		return
 	var r := Balance.report(items["items"], monsters["monsters"], data.damage_rules())
-	print("== build stats (PEN, MPEN, crit rate, crit dmg) and ratio vs pure PEN on the band's AVERAGE boss")
+	print("== build stats (PEN, crit rate, crit dmg) and ratio vs pure PEN on the band's AVERAGE boss (no weapon cards)")
 	for b in r["bands"]:
 		var line := "%s  A(pen)=%.2f " % [b["band"], b["a_pen"]]
 		for n in Balance.BUILDS:
 			var s: Dictionary = b["stats"][n]
-			line += " | %s %.2f (pen %d mpen %d cr %d cd %d)" % [n, b["avg"][n], s["pen"], s["mpen"], s["crit_rate"], s["crit_damage"]]
+			line += " | %s %.2f (pen %d cr %d cd %d)" % [n, b["avg"][n], s["pen"], s["crit_rate"], s["crit_damage"]]
 		print(line)
 	print("== crit chance on the band's average boss (crit_guard) and the keen path's all-or-nothing variants")
 	for b in r["bands"]:
@@ -50,6 +50,10 @@ func _init() -> void:
 		var x: Dictionary = r["bosses"][id]
 		print("%-18s %s favours %-6s winner %-15s %s | cr %d - guard %d -> %d%% (crit_resist %d)" % [id, x["band"], x["favours"], x["winner"], _fmt(x["ratios"]),
 			x["crit_rate"], x["crit_guard"], x["crit_chance"], x["crit_resist"]])
+	print("== weapon cards (gold): A per boss, pierce vs keen with the best 0 / 1 / 2 cards each (Boss: gap <= 0.5)")
+	for row in Balance.card_gaps(items["items"], monsters["monsters"], data.damage_rules(), preload("res://logic/boss_cards.gd").damage_cards({"tier": "gold"})):
+		print("%-18s %-8s pierce %.2f/%.2f/%.2f keen %.2f/%.2f/%.2f gap %+.2f/%+.2f/%+.2f" % [row["boss"], row["side"], row["pierce"][0], row["pierce"][1], row["pierce"][2],
+			row["keen"][0], row["keen"][1], row["keen"][2], row["gap"][0], row["gap"][1], row["gap"][2]])
 	print("== boss pairs (kill both)")
 	for id in r["pairs"]:
 		var x: Dictionary = r["pairs"][id]

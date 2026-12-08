@@ -9,7 +9,7 @@ extends SceneTree
 ##     orc_wave, else orc_boss).
 ##   - the 3 x 2 reference GRID per card: attack {physical, magic, hybrid} x edge {pierce, keen} = 6 x 4 cards = 24.
 ##     Same skills/runes per attack set whatever the edge (runes are attack-axis); the edge changes the gear (pierce =
-##     PEN/MPEN lines, keen = crit lines) and what the tree fill reaches for (PEN/MPEN vs crit stats). Hybrid = the
+##     PEN lines, keen = crit lines) and what the tree fill reaches for (PEN vs crit stats). Hybrid = the
 ##     greatsword kit + real hybrid content (Tempered Ink, Twofold Edge, Ebb Cut, Edge Cast) paying the Runed Steel detour.
 ##   - one UNDER-CAPPED keen probe per card (physical keen with most crit_rate lines spent on crit_damage: chance well
 ##     under 100%) to show keen collapses without the crit cap (kind "probe").
@@ -137,7 +137,7 @@ func _runes(e: Dictionary) -> Array:
 func _want_stats(e: Dictionary, weapon: String) -> Array:
 	var out: Array = ["damage"]
 	if weapon in ["magic", "tome"]:
-		out.append_array(["mpen", "matk"])
+		out.append_array(["pen", "matk"])
 	else:
 		out.append_array(["pen", "atk"])
 	if (e["tree"] as Array).any(func(n): return CRIT_NODES.has(n)):
@@ -218,14 +218,14 @@ func _reference(card: String, attack: String, edge: String) -> Dictionary:
 		"hybrid":
 			# the greatsword + Heavy Hand base; two of the four skills carry a spell part (Ebb Cut is dual-set, Chain
 			# Spark becomes a blade+spell strike with Edge Cast); the tree pays the Runed Steel detour for Tempered Ink
-			# (ATK/PEN count as MATK/MPEN) and the Twofold Edge Confluence.
+			# (ATK counts as MATK; PEN is one stat) and the Twofold Edge Confluence.
 			targets = ["tempered_ink", "twofold_edge"]
 			skills = [{"id": "clean_stroke", "runes": [{"id": "heavy_hand", "tier": 3}]}, {"id": "wide_reap", "runes": []},
 				{"id": "ebb_cut", "runes": []}, {"id": "chain_spark", "runes": [{"id": "edge_cast", "tier": 3}]}]
 	if edge == "keen":
 		want = ["crit_rate", "crit_damage"] + want
 	else:
-		want = (["mpen"] if attack == "magic" else ["pen"]) + want
+		want = ["pen"] + want
 	var req: Dictionary = (cat["weapon_req"][weapon]["band3"] as Dictionary).duplicate()
 	return {"id": "ref_%s_%s_%s" % [card, attack, edge], "name": "Reference %s %s (%s)" % [attack, edge, card], "kind": "reference",
 		"ref": "%s_%s" % [attack, edge], "attack": attack, "edge": edge,

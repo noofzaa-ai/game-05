@@ -17,16 +17,16 @@ const BUILDS: Array[String] = ["physical_pierce", "physical_keen", "magic_pierce
 const BASE := "physical_pierce"
 
 
-## Weapon + jewellery lines of one grid cell's gear (attack x edge), slot layout v1 (Boss 2026-12-08): the weapon's
-## ATK / MATK main + the budget.beat_pieces jewellery beat lines (pierce: all PEN, MPEN on a focus; keen: keen_split
-## crit_rate / crit_damage pieces). Armour carries no beat line. Hybrid wears physical gear (Tempered Ink converts it).
+## Weapon + jewellery lines of one grid cell's gear (attack x edge), slot layout v2 (Boss 2026-12-08): the weapon's
+## ATK / MATK main + the budget.beat_pieces jewellery beat lines (pierce: all PEN, the one pierce stat for both sets;
+## keen: keen_split crit_rate / crit_damage pieces). Armour carries no beat line. Hybrid wears physical gear.
 static func cell_lines(items: Dictionary, attack: String, edge: String, split: Dictionary = {}) -> Dictionary:
 	var bud: Dictionary = items["budget"]
 	var set := "magic" if attack == "magic" else "physical"
 	var lines := {}
 	lines["matk" if set == "magic" else "atk"] = {"main": 1}
 	if edge == "pierce":
-		lines["mpen" if set == "magic" else "pen"] = {"main": int(bud["beat_pieces"])}
+		lines["pen"] = {"main": int(bud["beat_pieces"])}
 	else:
 		var ks: Dictionary = split if not split.is_empty() else bud["keen_split"]
 		for st in ks:
@@ -34,21 +34,22 @@ static func cell_lines(items: Dictionary, attack: String, edge: String, split: D
 	return lines
 
 
-## A grid cell's attacker block at ITEM LEVEL `level`: gear lines + the skill-tree share (budget.tree_share, 10%).
-static func cell_stats(items: Dictionary, attack: String, edge: String, level: float, split: Dictionary = {}) -> Dictionary:
-	var st := Tables.gear_stats_at(items, level, cell_lines(items, attack, edge, split))
+## A grid cell's attacker block at ITEM LEVEL `level`: the hero base PEN (every fighter) + gear lines + the skill-tree
+## share (1 - gear_share of the curve need, a stand-in until the tree carries it). `monsters` = the curve ({} = shipped).
+static func cell_stats(items: Dictionary, attack: String, edge: String, level: float, split: Dictionary = {}, monsters: Dictionary = {}) -> Dictionary:
+	var st := Tables.gear_stats_at(items, level, cell_lines(items, attack, edge, split), monsters)
+	st["pen"] = float(st["pen"]) + Tables.hero_base_pen(monsters)
 	if edge == "pierce":
-		var k := "mpen" if attack == "magic" else "pen"
-		st[k] = float(st[k]) + Tables.tree_share_at(items, k, level)
+		st["pen"] = float(st["pen"]) + Tables.tree_share_at(items, "pen", level, monsters)
 	else:
 		for k in ["crit_rate", "crit_damage"]:
-			st[k] = float(st[k]) + Tables.tree_share_at(items, k, level)
+			st[k] = float(st[k]) + Tables.tree_share_at(items, k, level, monsters)
 	return st
 
 
 ## The attacker blocks of the 6 grid cells at band index `band` (or item level `level` when > 0):
 ## {cell: {stats, spell_share, attack, edge}}. spell_share = the fraction of hits that are spells. Hybrid = the
-## physical gear of its edge + the tree's hybrid keystone (Tempered Ink: ATK/PEN count as MATK/MPEN at hybrid_share) +
+## physical gear of its edge + the tree's hybrid keystone (Tempered Ink: ATK counts as MATK at hybrid_share; PEN is one stat) +
 ## hybrid_detour_more, half attacks, half spells.
 static func builds(items: Dictionary, band: int, level: float = 0.0) -> Dictionary:
 	var bud: Dictionary = items["budget"]
@@ -63,25 +64,23 @@ static func builds(items: Dictionary, band: int, level: float = 0.0) -> Dictiona
 				var hs := float(bud["hybrid_share"])
 				st["mods"] = [
 					{"stat": "stat_as", "from": "atk", "to": "matk", "value": hs},
-					{"stat": "stat_as", "from": "pen", "to": "mpen", "value": hs},
 					{"stat": "damage", "kind": "more", "value": float(bud["hybrid_detour_more"])},
 				]
 			out["%s_%s" % [attack, edge]] = {"stats": st, "spell_share": share, "attack": attack, "edge": edge}
 	return out
 
 
-## The keen split as a real choice (Boss 2026-12-08): earrings only roll crit_rate, necklace + back only crit_damage,
-## bracelets and rings either. The most lopsided WEARABLE sets at band index `band` (physical keen):
-##   max_damage  every flex piece on crit_damage (crit_rate only from the forced pieces)
-##   max_rate    every flex piece on crit_rate
-##   one_off     one flex piece moved from crit_rate to crit_damage (the nearest mistake)
+## The keen split as a real choice (Boss 2026-12-08 v2: any jewellery piece rolls crit_rate or crit_damage, so every
+## split is wearable). Lopsided sets at band index `band` (physical keen):
+##   max_damage  2 crit_rate + 6 crit_damage
+##   max_rate    6 crit_rate + 2 crit_damage
+##   one_off     3 crit_rate + 5 crit_damage (one piece moved off crit_rate, the nearest mistake)
 static func crit_variants(items: Dictionary, band: int, level: float = 0.0) -> Dictionary:
 	var lv := level if level > 0.0 else float(Tables.band_level(items, band))
-	var forced := keen_forced(items)
 	var n := int(items["budget"]["beat_pieces"])
 	var ks: Dictionary = items["budget"]["keen_split"]
 	var out := {}
-	for v in [["max_damage", int(forced["crit_rate"])], ["max_rate", n - int(forced["crit_damage"])], ["one_off", int(ks["crit_rate"]) - 1]]:
+	for v in [["max_damage", 2], ["max_rate", n - 2], ["one_off", int(ks["crit_rate"]) - 1]]:
 		var split := {"crit_rate": int(v[1]), "crit_damage": n - int(v[1])}
 		out[v[0]] = {"stats": cell_stats(items, "physical", "keen", lv, split), "spell_share": 0.0, "split": split}
 	return out
@@ -138,7 +137,7 @@ static func pair_rate(build: Dictionary, a: Dictionary, b: Dictionary, rules: Di
 	return 2.0 / (t + rest)
 
 
-## The full report: {bands: [{band, avg: {build: ratio}, stats: {build: {pen, mpen, crit_rate, crit_damage}}}],
+## The full report: {bands: [{band, avg: {build: ratio}, stats: {build: {pen, crit_rate, crit_damage}}}],
 ## bosses: {id: {band, favours, ratios: {build: ratio}, winner}}, pairs: {id: {favours, ratios, winner}},
 ## defense: [{band, tank_a, light_a}]}. Cells = BUILDS (3 x 2 grid); ratios are relative to physical_pierce.
 static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -> Dictionary:
@@ -155,7 +154,7 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 		var stats := {}
 		for n in BUILDS:
 			var st: Dictionary = bs[n]["stats"]
-			stats[n] = {"pen": st.get("pen", 0.0), "mpen": st.get("mpen", 0.0), "crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)),
+			stats[n] = {"pen": st.get("pen", 0.0), "crit_rate": float(rules.get("base_crit_rate", 5.0)) + float(st.get("crit_rate", 0.0)),
 				"crit_damage": float(rules.get("base_crit_damage", 150.0)) + float(st.get("crit_damage", 0.0))}
 		var pen_avg := expected(bs[BASE], avg, rules)
 		var variants := {}
@@ -190,12 +189,13 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 	return out
 
 
-## THE CURVE CHECK (Boss 2026-12-08) at item / monster level `level`: a full pierce set and a full keen set (90% gear
-## + 10% tree) on the average boss, an elite (rank elite) and a normal (rank normal) of the curve.
+## THE CURVE CHECK (Boss 2026-12-08 v2) at item / monster level `level`: a full pierce set and a full 4 + 4 keen set
+## (90% gear + 10% tree, no cards) on the average boss, an elite (rank elite) and a normal (rank normal) of the curve.
+## Pierce lands on target_a; keen lands at keen_chance % crit (its crits hit x target_a), so a little under it.
 ## Returns {level, boss: {pierce_a, keen_a, keen_chance}, elite: {...}, normal: {...}, stats: {pierce, keen}}.
 static func curve_check(items: Dictionary, monsters: Dictionary, rules: Dictionary, level: float) -> Dictionary:
-	var pierce := cell_stats(items, "physical", "pierce", level)
-	var keen := cell_stats(items, "physical", "keen", level)
+	var pierce := cell_stats(items, "physical", "pierce", level, {}, monsters)
+	var keen := cell_stats(items, "physical", "keen", level, {}, monsters)
 	var out := {"level": level, "stats": {"pierce": pierce, "keen": keen}}
 	var base := Tables.curve_at(monsters, level)
 	for rank in ["boss", "elite", "normal"]:
@@ -207,6 +207,74 @@ static func curve_check(items: Dictionary, monsters: Dictionary, rules: Dictiona
 		var atk := float(pierce["atk"])
 		out[rank] = {"target": t, "pierce_a": float(Damage.expected(h, pierce, t, rules)["expected"]) / atk,
 			"keen_a": float(Damage.expected(h, keen, t, rules)["expected"]) / atk, "keen_chance": _chance(keen, t, rules)}
+	return out
+
+
+## WEAPON CARDS vs the pierce / keen gap (Boss 2026-12-08: "no build ever differs from the other by more than 0.5x on
+## any boss, with or without cards"). For every boss (rank boss) at its band level and both sets (physical: ATK vs DEF,
+## magic: MATK vs MDEF): the full pierce set and the full 4 + 4 keen set (curve_check sets, the shipped tree share) with
+## the BEST 0, 1 and 2 DISTINCT cards of `cards` ({id: {stat, value}}, logic/boss_cards.gd damage_cards()) for EACH
+## build. A = expected damage per hit / the set's attack. Card stats: attack_pct and attack_speed multiply, pen /
+## crit_rate / crit_damage add; the rest (HP, DEF, ...) do not change A.
+## Returns [{boss, side, pierce: [a0, a1, a2], keen: [...], gap: [pierce - keen ...], keen_chance: [c0, c1, c2],
+## best: {pierce: [ids], keen: [ids]}}].
+static func card_gaps(items: Dictionary, monsters: Dictionary, rules: Dictionary, cards: Dictionary) -> Array:
+	var ids: Array = cards.keys()
+	ids.sort()
+	var combos: Array = [[[]], [], []]
+	for a in ids.size():
+		combos[1].append([ids[a]])
+		for b in range(a + 1, ids.size()):
+			combos[2].append([ids[a], ids[b]])
+	var out: Array = []
+	var boss_ids: Array = monsters["monsters"].keys()
+	boss_ids.sort()
+	for id in boss_ids:
+		if str(monsters["monsters"][id]["rank"]) != "boss":
+			continue
+		var prof := Tables.profile(monsters, str(id))
+		var lv := float(monsters["bands"][prof["band"]]["level"])
+		for side in ["physical", "magic"]:
+			var row := {"boss": str(id), "side": side, "level": lv, "pierce": [], "keen": [], "gap": [], "keen_chance": [], "best": {"pierce": [], "keen": []}}
+			for edge in EDGES:
+				var base := cell_stats(items, side, edge, lv, {}, monsters)
+				for k in 3:
+					var best := -1.0
+					var best_ids: Array = []
+					var best_ch := 0.0
+					for combo in combos[k]:
+						var st := with_cards(base, combo, cards)
+						var hit := {"power": 1.0, "tags": ["spell" if side == "magic" else "attack"]}
+						var ex: Dictionary = Damage.expected(hit, st, prof, rules)
+						var a := float(ex["expected"]) * float(st.get("_mul", 1.0)) / float(base["matk" if side == "magic" else "atk"])
+						if a > best + 0.000001:
+							best = a
+							best_ids = combo
+							best_ch = float(ex["crit_chance"])
+					row[edge].append(best)
+					row["best"][edge].append(best_ids)
+					if edge == "keen":
+						row["keen_chance"].append(best_ch)
+			for k in 3:
+				row["gap"].append(float(row["pierce"][k]) - float(row["keen"][k]))
+			out.append(row)
+	return out
+
+
+## Attacker block `st` with the weapon cards `ids` of `cards` applied (see card_gaps). `_mul` = the speed multiplier.
+static func with_cards(st: Dictionary, ids: Array, cards: Dictionary) -> Dictionary:
+	var out := st.duplicate(true)
+	for id in ids:
+		var c: Dictionary = cards[id]
+		var v := float(c["value"])
+		match str(c["stat"]):
+			"attack_pct":
+				out["atk"] = float(out.get("atk", 0.0)) * (1.0 + v / 100.0)
+				out["matk"] = float(out.get("matk", 0.0)) * (1.0 + v / 100.0)
+			"attack_speed":
+				out["_mul"] = float(out.get("_mul", 1.0)) * (1.0 + v / 100.0)
+			"pen", "crit_rate", "crit_damage":
+				out[str(c["stat"])] = float(out.get(str(c["stat"]), 0.0)) + v
 	return out
 
 

@@ -35,13 +35,13 @@
 		},
 		"edge_cast": {
 			"name": "Edge Cast", "category": "shape", "ink": 1, "needs_all": ["spell"], "needs_any": ["projectile", "hitscan"],
-			"_comment": "Spell-sword (design v2 5, Boss 2026-12-01 per-part sets): the spell is released by a weapon swing. Two hits per strike: the WEAPON part (0.6 x ATK, physical: ATK/PEN vs DEF, neutral) then the spell part (MATK/MPEN vs MDEF, its own element), each with its own crit roll. Needs a melee kit. Reach 2.5 m is delivery geometry (Phase 1).",
+			"_comment": "Spell-sword (design v2 5, Boss 2026-12-01 per-part sets): the spell is released by a weapon swing. Two hits per strike: the WEAPON part (0.6 x ATK, physical: ATK/PEN vs DEF, neutral) then the spell part (MATK/PEN vs MDEF, its own element), each with its own crit roll. Needs a melee kit. Reach 2.5 m is delivery geometry (Phase 1).",
 			"ops": [{"op": "weapon_part", "power": 0.6, "kit": "melee"}, {"op": "add_tags", "tags": ["melee"]}],
 			"mods": [{"stat": "damage", "kind": "more", "value": 0.25}]
 		},
 		"fletched_spell": {
 			"name": "Fletched Spell", "category": "shape", "ink": 1, "needs_all": ["spell", "projectile"],
-			"_comment": "Spell-archer: the spell is shot as an arrow. The ARROW is the weapon part (0.5 x ATK, physical: ATK/PEN vs DEF), the payload stays a spell (MATK/MPEN vs MDEF). Needs a bow kit. Price: 15% less damage (both parts).",
+			"_comment": "Spell-archer: the spell is shot as an arrow. The ARROW is the weapon part (0.5 x ATK, physical: ATK/PEN vs DEF), the payload stays a spell (MATK/PEN vs MDEF). Needs a bow kit. Price: 15% less damage (both parts).",
 			"ops": [{"op": "weapon_part", "power": 0.5, "kit": "bow"}],
 			"mods": [{"stat": "damage", "kind": "more", "value": -0.15}]
 		},

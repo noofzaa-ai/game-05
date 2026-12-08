@@ -7,7 +7,7 @@ extends RefCounted
 ## plan_strikes() lists the strike instances of one cast (projectiles x chain x repeats), cut at the hits-per-cast cap.
 ## strike_hits() turns one strike into its PART hits (Boss 2026-12-01): a skill with a weapon part (Edge Cast, Fletched
 ## Spell rune: op weapon_part) strikes twice per strike: the weapon part (physical: ATK/PEN vs DEF, tags attack + kit
-## delivery, neutral, no ailments) then the main part (the skill's own set: a spell stays magic: MATK/MPEN vs MDEF).
+## delivery, neutral, no ailments) then the main part (the skill's own set: a spell stays magic: MATK/PEN vs MDEF).
 ## Each part is a separate damage.gd hit with its own crit roll; parts share one strike slot (the hit cap counts
 ## strikes). Hybrid stat_as nodes (ATK counts as MATK) are how a spellblade scales the spell part.
 ## Triggered casts: `trigger_allowed()` refuses an event raised by a triggered cast, so trigger chains cannot form.

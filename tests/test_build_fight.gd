@@ -167,8 +167,8 @@ func _saved_build(ctx) -> void:
 	ctx.check("its tree nodes give the hero mods (%d)" % tree_mods, tree_mods > 0)
 	# stats: the hero's damage v2 sheet follows the worn gear (stat bridge) and is used for the fight's hits
 	var atk := float(h["atk"]["matk"])
-	ctx.check("a focus card attacks with MATK and MPEN from its gear (MATK %.1f = ATK %.1f, PEN %.0f, MPEN %.0f)" % [atk, sim.fighters[1].stats["ATK"], h["atk"]["pen"], h["atk"]["mpen"]],
-		atk > 0.0 and is_equal_approx(atk, float(sim.fighters[1].stats["ATK"])) and float(h["atk"]["pen"]) == 0.0 and float(h["atk"]["mpen"]) > 0.0)
+	ctx.check("a focus card attacks with MATK and the one PEN from its gear (MATK %.1f = ATK %.1f, PEN %.0f; no MPEN)" % [atk, sim.fighters[1].stats["ATK"], h["atk"]["pen"]],
+		atk > 0.0 and is_equal_approx(atk, float(sim.fighters[1].stats["ATK"])) and float(h["atk"]["pen"]) > 0.0 and not (h["atk"] as Dictionary).has("mpen"))
 	var before := float(h["atk"]["matk"])
 	sim.fighters[1].stats["ATK"] = before * 2.0
 	sim.build.refresh_gear(1, sim.fighters[1].stats)

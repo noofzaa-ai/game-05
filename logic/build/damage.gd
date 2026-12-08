@@ -2,7 +2,7 @@ extends RefCounted
 ## The one typed damage pipeline of the build system, DAMAGE MODEL v2 (Boss 2026-12-01, PEN/CRIT model;
 ## docs/adr/0002-build-system.md, docs/design/skill_system/stats_items_monsters.md). Every hit (basic, skill, zone
 ## pulse, echo; player OR monster, the same formula both ways) goes through resolve(). Two separate axes:
-##   SET      physical (ATK / PEN vs DEF) or magic (MATK / MPEN vs MDEF). ONE set per hit, never "the better one"
+##   SET      physical (ATK / PEN vs DEF) or magic (MATK / PEN vs MDEF; ONE pen stat, Boss 2026-12-08). ONE set per hit, never "the better one"
 ##            (Boss 2026-12-01): hit.set when given (a skill PART sets it: weapon part = physical, spell part = magic;
 ##            logic/build/skill_build.gd strike_hits), else `spell` tag -> magic (a spell stays magic even when a
 ##            node makes it also count as `attack` for modifiers), else `attack` -> physical, else rules.default_set.
@@ -38,7 +38,7 @@ const Mods := preload("res://logic/build/modifiers.gd")
 
 ## hit: {power, split: {element: share}, tags: [...], set?: physical|magic, mods: [...] (skill-local), cannot_crit?,
 ##   ailments?: [{type, chance, value}]}
-## attacker: stat block {atk, matk, pen, mpen, crit_rate, crit_damage, damage_bonus, flat_damage, status_chance,
+## attacker: stat block {atk, matk, pen, crit_rate, crit_damage, damage_bonus, flat_damage, status_chance,
 ##   element_bonus: {el: %}, element_pen: {el: %}, mods: [...]} (missing = 0; crit_rate/crit_damage add on top of the
 ##   rules base). Build/gear/tree mods in `mods` add to these.
 ## target: {def, mdef, crit_resist, crit_guard, damage_reduction, flat_reduction, element_resist: {el: %},
@@ -149,7 +149,7 @@ static func attack_stats(attacker: Dictionary, mods: Array, tags: Array, target_
 	var s := {}
 	for stat in ["atk", "matk"]:
 		s[stat] = Mods.apply(float(attacker.get(stat, 0.0)), mods, stat, tags, target_tags)
-	for stat in ["pen", "mpen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]:
+	for stat in ["pen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]:
 		s[stat] = float(attacker.get(stat, 0.0)) + Mods.added(mods, stat, tags, target_tags)
 	s["crit_damage"] = float(s["crit_damage"]) + float(rules.get("base_crit_damage", 150.0))
 	var shares := {}
@@ -198,7 +198,7 @@ static func choose_set(hit: Dictionary, hit_tags: Array, rules: Dictionary) -> S
 	return str(rules.get("default_set", "physical"))
 
 
-## Pair A, non-crit path: PEN vs DEF (or MPEN vs MDEF), floored, capped.
+## Pair A, non-crit path: PEN vs DEF (or PEN vs MDEF on a magic hit), floored, capped.
 static func pen_multiplier(pen: float, def: float, rules: Dictionary) -> float:
 	var d := (pen - def) / 100.0
 	var a := d + 1.0 if d < float(rules.get("pen_knee", 1.5)) else d * float(rules.get("pen_slope", 2.0)) + float(rules.get("pen_offset", -0.5))

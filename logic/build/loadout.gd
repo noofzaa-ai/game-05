@@ -52,7 +52,7 @@ static func assemble(data, spec: Dictionary) -> Dictionary:
 
 
 ## Resolves every strike of one cast of `skill` (compiled). stats: the hero's stat block (damage.gd resolve() attacker:
-## atk, matk, pen, mpen, crit_rate, crit_damage, ...; gear goes here); build_mods: tree/buff mods. targets: defender
+## atk, matk, pen, crit_rate, crit_damage, ...; gear goes here); build_mods: tree/buff mods. targets: defender
 ## blocks (def, mdef, crit_resist, ..., element_resist, immune, tags, mods); strike i hits targets[i % size] (Phase 0
 ## stand-in for real geometry). Every strike resolves its PARTS in order (weapon part, then main part: SkillBuild
 ## strike_hits), each with its own crit draw. Returns {total, hits: [resolve() results + part]}.

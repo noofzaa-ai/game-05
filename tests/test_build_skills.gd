@@ -186,7 +186,7 @@ func _determinism(ctx) -> void:
 		rng.seed = seed
 		var out: Array = []
 		for i in 50:
-			out.append(Loadout.cast(data, l["skills"][0], {"matk": 100.0, "mpen": 60.0}, mods, targets, rng))
+			out.append(Loadout.cast(data, l["skills"][0], {"matk": 100.0, "pen": 60.0}, mods, targets, rng))
 		return out
 	var a: Array = run.call(42)
 	var b: Array = run.call(42)
@@ -204,7 +204,7 @@ func _determinism(ctx) -> void:
 
 
 ## Boss 2026-12-01: each PART of a skill uses its own set. Edge Cast / Fletched Spell give a spell a weapon part:
-## the weapon impact is physical (ATK/PEN vs DEF), the released spell is magic (MATK/MPEN vs MDEF), each its own hit
+## the weapon impact is physical (ATK/PEN vs DEF), the released spell is magic (MATK/PEN vs MDEF), each its own hit
 ## with its own crit roll (draw order: weapon part, then spell part). A single hit never picks the better set.
 func _parts(ctx) -> void:
 	ctx.check("Edge Cast needs a melee kit (refused with a focus or a bow)", _compile("ember_bolt", ["edge_cast"], data.kit_of("greatsword"))["ok"]
@@ -218,7 +218,7 @@ func _parts(ctx) -> void:
 		and hits[0]["ailments"].is_empty() and hits[1]["part"] == "main" and hits[1]["set"] == "magic" and hits[1]["split"].has("fire") and hits[1]["ailments"].size() == 1)
 	ctx.check("a plain spell has one part (magic)", SkillBuild.strike_hits(_compile("ember_bolt")["skill"], {"mul": 1.0}, false, data.skill_rules()).size() == 1)
 	var no_crit: Array = [{"stat": "crit_rate", "kind": "add", "value": -100}]
-	var stats := {"atk": 100.0, "matk": 100.0, "pen": 0.0, "mpen": 0.0}
+	var stats := {"atk": 100.0, "matk": 100.0, "pen": 0.0}
 	var wall_def := {"def": 300, "mdef": 0}
 	var wall_mdef := {"def": 0, "mdef": 300}
 	var rng := RandomNumberGenerator.new()

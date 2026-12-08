@@ -83,7 +83,7 @@
 					"notables": [
 						{"id": "split_plate", "name": "Split Plate", "role": "bridge", "consumes": ["stagger"], "produces": ["broken"], "text": "Heavy hits on staggered enemies break them (4 s).", "mods": [{"stat": "pen", "kind": "add", "value": 10, "tags": ["heavy"]}]},
 						{"id": "crushing_weight", "name": "Crushing Weight", "role": "payoff", "consumes": ["bleed"], "produces": [], "text": "Hits on bleeding enemies gain PEN +30.", "mods": [{"stat": "pen", "kind": "add", "value": 30, "against": ["bleed"]}]},
-						{"id": "open_seams", "name": "Open Seams", "role": "bridge", "consumes": ["broken"], "produces": ["hexed"], "text": "Broken enemies are also hexed (MDEF -20%), so spells follow.", "mods": [{"stat": "mpen", "kind": "add", "value": 10, "against": ["broken"]}]}
+						{"id": "open_seams", "name": "Open Seams", "role": "bridge", "consumes": ["broken"], "produces": ["hexed"], "text": "Broken enemies are also hexed (MDEF -20%), so spells follow.", "mods": [{"stat": "pen", "kind": "add", "value": 10, "against": ["broken"]}]}
 					]}
 			],
 			"keystones": [
@@ -101,7 +101,7 @@
 			"threshold_names": ["Wet Sheet", "Read Margin", "First Glyph"],
 			"connector_tag": "spell",
 			"defence": {"names": ["Sized Paper", "Warded Margin"], "lines": [[{"stat": "mdef", "kind": "increased", "value": 0.06}], [{"stat": "mdef", "kind": "add", "value": 6}]]},
-			"stat_set": {"names": ["Steeped Ink", "Sharp Nib"], "lines": [[{"stat": "matk", "kind": "add", "value": 2}], [{"stat": "mpen", "kind": "add", "value": 6}]]},
+			"stat_set": {"names": ["Steeped Ink", "Sharp Nib"], "lines": [[{"stat": "matk", "kind": "add", "value": 2}], [{"stat": "pen", "kind": "add", "value": 6}]]},
 			"verb": {"names": ["Gathering Ink"], "lines": [[]], "produces": ["energy"], "text": "Casting a skill gives 5 Energy to your triggered skills."},
 			"clusters": [
 				{"id": "rune_lore", "name": "Rune Lore", "word": "Lore", "slot": "P1",
@@ -116,7 +116,7 @@
 					"notables": [
 						{"id": "deep_rime", "name": "Deep Rime", "role": "bridge", "consumes": ["crit"], "produces": ["chill"], "text": "Crits chill; a crit on a chilled enemy freezes it (Grace's crit feeds frost).", "mods": [{"stat": "element_bonus", "kind": "add", "value": 10, "type": "frost"}]},
 						{"id": "shatter_lore", "name": "Shatter Lore", "role": "bridge", "consumes": ["consume"], "produces": ["energy"], "text": "Consuming freeze gives 25 Energy.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["frost"]}]},
-						{"id": "cold_margin", "name": "Cold Margin", "role": "payoff", "consumes": ["chill"], "produces": [], "text": "Spells gain MPEN +25 against chilled enemies.", "mods": [{"stat": "mpen", "kind": "add", "value": 25, "tags": ["spell"], "against": ["chill"]}]}
+						{"id": "cold_margin", "name": "Cold Margin", "role": "payoff", "consumes": ["chill"], "produces": [], "text": "Spells gain PEN +25 against chilled enemies.", "mods": [{"stat": "pen", "kind": "add", "value": 25, "tags": ["spell"], "against": ["chill"]}]}
 					]},
 				{"id": "hearth", "name": "Hearth", "word": "Hearth", "slot": "P4",
 					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["fire"]}], [{"stat": "element_pen", "kind": "add", "value": 4, "type": "fire"}]],
@@ -126,7 +126,7 @@
 						{"id": "rot_reading", "name": "Rot Reading", "role": "bridge", "consumes": ["consume"], "produces": ["poison"], "text": "Consuming any ailment leaves 2 poison stacks on enemies within 2 m.", "mods": [{"stat": "damage", "kind": "increased", "value": 0.12, "tags": ["blight"]}]}
 					]},
 				{"id": "grips_of_wit", "name": "Grips of Wit", "word": "Grip", "slot": "P3", "grips": true,
-					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["spell"]}], [{"stat": "mpen", "kind": "add", "value": 4, "tags": ["spell"]}]],
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.06, "tags": ["spell"]}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["spell"]}]],
 					"notables": [
 						{"id": "runed_haft", "name": "Runed Haft", "grip": "heavy", "role": "bridge", "consumes": ["hit"], "produces": ["energy"], "text": "Heavy hits charge 10 Energy into your triggered skills.", "mods": [{"stat": "matk", "kind": "increased", "value": 0.08}]},
 						{"id": "inlaid_edge", "name": "Inlaid Edge", "grip": "close", "role": "bridge", "consumes": ["shock"], "produces": ["hit"], "text": "Attack hits on shocked enemies add 15% as storm (a second, magic part).", "mods": [{"stat": "gain_as", "from": "neutral", "to": "storm", "value": 0.15, "tags": ["attack"], "against": ["shock"]}]},
@@ -248,7 +248,7 @@
 			"keystones": [
 				{"id": "long_draw", "name": "Long Draw", "after": "hunters_mark", "guard": 3, "consumes": ["hit"], "produces": ["mark"], "text": "Projectiles fly 50% faster and farther and deal +2% per metre travelled (cap 40%); projectiles that travel 8 m or more mark.", "price": "Projectiles cannot fork or chain.", "loop": "distance -> mark -> Steady Focus / Kindled Page / Drawn Line from range", "mods": [{"stat": "damage", "kind": "more", "value": 0.2, "tags": ["projectile"]}]},
 				{"id": "stillness", "name": "Stillness", "after": "flow_cluster", "guard": 3, "consumes": ["still"], "produces": ["crit", "ward"], "text": "50% more damage after 1.5 s still; crits while still give 1 ward.", "price": "Move speed 30% less.", "loop": "still -> crit -> ward -> Spirit spenders on a Grace hero", "mods": [{"stat": "damage", "kind": "more", "value": 0.5, "while": ["still"]}, {"stat": "move_speed", "kind": "more", "value": -0.3}]},
-				{"id": "unwavering_brush", "name": "Unwavering Brush", "after": "venom_and_bleed", "guard": 2, "consumes": ["broken"], "produces": ["flow"], "text": "Every 1 crit rate converts to 1.5 PEN/MPEN; flow is gained from hits on broken enemies instead of crits.", "price": "You cannot crit.", "loop": "moves Grace's crit gear into the PEN path; broken -> flow (Might partner)", "mods": []}
+				{"id": "unwavering_brush", "name": "Unwavering Brush", "after": "venom_and_bleed", "guard": 2, "consumes": ["broken"], "produces": ["flow"], "text": "Every 1 crit rate converts to 1.5 PEN; flow is gained from hits on broken enemies instead of crits.", "price": "You cannot crit.", "loop": "moves Grace's crit gear into the PEN path; broken -> flow (Might partner)", "mods": []}
 			],
 			"sockets": [
 				{"id": "grace_socket_a", "name": "Inkstone Socket (Precision-Hunter's Mark)", "at": "road:P1-P3:1", "where": "Precision-Hunter's Mark border"},
@@ -261,18 +261,18 @@
 			"name": "Runed Steel", "axes": ["might", "arcana"], "angle": -45,
 			"grip_weapons": ["greatsword", "hammer", "magic", "spear"],
 			"dual": {"names": ["Runed Path", "Etched Line"], "lines": [[{"stat": "damage", "kind": "increased", "value": 0.04, "tags": ["melee"]}], [{"stat": "damage", "kind": "increased", "value": 0.04, "tags": ["spell"]}]]},
-			"extra": {"pattern": "stat_as", "names": ["Tempered Edge", "Inked Steel", "Steel Script"], "lines": [[{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.08}], [{"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.1}], [{"stat": "stat_as", "from": "matk", "to": "atk", "value": 0.08}]]},
+			"extra": {"pattern": "stat_as", "names": ["Tempered Edge", "Inked Steel", "Steel Script"], "lines": [[{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.08}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["spell"]}], [{"stat": "stat_as", "from": "matk", "to": "atk", "value": 0.08}]]},
 			"clusters": [
 				{"id": "spellstrike_cluster", "name": "Spellstrike", "word": "Spellstrike", "side": "might",
-					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["attack", "spell"]}], [{"stat": "mpen", "kind": "add", "value": 4, "tags": ["melee"]}]],
+					"line": [[{"stat": "damage", "kind": "increased", "value": 0.08, "tags": ["attack", "spell"]}], [{"stat": "pen", "kind": "add", "value": 4, "tags": ["melee"]}]],
 					"notables": [
-						{"id": "spellstrike", "name": "Spellstrike", "role": "bridge", "consumes": ["broken"], "produces": ["cast"], "text": "An attack hit on a broken enemy makes your next spell within 2 s 30% stronger.", "mods": [{"stat": "mpen", "kind": "add", "value": 10, "tags": ["spell"], "against": ["broken"]}]}
+						{"id": "spellstrike", "name": "Spellstrike", "role": "bridge", "consumes": ["broken"], "produces": ["cast"], "text": "An attack hit on a broken enemy makes your next spell within 2 s 30% stronger.", "mods": [{"stat": "pen", "kind": "add", "value": 10, "tags": ["spell"], "against": ["broken"]}]}
 					]},
 				{"id": "elemental_weapon", "name": "Elemental Weapon", "word": "Runed", "side": "arcana",
 					"line": [[{"stat": "element_bonus", "kind": "add", "value": 4, "type": "storm"}], [{"stat": "damage", "kind": "increased", "value": 0.07, "tags": ["melee", "fire"]}]],
 					"notables": [
 						{"id": "runic_edge", "name": "Runic Edge", "role": "bridge", "consumes": ["hit"], "produces": ["shock"], "text": "Heavy hits inscribe a rune; the 4th rune bursts as storm and shocks.", "mods": [{"stat": "element_bonus", "kind": "add", "value": 8, "type": "storm"}]},
-						{"id": "tempered_ink", "name": "Tempered Ink", "role": "convert", "consumes": [], "produces": [], "text": "ATK counts as MATK and PEN as MPEN (100%): your spell parts scale from your weapon.", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 1.0}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 1.0}]},
+						{"id": "tempered_ink", "name": "Tempered Ink", "role": "convert", "consumes": [], "produces": [], "text": "ATK counts as MATK (100%): your spell parts scale from your weapon (PEN is one stat for both, Boss 2026-12-08).", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 1.0}]},
 						{"id": "quenching_strike", "name": "Quenching Strike", "role": "bridge", "consumes": ["burn"], "produces": ["consume"], "text": "Melee hits consume burn on the target for PEN +40 on that hit (Arcana's fire feeds Might's PEN).", "mods": [{"stat": "pen", "kind": "add", "value": 40, "tags": ["melee"], "against": ["burn"]}]}
 					]}
 			],

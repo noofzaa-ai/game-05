@@ -325,7 +325,7 @@ func attribute_mods(attrs: Dictionary) -> Array:
 ## The hero's gear block at band index `band` (slot layout v1, Boss 2026-12-08; data/build/item_stats.json): weapon
 ## main (ATK, MATK on a focus) + the profile's lines + the light defence lines.
 ## Beat lines are jewellery mains (fixed by level); one edge per hero: pierce / keen / support (a pierce kit). PEN
-## lines follow the weapon's set (MPEN on a focus). Tree share: pierce builds get it from their real tree nodes (the
+## lines are PEN for every weapon (one pierce stat, Boss 2026-12-08). Tree share: pierce builds get it from their real tree nodes (the
 ## might / arcana PEN nodes); keen builds get the curve's 10% crit share here (item_stats.budget.tree_share), a stand-in
 ## until the Phase 1 tree carries enough crit_rate / crit_damage nodes to reach it on its own.
 func gear_sheet(profile: String, weapon: String, band: int) -> Dictionary:
@@ -344,8 +344,6 @@ func gear_sheet(profile: String, weapon: String, band: int) -> Dictionary:
 			add.call(st, Tables.tree_share_at(items, st, level))
 	for stat in lines:
 		var st := str(stat)
-		if focus and st == "pen":
-			st = "mpen"
 		for kind in lines[stat]:
 			add.call(st, float(lines[stat][kind]) * Tables.value(items, st, kind, band))
 	for stat in g["defence"]:

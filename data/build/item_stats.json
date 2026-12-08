@@ -1,5 +1,5 @@
 {
-	"_comment": "DRAFT item slot layout v1 for damage model v2 (Boss 2026-12-08; docs/design/skill_system/item_slots_v1.md). NOT wired into the live game: logic/build/stat_tables.gd validates it; tests/test_item_slots.gd and tests/test_build_balance.gd measure it against data/build/monster_defense.json. VALUES BY ITEM LEVEL 1..50: value(stat, kind, L) = the Lv1 value x (1 + per_level x (L - 1)). bands = the four zones' gear levels (used by the sims and the zone tables). BEAT-DEFENCE LINES (Boss 2026-12-08 + same-day correction): pen / mpen / element_pen (pierce) and crit_rate / crit_damage (keen) live ONLY on jewellery (necklace, earring x2, bracelet x2, ring x2, back = 8 pieces for every card). Each jewellery piece carries EXACTLY ONE beat line = its main (its edge's family, from the slot's beat list); a beat stat is never a substat, never an implicit, never on weapon or armour. Beat lines do NOT roll: their value is fixed by item level (no rarity mul, no spread) so a full set always lands on the boss curve; rarity = substat count and the rolls of the edge-free lines. Beat lines grow with the boss gear factor g(L) = (DEF(L) + 180) / 280 (per_level 14.5 / 280). Percent stats in % points. All numbers placeholders until the Boss plays.",
+	"_comment": "Item slot layout v2 for damage model v2 (Boss 2026-12-08, FINAL; docs/design/skill_system/item_slots_v1.md section v2). logic/build/stat_tables.gd validates it; the LIVE game reads the beat lines through logic/beat_lines.gd (data/items/rules.json beat_stats). VALUES BY ITEM LEVEL 1..50: edge-free lines = the Lv1 value x (1 + per_level x (L - 1)). BEAT LINES (pen, crit_rate, crit_damage) have NO number here: `curve: true` = their per-piece value is DERIVED from the boss curve (data/build/monster_defense.json curve; stat_tables.gd need_at / value_at): need(L) x budget.gear_share / pieces, FIXED by item level (Boss: no random range, no rarity, no enhancement). PIERCE IS ONE STAT (Boss 2026-12-08): pen works against DEF on a physical hit and MDEF on a magic hit. Beat lines live ONLY on jewellery (necklace, earring x2, bracelet x2, ring x2, back = 8 pieces); each jewellery piece rolls EXACTLY ONE beat line among pen / crit_rate / crit_damage (any slot any of the three; a ring may roll element_pen instead of pen). Weapon = ATK / MATK, armour = defence / HP / utility. Percent stats in % points. All numbers placeholders until the Boss plays.",
 	"version": 2,
 	"levels": {"min": 1, "max": 50},
 	"bands": [
@@ -16,13 +16,12 @@
 	],
 	"roll_spread": 0.15,
 	"stats": {
-		"_comment": "Lv1 values (edge-free lines: an epic mid roll). main = the piece's main line, sub = one substat line, implicit = a slot's fixed identity line, per_level = growth per item level as a fraction of the Lv1 value. Beat stats (edges.families) have no sub and no implicit; pen / mpen / crit_rate / crit_damage share one per_level (the boss gear factor).",
+		"_comment": "Lv1 values of edge-free lines (an epic mid roll): main / sub / implicit, per_level = growth per item level as a fraction of the Lv1 value. Beat stats pen / crit_rate / crit_damage: curve: true (value derived from the boss curve, see the file comment); element_pen = the ring's elemental pierce option (fixed main by level, no roll).",
 		"atk": {"group": "offense", "set": "physical", "main": 20, "sub": 4, "per_level": 0.0828},
 		"matk": {"group": "offense", "set": "magic", "main": 20, "sub": 4, "per_level": 0.0828},
-		"pen": {"group": "offense", "set": "physical", "main": 31.5, "per_level": 0.0517857},
-		"mpen": {"group": "offense", "set": "magic", "main": 31.5, "per_level": 0.0517857},
-		"crit_rate": {"group": "offense", "set": "both", "main": 25.875, "per_level": 0.0517857},
-		"crit_damage": {"group": "offense", "set": "both", "main": 38.25, "per_level": 0.0517857},
+		"pen": {"group": "offense", "set": "both", "curve": true},
+		"crit_rate": {"group": "offense", "set": "both", "curve": true},
+		"crit_damage": {"group": "offense", "set": "both", "curve": true},
 		"element_pen": {"group": "offense", "set": "both", "typed": true, "main": 12, "per_level": 0.02},
 		"damage_bonus": {"group": "offense", "set": "both", "main": 6, "sub": 1.5, "implicit": 3, "per_level": 0.0345},
 		"flat_damage": {"group": "offense", "set": "both", "main": 8, "sub": 2, "per_level": 0.1034},
@@ -47,42 +46,29 @@
 		"rarities": ["rare", "epic", "legendary"]
 	},
 	"edges": {
-		"_comment": "EDGE (Boss 2026-12-03, narrowed 2026-12-08): only JEWELLERY rolls an edge when it drops (weights), pierce or keen; its ONE beat line (the main) comes from that edge's part of the slot's beat list. Weapon and armour have no edge. Attack lines (atk / matk) and every defence / utility stat are edge-free.",
-		"families": {"pierce": ["pen", "mpen", "element_pen"], "keen": ["crit_rate", "crit_damage"]},
+		"_comment": "EDGE (Boss 2026-12-03, narrowed 2026-12-08 v2): only JEWELLERY carries a beat line. pierce = pen (+ element_pen on a ring), keen = crit_rate / crit_damage. A jewellery drop picks its ONE line uniformly among the slot's `beat` list (edges.weights only weight the two families for the lab generator). ATK / MATK and every defence / utility stat are edge-free.",
+		"families": {"pierce": ["pen", "element_pen"], "keen": ["crit_rate", "crit_damage"]},
 		"weights": {"pierce": 1, "keen": 1}
 	},
 	"slots": {
-		"_comment": "kind: weapon / jewellery / armour. count = pieces worn (data/items/rules.json). Weapon / armour: main = the main line choices. Jewellery: beat = the ONE beat line it may carry per edge (= its main). implicit = the slot's fixed edge-free identity line (rolls with rarity). subs = the slot's substat pool (edge-free only; rarity = how many). classes = the only cards that wear the slot. KEEN LAYOUT: earrings only roll crit_rate, necklace and back only roll crit_damage, bracelets and rings roll either (the flex pieces): a keen hero needs both kinds of slot and must decide how to split the four flex pieces (intended 2 + 2).",
-		"weapon": {"kind": "weapon", "count": 1, "main": ["atk", "matk"], "subs": ["damage_bonus", "attack_speed", "status_chance", "flat_damage", "element_bonus", "max_hp"],
-			"identity": "Your attack: ATK (weapons) or MATK (staff). The zone weapon tiers. No edge: every build wields every drop."},
-		"necklace": {"kind": "jewellery", "count": 1, "beat": {"pierce": ["pen", "mpen"], "keen": ["crit_damage"]}, "implicit": "damage_bonus", "subs": ["atk", "matk", "max_hp", "flat_damage", "status_chance"],
-			"identity": "The heavy charm: damage bonus; keen = crit damage."},
-		"earring": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen", "mpen"], "keen": ["crit_rate"]}, "implicit": "status_chance", "subs": ["atk", "matk", "element_bonus", "damage_bonus", "status_resist"],
-			"identity": "The keen eye: ailment chance; keen = crit rate."},
-		"bracelet": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen", "mpen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "attack_speed", "subs": ["atk", "matk", "flat_damage", "damage_bonus", "max_hp"],
-			"identity": "The swing: attack speed; keen = crit rate OR crit damage (flex)."},
-		"ring": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen", "mpen", "element_pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "element_bonus", "subs": ["atk", "matk", "status_chance", "element_resist", "flat_damage"],
-			"identity": "The element band: element bonus; pierce may trade PEN for element pen; keen = crit rate OR crit damage (flex)."},
-		"back": {"kind": "jewellery", "count": 1, "beat": {"pierce": ["pen", "mpen"], "keen": ["crit_damage"]}, "implicit": "status_resist", "subs": ["atk", "matk", "damage_bonus", "max_hp", "element_resist"],
-			"identity": "The cloak (an accessory, like the boss accessory sets): wards off ailments (status resist); keen = crit damage."},
-		"shirt": {"kind": "armour", "count": 1, "main": ["def", "mdef"], "subs": ["max_hp", "crit_resist", "damage_reduction", "element_resist", "status_resist", "flat_reduction"],
-			"identity": "Body armour: DEF or MDEF."},
-		"pants": {"kind": "armour", "count": 1, "main": ["max_hp"], "subs": ["def", "mdef", "crit_guard", "element_resist", "status_resist", "flat_reduction"],
-			"identity": "Legs: HP."},
-		"armband": {"kind": "armour", "count": 1, "main": ["crit_resist", "crit_guard"], "subs": ["def", "mdef", "max_hp", "damage_reduction", "status_resist"],
-			"identity": "The bracer: blunts monster crits (crit resist or crit guard)."},
-		"shoes": {"kind": "armour", "count": 1, "main": ["move_speed"], "subs": ["def", "mdef", "max_hp", "crit_guard", "damage_reduction", "status_resist"],
-			"identity": "Footwork: move speed."},
-		"offhand": {"kind": "armour", "count": 1, "classes": ["sword_shield"], "main": ["def", "mdef"], "implicit": "damage_reduction", "subs": ["max_hp", "crit_resist", "flat_reduction", "element_resist", "status_resist"],
-			"identity": "The shield (Sword & Shield only): DEF or MDEF + damage reduction. Armour, so the 13-piece cards lose nothing on the beat budget."}
+		"_comment": "kind: weapon / jewellery / armour. count = pieces worn (data/items/rules.json). Weapon / armour: main = the main line choices. Jewellery (Boss 2026-12-08 v2): beat = the ONE beat line it may carry per edge; EVERY jewellery slot can roll pen, crit_rate or crit_damage, a ring may also roll element_pen. implicit = the slot's fixed edge-free identity line. subs = the slot's substat pool (edge-free only; rarity = how many). classes = the only cards that wear the slot.",
+		"weapon": {"kind": "weapon", "count": 1, "main": ["atk", "matk"], "subs": ["damage_bonus", "attack_speed", "status_chance", "flat_damage", "element_bonus", "max_hp"], "identity": "Your attack: ATK (weapons) or MATK (staff). The zone weapon tiers. No edge: every build wields every drop."},
+		"necklace": {"kind": "jewellery", "count": 1, "beat": {"pierce": ["pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "damage_bonus", "subs": ["atk", "matk", "max_hp", "flat_damage", "status_chance"], "identity": "The heavy charm: damage bonus; its one beat line: PEN, crit rate or crit damage."},
+		"earring": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "status_chance", "subs": ["atk", "matk", "element_bonus", "damage_bonus", "status_resist"], "identity": "The keen eye: ailment chance; its one beat line: PEN, crit rate or crit damage."},
+		"bracelet": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "attack_speed", "subs": ["atk", "matk", "flat_damage", "damage_bonus", "max_hp"], "identity": "The swing: attack speed; its one beat line: PEN, crit rate or crit damage."},
+		"ring": {"kind": "jewellery", "count": 2, "beat": {"pierce": ["pen", "element_pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "element_bonus", "subs": ["atk", "matk", "status_chance", "element_resist", "flat_damage"], "identity": "The element band: element bonus; its one beat line: PEN (or element pen), crit rate or crit damage."},
+		"back": {"kind": "jewellery", "count": 1, "beat": {"pierce": ["pen"], "keen": ["crit_rate", "crit_damage"]}, "implicit": "status_resist", "subs": ["atk", "matk", "damage_bonus", "max_hp", "element_resist"], "identity": "The cloak (an accessory, like the boss accessory sets): status resist; its one beat line: PEN, crit rate or crit damage."},
+		"shirt": {"kind": "armour", "count": 1, "main": ["def", "mdef"], "subs": ["max_hp", "crit_resist", "damage_reduction", "element_resist", "status_resist", "flat_reduction"], "identity": "Body armour: DEF or MDEF."},
+		"pants": {"kind": "armour", "count": 1, "main": ["max_hp"], "subs": ["def", "mdef", "crit_guard", "element_resist", "status_resist", "flat_reduction"], "identity": "Legs: HP."},
+		"armband": {"kind": "armour", "count": 1, "main": ["crit_resist", "crit_guard"], "subs": ["def", "mdef", "max_hp", "damage_reduction", "status_resist"], "identity": "The bracer: blunts monster crits (crit resist or crit guard)."},
+		"shoes": {"kind": "armour", "count": 1, "main": ["move_speed"], "subs": ["def", "mdef", "max_hp", "crit_guard", "damage_reduction", "status_resist"], "identity": "Footwork: move speed."},
+		"offhand": {"kind": "armour", "count": 1, "classes": ["sword_shield"], "main": ["def", "mdef"], "implicit": "damage_reduction", "subs": ["max_hp", "crit_resist", "flat_reduction", "element_resist", "status_resist"], "identity": "The shield (Sword & Shield only): DEF or MDEF + damage reduction. Armour, so the 13-piece cards lose nothing on the beat budget."}
 	},
 	"budget": {
-		"_comment": "THE CURVE SHARE (Boss 2026-12-08): need_lv1 = what a build needs at Lv1 to hit x3.1 on the average boss (data/build/monster_defense.json curve: PEN = DEF + 180 = 280; crit_rate stat 115; crit_damage on top of the 150 base 170), all growing with g(L). gear_share 0.9 is split EVENLY over the beat_pieces jewellery pieces: per piece PEN = 280 x 0.9 / 8 = 31.5; keen_split = the crit_rate / crit_damage pieces of the intended keen set (4 + 4): crit_rate = 115 x 0.9 / 4 = 25.875, crit_damage = 170 x 0.9 / 4 = 38.25. tree_share = the other 10% at Lv1 (skill tree; grows like the beat lines; the Phase 1 tree must supply it). tank_lines / light_lines = the defence lines of a tank hero and a damage hero (monsters hitting players). hybrid_share / hybrid_detour_more: the hybrid hero (balance_check.gd).",
+		"_comment": "THE CURVE SHARE (Boss 2026-12-08 v2). need(L) = what a full build needs at item level L on the average boss (stat_tables.gd need_at, from data/build/monster_defense.json curve): PEN = DEF(L) + pen_margin (x target_a); crit_rate = keen_chance - base_crit_rate + crit_guard(L) (the 4 + 4 keen set lands at keen_chance %, a Pharaoh card fills the rest); crit_damage = target_a x 100 + crit_resist(L) - base_crit_damage. gear_share 0.9 of it is split EVENLY over the pieces of the intended set: PEN over beat_pieces (8), crit_rate / crit_damage over keen_split (4 + 4). The other 10% = the skill tree's share (tree nodes; the balance check adds it as a stand-in). tank_lines / light_lines = the defence lines of a tank hero and a damage hero. hybrid_share / hybrid_detour_more: the hybrid hero (balance_check.gd).",
 		"beat_pieces": 8,
 		"gear_share": 0.9,
-		"need_lv1": {"pen": 280, "crit_rate": 115, "crit_damage": 170},
 		"keen_split": {"crit_rate": 4, "crit_damage": 4},
-		"tree_share": {"pen": 28, "crit_rate": 11.5, "crit_damage": 17},
 		"hybrid_share": 1.0,
 		"hybrid_detour_more": -0.1,
 		"tank_lines": {"def": {"main": 2, "sub": 6}, "crit_resist": {"main": 1, "sub": 2}, "crit_guard": {"sub": 3}},
@@ -90,12 +76,7 @@
 	},
 	"weapon_tiers": {
 		"_comment": "Boss 2026-12-08: the old race-art starter weapons and shields become the ZONE weapon tiers, named by zone, not race; boss (gold) weapons stay special. level = the tier's item level (its ATK / MATK main and req level). Catalog ids stay race_<art>_<class>_weapon / race_<art>_shield; the rename (name / name_th / drop and req level) is a follow-up in tools/items/build_race_gear.py, which builds those catalog entries.",
-		"tiers": [
-			{"zone": "goblin_base", "level": 1, "art": "human", "prefix": "Base", "prefix_th": "ฐานก็อบลิน"},
-			{"zone": "pyramid", "level": 15, "art": "runeborn", "prefix": "Pyramid", "prefix_th": "พีระมิด"},
-			{"zone": "orc_camp", "level": 20, "art": "viking", "prefix": "Warcamp", "prefix_th": "ค่ายออร์ค"},
-			{"zone": "elder_tree", "level": 30, "art": "elf", "prefix": "Grove", "prefix_th": "ป่าโบราณ"}
-		],
+		"tiers": [{"zone": "goblin_base", "level": 1, "art": "human", "prefix": "Base", "prefix_th": "ฐานก็อบลิน"}, {"zone": "pyramid", "level": 15, "art": "runeborn", "prefix": "Pyramid", "prefix_th": "พีระมิด"}, {"zone": "orc_camp", "level": 20, "art": "viking", "prefix": "Warcamp", "prefix_th": "ค่ายออร์ค"}, {"zone": "elder_tree", "level": 30, "art": "elf", "prefix": "Grove", "prefix_th": "ป่าโบราณ"}],
 		"classes": {"sword_shield": "Sword", "greatsword": "Greatsword", "longbow": "Longbow", "magic": "Staff", "shield": "Shield"}
 	}
 }

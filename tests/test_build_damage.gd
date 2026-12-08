@@ -1,7 +1,7 @@
 extends RefCounted
 ## Build system typed damage pipeline, DAMAGE MODEL v2 (logic/build/damage.gd, Boss 2026-12-01 PEN/CRIT model,
 ## docs/adr/0002-build-system.md): modifiers; base, increased vs more, tag matching; element conversion (neutral ->
-## fire -> frost -> storm -> blight), gain-as-extra; stat sets (attack = ATK/PEN vs DEF, spell = MATK/MPEN vs MDEF,
+## fire -> frost -> storm -> blight), gain-as-extra; stat sets (attack = ATK/PEN vs DEF, spell = MATK/PEN vs MDEF,
 ## one set per hit: explicit part set, spell beats attack, never "the better set"); pair A (knee continuity, sheet example, floor, cap shared by PEN and crit, crit ignores DEF/MDEF);
 ## pair B; pair C with element pen; flat not x A; crit guard; stat_as hybrid shares; ailment chance vs status resist;
 ## min damage and the fixed RNG draw count.
@@ -135,10 +135,13 @@ func _sets(ctx) -> void:
 	var t := {"def": 300, "mdef": 0}
 	ctx.check("attack uses ATK/PEN vs DEF (DEF 300 -> x0.2)", _resolve(_hit(1.0, {"neutral": 1.0}, ["attack"]), [], t)["total"] == 20.0)
 	var sp := _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], t)
-	ctx.check("spell uses MATK/MPEN vs MDEF (MDEF 0 -> x1, DEF ignored)", sp["total"] == 100.0 and sp["set"] == "magic")
+	ctx.check("spell uses MATK/PEN vs MDEF (MDEF 0 -> x1, DEF ignored)", sp["total"] == 100.0 and sp["set"] == "magic")
 	ctx.check("a spell's base is MATK, not ATK", _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {}, RULES, 1, {"atk": 999, "matk": 50})["total"] == 50.0)
-	ctx.check("PEN does not pierce MDEF; MPEN does", _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {"mdef": 100}, RULES, 1, {"pen": 100})["total"] == 20.0
-		and _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {"mdef": 100}, RULES, 1, {"mpen": 100})["total"] == 100.0)
+	# ONE pierce stat (Boss 2026-12-08): PEN pierces DEF on an attack and MDEF on a spell; there is no MPEN
+	ctx.check("PEN pierces MDEF on a spell and DEF on an attack (one pierce stat; Boss 2026-12-08)",
+		_resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {"mdef": 100}, RULES, 1, {"pen": 100})["total"] == 100.0
+		and _resolve(_hit(1.0, {"neutral": 1.0}, ["attack"]), [], {"def": 100, "mdef": 0}, RULES, 1, {"pen": 100})["total"] == 100.0
+		and _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [], {"def": 0, "mdef": 100}, RULES, 1, {"pen": 0})["total"] == 20.0)
 	ctx.check("element is orthogonal: a fire spell is magic, a fire attack is physical",
 		_resolve(_hit(1.0, {"fire": 1.0}, ["spell"]), [], t)["set"] == "magic" and _resolve(_hit(1.0, {"fire": 1.0}, ["attack"]), [], t)["set"] == "physical")
 	ctx.check("untagged hit -> rules.default_set", _resolve(_hit(1.0, {"neutral": 1.0}, []), [], t)["set"] == "physical"
@@ -148,9 +151,9 @@ func _sets(ctx) -> void:
 		_resolve(both, [], t)["set"] == "magic" and _resolve(both, [], {"def": 0, "mdef": 300})["set"] == "magic")
 	var forced := _hit(1.0, {"neutral": 1.0}, ["attack", "spell"], [], {"set": "physical"})
 	ctx.check("an explicit part set wins over tags (weapon part = physical)", _resolve(forced, [], t)["set"] == "physical" and _resolve(forced, [], t)["total"] == 20.0)
-	var hybrid := [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.5}, {"stat": "stat_as", "from": "pen", "to": "mpen", "value": 0.5}]
-	var r := _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), hybrid, {"mdef": 100}, RULES, 1, {"atk": 100, "matk": 0, "pen": 200})
-	ctx.check("stat_as: 50% of ATK as MATK (50) and of PEN as MPEN (100 vs MDEF 100 -> x1) = 50", r["total"] == 50.0)
+	var hybrid := [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.5}]
+	var r := _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), hybrid, {"mdef": 100}, RULES, 1, {"atk": 100, "matk": 0, "pen": 100})
+	ctx.check("stat_as: 50% of ATK as MATK (50); the one PEN (100 vs MDEF 100 -> x1) = 50", r["total"] == 50.0)
 	r = _resolve(_hit(1.0, {"neutral": 1.0}, ["spell"]), [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 1.0}, {"stat": "stat_as", "from": "matk", "to": "atk", "value": 1.0}], {}, RULES, 1, {"atk": 100, "matk": 0})
 	ctx.check("stat_as shares never chain (ATK->MATK + MATK->ATK: MATK = 0 + 100, not a loop)", r["total"] == 100.0)
 

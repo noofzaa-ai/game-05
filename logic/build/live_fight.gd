@@ -84,8 +84,13 @@ func refresh_gear(id: int, gear: Dictionary) -> void:
 	if sheet == h["sheet"]:
 		return
 	h["sheet"] = sheet
-	for stat in ["atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "status_chance"]:
+	for stat in ["atk", "matk", "pen", "crit_rate", "crit_damage", "status_chance"]:
 		h["atk"][stat] = float(sheet.get(stat, 0.0))
+	var mods: Array = (h["atk"]["mods"] as Array).filter(func(m): return not bool(m.get("_gear", false)))
+	if float(sheet.get("element_pen", 0.0)) > 0.0:
+		for el in ["fire", "frost", "storm", "blight"]:
+			mods.append({"stat": "element_pen", "kind": "add", "value": float(sheet["element_pen"]), "type": el, "_gear": true})
+	h["atk"]["mods"] = mods
 	cache = {}
 	hero_def_cache = {}
 

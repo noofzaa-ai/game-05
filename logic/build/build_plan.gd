@@ -215,7 +215,7 @@ static func points_of(plan: Dictionary, c) -> int:
 # ------------------------------------------------------------------------------------------------ sim build
 ## The hero's gear EDGE (Boss 2026-12-03: every item is pierce XOR keen, so a hero is one edge): the plan's `edge`
 ## when given; else derived: a crit-path node (CRIT_NODES) -> keen, else pierce. The attack set is not gear: it follows
-## the weapon kit (focus -> MATK/MPEN) and the tree (Tempered Ink converts ATK/PEN for spell parts).
+## the weapon kit (focus -> MATK) and the tree (Tempered Ink converts ATK for spell parts).
 static func edge_of(plan: Dictionary) -> String:
 	var e = plan.get("edge")
 	if e is String and EDGES.has(e):

@@ -41,17 +41,20 @@ func _bad(ctx) -> void:
 		"missing Lv1 main value": func(d): d["stats"]["atk"].erase("main"),
 		"substat not below the main stat": func(d): d["stats"]["atk"]["sub"] = 999,
 		"beat stat given a substat value": func(d): d["stats"]["pen"]["sub"] = 5,
-		"beat stats growing apart": func(d): d["stats"]["crit_rate"]["per_level"] = 0.09,
+		"curve beat line given a fixed number (no roll, Boss 2026-12-08)": func(d): d["stats"]["crit_rate"]["main"] = 20,
+		"curve beat line not flagged curve": func(d): d["stats"]["crit_damage"].erase("curve"),
+		"MPEN back as a stat (one pierce stat)": func(d): d["stats"]["mpen"] = {"group": "offense", "set": "magic", "curve": true},
 		"unknown group": func(d): d["stats"]["pen"]["group"] = "magic",
 		"unknown set": func(d): d["stats"]["pen"]["set"] = "holy",
+		"pen limited to one set": func(d): d["stats"]["pen"]["set"] = "physical",
 		"typed flag on an untyped stat": func(d): d["stats"]["pen"]["typed"] = true,
-		"missing core stat": func(d): d["stats"].erase("mpen"),
+		"missing core stat": func(d): d["stats"].erase("crit_damage"),
 		"gear levels not rising": func(d): d["bands"][1]["gear_level"] = 1,
 		"unknown slot": func(d): d["slots"]["cape"] = {"kind": "armour", "count": 1, "main": ["def"], "subs": ["max_hp"], "identity": "x"},
 		"slot rolling an unknown stat": func(d): d["slots"]["shirt"]["main"].append("haste"),
 		"hybrid factor 1 (as good as two full lines)": func(d): d["hybrid"]["factor"] = 1.0,
 		"hybrid on an unknown rarity": func(d): d["hybrid"]["rarities"].append("mythic"),
-		"hybrid line holding a beat stat": func(d): d["hybrid"]["pairs"].append(["pen", "mpen"]),
+		"hybrid line holding a beat stat": func(d): d["hybrid"]["pairs"].append(["pen", "crit_rate"]),
 		"missing edges block": func(d): d.erase("edges"),
 		"a stat in both edges": func(d): d["edges"]["families"]["keen"].append("pen"),
 		"PEN family moved to keen": func(d): d["edges"]["families"]["pierce"].erase("pen"),
@@ -81,6 +84,9 @@ func _bad(ctx) -> void:
 		"band level falling": func(d): d["bands"]["band3"]["level"] = 10,
 		"curve without DEF growth": func(d): d["curve"].erase("def_per_level"),
 		"curve DEF at 0": func(d): d["curve"]["def_lv1"] = 0,
+		"curve guard falling zone to zone": func(d): d["curve"]["guard_points"][2][1] = 10,
+		"curve keen chance over 100": func(d): d["curve"]["keen_chance"] = 120,
+		"monster attack with MPEN (one pierce stat)": func(d): d["bands"]["band1"]["attack"]["mpen"] = 20,
 		"rank crit_guard mul below 0": func(d): d["ranks"]["normal"]["mul_crit_guard"] = -0.5,
 		"family on an unknown band": func(d): d["families"]["goblin"]["band"] = "band9",
 		"pair with an unknown monster": func(d): d["pairs"]["pyramid_finale"]["monsters"][1] = "sphinx",
@@ -139,10 +145,11 @@ func _items(ctx) -> void:
 	var cases := {
 		"PEN main + crit sub": [{"slot": "necklace", "edge": "pierce", "main": "pen", "subs": ["crit_rate"]}, false],
 		"crit_rate main + crit_damage sub (never together)": [{"slot": "bracelet", "edge": "keen", "main": "crit_rate", "subs": ["crit_damage"]}, false],
-		"crit main + MPEN sub": [{"slot": "earring", "edge": "keen", "main": "crit_rate", "subs": ["mpen"]}, false],
+		"crit main + PEN sub": [{"slot": "earring", "edge": "keen", "main": "crit_rate", "subs": ["pen"]}, false],
 		"two PEN-type lines (PEN main + element_pen sub)": [{"slot": "ring", "edge": "pierce", "main": "pen", "subs": ["element_pen"]}, false],
-		"earring rolling crit_damage (rate-only slot)": [{"slot": "earring", "edge": "keen", "main": "crit_damage", "subs": []}, false],
-		"necklace rolling crit_rate (damage-only slot)": [{"slot": "necklace", "edge": "keen", "main": "crit_rate", "subs": []}, false],
+		"earring rolling crit_damage (v2: any jewellery rolls any of the three)": [{"slot": "earring", "edge": "keen", "main": "crit_damage", "subs": []}, true],
+		"necklace rolling crit_rate (v2)": [{"slot": "necklace", "edge": "keen", "main": "crit_rate", "subs": []}, true],
+		"necklace rolling element_pen (ring only)": [{"slot": "necklace", "edge": "pierce", "main": "element_pen", "subs": []}, false],
 		"weapon with an edge": [{"slot": "weapon", "edge": "pierce", "main": "atk", "subs": []}, false],
 		"weapon with a PEN sub": [{"slot": "weapon", "main": "atk", "subs": ["pen"]}, false],
 		"armour with a crit_rate main": [{"slot": "shirt", "main": "crit_rate", "subs": []}, false],
@@ -162,14 +169,14 @@ func _profiles(ctx) -> void:
 	var chief := Tables.profile(monsters, "goblin_chief")
 	ctx.check("profile: the goblin chief IS the band-1 average boss (DEF = MDEF = 100)", chief["def"] == 100.0 and chief["mdef"] == 100.0 and chief["tags"].has("boss"))
 	var grunt := Tables.profile(monsters, "goblin")
-	ctx.check("profile: a normal goblin is 80%% of its boss on DEF, crit_guard and crit_resist (%s)" % [grunt], is_equal_approx(grunt["def"], 80.0) and is_equal_approx(grunt["crit_resist"], 8.0) and is_equal_approx(grunt["crit_guard"], 8.0) and grunt["tags"].is_empty())
+	ctx.check("profile: a normal goblin is 80%% of its boss on DEF, crit_guard and crit_resist (%s)" % [grunt], is_equal_approx(grunt["def"], 80.0) and is_equal_approx(grunt["crit_resist"], chief["crit_resist"] * 0.8) and is_equal_approx(grunt["crit_guard"], chief["crit_guard"] * 0.8) and grunt["tags"].is_empty())
 	var ph := Tables.profile(monsters, "mummy_boss")
 	var wiz := Tables.profile(monsters, "mummy_high_wizard")
-	ctx.check("profile: the pyramid pair are opposite walls (Pharaoh DEF > MDEF, Wizard MDEF > DEF)", ph["def"] > ph["mdef"] * 1.5 and wiz["mdef"] > wiz["def"] * 1.5)
+	ctx.check("profile: the pyramid pair are opposite walls within the 0.5x gap (Pharaoh DEF > MDEF, Wizard MDEF > DEF; Boss 2026-12-08)", ph["def"] > ph["mdef"] and wiz["mdef"] > wiz["def"])
 	ctx.check("profile: mummies are weak to fire (family resist < 0)", float(ph["element_resist"].get("fire", 0)) < 0)
 	var orc := Tables.profile(monsters, "orc_warlock")
 	var orc_avg := Tables.band_average(monsters, "band3")
-	ctx.check("profile: the orc warlock is armoured but thin on crit protection (%s)" % [orc], orc["def"] > orc_avg["def"] * 1.2 and orc["mdef"] > orc_avg["mdef"] * 1.2 and orc["crit_resist"] == 0.0 and orc["crit_guard"] == 0.0)
+	ctx.check("profile: the orc warlock is armoured (DEF/MDEF x1.05) but thin on crit protection (x0.85; Boss 2026-12-08) (%s)" % [orc], is_equal_approx(orc["def"], orc_avg["def"] * 1.05) and is_equal_approx(orc["mdef"], orc_avg["mdef"] * 1.05) and is_equal_approx(orc["crit_resist"], orc_avg["crit_resist"] * 0.85) and is_equal_approx(orc["crit_guard"], orc_avg["crit_guard"] * 0.85))
 	var boss_atk := Tables.monster_attack(monsters, "goblin_chief")
 	var grunt_atk := Tables.monster_attack(monsters, "goblin")
 	var knight_atk := Tables.monster_attack(monsters, "goblin_knight")
@@ -184,29 +191,32 @@ func _profiles(ctx) -> void:
 	ctx.check("monster crit rate rises band to band", rising)
 	var warden := Tables.profile(monsters, "grove_warden")
 	var grove_avg := Tables.band_average(monsters, "band4")
-	ctx.check("profile: the grove warden is crit-proof (crit resist above its band's average boss)", warden["crit_resist"] >= grove_avg["crit_resist"] * 1.2 and warden["crit_guard"] >= grove_avg["crit_guard"])
+	ctx.check("profile: the grove warden is crit-proof (crit_guard / crit_resist x1.06 of its band's average boss; Boss 2026-12-08)", is_equal_approx(warden["crit_resist"], grove_avg["crit_resist"] * 1.06) and is_equal_approx(warden["crit_guard"], grove_avg["crit_guard"] * 1.06))
 	for id in monsters["monsters"]:
 		var p := Tables.profile(monsters, str(id))
 		if p["def"] <= 0.0 or p["mdef"] <= 0.0:
 			ctx.check("profile %s has DEF and MDEF > 0" % id, false)
 
 
-## The 3 x 2 grid (expected damage, no RNG; ratios vs physical_pierce). Targets (Boss 2026-12-03):
-## average boss: the 4 single-set cells (physical/magic x pierce/keen) within 10% of each other, hybrid cells 0.85-0.95;
-## every boss is won by a cell it favours; the mixed-defence pair is won by a hybrid cell; keen reaches 100% on every
-## boss, pierce sits near base crit; an under-capped keen build collapses.
+## The 3 x 2 grid (expected damage, no RNG; ratios vs physical_pierce; NO weapon cards here: tests/test_item_slots.gd
+## checks the cards). Targets (Boss 2026-12-03, v2 2026-12-08): average boss: magic_pierce = physical_pierce, the keen
+## cells (4 + 4 at 87-91% crit, short of 100: the Pharaoh card fills it) 0.85-0.95, hybrid cells 0.85-0.95 of their
+## pure cell; every boss is won by a cell it favours; the mixed-defence pair is won by a hybrid cell; pierce sits near
+## base crit; an under-capped keen build collapses.
 func _balance(ctx, r: Dictionary) -> void:
 	for b in r["bands"]:
 		var avg: Dictionary = b["avg"]
-		for n in ["physical_keen", "magic_pierce", "magic_keen"]:
-			ctx.check("%s average boss: %s within 10%% of physical_pierce (%.2f)" % [b["band"], n, avg[n]], absf(float(avg[n]) - 1.0) <= 0.10)
+		ctx.check("%s average boss: magic_pierce = physical_pierce (one PEN for both sets: %.3f)" % [b["band"], avg["magic_pierce"]], absf(float(avg["magic_pierce"]) - 1.0) <= 0.001)
+		for n in ["physical_keen", "magic_keen"]:
+			ctx.check("%s average boss: %s 0.85-0.95 of pierce without cards (%.2f)" % [b["band"], n, avg[n]], float(avg[n]) >= 0.85 and float(avg[n]) <= 0.95)
 		for n in ["hybrid_pierce", "hybrid_keen"]:
-			ctx.check("%s average boss: %s 85-95%% of pure (%.2f)" % [b["band"], n, avg[n]], float(avg[n]) >= 0.85 and float(avg[n]) <= 0.95)
+			var pure := float(avg["physical_" + n.split("_")[1]])
+			ctx.check("%s average boss: %s 85-95%% of its pure cell (%.2f)" % [b["band"], n, float(avg[n]) / pure], float(avg[n]) / pure >= 0.85 and float(avg[n]) / pure <= 0.95)
 		ctx.check("%s: a focused pierce build beats the band boss's DEF (A > 1.5 on the average boss: %.2f)" % [b["band"], b["a_pen"]], float(b["a_pen"]) > 1.5)
 		var cc: Dictionary = b["crit_chance"]
 		for n in Balance.BUILDS:
 			if str(n).ends_with("_keen"):
-				ctx.check("%s average boss (guard %d): %s reaches 100%% crit chance" % [b["band"], b["boss_guard"], n], float(cc[n]) >= 100.0)
+				ctx.check("%s average boss (guard %d): %s lands at 87-91%% crit chance from jewellery alone (%d%%)" % [b["band"], b["boss_guard"], n, cc[n]], float(cc[n]) >= 87.0 and float(cc[n]) <= 91.0)
 			else:
 				ctx.check("%s: %s sits at base crit (%d%% chance on the average boss)" % [b["band"], n, cc[n]], float(cc[n]) <= 5.0)
 		var v: Dictionary = b["variants"]
@@ -229,7 +239,7 @@ func _balance(ctx, r: Dictionary) -> void:
 		var x: Dictionary = r["bosses"][id]
 		for n in Balance.BUILDS:
 			if str(n).ends_with("_keen"):
-				ctx.check("boss %s: %s reaches 100%% chance (guard %d)" % [id, n, x["crit_guard"]], float(x["chances"][n]) >= 100.0)
+				ctx.check("boss %s: %s crits often without cards (guard %d: %d%%, 80-100)" % [id, n, x["crit_guard"], x["chances"][n]], float(x["chances"][n]) >= 80.0)
 		if x["favours"] == "none":
 			var lo := 2.0
 			var hi := 0.0

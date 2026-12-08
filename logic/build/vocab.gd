@@ -12,12 +12,13 @@ extends RefCounted
 const DAMAGE_TYPES: Array[String] = ["neutral", "fire", "frost", "storm", "blight"]
 const NEUTRAL := "neutral"
 
-## Stat SETS (Boss 2026-12-01, damage model v2): which attack/penetration/defence trio a hit uses. One set per hit:
+## Stat SETS (Boss 2026-12-01, damage model v2): which attack/defence pair a hit uses. PIERCE IS ONE STAT (Boss
+## 2026-12-08, item slots v2): `pen` works against DEF on a physical hit and against MDEF on a magic hit (no MPEN). One set per hit:
 ## the hit's explicit `set` (skill parts), else `spell` -> magic, else `attack` -> physical, else rules.damage.default_set.
 ## A skill with a weapon part (Edge Cast, Fletched Spell) is two hits: weapon part physical, spell part magic.
 const SETS := {
 	"physical": {"tag": "attack", "atk": "atk", "pen": "pen", "def": "def"},
-	"magic": {"tag": "spell", "atk": "matk", "pen": "mpen", "def": "mdef"},
+	"magic": {"tag": "spell", "atk": "matk", "pen": "pen", "def": "mdef"},
 }
 const SET_ORDER: Array[String] = ["physical", "magic"]
 ## Skill parts in their fixed resolve order (and RNG draw order) inside one strike.
@@ -25,11 +26,11 @@ const PART_ORDER: Array[String] = ["weapon", "main"]
 
 ## Attacker stats (gear, tree, runes, buffs; also monsters). Percent stats are in % points.
 ## element_bonus / element_pen are per element (a mod names `type`).
-const ATTACK_STATS: Array[String] = ["atk", "matk", "pen", "mpen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]
+const ATTACK_STATS: Array[String] = ["atk", "matk", "pen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]
 ## Defender stats (monsters AND players). element_resist per element, status_resist for all ailments or one (`ailment`).
 const DEFENSE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard", "damage_reduction", "flat_reduction"]
-## Stats a `stat_as` mod may read from / write to ("gain X% of ATK as MATK", "PEN also counts as MPEN at 50%").
-const SHARE_STATS: Array[String] = ["atk", "matk", "pen", "mpen"]
+## Stats a `stat_as` mod may read from / write to ("gain X% of ATK as MATK"). PEN needs none: it is one stat for both sets.
+const SHARE_STATS: Array[String] = ["atk", "matk"]
 
 ## Pseudo-tags derived by code, never authored on a skill: `damaging` (the skill has a damage payload) and
 ## `triggered` (the cast came from a Trigger rune). Runes and mods may still name them.
@@ -64,7 +65,6 @@ const STATS := {
 	"atk": ["add", "increased", "more"],
 	"matk": ["add", "increased", "more"],
 	"pen": ["add"],
-	"mpen": ["add"],
 	"crit_rate": ["add"],
 	"crit_damage": ["add"],
 	"damage_bonus": ["add"],

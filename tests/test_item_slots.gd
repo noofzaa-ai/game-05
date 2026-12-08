@@ -1,19 +1,21 @@
 extends RefCounted
-## ITEM SLOT LAYOUT v1 (Boss 2026-12-08; docs/design/skill_system/item_slots_v1.md, data/build/item_stats.json,
-## data/build/monster_defense.json curve, logic/build/stat_tables.gd, logic/build/balance_check.gd curve_check):
-## - beat-defence lines (PEN family / crit family) only on jewellery, ONE per piece, every jewellery slot offers a line
-##   per edge; weapon and armour carry none; crit_rate and crit_damage never on the same piece;
-## - the beat budget is shared EVENLY: every jewellery piece of an edge gives the same size at a level;
-## - a full pierce set and a full keen set (90% gear, 10% tree) hit x3.1 on the curve's boss at EVERY level 1..50, and
-##   on its elite (90%) / normal (80%) every rank keeps both builds within a band of each other;
-## - the keen split is a real choice: the forced slots alone never reach the curve, all flex on one stat falls behind;
+## ITEM SLOT LAYOUT v2 (Boss 2026-12-08 FINAL; docs/design/skill_system/item_slots_v1.md section v2,
+## data/build/item_stats.json, data/build/monster_defense.json curve v2, logic/build/stat_tables.gd, balance_check.gd):
+## - beat lines only on jewellery, ONE per piece, any jewellery slot rolls pen / crit_rate / crit_damage (a ring may roll
+##   element_pen); weapon and armour carry none; ONE pierce stat (no MPEN);
+## - beat values are FIXED by item level and derived from the boss curve (no rarity, no random range);
+## - a full pierce set hits x3.1 on the curve's boss at EVERY level 1..50; a full 4 + 4 keen set lands at 87-91% crit
+##   (jewellery + tree alone), 100% with the Pharaoh card at its zone level and beyond;
+## - every boss: pierce vs keen differ by <= 0.5x (physical and magic), with 0, 1 or 2 of the best weapon cards each;
 ## - the shield (Sword & Shield's 14th piece) is armour: the 13-piece cards reach the same totals.
 const BuildData := preload("res://logic/build/build_data.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 const Balance := preload("res://logic/build/balance_check.gd")
+const Cards := preload("res://logic/boss_cards.gd")
 
 const TOL := 0.02
 const TARGET := 3.1
+const GAP := 0.5
 
 var items: Dictionary
 var monsters: Dictionary
@@ -24,8 +26,8 @@ func run(ctx) -> void:
 	var data = BuildData.load_from("res://data/build/")
 	var li := Tables.load_items()
 	var lm := Tables.load_monsters()
-	ctx.check("item_stats.json (slot layout v1) loads %s" % [li["errors"].slice(0, 4)], li["errors"].is_empty())
-	ctx.check("monster_defense.json (curve) loads %s" % [lm["errors"].slice(0, 4)], lm["errors"].is_empty())
+	ctx.check("item_stats.json (slot layout v2) loads %s" % [li["errors"].slice(0, 4)], li["errors"].is_empty())
+	ctx.check("monster_defense.json (curve v2) loads %s" % [lm["errors"].slice(0, 4)], lm["errors"].is_empty())
 	if not li["errors"].is_empty() or not lm["errors"].is_empty() or not data.errors.is_empty():
 		return
 	items = li["items"]
@@ -36,6 +38,7 @@ func run(ctx) -> void:
 	_curve_numbers(ctx)
 	_full_sets(ctx)
 	_keen_split(ctx)
+	_cards(ctx)
 	_ranks(ctx)
 	_offhand(ctx)
 	_rarity(ctx)
@@ -45,8 +48,8 @@ func _slots() -> Array:
 	return items["slots"].keys().filter(func(s): return not str(s).begins_with("_"))
 
 
-## Every slot has a kind; jewellery = 8 pieces with one beat line per edge, weapon / armour none; no beat stat is ever
-## a substat or implicit; crit_rate and crit_damage are only ever alternatives of a single line.
+## Every slot has a kind; jewellery = 8 pieces, each able to roll pen / crit_rate / crit_damage (ring + element_pen),
+## weapon / armour none; no beat stat is ever a substat or implicit; one beat line per generated piece.
 func _layout(ctx) -> void:
 	var pieces := 0
 	var jewel: Array = []
@@ -57,9 +60,12 @@ func _layout(ctx) -> void:
 		if kind == "jewellery":
 			jewel.append(sid)
 			pieces += int(s["count"])
-			for e in Tables.EDGES:
-				if (s["beat"][e] as Array).is_empty():
-					bad.append("%s offers no %s line" % [sid, e])
+			var all: Array = (s["beat"]["pierce"] as Array) + (s["beat"]["keen"] as Array)
+			for st in ["pen", "crit_rate", "crit_damage"]:
+				if not all.has(st):
+					bad.append("%s cannot roll %s" % [sid, st])
+			if all.has("element_pen") != (sid == "ring"):
+				bad.append("%s element_pen (ring only)" % sid)
 		else:
 			if s.has("beat"):
 				bad.append("%s (%s) has a beat list" % [sid, kind])
@@ -74,12 +80,12 @@ func _layout(ctx) -> void:
 	jewel.sort()
 	ctx.check("jewellery = necklace, earring x2, bracelet x2, ring x2, back = 8 beat pieces (%s, %d)" % [jewel, pieces],
 		jewel == ["back", "bracelet", "earring", "necklace", "ring"] and pieces == 8 and int(items["budget"]["beat_pieces"]) == 8)
-	ctx.check("weapon and armour carry no beat line; no beat stat is ever a substat or implicit; every jewellery slot offers both edges %s" % [bad], bad.is_empty())
+	ctx.check("every jewellery slot rolls PEN, crit_rate or crit_damage (ring also element_pen); weapon / armour none; no beat sub / implicit %s" % [bad], bad.is_empty())
+	ctx.check("ONE pierce stat: no MPEN anywhere in the item stats (Boss 2026-12-08)", not items["stats"].has("mpen") and str(items["stats"]["pen"]["set"]) == "both")
 	var ids := {}
 	for sid in _slots():
 		ids[str(items["slots"][sid].get("implicit", items["slots"][sid].get("main", [""])[0]))] = sid
 	ctx.check("every slot has its own identity line (implicit / main) %s" % [ids], ids.size() == _slots().size())
-	# the generator: one beat line per piece, crit_rate and crit_damage never together, all levels and rarities
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261208
 	var viol: Array = []
@@ -92,9 +98,9 @@ func _layout(ctx) -> void:
 					n += 1
 					var beats: Array = it["values"].keys().filter(func(st): return Tables.edge_of_stat(items, str(st)) != "")
 					var want := 1 if str(items["slots"][sid]["kind"]) == "jewellery" else 0
-					if beats.size() != want or (beats.has("crit_rate") and beats.has("crit_damage")) or not Tables.check_item(items, it).is_empty():
+					if beats.size() != want or not Tables.check_item(items, it).is_empty():
 						viol.append("%s %s" % [sid, it["values"].keys()])
-	ctx.check("generator: %d items over every slot x rarity x level: jewellery exactly 1 beat line, others 0, never crit_rate + crit_damage %s" % [n, viol.slice(0, 2)], viol.is_empty() and n > 1500)
+	ctx.check("generator: %d items over every slot x rarity x level: jewellery exactly 1 beat line, others 0 %s" % [n, viol.slice(0, 2)], viol.is_empty() and n > 1500)
 
 
 func _bad_layouts(ctx) -> void:
@@ -106,14 +112,13 @@ func _bad_layouts(ctx) -> void:
 		"weapon main not ATK/MATK": func(d): d["slots"]["weapon"]["main"] = ["max_hp"],
 		"armour with an offence main": func(d): d["slots"]["pants"]["main"] = ["damage_bonus"],
 		"jewellery keen line that is a PEN stat": func(d): d["slots"]["earring"]["beat"]["keen"] = ["pen"],
-		"no crit_rate-only slot (split no longer forced)": func(d): d["slots"]["earring"]["beat"]["keen"] = ["crit_rate", "crit_damage"],
-		"no crit_damage-only slot": func(d): (func(): d["slots"]["necklace"]["beat"]["keen"] = ["crit_rate", "crit_damage"]; d["slots"]["back"]["beat"]["keen"] = ["crit_rate", "crit_damage"]).call(),
+		"a jewellery slot that cannot roll crit_damage": func(d): d["slots"]["earring"]["beat"]["keen"] = ["crit_rate"],
+		"a jewellery slot that cannot roll PEN": func(d): d["slots"]["back"]["beat"]["pierce"] = ["element_pen"],
 		"beat pieces miscounted": func(d): d["budget"]["beat_pieces"] = 9,
-		"per-piece PEN off the equal share": func(d): d["stats"]["pen"]["main"] = 40,
-		"crit_damage per piece off the equal share": func(d): d["stats"]["crit_damage"]["main"] = 30,
-		"tree share not 10%": func(d): d["budget"]["tree_share"]["pen"] = 50,
+		"a fixed PEN number (values come from the curve)": func(d): d["stats"]["pen"]["main"] = 40,
+		"a beat line growing on its own": func(d): d["stats"]["crit_damage"]["per_level"] = 0.05,
 		"keen split not using every piece": func(d): d["budget"]["keen_split"]["crit_rate"] = 3,
-		"keen split that the slots cannot wear": func(d): d["budget"]["keen_split"] = {"crit_rate": 7, "crit_damage": 1},
+		"gear share over 100%": func(d): d["budget"]["gear_share"] = 1.2,
 		"slot without an identity": func(d): d["slots"]["ring"].erase("identity"),
 		"weapon tiers not rising": func(d): d["weapon_tiers"]["tiers"][2]["level"] = 10,
 	}
@@ -125,32 +130,51 @@ func _bad_layouts(ctx) -> void:
 		ctx.check("item_stats: bad layout is a load error: %s" % what, not errs.is_empty())
 
 
-## The Boss's curve numbers (2026-12-08): DEF 100 + 14.5 (L - 1); crit_guard Lv1 10 / Lv50 ~302; crit_resist Lv1 10 /
-## Lv50 ~441; every beat line grows by the same gear factor; per piece = 90% need / pieces.
+## The Boss's curve v2 (2026-12-08): DEF 100 + 14.5 (L - 1) unchanged; crit_guard = crit_resist = 15 / 30 / 45 / 60 at
+## the four zones (Lv1 / 15 / 20 / 30); per-piece beat values are FIXED by level and derived from the curve.
 func _curve_numbers(ctx) -> void:
 	var c1 := Tables.curve_at(monsters, 1.0)
 	var c20 := Tables.curve_at(monsters, 20.0)
 	var c50 := Tables.curve_at(monsters, 50.0)
 	ctx.check("curve: DEF Lv1 100 / Lv20 375.5 / Lv50 810.5 (%.1f / %.1f / %.1f)" % [c1["def"], c20["def"], c50["def"]],
 		is_equal_approx(c1["def"], 100.0) and is_equal_approx(c20["def"], 375.5) and is_equal_approx(c50["def"], 810.5) and c50["mdef"] == c50["def"])
-	ctx.check("curve: crit_guard Lv1 10, Lv50 ~302 (%.1f, %.1f); crit_resist Lv1 10, Lv50 ~441 (%.1f, %.1f)" % [c1["crit_guard"], c50["crit_guard"], c1["crit_resist"], c50["crit_resist"]],
-		is_equal_approx(c1["crit_guard"], 10.0) and absf(c50["crit_guard"] - 301.8) < 0.5 and is_equal_approx(c1["crit_resist"], 10.0) and absf(c50["crit_resist"] - 441.4) < 0.5)
-	var bad: Array = []
+	var g := []
+	for lv in [1, 15, 20, 30]:
+		var c := Tables.curve_at(monsters, float(lv))
+		g.append([c["crit_guard"], c["crit_resist"]])
+	ctx.check("curve: crit_guard = crit_resist = +15 per zone (Goblin 15, Pyramid 30, Orc 45, Grove 60: %s)" % [g], g == [[15.0, 15.0], [30.0, 30.0], [45.0, 45.0], [60.0, 60.0]])
+	var rising := true
+	var last := -1.0
 	for lv in range(1, 51):
-		var g := Tables.gear_factor(monsters, float(lv))
+		var v := Tables.guard_at(monsters, float(lv))
+		rising = rising and v >= last
+		last = v
+	ctx.check("curve: crit_guard never falls with level (Lv50 %.0f)" % last, rising)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var same := true
+	for lv in [1, 15, 20, 30, 50]:
 		for st in ["pen", "crit_rate", "crit_damage"]:
-			var ratio := Tables.value_at(items, st, "main", float(lv)) / Tables.value_at(items, st, "main", 1.0)
-			if absf(ratio - g) > 0.001:
-				bad.append("%s Lv%d x%.4f vs g %.4f" % [st, lv, ratio, g])
-	ctx.check("every beat line grows exactly with the boss gear factor g(L) at Lv1..50 %s" % [bad.slice(0, 3)], bad.is_empty())
-	var p1 := Tables.value_at(items, "pen", "main", 1.0)
-	var p50 := Tables.value_at(items, "pen", "main", 50.0)
-	ctx.check("per piece PEN = 280 x 0.9 / 8 = 31.5 at Lv1, ~111 at Lv50 (%.2f, %.1f); crit_rate 25.9, crit_damage 38.3 at Lv1" % [p1, p50],
-		is_equal_approx(p1, 31.5) and absf(p50 - 111.4) < 0.3 and absf(Tables.value_at(items, "crit_rate", "main", 1.0) - 25.875) < 0.001 and absf(Tables.value_at(items, "crit_damage", "main", 1.0) - 38.25) < 0.001)
+			var want := Tables.value_at(items, st, "main", float(lv))
+			for rar in ["normal", "legendary"]:
+				var it := Tables.roll_item(items, "necklace", rar, lv, rng, "pierce" if st == "pen" else "keen")
+				if it["main"] == st and absf(float(it["values"][st]) - want) > 0.0001:
+					same = false
+	ctx.check("beat lines are FIXED by item level: every rarity rolls the same value (no random range, Boss 2026-12-08)", same)
+	# Lv30 (guard 60): PEN (521 + 180 - hero base 60) x 0.9 / 8 = 72.1; crit_rate (89 - 5 + 60) x 0.9 / 4 = 32.4;
+	# crit_damage (310 + 60 - 150) x 0.9 / 4 = 49.5
+	ctx.check("per piece Lv30: PEN 72.1, crit_rate 32.4, crit_damage 49.5 (%.1f, %.1f, %.1f)" % [
+		Tables.value_at(items, "pen", "main", 30.0), Tables.value_at(items, "crit_rate", "main", 30.0), Tables.value_at(items, "crit_damage", "main", 30.0)],
+		absf(Tables.value_at(items, "pen", "main", 30.0) - 72.1) < 0.1 and absf(Tables.value_at(items, "crit_rate", "main", 30.0) - 32.4) < 0.1
+		and absf(Tables.value_at(items, "crit_damage", "main", 30.0) - 49.5) < 0.1)
+	var rows: Array = []
+	for lv in [1, 15, 20, 30, 50]:
+		rows.append("Lv%d %.1f/%.1f/%.1f" % [lv, Tables.value_at(items, "pen", "main", float(lv)), Tables.value_at(items, "crit_rate", "main", float(lv)), Tables.value_at(items, "crit_damage", "main", float(lv))])
+	print("    per piece PEN / crit_rate / crit_damage: ", ", ".join(rows))
 
 
-## Full sets (8 beat pieces at the same item level + 10% tree) hit x3.1 on the curve's boss at every level 1..50, the
-## keen set at 100% crit chance; the gear alone brings 90% of the need.
+## Full sets (8 beat pieces at the same item level + the tree's 10% + the hero base PEN), no cards: pierce hits x3.1
+## on the curve's boss at every level 1..50; the 4 + 4 keen set lands at 87-91% crit (its crits hit x3.1).
 func _full_sets(ctx) -> void:
 	var off: Array = []
 	var share: Array = []
@@ -158,16 +182,15 @@ func _full_sets(ctx) -> void:
 	for lv in range(1, 51):
 		var c := Balance.curve_check(items, monsters, rules, float(lv))
 		var b: Dictionary = c["boss"]
-		worst = maxf(worst, maxf(absf(b["pierce_a"] - TARGET), absf(b["keen_a"] - TARGET)))
-		if absf(b["pierce_a"] - TARGET) > TOL or absf(b["keen_a"] - TARGET) > TOL or float(b["keen_chance"]) < 100.0:
+		worst = maxf(worst, absf(b["pierce_a"] - TARGET))
+		if absf(b["pierce_a"] - TARGET) > TOL or float(b["keen_chance"]) < 87.0 or float(b["keen_chance"]) > 91.0 or b["keen_a"] > b["pierce_a"]:
 			off.append("Lv%d pierce x%.3f keen x%.3f (%d%%)" % [lv, b["pierce_a"], b["keen_a"], b["keen_chance"]])
-		var need_pen := float(c["boss"]["target"]["def"]) + 180.0
+		var need := Tables.need_at(monsters, float(lv))
 		var gear_pen := 8.0 * Tables.value_at(items, "pen", "main", float(lv))
-		if absf(gear_pen / need_pen - 0.9) > 0.001:
-			share.append("Lv%d %.3f" % [lv, gear_pen / need_pen])
-	ctx.check("full pierce set and full keen set both hit x%.1f on the curve's boss at EVERY level 1..50 (worst off by %.4f) %s" % [TARGET, worst, off.slice(0, 3)], off.is_empty())
+		if absf(gear_pen / float(need["pen"]) - 0.9) > 0.001:
+			share.append("Lv%d %.3f" % [lv, gear_pen / float(need["pen"])])
+	ctx.check("no cards: full pierce set hits x%.1f on the curve's boss at EVERY level 1..50 (worst off by %.4f); the 4+4 keen set lands at 87-91%% crit, below pierce %s" % [TARGET, worst, off.slice(0, 3)], off.is_empty())
 	ctx.check("gear brings exactly 90%% of the PEN need at every level (tree the other 10%%) %s" % [share.slice(0, 3)], share.is_empty())
-	# the 5 checkpoints of the design doc
 	for lv in [1, 15, 20, 30, 50]:
 		var c := Balance.curve_check(items, monsters, rules, float(lv))
 		print("    Lv%d: boss DEF %.0f guard %.0f resist %.0f | PEN %.0f -> x%.2f | crit_rate %.0f crit_damage +%.0f -> x%.2f (%d%%) | elite x%.2f / x%.2f | normal x%.2f / x%.2f" % [
@@ -176,41 +199,72 @@ func _full_sets(ctx) -> void:
 			c["elite"]["pierce_a"], c["elite"]["keen_a"], c["normal"]["pierce_a"], c["normal"]["keen_a"]])
 
 
-## The keen split is a REAL decision: forced slots (2 earrings = crit_rate; necklace + back = crit_damage) and 4 flex
-## pieces (bracelets, rings). All flex on crit_damage -> chance < 100%; all flex on crit_rate -> crit A short; only the
-## 4 + 4 split reaches the curve. Keen needs pieces of BOTH kinds of slot.
+## The keen split is still a decision (any jewellery rolls either crit line): the 4 + 4 split is the best keen set on
+## the curve's boss with the Pharaoh card; 5 + 3 (the "easy route") reaches 100% from gear alone at about 84% of pierce.
 func _keen_split(ctx) -> void:
-	var forced := Balance.keen_forced(items)
-	ctx.check("keen layout: 2 crit_rate-only pieces (earrings) and 2 crit_damage-only pieces (necklace, back) %s" % [forced],
-		int(forced["crit_rate"]) == 2 and int(forced["crit_damage"]) == 2)
-	var best_split := {}
-	var short: Array = []
+	var ph := _card("card_mummy_boss")
+	var best := {}
+	var easy: Array = []
 	for lv in [1, 15, 20, 30, 50]:
-		var best := -1.0
-		var best_r := -1
 		var t := _target(lv, "boss")
-		for r in range(int(forced["crit_rate"]), 8 - int(forced["crit_damage"]) + 1):
-			var st := Balance.cell_stats(items, "physical", "keen", float(lv), {"crit_rate": r, "crit_damage": 8 - r})
+		var best_a := -1.0
+		var best_r := -1
+		for r in range(1, 8):
+			var st := Balance.with_cards(Balance.cell_stats(items, "physical", "keen", float(lv), {"crit_rate": r, "crit_damage": 8 - r}, monsters), ["c"], {"c": ph})
 			var a := _a(st, t)
-			if a > best + 0.0001:
-				best = a
+			if a > best_a + 0.0001:
+				best_a = a
 				best_r = r
-			if r != 4 and a > TARGET * (0.96 if lv == 1 else 0.85):
-				short.append("Lv%d %d+%d x%.2f" % [lv, r, 8 - r, a])
-		best_split[lv] = best_r
-	ctx.check("only the 4 crit_rate + 4 crit_damage split reaches the curve; every other wearable split is > 4%% short at Lv1 (guard 10 forgives) and > 15%% short from Lv15 %s %s" % [best_split, short],
-		short.is_empty() and best_split.values().all(func(r): return r == 4))
-	var lv := 30.0
-	var t := _target(30, "boss")
-	var max_dmg := Balance.cell_stats(items, "physical", "keen", lv, {"crit_rate": 2, "crit_damage": 6})
-	var max_rate := Balance.cell_stats(items, "physical", "keen", lv, {"crit_rate": 6, "crit_damage": 2})
-	ctx.check("Lv30: all flex on crit_damage misses the boss's guard (%.0f%% crit, x%.2f); all flex on crit_rate crits always but hits small (x%.2f)" % [
-		Balance._chance(max_dmg, t, rules), _a(max_dmg, t), _a(max_rate, t)],
-		Balance._chance(max_dmg, t, rules) < 50.0 and _a(max_dmg, t) < 1.5 and Balance._chance(max_rate, t, rules) >= 100.0 and _a(max_rate, t) < 1.5)
+		best[lv] = best_r
+		var e := Balance.cell_stats(items, "physical", "keen", float(lv), {"crit_rate": 5, "crit_damage": 3}, monsters)
+		var p := Balance.cell_stats(items, "physical", "pierce", float(lv), {}, monsters)
+		easy.append([lv, Balance._chance(e, t, rules), _a(e, t) / _a(p, t)])
+	ctx.check("with the Pharaoh card the 4 crit_rate + 4 crit_damage split is the best keen set at every checkpoint %s" % [best], best.values().all(func(r): return r == 4))
+	var easy_ok := easy.all(func(x): return float(x[1]) >= 100.0 and float(x[2]) >= 0.78 and float(x[2]) <= 0.9)
+	ctx.check("the easy route 5 + 3: 100%% crit from gear alone, ~84%% of pierce (%s)" % [easy], easy_ok)
+
+
+## BOSS CARDS (Boss 2026-12-08): two sockets; the Pharaoh card fills the 4 + 4 keen set to 100% crit at its zone level and
+## beyond; per boss the pierce vs keen gap stays <= 0.5x with 0, 1 or 2 of the best cards (physical AND magic); the best
+## two cards lift both builds to about the same ceiling (~106% of the plain curve on the average boss).
+func _cards(ctx) -> void:
+	var gold := Cards.damage_cards({"tier": "gold"})
+	var all := Cards.damage_cards()
+	var ph := _card("card_mummy_boss")
+	var full: Array = []
+	for lv in [15, 20, 30, 50]:
+		var st := Balance.with_cards(Balance.cell_stats(items, "physical", "keen", float(lv), {}, monsters), ["c"], {"c": ph})
+		full.append([lv, Balance._chance(st, _target(lv, "boss"), rules)])
+	ctx.check("4 + 4 keen + the Pharaoh card = 100%% crit on the curve's boss at its zone level (15) and beyond %s" % [full], full.all(func(x): return float(x[1]) >= 100.0))
+	for set in [["gold cards", gold], ["gold + silver cards", all]]:
+		var rows := Balance.card_gaps(items, monsters, rules, set[1])
+		var bad: Array = []
+		for r in rows:
+			for k in 3:
+				if absf(float(r["gap"][k])) > GAP:
+					bad.append("%s %s %d cards: pierce x%.2f keen x%.2f" % [r["boss"], r["side"], k, r["pierce"][k], r["keen"][k]])
+		ctx.check("%s: every boss (physical and magic), 0 / 1 / 2 of the best cards each: |pierce - keen| <= %.1fx %s" % [set[0], GAP, bad.slice(0, 3)], bad.is_empty() and rows.size() == 10)
+		if set[0] == "gold cards":
+			for r in rows:
+				print("    %-18s %-8s pierce %.2f / %.2f / %.2f  keen %.2f / %.2f / %.2f (%d%% / %d%% / %d%%)  gap %+.2f / %+.2f / %+.2f  best %s | %s" % [
+					r["boss"], r["side"], r["pierce"][0], r["pierce"][1], r["pierce"][2], r["keen"][0], r["keen"][1], r["keen"][2],
+					r["keen_chance"][0], r["keen_chance"][1], r["keen_chance"][2], r["gap"][0], r["gap"][1], r["gap"][2], r["best"]["pierce"][2], r["best"]["keen"][2]])
+			var chief: Array = rows.filter(func(r): return r["boss"] == "goblin_chief" and r["side"] == "physical")
+			var c: Dictionary = chief[0]
+			# ratios to the plain pierce set ON this boss (its damage_reduction 5 is in every number)
+			var p0 := float(c["pierce"][0])
+			ctx.check("average boss: the best two cards lift both builds to the same ceiling ~106%% of the plain curve (pierce x%.3f, keen x%.3f of plain pierce)" % [float(c["pierce"][2]) / p0, float(c["keen"][2]) / p0],
+				absf(float(c["pierce"][2]) - float(c["keen"][2])) <= 0.05 * p0 and float(c["pierce"][2]) / p0 >= 1.03 and float(c["pierce"][2]) / p0 <= 1.09)
+			ctx.check("average boss: one card (Pharaoh) brings keen up to plain pierce (keen x%.3f of it)" % [float(c["keen"][1]) / p0], absf(float(c["keen"][1]) / p0 - 1.0) <= 0.01)
+
+
+func _card(id: String) -> Dictionary:
+	return Cards.damage_cards()[id]
 
 
 ## Ranks: normal = 80% of the boss on DEF / MDEF / crit_guard / crit_resist, elite = 90% (Boss 2026-12-08). Both full
-## sets hit HARDER on lower ranks than on the boss, and stay within 30% of each other on every rank at every level.
+## sets hit HARDER on lower ranks than on the boss. Pierce clears trash faster (accepted by the Boss): keen/pierce on
+## elites / normals stays 0.4-1.0 and the numbers are printed.
 func _ranks(ctx) -> void:
 	var r: Dictionary = monsters["ranks"]
 	var ok := true
@@ -230,9 +284,9 @@ func _ranks(ctx) -> void:
 			if x["pierce_a"] < c["boss"]["pierce_a"] or x["keen_a"] < c["boss"]["keen_a"] - 0.0001:
 				bad.append("Lv%d %s softer target hit less" % [lv, rank])
 			var ratio: float = x["keen_a"] / x["pierce_a"]
-			if ratio < 0.55 or ratio > 1.3:
+			if ratio < 0.4 or ratio > 1.0:
 				bad.append("Lv%d %s keen/pierce %.2f" % [lv, rank, ratio])
-	ctx.check("elites and normals: both sets hit harder than on the boss, keen/pierce stays 0.55-1.3 at every level %s" % [bad.slice(0, 4)], bad.is_empty())
+	ctx.check("elites and normals: both sets hit harder than on the boss, keen/pierce stays 0.4-1.0 at every level %s" % [bad.slice(0, 4)], bad.is_empty())
 
 
 ## Sword & Shield wears 14 pieces, the others 13: the shield is ARMOUR (no beat line), so every card reaches the same
@@ -261,7 +315,8 @@ func _rarity(ctx) -> void:
 	for rar in ["normal", "legendary"]:
 		for i in 40:
 			var it := Tables.roll_item(items, "earring", rar, 20, rng, "keen")
-			spread["%.4f" % float(it["values"]["crit_rate"])] = true
+			if it["values"].has("crit_rate"):
+				spread["%.4f" % float(it["values"]["crit_rate"])] = true
 	var hp := {}
 	for i in 40:
 		var it := Tables.roll_item(items, "pants", "epic", 20, rng)
