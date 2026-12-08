@@ -7,7 +7,7 @@ const Cards := preload("res://logic/boss_cards.gd")
 const Zones := preload("res://logic/world_zones.gd")
 signal closed()
 signal socket_requested(item_id: String, boss_card: String)
-signal unsocket_requested(item_id: String)
+signal unsocket_requested(item_id: String, boss_card: String)
 var profile
 var socket_item
 var heading := ""
@@ -118,8 +118,8 @@ func _build() -> void:
 	_close.pressed.connect(_back)
 	add_child(_close)
 	_layout()
-	if socket_item != null and not socket_item.boss_card.is_empty():
-		open_card.call_deferred(socket_item.boss_card)
+	if socket_item != null and not Cards.cards_of(socket_item).is_empty():
+		open_card.call_deferred(str(Cards.cards_of(socket_item)[0]))
 
 func _owned(id: String) -> bool:
 	if revealed_ids.has(id): return true
@@ -241,30 +241,34 @@ func open_card(id: String) -> void:
 		_info.minimum_size_changed.connect(_centre_info)
 		_info_line(str(entry.get("name_th" if T.language == "th" else "name", id)), T.BOSS_DETAIL_FONT)
 		_info_line(_zone(entry))
-		_info_line(T.t("boss_effect") % [int(entry.effect.attack), int(entry.effect.attack)])
+		_info_line(T.card_effect_text(entry.effect))
 		_info_line(_drop_rate(entry))
 		if socket_item != null:
 			var rules = preload("res://logic/item_rules_loader.gd").load_default()
 			_info_line(preload("res://client/hub_item_details.gd").item_name(socket_item, rules))
-			var socketed: String = socket_item.boss_card
-			var state := T.t("boss_socket_empty_short")
-			if _entries.has(socketed):
-				state = str(_entries[socketed].get("name_th" if T.language == "th" else "name", socketed))
-			_info_line(T.t("boss_socket_state") % state)
+			# Boss 2026-12-08: two card sockets, both open; one line per socket
+			var socketed: Array = Cards.cards_of(socket_item)
+			for n in Cards.sockets():
+				var state := T.t("boss_socket_empty_short")
+				if n < socketed.size():
+					var cid := str(socketed[n])
+					state = str(Cards.entries_all()[cid].get("name_th" if T.language == "th" else "name", cid))
+				_info_line(T.t("boss_socket_state_n") % [n + 1, state])
 	if _is_drop() or socket_item != null:
 		_action = Button.new()
 		_action.custom_minimum_size = Vector2(220.0, 48.0)
-		_action.text = T.t("boss_take") if _is_drop() else T.t("boss_unsocket" if not socket_item.boss_card.is_empty() else "boss_socket")
+		var in_this: bool = socket_item != null and socket_item.cards.has(id)
+		_action.text = T.t("boss_take") if _is_drop() else T.t("boss_unsocket" if in_this else "boss_socket")
 		T.style_text(_action, T.BOSS_FONT, T.HUB_INK, 1.0)
 		if _is_drop():
 			_detail.add_child(_action)
 			_action.pressed.connect(_back)
 		else:
 			_info.add_child(_action)
-			_action.disabled = socket_item.boss_card.is_empty() and (profile == null or int(profile.boss_cards.get(id, 0)) < 1)
+			_action.disabled = not in_this and (profile == null or int(profile.boss_cards.get(id, 0)) < 1 or socket_item.cards.size() >= Cards.sockets())
 			_action.pressed.connect(func():
-				if socket_item.boss_card.is_empty(): socket_requested.emit(socket_item.id, id)
-				else: unsocket_requested.emit(socket_item.id))
+				if not in_this: socket_requested.emit(socket_item.id, id)
+				else: unsocket_requested.emit(socket_item.id, id))
 	_layout()
 
 func _layout_detail(area: Rect2, phone: bool) -> void:

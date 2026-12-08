@@ -9,6 +9,7 @@ const InkUi := preload("res://client/ink_ui.gd")
 const STAT_LABELS := {
 	"HP": "HP", "ATK": "ATK", "DEF": "DEF", "ATKSPD": "ATK SPD", "MOVESPD": "MOVE SPD", "CRIRATE": "CRIT %", "CRIDMG": "CRIT DMG",
 	"EFFECT_ACC": "EFFECT ACC", "EFFECT_RES": "EFFECT RES", "HPREGEN": "HP REGEN", "STAREGEN": "STA REGEN", "ULTREGEN": "ULT REGEN", "STAMINA": "STAMINA",
+	"PEN": "PEN", "ELEMENT_PEN": "ELEMENT PEN",  # jewellery beat lines (Boss 2026-12-08 item slots v2, logic/beat_lines.gd)
 }
 
 
@@ -120,6 +121,21 @@ static func boss_set_lines(item: Item, rules: ItemRules, worn_items: Array) -> A
 		var words: String = Tokens.desc(raw_steps[index]) if index < raw_steps.size() else str(step["text"])
 		lines.append({"text": Tokens.t("set_step") % [int(step["pieces"]), str(step["name"]), state, str(step["tier"]), words], "on": bool(step["active"])})
 	return lines
+
+
+## "Cards: Pharaoh (Crit rate +12%) · [empty]": the weapon's card sockets (logic/boss_cards.gd, 2 sockets).
+static func card_sockets_text(item: Item) -> String:
+	var Tokens = load("res://client/card_tokens.gd")
+	var Cards := preload("res://logic/boss_cards.gd")
+	var parts: Array[String] = []
+	var ids: Array = Cards.cards_of(item)
+	for n in Cards.sockets():
+		if n < ids.size():
+			var e: Dictionary = Cards.entries_all()[str(ids[n])]
+			parts.append("%s (%s)" % [str(e.get("name_th" if Tokens.language == "th" else "name", ids[n])), Tokens.card_effect_text(e["effect"])])
+		else:
+			parts.append(Tokens.t("boss_socket_empty_short"))
+	return Tokens.t("card_sockets_line") % "  ·  ".join(parts)
 
 
 ## "ATK 55 | HP +60, DEF +5": the main stat first, then the sub stats.

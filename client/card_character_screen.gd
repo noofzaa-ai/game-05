@@ -981,7 +981,7 @@ func _open_boss_socket(item) -> void:
 		var result := await _run({"type": "boss_card_socket", "item": item_id, "boss_card": boss_card})
 		if result.get("ok", false): picker.queue_free(); refresh()
 		else: _say(CardTokens.error_text(str(result.get("error", "unknown")))))
-	picker.unsocket_requested.connect(func(item_id: String):
-		var result := await _run({"type": "boss_card_unsocket", "item": item_id})
+	picker.unsocket_requested.connect(func(item_id: String, boss_card: String):
+		var result := await _run({"type": "boss_card_unsocket", "item": item_id, "boss_card": boss_card})
 		if result.get("ok", false): picker.queue_free(); refresh()
 		else: _say(CardTokens.error_text(str(result.get("error", "unknown")))))

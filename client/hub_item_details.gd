@@ -260,12 +260,16 @@ func show_item(item, rules) -> void:
 	var main: float = item.main_value(rules) * factor
 	var refine_part: float = item.base_value(rules) * float(rules.refine.get("bonus_per_level", 0.0)) * float(item.refine_level) * factor
 	var stat_label := str(ItemText.STAT_LABELS.get(item.main_stat, item.main_stat))
-	var level_mul: float = rules.catalog.main_stat_mul(item.item_id, item.id)
+	var level_mul: float = rules.catalog.main_stat_mul(item.item_id, item.id) if item.beat_stat.is_empty() else 1.0  # a beat line is fixed by level: no multiplier shown
 	main_line.text = "%s  %s" % [stat_label, num(main)] + ("  " + CardTokens.t("main_mul") % num(level_mul) if level_mul != 1.0 else "") + ("  " + CardTokens.t("refine_share") % num(refine_part) if refine_part > 0.0 else "")
 	var lines: Array[String] = []
 	for n in item.substats.size():
 		lines.append(ItemText.substat_text(item, rules, n))
 	subs.text = "  ·  ".join(lines)
+	if item.slot == "weapon":  # Boss 2026-12-08: the two weapon card sockets ride on the (reflowing) boss line
+		var option := ItemText.boss_option_text(str(item.item_id)) if _boss else ""
+		_set_boss((option + "
+" if not option.is_empty() else "") + ItemText.card_sockets_text(item), _boss)
 	_place_lower()  # the boss line sits under the (possibly wrapped) substats
 	_ratio = item.durability_ratio()
 	_low = _ratio < rules.durability_full_above

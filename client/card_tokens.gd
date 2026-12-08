@@ -756,6 +756,18 @@ const BOSS_TILT_ANGLE := Vector2(1.45, 0.35)
 const STRINGS := {
 	"boss_handbook": ["สมุดคู่มือ", "Handbook"],
 	"boss_collection": ["สมุดการ์ดบอส", "Boss Card Album"],
+	"card_sockets_line": ["ช่องการ์ด: %s", "Card sockets: %s"],
+	"boss_socket_state_n": ["ช่องการ์ด %d: %s", "Socket %d: %s"],
+	"card_stat_attack_pct": ["ATK / MATK +%s%%", "ATK / MATK +%s%%"],
+	"card_stat_pen": ["เจาะเกราะ (PEN) +%s", "PEN +%s"],
+	"card_stat_crit_rate": ["โอกาสคริ +%s%%", "Crit rate +%s%%"],
+	"card_stat_crit_damage": ["แรงคริ +%s%%", "Crit damage +%s%%"],
+	"card_stat_max_hp": ["HP สูงสุด +%s%%", "Max HP +%s%%"],
+	"card_stat_def": ["DEF +%s%%", "DEF +%s%%"],
+	"card_stat_attack_speed": ["ความเร็วโจมตี +%s%%", "Attack speed +%s%%"],
+	"card_stat_move_speed": ["ความเร็วเดิน +%s%%", "Move speed +%s%%"],
+	"card_stat_status_chance": ["โอกาสติดสถานะ +%s%%", "Status chance +%s%%"],
+	"card_stat_element_pen": ["เจาะธาตุ +%s", "Element pen +%s"],
 	"boss_effect": ["ATK +%d กับอาวุธกายภาพ / MATK +%d กับอาวุธเวท", "ATK +%d with physical weapons / MATK +%d with magic weapons"],
 	"boss_drop_where": ["%s · โอกาส 1%% เมื่อชนะ", "%s · 1%% per victory"],
 	"boss_socket": ["ใส่การ์ดบอส", "Socket card"],
@@ -1108,6 +1120,13 @@ const STRINGS := {
 	"zone_zone_locked": ["โซนนี้ยังไม่เปิด ทำเควสต์และโค่นบอสโซนก่อนหน้าก่อน", "This zone is still locked: finish its quest and beat the previous boss"],
 	"zone_invalid_journey": ["ไม่พบด่านนี้บนเซิร์ฟเวอร์ ลองอัปเดตเกม", "The server doesn't know this stage, try updating the game"],
 }
+
+
+## A weapon card's effect line ({stat, value}, logic/boss_cards.gd stat words): "Crit rate +12%".
+static func card_effect_text(effect: Dictionary) -> String:
+	var v := float(effect.get("value", 0.0))
+	var num := str(int(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.1))
+	return t("card_stat_" + str(effect.get("stat", ""))) % num
 
 
 static func t(key: String) -> String:
