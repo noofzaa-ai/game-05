@@ -100,7 +100,7 @@ static func _roll_outcome(odds: Dictionary, rng: RandomNumberGenerator) -> Strin
 static func _add_substats(rules: ItemRules, item: Item, count: int, rng: RandomNumberGenerator) -> void:
 	var candidates: Array[String] = []
 	for stat in rules.stat_ids:
-		if stat == item.main_stat or rules.beat_stats.has(stat):
+		if stat == item.main_stat or rules.beat_stats.has(stat) or ItemRules.NOT_ON_GEAR.has(stat):
 			continue
 		var taken := false
 		for sub in item.substats:

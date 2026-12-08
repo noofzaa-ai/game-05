@@ -81,7 +81,7 @@ static func repair(rules, item) -> bool:
 		changed = true
 	var kept: Array[Dictionary] = []
 	for sub in item.substats:
-		if rules.stat_ids.has(str(sub["stat"])) and not BUILD_STAT.has(str(sub["stat"])) and str(sub["stat"]) != item.main_stat:
+		if rules.stat_ids.has(str(sub["stat"])) and not BUILD_STAT.has(str(sub["stat"])) and str(sub["stat"]) != item.main_stat and not rules.NOT_ON_GEAR.has(str(sub["stat"])):
 			kept.append(sub)
 	if kept.size() != item.substats.size():
 		item.substats = kept
