@@ -769,7 +769,7 @@ const STRINGS := {
 	"card_sockets_line": ["ช่องการ์ด: %s", "Card sockets: %s"],
 	"boss_socket_state_n": ["ช่องการ์ด %d: %s", "Socket %d: %s"],
 	"card_stat_attack_pct": ["ATK / MATK +%s%%", "ATK / MATK +%s%%"],
-	"card_stat_pen": ["เจาะเกราะ (PEN) +%s", "PEN +%s"],
+	"card_stat_pen": ["เจาะเกราะ +%s", "Penetration +%s"],
 	"card_stat_crit_rate": ["โอกาสคริ +%s%%", "Crit rate +%s%%"],
 	"card_stat_crit_damage": ["แรงคริ +%s%%", "Crit damage +%s%%"],
 	"card_stat_max_hp": ["HP สูงสุด +%s%%", "Max HP +%s%%"],
