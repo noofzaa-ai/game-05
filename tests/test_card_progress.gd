@@ -27,10 +27,10 @@ func run(ctx) -> void:
 func _formulas(ctx) -> void:
 	var pts := [1, 2, 9, 10, 12, 16, 17, 20, 25].map(func(l): return Progress.points(l))
 	ctx.check("card points follow formula 4.1 %s" % [pts], pts == [0, 1, 8, 10, 12, 16, 17, 21, 26])
-	ctx.check("points stop at max level 25", Progress.max_level() == 25 and Progress.points(30) == 26)
+	ctx.check("points stop at max level 50 (Boss 2026-12-08)", Progress.max_level() == 50 and Progress.points(60) == Progress.points(50))
 	var reqs := [1, 2, 3, 4, 5, 10, 15, 20, 24].map(func(l): return Progress.xp_req(l))
 	ctx.check("xp_req follows round(100 * L^1.2) %s" % [reqs], reqs == [100, 230, 374, 528, 690, 1585, 2578, 3641, 4532])  # GDD 4.2 table rounds 15 -> 2580, 24 -> 4530 by hand; the formula is the rule
-	ctx.check("no XP needed past max level", Progress.xp_req(25) == 0)
+	ctx.check("no XP needed past max level", Progress.xp_req(50) == 0 and Progress.xp_req(25) > 0)
 	ctx.check("run XP: full win (8 waves + the boss) = 714", Progress.run_xp(8, true, true) == 714)
 	ctx.check("run XP: a loss after 5 waves = 285", Progress.run_xp(5, false, false) == 285)
 	ctx.check("run XP: nothing cleared = 0, waves past 8 do not count", Progress.run_xp(0, false, false) == 0 and Progress.run_xp(40, false, false) == Progress.run_xp(8, false, false))
@@ -45,7 +45,7 @@ func _grant(ctx) -> void:
 	ctx.check("a full win then reaches level 4 (75+700-230-374 = 171) %s" % [got], got["level"] == 4 and got["xp"] == 171)
 	ctx.check("other cards are untouched", Progress.level_of(deck, "magic") == 1)
 	Progress.grant(deck, "magic", 10000000)
-	ctx.check("XP past max level is discarded (MAX)", Progress.summary(deck, "magic") == {"level": 25, "xp": 0, "xp_next": 0, "max": true, "points": 26})
+	ctx.check("XP past max level is discarded (MAX)", Progress.summary(deck, "magic") == {"level": 50, "xp": 0, "xp_next": 0, "max": true, "points": Progress.points(50)})
 	ctx.check("an unknown card gets nothing", Progress.grant(deck, "nope", 100).is_empty())
 	ctx.check("a deck with progress stays valid", Deck.validate(deck) == "")
 
@@ -59,7 +59,7 @@ func _card_storage(ctx) -> void:
 	ctx.check("integral JSON floats are accepted", Deck.validate(deck) == "")
 	deck["cards"]["sword_shield"]["progress"] = {"level": 99, "xp": 9999}
 	var fixed := Deck.repaired(deck)
-	ctx.check("repair keeps the card and clamps its progress", fixed["cards"]["sword_shield"]["progress"] == {"level": 25, "xp": 0} and fixed["cards"]["sword_shield"]["hair"] == deck["cards"]["sword_shield"]["hair"])
+	ctx.check("repair keeps the card and clamps its progress", fixed["cards"]["sword_shield"]["progress"] == {"level": 50, "xp": 0} and fixed["cards"]["sword_shield"]["hair"] == deck["cards"]["sword_shield"]["hair"])
 	var f := F.make()
 	Progress.grant(f.profile.card_deck, "greatsword", 500)
 	var loaded = Profile.from_dict(JSON.parse_string(JSON.stringify(f.profile.to_dict())), f.rules, f.camp)

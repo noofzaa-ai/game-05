@@ -100,6 +100,8 @@ func _ready() -> void:
 		var nm := CardTokens.label("", CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, 1.0, 0, "medium")
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nm.max_lines_visible = 2  # (name + the wrong-weapon reason under it)
 		_skills_page.add_child(nm)
 		row["name"] = nm
 		var sockets: Array = []
@@ -618,20 +620,25 @@ func _refresh_skills() -> void:
 		var sid: String = str(skills[i]["id"]) if has else ""
 		var sb: Button = row["skill"]
 		var open_slot := i < max_s
-		_cell_look(sb, icon("skills", sid) if has else null, i == sel_skill, not open_slot)
+		# Boss 2026-12-08: a kept skill the held weapon cannot use stays in its slot, drawn solid-dimmed with the reason
+		var off_weapon := has and not CardBuild.weapon_problem(weapon, sid).is_empty()
+		_cell_look(sb, icon("skills", sid) if has else null, i == sel_skill, not open_slot or off_weapon)
 		sb.disabled = not open_slot
 		var nm: Label = row["name"]
 		var line := ""
 		if has:
 			line = str(c.skills[sid].get("name", sid))
-			if not CardBuild.weapon_problem(weapon, sid).is_empty():
-				line += "  (" + CardTokens.t("build_needs_weapon") % str(c.skills[sid]["requires"]) + ")"
+			if off_weapon:
+				line += "
+" + CardTokens.t("build_weapon_mismatch") % str(c.skills[sid]["requires"])
 		elif i == skills.size() and open_slot:
 			line = CardTokens.t("build_choose_skill")
 		else:
 			line = CardTokens.t("build_slot_empty")
 		nm.text = line
-		CardTokens.hub_text(nm, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK if has else CardTokens.HUB_TAB_IDLE, _s, 0, "medium")
+		CardTokens.hub_text(nm, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK if has and not off_weapon else CardTokens.HUB_TAB_IDLE, _s, 0, "medium")
+		for part in [row["back"], row["skill"], row["name"]] + (row["sockets"] as Array):
+			(part as CanvasItem).modulate.a = 0.55 if off_weapon else 1.0  # (the whole row dims, runes too)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var runes: Array = skills[i]["runes"] if has else []
 		for k in (row["sockets"] as Array).size():

@@ -1769,6 +1769,7 @@ const STRINGS_BUILD := {
 	"build_no_skill": ["ยังไม่มีสกิล: ฮีโร่จะตีธรรมดาอย่างเดียว", "No skill yet: the hero only uses basic attacks"],
 	"build_socket_locked": ["เปิดที่เลเวล %d", "Opens at Lv %d"],
 	"build_needs_weapon": ["ต้องถืออาวุธแบบ %s", "Needs a %s weapon"],
+	"build_weapon_mismatch": ["ต้องใช้ %s", "Needs %s"],
 	"build_needs_attr": ["ต้องมี %s %d (มี %d)", "Needs %s %d (have %d)"],
 	"build_skill_chosen": ["เลือกไว้แล้ว", "Already chosen"],
 	"build_skill_full": ["สกิลเต็ม %d ช่อง", "All %d skill slots are full"],

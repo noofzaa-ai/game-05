@@ -29,6 +29,9 @@ func run() -> void:
 			b = CardBuild.with_node(b, "sword_shield", 30, n)
 		b["skills"] = [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}, {"id": "wide_stroke", "tier": 1}]},
 			{"id": "stroke_flurry", "runes": [{"id": "kindle", "tier": 1}]}]
+		if kind == "mismatch":  # a bow skill kept from an earlier weapon: the row is dimmed with the reason (Boss 2026-12-08)
+			b["skills"].append({"id": "heavy_draw", "runes": []})
+			preload("res://logic/card_deck.gd").set_build(gs.profile.card_deck, "sword_shield", b)
 		var r: Dictionary = gs.get_session().command({"type": "card_build", "class": "sword_shield", "build": b}) if gs.get_session() != null else {}
 		if not r.get("ok", false):
 			preload("res://logic/card_deck.gd").set_build(gs.profile.card_deck, "sword_shield", b)
@@ -52,7 +55,7 @@ func run() -> void:
 				tab.show_view("tree")
 				tab.tree_view.focus_on("start_spirit", 2.4)
 				tab.select_node("living_ink")
-			"skills":
+			"skills", "mismatch":
 				tab.show_view("skills")
 				tab.select_skill(0)
 			"rune_picker":
