@@ -637,6 +637,54 @@ const HUB_DETAIL_EDGE := Color("8A5A34")
 const HUB_DIVIDER := Color("B08A5C")
 const HUB_WINDOW_EDGE := Color("6B3F22")
 
+# ------------------------------------------------------------------ Build tab (client/build_tab.gd, build_tree_view.gd)
+## The round tree, skills and runes of a card (build system step 3). Reference px at 1080, scaled like the rest.
+const BUILD_TAP := 98.0  ## every build-tab tap target (44 px at the phone scale 0.45)
+const BUILD_GAP := 14.0
+const BUILD_SIDE_W := 560.0  ## the right column (switch, counters, details, actions)
+const BUILD_SIDE_W_PHONE := 640.0
+const BUILD_SKILL_CELL := 120.0  ## a skill / rune socket cell in the skill rows (at least BUILD_TAP)
+const BUILD_PICK_CELL := 112.0  ## an icon in the skill / rune picker grid
+const BUILD_PREVIEW := Vector2(960.0, 540.0)  ## the VFX preview window (16:9), fitted to the screen
+const BUILD_INK_BAR_H := 18.0
+const BUILD_ZOOM_MIN := 0.6  ## of the fit-all zoom
+const BUILD_ZOOM_MAX := 4.0  ## screen px per tree unit
+const BUILD_LABEL_KEYSTONE_ZOOM := 0.45  ## keystone / Confluence names appear from this zoom (screen px per tree unit)
+const BUILD_LABEL_NOTABLE_ZOOM := 1.0
+const BUILD_TAP_RADIUS := 26.0  ## a tap picks the nearest node within this many screen px (reference px)
+const BUILD_DRAG_SLOP := 12.0  ## a press that moves less than this is a tap
+## Node radius in tree units by kind (Game Studio tree_full.js RADIUS) and the smallest screen radius (reference px).
+const BUILD_NODE_R := {"start": 15.0, "small": 6.0, "travel": 4.5, "notable": 11.0, "confluence": 13.0, "keystone": 14.0, "socket": 9.5}
+const BUILD_NODE_MIN_PX := {"start": 9.0, "small": 2.6, "travel": 2.2, "notable": 5.0, "confluence": 6.0, "keystone": 6.5, "socket": 4.5}
+const BUILD_AXIS := {"might": Color("B3261E"), "arcana": Color("4B3FA8"), "spirit": Color("2F7A3E"), "grace": Color("A8740A")}
+const BUILD_NEUTRAL := Color("6B6257")  ## centre / unaligned node rim
+const BUILD_TREE_BACK := Color(0.16, 0.11, 0.07, 0.94)  ## the tree window: dark ink wash (light nodes and gold paths read on it)
+const BUILD_AXIS_WASH := 0.18  ## alpha of the soft axis tint behind each quarter
+const BUILD_EDGE := Color(0.84, 0.74, 0.56, 0.38)  ## an edge not taken
+const BUILD_EDGE_TAKEN := Color("F2C66D")  ## an edge between two allocated nodes
+const BUILD_EDGE_PATH := Color(1.0, 0.98, 0.86, 0.95)  ## the path a tap would allocate
+const BUILD_NODE_FILL := Color("3A2A1C")  ## an unallocated node
+const BUILD_NODE_TAKEN := Color("F2C66D")  ## an allocated node (gold fill + dark ring: light and shape, not hue only)
+const BUILD_NODE_OPEN := Color("FFF3D0")  ## ring of a node next to the allocation (can be taken now)
+const BUILD_NODE_WALL := Color(0.45, 0.43, 0.41)  ## another card's start (a wall)
+const BUILD_SELECT := Color("FFFFFF")
+const BUILD_LABEL := Color("F0E2C4")
+const BUILD_LABEL_OUTLINE := Color("120C08")
+const BUILD_GOOD := Color("2E7D32")
+const BUILD_BAD := Color("B3261E")
+const BUILD_INK_FILL := Color("2A1A0E")
+const BUILD_INK_OVER := Color("B3261E")
+const BUILD_INK_BACK := Color(0.23, 0.14, 0.08, 0.25)
+const BUILD_SHADE := Color(0.03, 0.02, 0.01, 0.62)  ## behind a picker / the preview
+const BUILD_LOCKED := Color(0.55, 0.53, 0.5, 0.8)  ## a locked choice in a picker (greyed + a slash + the reason line)
+const BUILD_PICKED := Color("8A4F12")  ## ring of the chosen picker entry
+const BUILD_ROMAN: Array[String] = ["", "I", "II", "III"]
+const FONT_BUILD_NAME := 30  ## the selected node / skill / rune name
+const FONT_BUILD_BODY := 22
+const FONT_BUILD_SMALL := 18
+const FONT_BUILD_LABEL := 18  ## names on the tree (drawn, never under FONT_MIN)
+const FONT_BUILD_COUNT := 24  ## points / Ink counters
+
 # ------------------------------------------------------------------ 3D portrait (card_portrait.gd)
 const PORTRAIT_MAX_PIXELS := Vector2(440.0, 620.0)
 const PORTRAIT_MIN_PIXELS := Vector2(64.0, 96.0)
@@ -1026,7 +1074,7 @@ const STRINGS := {
 
 
 static func t(key: String) -> String:
-	var entry: Array = STRINGS.get(key, STRINGS_RACE.get(key, [key, key]))
+	var entry: Array = STRINGS.get(key, STRINGS_BUILD.get(key, STRINGS_RACE.get(key, [key, key])))
 	return str(entry[0 if language == "th" else 1])
 
 
@@ -1045,7 +1093,7 @@ static func desc(entry: Dictionary, field: String = "text") -> String:
 
 ## A word of STRINGS in the description language (description templates such as the boss option line).
 static func dt(key: String) -> String:
-	var entry: Array = STRINGS.get(key, STRINGS_RACE.get(key, [key, key]))
+	var entry: Array = STRINGS.get(key, STRINGS_BUILD.get(key, STRINGS_RACE.get(key, [key, key])))
 	return str(entry[0 if desc_language() == "th" else 1])
 
 
@@ -1403,7 +1451,7 @@ static func readable_disabled(button: Button, color: Color = HUB_INK) -> void:
 
 
 static func error_text(reason: String) -> String:
-	return t("err_" + reason) if STRINGS.has("err_" + reason) or STRINGS_RACE.has("err_" + reason) else t("err_unknown")
+	return t("err_" + reason) if STRINGS.has("err_" + reason) or STRINGS_BUILD.has("err_" + reason) or STRINGS_RACE.has("err_" + reason) else t("err_unknown")
 
 
 static func slot_name(slot_id: String) -> String:
@@ -1669,6 +1717,85 @@ const STRINGS_HUB_LOOK := {
 const FONT_SQUAD_HUD_PIN := 16  ## the "PIN" tab on a pinned squad card
 
 # Small shared words that used to live in the race table (kept: the boss set lines and the pin badge use them).
+## The Build tab (client/build_tab.gd, build system step 3): its own table, read by t() after STRINGS.
+const STRINGS_BUILD := {
+	# Build tab (client/build_tab.gd): the card's round tree, 4 skills and their runes (build system step 3)
+	"tab_build": ["สกิล", "Build"],
+	"build_view_tree": ["ต้นไม้", "Tree"],
+	"build_view_skills": ["สกิล + รูน", "Skills"],
+	"build_points": ["แต้มเหลือ %d / %d", "Points left %d / %d"],
+	"build_ink": ["Ink %d / %d", "Ink %d / %d"],
+	"build_level": ["เลเวล %d", "Lv %d"],
+	"build_reset": ["รีเซ็ต", "Reset"],
+	"build_reset_done": ["คืนแต้มต้นไม้ทั้งหมดแล้ว", "All tree points refunded"],
+	"build_reset_confirm": ["กดอีกครั้งเพื่อคืนแต้มทั้งหมด", "Tap again to refund every point"],
+	"build_allocate": ["ลงแต้ม (%d)", "Allocate (%d)"],
+	"build_refund": ["คืนแต้ม", "Refund"],
+	"build_fit": ["ทั้งต้น", "Whole"],
+	"build_tap_node": ["แตะโหนดเพื่อดูรายละเอียด · ลากเพื่อเลื่อน · สองนิ้ว/ล้อเมาส์เพื่อซูม", "Tap a node for details · drag to move · pinch or scroll to zoom"],
+	"build_allocated": ["ลงแต้มแล้ว", "Allocated"],
+	"build_cost": ["ต้องใช้ %d แต้ม", "Costs %d points"],
+	"build_cost_one": ["ต้องใช้ 1 แต้ม", "Costs 1 point"],
+	"build_kind_start": ["จุดเริ่มของการ์ด", "Card start"],
+	"build_kind_small": ["โหนดเล็ก", "Small node"],
+	"build_kind_travel": ["ทางเดิน", "Path node"],
+	"build_kind_notable": ["โหนดเด่น", "Notable"],
+	"build_kind_confluence": ["Confluence", "Confluence"],
+	"build_kind_keystone": ["คีย์สโตน", "Keystone"],
+	"build_kind_socket": ["ช่อง Inkstone", "Inkstone socket"],
+	"build_needs_axes": ["ต้องมีแต้มแกน: %s", "Needs axis points: %s"],
+	"build_no_alloc_start": ["จุดเริ่มของการ์ดนี้ ได้ฟรีเสมอ", "This card's start: always yours"],
+	"build_no_alloc_other_start": ["จุดเริ่มของการ์ดอื่น ผ่านไม่ได้", "Another card's start: a wall"],
+	"build_no_alloc_unreachable": ["ไปไม่ถึงจากจุดเริ่มของการ์ดนี้", "Not reachable from this card's start"],
+	"build_no_alloc_points": ["แต้มไม่พอ: ต้องใช้ %d เหลือ %d (เลเวลสูงขึ้นได้แต้มเพิ่ม)", "Not enough points: needs %d, %d left (levels give more)"],
+	"build_no_refund_disconnects": ["คืนไม่ได้: อีก %d โหนดจะหลุดจากจุดเริ่ม", "Can't refund: %d other nodes would lose their link"],
+	"build_no_refund_skill_attr": ["คืนไม่ได้: สกิล %s ต้องใช้ %s %d", "Can't refund: %s needs %s %d"],
+	"build_no_refund_rune_attr": ["คืนไม่ได้: รูน %s ต้องใช้ %s %d", "Can't refund: %s needs %s %d"],
+	"build_no_refund_extra_rune": ["คืนไม่ได้: ถอดรูนช่องที่ 4 ของ %s ก่อน", "Can't refund: take the 4th rune off %s first"],
+	"build_attr_weight": ["Weight", "Weight"],
+	"build_attr_wit": ["Wit", "Wit"],
+	"build_attr_heart": ["Heart", "Heart"],
+	"build_attr_flick": ["Flick", "Flick"],
+	"build_slot_empty": ["ว่าง", "Empty"],
+	"build_choose_skill": ["เลือกสกิล", "Choose skill"],
+	"build_change_skill": ["เปลี่ยน", "Change"],
+	"build_remove": ["ถอด", "Remove"],
+	"build_preview": ["ดูเอฟเฟกต์", "Preview"],
+	"build_choose": ["เลือก", "Choose"],
+	"build_close": ["ปิด", "Close"],
+	"build_pick_skill_title": ["เลือกสกิล (ช่อง %d)", "Choose a skill (slot %d)"],
+	"build_pick_rune_title": ["รูนของ %s (ช่อง %d)", "Rune for %s (socket %d)"],
+	"build_skills_hint": ["แตะสกิลหรือช่องรูน · สกิล 4 ช่อง รูนช่องละ 3", "Tap a skill or a rune socket · 4 skills, 3 runes each"],
+	"build_no_skill": ["ยังไม่มีสกิล: ฮีโร่จะตีธรรมดาอย่างเดียว", "No skill yet: the hero only uses basic attacks"],
+	"build_socket_locked": ["เปิดที่เลเวล %d", "Opens at Lv %d"],
+	"build_needs_weapon": ["ต้องถืออาวุธแบบ %s", "Needs a %s weapon"],
+	"build_needs_attr": ["ต้องมี %s %d (มี %d)", "Needs %s %d (have %d)"],
+	"build_skill_chosen": ["เลือกไว้แล้ว", "Already chosen"],
+	"build_skill_full": ["สกิลเต็ม %d ช่อง", "All %d skill slots are full"],
+	"build_rune_chosen": ["ใส่ไว้แล้ว", "Already socketed"],
+	"build_rune_category": ["มีรูนหมวด %s แล้ว (หมวดละ 1)", "Already has a %s rune (one per type)"],
+	"build_rune_sockets": ["ช่องรูนเต็ม (%d)", "No free socket (%d)"],
+	"build_rune_kit": ["ต้องถืออาวุธ %s", "Needs a %s weapon"],
+	"build_rune_tags": ["ใส่กับสกิลนี้ไม่ได้: ต้องเป็น %s", "Doesn't fit this skill: needs %s"],
+	"build_rune_legend": ["Legend: ต้องมี %s %d", "Legend: needs %s %d"],
+	"build_rune_ink": ["Ink ไม่พอ: ต้องใช้ %d เหลือ %d", "Not enough Ink: needs %d, %d left"],
+	"build_rune_line": ["%s · Ink %d · ขั้น %s", "%s · Ink %d · Tier %s"],
+	"build_rune_tier_need": ["ขั้น II: %s 15 · ขั้น III: %s 35 (และเลเวล 12 / 28)", "Tier II: %s 15 · Tier III: %s 35 (and Lv 12 / 28)"],
+	"build_rune_legend_need": ["Legend: %s 30 + %s 15", "Legend: %s 30 + %s 15"],
+	"build_cat_shape": ["รูปร่าง", "Shape"],
+	"build_cat_element": ["ธาตุ", "Element"],
+	"build_cat_power": ["พลัง", "Power"],
+	"build_cat_tempo": ["จังหวะ", "Tempo"],
+	"build_cat_affliction": ["สถานะ", "Affliction"],
+	"build_cat_ward": ["ป้องกัน", "Ward"],
+	"build_cat_trigger": ["ทริกเกอร์", "Trigger"],
+	"build_skill_line": ["คูลดาวน์ %s วิ · %s", "Cooldown %s s · %s"],
+	"build_requires_none": ["ทุกอาวุธ", "Any weapon"],
+	"build_requires_weapon": ["ปรับตามอาวุธ", "Adapts to the weapon"],
+	"build_saved": ["บันทึกบิลด์แล้ว", "Build saved"],
+	"err_invalid_build": ["บิลด์นี้ผิดกติกา", "That build breaks a rule"],
+}
+
 const STRINGS_RACE := {
 	"set_line": ["%s %d/%d", "%s %d/%d"],
 	"set_step": ["%d ชิ้น %s [%s, %s]: %s", "%d pcs %s [%s, %s]: %s"],

@@ -27,6 +27,7 @@ const Repair := preload("res://logic/repair.gd")
 const Camp := preload("res://logic/camp.gd")
 const SlotCell := preload("res://client/hub_item_cell.gd")
 const HubItemDetails := preload("res://client/hub_item_details.gd")
+const BuildTab := preload("res://client/build_tab.gd")  ## the Build tab: round tree, 4 skills, runes, VFX preview
 
 signal closed()
 signal settings_pressed()
@@ -37,7 +38,7 @@ signal changed()  ## the profile changed (the hub refreshes gold / cards)
 signal tutorial_event(event: Dictionary)  ## design/gdd/tutorial.md done_on events: tab_open
 
 ## (request: Dictionary) -> Dictionary, may be a coroutine (the hub's _send). Unset: commands go nowhere.
-const TABS: Array[String] = ["equipment", "outfit"]  ## the bookmarks (the old Skills tab went with the old skill tree, Boss 2026-12-06)
+const TABS: Array[String] = ["equipment", "outfit", "build"]  ## the bookmarks (build = the new build system's tree / skills / runes, step 3)
 var send: Callable
 ## (text: String) -> void: a short status line (the hub's toast).
 var notify: Callable
@@ -97,6 +98,7 @@ var _store_scroll: ScrollContainer
 var _store_grid: GridContainer
 var _store_cells: Array = []
 var _hint: Label
+var _build_tab: BuildTab
 
 
 # ================================================================== build
@@ -119,7 +121,7 @@ func _ready() -> void:
 	resized.connect(_layout)
 	visibility_changed.connect(func() -> void:
 		if _portrait != null:
-			_portrait.set_render_mode(CardPortrait.Mode.LIVE if is_visible_in_tree() else CardPortrait.Mode.ONCE))
+			_portrait.set_render_mode(CardPortrait.Mode.LIVE if is_visible_in_tree() and _tab == "equipment" else CardPortrait.Mode.ONCE))
 	_layout()
 
 
@@ -261,6 +263,12 @@ func _build_panel() -> void:
 	_other_button.text = CardTokens.t("open_editor")
 	_other_button.pressed.connect(func() -> void: outfit_requested.emit(card))
 	_other_page.add_child(_other_button)
+	_build_tab = BuildTab.new()
+	_build_tab.name = "BuildPage"
+	_build_tab.visible = false
+	_build_tab.run = _run
+	_build_tab.say = _say
+	_panel.add_child(_build_tab)
 
 
 func _build_detail() -> void:
@@ -309,6 +317,8 @@ func select_tab(tab: String) -> void:
 		return
 	_tab = tab
 	_refresh_tabs()
+	if tab == "build":
+		_build_tab.refresh()
 	tutorial_event.emit({"event": "tab_open", "tab": tab})
 
 
@@ -335,6 +345,8 @@ func _show_card(class_id: String) -> void:
 	_scene_back.set_feet(CardTokens.PORTRAIT_STAGE_BOTTOM)
 	_portrait.set_idle_variants(not reduced_motion)  # idle variants (Boss 2026-11-12), off for reduced motion
 	_portrait.set_render_mode(CardPortrait.Mode.LIVE)
+	if _build_tab != null:
+		_build_tab.open_card(class_id)
 	_layout()
 
 
@@ -439,6 +451,7 @@ func _layout() -> void:
 	_place_hint_strip()
 	_layout_equipment(pw, ph)
 	_layout_other(pw, ph)
+	_layout_build(pw, ph)
 	_refresh_tabs()
 
 
@@ -538,6 +551,17 @@ func _layout_other(pw: float, ph: float) -> void:
 	CardTokens.hub_text(_other_button, CardTokens.FONT_CHAR_BUTTON, CardTokens.HUB_INK, s)
 
 
+## The Build tab fills the panel's inner area (same margins as the Equipment page).
+func _layout_build(pw: float, ph: float) -> void:
+	var s := _s
+	var inner := Rect2(CardTokens.CHAR_CONTENT.position.x * s, CardTokens.CHAR_CONTENT.position.y * s, pw - (CardTokens.CHAR_CONTENT.position.x + CardTokens.CHAR_CONTENT.size.x) * s, ph - (CardTokens.CHAR_CONTENT.position.y + CardTokens.CHAR_CONTENT.size.y) * s)
+	if _phone:  # phones: use the board right up to its carved frame (the tree needs every pixel)
+		var frame := CarvedLook.board_frame(s) * 1.6
+		var top: float = (_tabs["equipment"] as Button).size.y + 4.0 * s
+		inner = Rect2(frame, top, pw - frame * 2.0, ph - top - frame)
+	_build_tab.layout_in(inner, s, _phone)
+
+
 func _refresh_tabs() -> void:
 	var s := _s
 	var sy := _panel.size.y / CardTokens.CHAR_PANEL_ART.y
@@ -555,7 +579,9 @@ func _refresh_tabs() -> void:
 	CardTokens.panel(_underline, CardTokens.hub_line(CardTokens.HUB_INK))
 	_equip_page.visible = _tab == "equipment"
 	_other_page.visible = _tab == "outfit"
-	var hint := CarvedLook.hint_text(CardTokens.t("char_hint_touch"), CarvedLook.touch_hints(size))
+	_build_tab.visible = _tab == "build"
+	_portrait.set_render_mode(CardPortrait.Mode.LIVE if _tab == "equipment" and is_visible_in_tree() else CardPortrait.Mode.ONCE)
+	var hint := CarvedLook.hint_text(CardTokens.t("build_tap_node" if _tab == "build" else "char_hint_touch"), CarvedLook.touch_hints(size))
 	if _hint.text != hint:
 		_hint.text = hint
 		CardTokens.hub_fit(_hint, hint, CardTokens.FONT_HUB_HINT, _hint.size.x - CarvedLook.HINT_PAD * 2.0 * s, CardTokens.HUB_INK, s, 0, "medium")

@@ -504,3 +504,29 @@ static func ink_cap(b: Dictionary, _class_id: String, level: int, _weapon: Strin
 		if str(m.get("stat", "")) == "ink":
 			cap += int(m.get("value", 0))
 	return cap
+
+
+## The build cut down until problems() is empty for this level and weapon: tiers lowered, skills the weapon or the
+## attributes no longer allow dropped, then runes re-added one by one in order while each still fits (sockets, one per
+## category, fit, Legend attributes, Ink). Used when a change removes support (tree reset) so the rest is kept.
+static func trimmed(b: Dictionary, class_id: String, level: int, weapon: String) -> Dictionary:
+	var out := fit_tiers(canonical(b), level)
+	var attrs := attributes(out["nodes"])
+	var max_s := int(flags_of(out["nodes"]).get("max_skills", MAX_SKILLS))
+	var skills: Array = []
+	for s in out["skills"]:
+		if skills.size() >= max_s or content().skills.get(str(s["id"]), {}).is_empty() or not weapon_problem(weapon, str(s["id"])).is_empty():
+			continue
+		var ok := true
+		var d: Dictionary = content().skills[str(s["id"])]
+		for a in d.get("attr_req", {}):
+			if int(attrs.get(a, 0)) < int(d["attr_req"][a]):
+				ok = false
+		if ok:
+			skills.append({"id": str(s["id"]), "runes": s["runes"]})
+	var result := {"nodes": out["nodes"], "skills": skills.map(func(s): return {"id": s["id"], "runes": []})}
+	for i in skills.size():
+		for r in skills[i]["runes"]:
+			if rune_problem(result, class_id, level, weapon, i, str(r["id"])).is_empty():
+				result["skills"][i]["runes"].append({"id": str(r["id"]), "tier": int(r["tier"])})
+	return result
