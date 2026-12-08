@@ -1,22 +1,35 @@
 {
-	"_comment": "DRAFT monster defensive profiles for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game (live monsters still use data/combat/combat.json stats). A monster's profile = band reference x family x rank x the monster's own override: def / mdef multiply (mul_def, mul_mdef); crit_resist, crit_guard, damage_reduction, status_resist ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). bands.<id> = the AVERAGE boss of that gear band (what a balanced build is measured on). favours = which pure build should win against that boss (pen / crit / magic / hybrid / none); tests/test_build_balance.gd checks it. attack = the band BOSS's attacking stats against players (same formula: monster PEN vs player DEF, monster crit_rate - player crit_guard = crit chance, monster crit_damage (on top of the 150 base) - player crit_resist); ranks lower it with add_attack_crit_rate / add_attack_crit_damage (normals and elites crit less). Boss crit_guard rises band to band (10 / 20 / 30 / 40): a crit build needs more crit_rate in later bands to stay at 100%. All numbers placeholders until the Boss plays.",
-	"version": 1,
+	"_comment": "DRAFT monster defensive profiles for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game (live monsters still use data/combat/combat.json stats). A monster's profile = the boss CURVE at its band's level (curve block, Boss 2026-12-08) x family x rank x the monster's own override: def / mdef / crit_resist / crit_guard multiply (mul_*); crit_resist, crit_guard, damage_reduction, status_resist may also ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). bands.<id> = the AVERAGE boss of that gear band (what a balanced build is measured on). favours = which pure build should win against that boss (pen / crit / magic / hybrid / none); tests/test_build_balance.gd checks it. attack = the band BOSS's attacking stats against players (same formula: monster PEN vs player DEF, monster crit_rate - player crit_guard = crit chance, monster crit_damage (on top of the 150 base) - player crit_resist); ranks lower it with add_attack_crit_rate / add_attack_crit_damage (normals and elites crit less). Boss DEF / crit_guard / crit_resist follow the curve (Lv1 100 / 10 / 10, Lv50 811 / 302 / 441): gear tiers keep both builds at x3.1. All numbers placeholders until the Boss plays.",
+	"version": 2,
+	"curve": {
+		"_comment": "THE BOSS CURVE (Boss 2026-12-08): the AVERAGE boss's defences at monster level L (1..50); g(L) = (DEF(L) + pen_margin) / (DEF(1) + pen_margin) is the gear factor. DEF = MDEF = def_lv1 + def_per_level x (L - 1). crit_guard = guard_need x g + guard_offset (= the crit_rate stat a keen build needs, + base 5 - 100 - 10 margin), crit_resist = resist_need x g + resist_offset (= the crit_damage a keen build needs on top of the 150 base, + 150 - 310). At those numbers a full pierce set (PEN = DEF + 180) and a full keen set both hit x target_a (tests/test_item_slots.gd proves it with damage.gd at every level). Ranks scale ALL FOUR (normal 0.8, elite 0.9, boss 1.0).",
+		"def_lv1": 100,
+		"def_per_level": 14.5,
+		"pen_margin": 180,
+		"guard_need": 115,
+		"guard_offset": -105,
+		"resist_need": 170,
+		"resist_offset": -160,
+		"target_a": 3.1,
+		"levels": {"min": 1, "max": 50}
+	},
 	"bands": {
-		"band1": {"def": 100, "mdef": 100, "crit_resist": 10, "crit_guard": 10, "damage_reduction": 5, "status_resist": 10, "attack": {"pen": 20, "mpen": 20, "crit_rate": 10, "crit_damage": 20}},
-		"band2": {"def": 220, "mdef": 220, "crit_resist": 20, "crit_guard": 20, "damage_reduction": 10, "status_resist": 15, "attack": {"pen": 30, "mpen": 30, "crit_rate": 15, "crit_damage": 30}},
-		"band3": {"def": 360, "mdef": 360, "crit_resist": 30, "crit_guard": 30, "damage_reduction": 10, "status_resist": 20, "attack": {"pen": 40, "mpen": 40, "crit_rate": 20, "crit_damage": 40}},
-		"band4": {"def": 520, "mdef": 520, "crit_resist": 40, "crit_guard": 40, "damage_reduction": 15, "status_resist": 25, "attack": {"pen": 50, "mpen": 50, "crit_rate": 25, "crit_damage": 50}}
+		"_comment": "Each zone's monster level (its gear level) + the non-curve stats of its average boss (damage_reduction, status_resist) and its boss's attack against players.",
+		"band1": {"level": 1, "damage_reduction": 5, "status_resist": 10, "attack": {"pen": 20, "mpen": 20, "crit_rate": 10, "crit_damage": 20}},
+		"band2": {"level": 15, "damage_reduction": 10, "status_resist": 15, "attack": {"pen": 30, "mpen": 30, "crit_rate": 15, "crit_damage": 30}},
+		"band3": {"level": 20, "damage_reduction": 10, "status_resist": 20, "attack": {"pen": 40, "mpen": 40, "crit_rate": 20, "crit_damage": 40}},
+		"band4": {"level": 30, "damage_reduction": 15, "status_resist": 25, "attack": {"pen": 50, "mpen": 50, "crit_rate": 25, "crit_damage": 50}}
 	},
 	"ranks": {
-		"normal": {"mul_def": 0.6, "mul_mdef": 0.6, "add_crit_resist": -10, "add_crit_guard": -10, "add_damage_reduction": -5, "add_status_resist": -10, "add_attack_crit_rate": -10, "add_attack_crit_damage": -20},
-		"elite": {"mul_def": 0.85, "mul_mdef": 0.85, "add_crit_resist": 0, "add_crit_guard": -5, "add_damage_reduction": 0, "add_status_resist": 0, "add_attack_crit_rate": -5, "add_attack_crit_damage": -10},
-		"boss": {"mul_def": 1.0, "mul_mdef": 1.0, "add_crit_resist": 0, "add_crit_guard": 0, "add_damage_reduction": 0, "add_status_resist": 10, "add_attack_crit_rate": 0, "add_attack_crit_damage": 0}
+		"normal": {"mul_def": 0.8, "mul_mdef": 0.8, "mul_crit_resist": 0.8, "mul_crit_guard": 0.8, "add_damage_reduction": -5, "add_status_resist": -10, "add_attack_crit_rate": -10, "add_attack_crit_damage": -20},
+		"elite": {"mul_def": 0.9, "mul_mdef": 0.9, "mul_crit_resist": 0.9, "mul_crit_guard": 0.9, "add_damage_reduction": 0, "add_status_resist": 0, "add_attack_crit_rate": -5, "add_attack_crit_damage": -10},
+		"boss": {"mul_def": 1.0, "mul_mdef": 1.0, "mul_crit_resist": 1.0, "mul_crit_guard": 1.0, "add_damage_reduction": 0, "add_status_resist": 10, "add_attack_crit_rate": 0, "add_attack_crit_damage": 0}
 	},
 	"families": {
 		"goblin": {"band": "band1", "zone": "goblin_base", "note": "Scrappy and even: no wall, no weakness. The tutorial family.", "mul_def": 1.0, "mul_mdef": 1.0, "element_resist": {}},
 		"mummy": {"band": "band2", "zone": "pyramid", "note": "Wrapped dead: dry linen burns (fire weakness), cold does little; the two bosses are opposite walls (pair fight).", "mul_def": 1.0, "mul_mdef": 1.0, "element_resist": {"fire": -25, "frost": 20, "blight": 30}},
-		"orc": {"band": "band3", "zone": "orc_camp", "note": "Plate and hide: high DEF AND MDEF, but no crit protection at all (crits find the gaps).", "mul_def": 1.0, "mul_mdef": 1.0, "add_crit_resist": -10, "element_resist": {"blight": 20, "storm": -15}},
-		"grove": {"band": "band4", "zone": "elder_tree", "note": "Living bark: lower DEF/MDEF but very crit-proof (no weak points); fire weakness, blight-proof.", "mul_def": 0.9, "mul_mdef": 0.9, "add_crit_resist": 20, "add_crit_guard": 10, "element_resist": {"fire": -20, "blight": 40, "frost": 15}}
+		"orc": {"band": "band3", "zone": "orc_camp", "note": "Plate and hide: high DEF AND MDEF, but no crit protection at all (crits find the gaps).", "mul_def": 1.0, "mul_mdef": 1.0, "mul_crit_resist": 0.85, "element_resist": {"blight": 20, "storm": -15}},
+		"grove": {"band": "band4", "zone": "elder_tree", "note": "Living bark: lower DEF/MDEF but very crit-proof (crit_resist x1.25; guard stays beatable); fire weakness, blight-proof.", "mul_def": 0.9, "mul_mdef": 0.9, "mul_crit_resist": 1.25, "element_resist": {"fire": -20, "blight": 40, "frost": 15}}
 	},
 	"monsters": {
 		"goblin": {"family": "goblin", "rank": "normal"},
@@ -33,7 +46,7 @@
 		"orc_grunt": {"family": "orc", "rank": "normal"},
 		"orc_archer": {"family": "orc", "rank": "normal", "mul_def": 0.85},
 		"orc_mage": {"family": "orc", "rank": "normal", "mul_def": 0.85, "mul_mdef": 1.2},
-		"orc_warlock": {"family": "orc", "rank": "boss", "mul_def": 1.3, "mul_mdef": 1.3, "add_crit_resist": -20, "add_crit_guard": -30, "favours": "crit", "note": "Armoured warlord: PEN and MPEN both struggle, crits ignore the plate."},
+		"orc_warlock": {"family": "orc", "rank": "boss", "mul_def": 1.3, "mul_mdef": 1.3, "mul_crit_resist": 0, "mul_crit_guard": 0, "favours": "crit", "note": "Armoured warlord: PEN and MPEN both struggle, no crit cover at all (crit_guard / crit_resist 0): crits ignore the plate."},
 		"grove_sapling": {"family": "grove", "rank": "normal"},
 		"grove_guardian": {"family": "grove", "rank": "elite", "mul_def": 1.2},
 		"grove_warden": {"family": "grove", "rank": "boss", "favours": "pen", "note": "Crit-proof bark (crit_resist / crit_guard high): PEN (or MPEN) builds win."}

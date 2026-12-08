@@ -80,6 +80,10 @@ damage_reduction. Player defence stats are therefore the same list.
 
 ## 3. Items (`data/build/item_stats.json`)
 
+> **Superseded 2026-12-08 by `item_slots_v1.md`** (slot layout v1: beat lines only on the 8 jewellery pieces, one per
+> piece, values by item level 1-50 on the boss curve; no weapon edge implicit; no path points). The band tables below are
+> history.
+
 Gear bands follow the zones (gear level = catalog `req_level`): band1 goblin_base (1), band2 pyramid (15), band3
 orc_camp (20), band4 elder_tree (30, not built). Values = epic mid roll; a roll is mid x (1 +- 15%) x rarity roll_mul
 (normal 0.85 / rare 0.95 / epic 1.0 / legendary 1.1); substats per rarity 1/2/3/4.
@@ -182,6 +186,10 @@ Values are re-rolled to the band's mid roll of the new stat at the item's tier/l
 refine levels); no item becomes useless (each maps to a real line).
 
 ## 4. Monster defences (`data/build/monster_defense.json`)
+
+> **Superseded 2026-12-08 by the boss CURVE** (`monster_defense.json curve`, `item_slots_v1.md` 1 and 4): DEF 100 + 14.5
+> (L - 1), crit_guard / crit_resist by the gear factor, ranks x0.8 / x0.9 on all four. Section 5 tables below predate it;
+> current numbers: `tools/balance/build_balance.gd`.
 
 Profile = band average x family x rank x monster override (def/mdef multiply; crit_resist, crit_guard,
 damage_reduction, status_resist add). Ranks: normal (x0.6 DEF/MDEF, -10 crit_resist, -5 guard, -5 DR, -10 status),

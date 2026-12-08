@@ -40,12 +40,12 @@
 		"heart": {"heal_inc": 0.001, "def": 0.2, "status_resist": 0.05}
 	},
 	"gear": {
-		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). EDGES (Boss 2026-12-03): every item is pierce XOR keen, so a hero's gear is ONE edge: profile pierce = PEN lines, keen = crit lines, keen_undercapped = a keen hero who spent most crit_rate lines on crit_damage (the Build Lab probe: crit chance under 100% must collapse), support = a pierce partner kit. A profile mixing PEN-type and crit-type lines is a load error. The weapon's main + implicit is added by the sim: physical family -> ATK main, focus -> MATK main; implicit by the profile's edge (item_stats.edges.weapon_implicit: pierce -> PEN / MPEN, keen -> crit_rate). `pen` lines become MPEN on a focus (the set follows the weapon). Hybrid heroes (Tempered Ink) wear plain physical gear of their edge: Tempered Ink converts ATK/PEN to MATK/MPEN. defence = the light lines every hero wears; support adds tank lines at half.",
+		"_comment": "Gear profiles = lines of data/build/item_stats.json (epic mid rolls at the scenario's band; balance_check.gd budget). EDGES (Boss 2026-12-03): every item is pierce XOR keen, so a hero's gear is ONE edge: profile pierce = PEN lines, keen = crit lines, keen_undercapped = a keen hero who spent most crit_rate lines on crit_damage (the Build Lab probe: crit chance under 100% must collapse), support = a pierce partner kit. A profile mixing PEN-type and crit-type lines is a load error. Slot layout v1 (Boss 2026-12-08): beat lines are the 8 jewellery mains (pierce = 8 PEN, keen = 4 crit_rate + 4 crit_damage, keen_undercapped = the 2 forced crit_rate earrings + 6 crit_damage, support = 8 PEN (every jewellery main is a beat line) + armour HP); the weapon main (physical -> ATK, focus -> MATK) is added by the sim; the 10% tree share comes from the build's real tree nodes (pierce) or the curve's crit tree share (keen, stand-in until the Phase 1 tree has enough crit nodes). `pen` lines become MPEN on a focus (the set follows the weapon). Hybrid heroes (Tempered Ink) wear plain physical gear of their edge: Tempered Ink converts ATK/PEN to MATK/MPEN. defence = the light lines every hero wears; support adds tank lines at half.",
 		"profiles": {
-			"pierce": {"pen": {"main": 6, "sub": 12}},
-			"keen": {"crit_rate": {"main": 3, "sub": 6}, "crit_damage": {"main": 3, "sub": 6}},
-			"keen_undercapped": {"crit_rate": {"main": 1, "sub": 2}, "crit_damage": {"main": 5, "sub": 10}},
-			"support": {"pen": {"main": 3, "sub": 6}, "max_hp": {"main": 1, "sub": 3}}
+			"pierce": {"pen": {"main": 8}},
+			"keen": {"crit_rate": {"main": 4}, "crit_damage": {"main": 4}},
+			"keen_undercapped": {"crit_rate": {"main": 2}, "crit_damage": {"main": 6}},
+			"support": {"pen": {"main": 8}, "max_hp": {"main": 1, "sub": 3}}
 		},
 		"defence": {"def": {"main": 1, "sub": 2}, "mdef": {"main": 1, "sub": 2}, "max_hp": {"main": 1, "sub": 2}},
 		"tank": {"def": {"main": 2, "sub": 4}, "mdef": {"main": 1, "sub": 2}, "max_hp": {"main": 1, "sub": 2}, "crit_resist": {"main": 1, "sub": 1}, "crit_guard": {"main": 1, "sub": 1}}

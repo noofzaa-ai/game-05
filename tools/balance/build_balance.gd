@@ -35,8 +35,16 @@ func _init() -> void:
 		var cc := ""
 		for n in Balance.BUILDS:
 			cc += "%s %d%% " % [n, b["crit_chance"][n]]
-		print("%s guard %d: %s| crit_dmg_only x%.2f (%d%%) | under-capped keen (half the crit_rate lines -> crit_damage) x%.2f (%d%%)" % [
-			b["band"], b["boss_guard"], cc, v["crit_dmg_only"]["ratio"], v["crit_dmg_only"]["chance"], v["crit_half_rate"]["ratio"], v["crit_half_rate"]["chance"]])
+		print("%s guard %d: %s| flex all on crit_damage %s x%.2f (%d%%) | flex all on crit_rate %s x%.2f (%d%%) | one piece off %s x%.2f (%d%%)" % [
+			b["band"], b["boss_guard"], cc, v["max_damage"]["split"], v["max_damage"]["ratio"], v["max_damage"]["chance"],
+			v["max_rate"]["split"], v["max_rate"]["ratio"], v["max_rate"]["chance"], v["one_off"]["split"], v["one_off"]["ratio"], v["one_off"]["chance"]])
+	print("== THE CURVE (Boss 2026-12-08): A of a full pierce / keen set (90% gear + 10% tree) on the curve's boss / elite / normal")
+	for lv in [1, 10, 15, 20, 30, 40, 50]:
+		var c := Balance.curve_check(items["items"], monsters["monsters"], data.damage_rules(), float(lv))
+		print("Lv%-2d DEF %.0f guard %.0f resist %.0f | PEN %.0f, crit_rate %.0f, crit_damage +%.0f | boss pierce x%.2f keen x%.2f (%d%%) | elite x%.2f / x%.2f | normal x%.2f / x%.2f" % [
+			lv, c["boss"]["target"]["def"], c["boss"]["target"]["crit_guard"], c["boss"]["target"]["crit_resist"], c["stats"]["pierce"]["pen"],
+			c["stats"]["keen"]["crit_rate"], c["stats"]["keen"]["crit_damage"], c["boss"]["pierce_a"], c["boss"]["keen_a"], c["boss"]["keen_chance"],
+			c["elite"]["pierce_a"], c["elite"]["keen_a"], c["normal"]["pierce_a"], c["normal"]["keen_a"]])
 	print("== bosses (ratio vs pure PEN; favours = intended winner; crit build rate - boss guard = chance)")
 	for id in r["bosses"]:
 		var x: Dictionary = r["bosses"][id]

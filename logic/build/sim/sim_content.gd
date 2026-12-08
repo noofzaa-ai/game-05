@@ -322,23 +322,26 @@ func attribute_mods(attrs: Dictionary) -> Array:
 	return out
 
 
-## The hero's gear block at band index `band`: weapon main (ATK, MATK on a focus) + the implicit of the profile's EDGE
-## (item_stats.edges.weapon_implicit) + the profile's lines + the light defence lines (epic mid rolls,
-## data/build/item_stats.json). One edge per hero (Boss 2026-12-03): pierce / keen / support (a pierce kit). PEN lines
-## follow the weapon's set (MPEN on a focus).
+## The hero's gear block at band index `band` (slot layout v1, Boss 2026-12-08; data/build/item_stats.json): weapon
+## main (ATK, MATK on a focus) + the profile's lines + the light defence lines.
+## Beat lines are jewellery mains (fixed by level); one edge per hero: pierce / keen / support (a pierce kit). PEN
+## lines follow the weapon's set (MPEN on a focus). Tree share: pierce builds get it from their real tree nodes (the
+## might / arcana PEN nodes); keen builds get the curve's 10% crit share here (item_stats.budget.tree_share), a stand-in
+## until the Phase 1 tree carries enough crit_rate / crit_damage nodes to reach it on its own.
 func gear_sheet(profile: String, weapon: String, band: int) -> Dictionary:
 	var g: Dictionary = rules["gear"]
 	if not g["profiles"].has(profile):
 		profile = "pierce"
 	var lines: Dictionary = (g["profiles"][profile] as Dictionary).duplicate(true)
 	var focus := FOCUS_WEAPONS.has(weapon)
-	var set := "magic" if focus else "physical"
 	var edge := profile_edge(profile)
 	var out := {}
 	var add := func(stat: String, v: float): out[stat] = float(out.get(stat, 0.0)) + v
 	add.call("matk" if focus else "atk", Tables.value(items, "matk" if focus else "atk", "main", band))
-	var imp := str(items["edges"]["weapon_implicit"][edge][set])
-	add.call(imp, Tables.value(items, imp, "implicit", band))
+	if edge == "keen":
+		var level := float(Tables.band_level(items, band))
+		for st in ["crit_rate", "crit_damage"]:
+			add.call(st, Tables.tree_share_at(items, st, level))
 	for stat in lines:
 		var st := str(stat)
 		if focus and st == "pen":
