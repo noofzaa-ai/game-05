@@ -32,7 +32,7 @@ func run(ctx) -> void:
 	ctx.check("old save: card levels and XP are kept (tree points dropped, levels stay)",
 		int(deck["cards"]["greatsword"]["progress"]["level"]) == 18 and int(deck["cards"]["greatsword"]["progress"]["xp"]) == 40
 		and int(deck["cards"]["longbow"]["progress"]["level"]) == 7 and int(deck["cards"]["magic"]["progress"]["level"]) == 12)
-	ctx.check("old save: the 3-card squad keeps its first card", deck["squad"] == ["greatsword"])
+	ctx.check("old save: the 3-card squad keeps its first two cards (SQUAD_MAX 2, director 2026-12-08)", deck["squad"] == ["greatsword", "longbow"])
 	ctx.check("old save: gold and materials are kept", p.stash.gold == 12345 and p.stash.materials.hash() == _materials(raw))
 	ctx.check("old save: every item is kept (same instance ids, item ids, tiers, refine)", _items(p) == _items_raw(rules, camp, raw))
 	ctx.check("old save: a Viking-art longbow stays the same item (art is not a race)", _worn_id(p, "longbow", "weapon") == "race_viking_longbow_weapon")

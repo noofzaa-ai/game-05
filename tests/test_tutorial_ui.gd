@@ -139,7 +139,9 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 	ctx.check("no card shows a '?' medallion", hub.find_child("RacelessMark", true, false) == null)
 	ctx.check("the hub has no race synergy strip and no combo chip", hub.find_child("ComboPill", true, false) == null and not "_synergy" in hub)
 	hub._toggle_squad("greatsword")
-	ctx.check("another card swaps in (one on the field)", hub._squad() == ["greatsword"])
+	ctx.check("a second card joins (two on the field, director 2026-12-08)", hub._squad() == ["sword_shield", "greatsword"])
+	hub._toggle_squad("longbow")
+	ctx.check("a third card is refused while the tray is full (no swap at SQUAD_MAX 2)", hub._squad() == ["sword_shield", "greatsword"])
 	panel.queue_free()
 	hub.queue_free()
 	await tree.process_frame
