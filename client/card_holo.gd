@@ -8,6 +8,7 @@ const CardTokens := preload("res://client/card_tokens.gd")
 const SHADER := preload("res://client/card_holo.gdshader")
 
 var gold := false
+var silver := false
 var _material: ShaderMaterial
 var _sparkles: CPUParticles2D
 var _fade := 0.0
@@ -36,8 +37,8 @@ func _ready() -> void:
 	_material.shader = SHADER
 	material = _material
 	set_strength(strength_scale)
-	_material.set_shader_parameter("gold", gold)
-	_material.set_shader_parameter("foil_tint", CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.TEXT_LIGHT)
+	_material.set_shader_parameter("gold", gold or silver)
+	_material.set_shader_parameter("foil_tint", CardTokens.CARD_SILVER_LIGHT if silver else (CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.TEXT_LIGHT))
 	_sparkles = CPUParticles2D.new()
 	_sparkles.amount = CardTokens.HOLO_SPARKLES
 	_sparkles.lifetime = CardTokens.HOLO_SPARKLE_SECONDS
@@ -50,9 +51,10 @@ func _ready() -> void:
 	_sparkles.angular_velocity_min = -60.0
 	_sparkles.angular_velocity_max = 60.0
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color((CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR), 0.0))
-	ramp.set_color(1, Color((CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR), 0.0))
-	ramp.add_point(0.3, (CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR))
+	var sparkle := CardTokens.CARD_SILVER_LIGHT if silver else (CardTokens.BOSS_GOLD_LIGHT if gold else CardTokens.HOLO_SPARKLE_COLOR)
+	ramp.set_color(0, Color(sparkle, 0.0))
+	ramp.set_color(1, Color(sparkle, 0.0))
+	ramp.add_point(0.3, sparkle)
 	_sparkles.color_ramp = ramp
 	var star := GradientTexture2D.new()  # a soft round dot; cheap and needs no art
 	star.fill = GradientTexture2D.FILL_RADIAL

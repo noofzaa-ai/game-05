@@ -208,8 +208,84 @@ func _handbook(ctx, profile) -> void:
 	screen.setup(profile)
 	ctx.root.add_child(screen)
 	await ctx.process_frame
-	ctx.check("boss cards: handbook opens the five gold cards", screen.cards.size() == 5)
+	ctx.check("boss cards: handbook opens all gold and silver cards", screen.cards.size() == Cards.entries_all().size())
 	ctx.check("boss cards: owned vs missing", screen.cards.any(func(card): return not card.locked) and screen.cards.any(func(card): return card.locked))
 	screen.open_card(ID)
 	await ctx.process_frame
+	screen.queue_free()
+	await _silver_ui(ctx)
+
+func _silver_ui(ctx) -> void:
+	const T := preload("res://client/card_tokens.gd")
+	var f := F.make()
+	var p = f.profile
+	var weapon = p.loadout_of("sword_shield").item_at("weapon", 0)
+	var silver_id := "card_goblin"
+	p.boss_cards[silver_id] = 1
+	p.boss_cards[ID] = 1
+	Cards.socket(p, weapon, ID)
+	var screen = load("res://client/boss_cards_screen.gd").new()
+	screen.setup(p, weapon)
+	screen.size = Vector2(1280, 720)
+	ctx.root.add_child(screen)
+	await ctx.process_frame
+	screen._back()  # close the automatically selected first socket before inspecting zone visibility
+	var all: Dictionary = Cards.entries_all()
+	var monster_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items/monster_cards.json")).cards
+	var seen := {}
+	var grouped := true
+	var sorted := true
+	for zone_id in screen.ZONE_IDS:
+		screen.select_zone(zone_id)
+		var last_rank := -1
+		for id in screen.album_ids(zone_id):
+			grouped = grouped and str(all[id].zone) == zone_id and not seen.has(id)
+			seen[id] = true
+			var rank := 0 if str(all[id].tier) == "gold" else (1 if str(all[id].get("rank", "")) == "miniboss" else 2)
+			sorted = sorted and rank >= last_rank
+			last_rank = rank
+		for card in screen.cards:
+			grouped = grouped and card.visible == (str(all[card.boss_card_id].zone) == zone_id)
+	ctx.check("silver UI: every JSON monster card appears exactly once under its zone", grouped and monster_data.keys().all(func(id): return seen.has(id)) and seen.size() == all.size())
+	ctx.check("silver UI: each zone orders gold, mini-boss, normal", sorted)
+	var owned_ok := true
+	for card in screen.cards:
+		owned_ok = owned_ok and card.locked == (card.boss_card_id not in [ID, silver_id])
+		if card.locked:
+			owned_ok = owned_ok and card._name.text == "?" and card._frame.material == T.card_locked_material(card.card_tier == "silver")
+	ctx.check("silver UI: owned cards and missing silhouettes keep their own metal", owned_ok)
+	for pixels in [Vector2(1280, 720), Vector2(844, 390)]:
+		screen.size = pixels
+		if screen._detail != null: screen._back()
+		screen.select_zone("goblin_base")
+		screen._layout()
+		ctx.check("silver UI: album scroll and 44px zone targets at %s" % pixels, screen._scroll.size.y > 0 and screen._tabs.get_child(0).custom_minimum_size.y >= 44)
+		screen.open_card(silver_id)
+		ctx.check("silver UI: live silver foil at %s" % pixels, screen.detail_card.card_tier == "silver" and screen.detail_card.boss_foil.silver and not screen.detail_card.locked)
+	# Exercise the actual buttons through the same request -> logic -> refresh path as the hub.
+	screen.socket_requested.connect(func(item_id, id):
+		if item_id == weapon.id: Cards.socket(p, weapon, id))
+	screen.unsocket_requested.connect(func(item_id, id):
+		if item_id == weapon.id: Cards.unsocket(p, weapon, id))
+	screen._action.pressed.emit()
+	ctx.check("silver UI: socket button uses the next free weapon socket", weapon.cards == [ID, silver_id] and not p.boss_cards.has(silver_id))
+	screen.open_card(silver_id)
+	ctx.check("silver UI: remove action appears for socketed silver", screen._action.text == T.t("boss_unsocket") and not screen._action.disabled)
+	screen._action.pressed.emit()
+	ctx.check("silver UI: remove button returns the silver copy", weapon.cards == [ID] and int(p.boss_cards.get(silver_id, 0)) == 1)
+	for lang in ["th", "en"]:
+		T.language = lang
+		ctx.check("silver UI: localized normal and mini drop info " + lang, screen._drop_rate(monster_data[silver_id]) == T.t("card_drop_kill") % "0.2" and screen._drop_rate(monster_data["card_goblin_knight"]) == T.t("card_drop_kill") % "1")
+	T.language = "en"
+	screen.heading = T.t("boss_drop")
+	screen.open_card(silver_id)
+	ctx.check("silver UI: drop popup uses silver foil and burst", screen._burst.silver and screen.detail_card.boss_foil.silver)
+	screen.open_card(ID)
+	ctx.check("silver UI: gold popup retains gold foil and burst", not screen._burst.silver and not screen.detail_card.boss_foil.silver)
+	var gs = ctx.root.get_node("GameState")
+	var saved_loot: Dictionary = gs.run_loot.duplicate(true)
+	gs.run_loot = {}
+	gs.note_run_loot(0, {}, [], silver_id)
+	ctx.check("silver UI: kill-event card survives in the end-of-run display ledger", gs.run_loot.get("cards", {}).get(silver_id, 0) == 1)
+	gs.run_loot = saved_loot
 	screen.queue_free()

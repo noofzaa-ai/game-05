@@ -229,11 +229,15 @@ func journey_map_id(node: Dictionary) -> String:
 
 ## Adds a pick-up to run_loot (the summary's list): a "loot" event or a treasure / challenge reward. `items` are
 ## summaries ({"item_id", "tier", "slot"}) or Item objects.
-func note_run_loot(gold: int, materials: Dictionary, items: Array) -> void:
+func note_run_loot(gold: int, materials: Dictionary, items: Array, card: String = "") -> void:
 	# (stage_view may have written only "wave" into an empty run_loot first: fill the missing keys)
 	var blank := {"items": [], "gold": 0, "materials": {}, "wave": 1}
 	for key in blank:
 		if not run_loot.has(key): run_loot[key] = blank[key]
+	# Display ledger only; the simulation already granted the card into the profile.
+	if not card.is_empty() and preload("res://logic/boss_cards.gd").entries_all().has(card):
+		if not run_loot.has("cards"): run_loot["cards"] = {}
+		run_loot["cards"][card] = int(run_loot["cards"].get(card, 0)) + 1
 	run_loot["gold"] = int(run_loot["gold"]) + gold
 	for id in materials:
 		run_loot["materials"][id] = int(run_loot["materials"].get(id, 0)) + int(materials[id])
@@ -312,6 +316,7 @@ func attach_online_room(service, ticket: Dictionary):
 	remote_session.stage_changed.connect(_online_stage_ready)
 	if not remote_session.connect_room(service, ticket):
 		remote_session = null; return null
+	run_loot = {"items": [], "gold": 0, "materials": {}, "wave": 1}
 	return remote_session
 
 func _online_stage_ready() -> void:

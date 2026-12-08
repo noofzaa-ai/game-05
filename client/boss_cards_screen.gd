@@ -25,6 +25,34 @@ var _action: Button
 var _burst: Control
 var _labels: Array[Label] = []
 var _entries: Dictionary = {}
+const ZONE_IDS := ["goblin_base", "pyramid", "orc_camp", "elder_tree"]
+var selected_zone := "goblin_base"
+var _tabs: HBoxContainer
+var _scroll: ScrollContainer
+var _info_scroll: ScrollContainer
+var _previous: Button
+var _next: Button
+
+func album_ids(zone_id: String) -> Array:
+	var ids: Array = _entries.keys().filter(func(id): return str(_entries[id].zone) == zone_id)
+	ids.sort_custom(func(a, b): return _rank(_entries[a]) < _rank(_entries[b]))
+	return ids
+
+func _rank(entry: Dictionary) -> int:
+	return 0 if str(entry.get("tier", "gold")) == "gold" else (1 if str(entry.get("rank", "")) == "miniboss" else 2)
+
+func select_zone(zone_id: String) -> void:
+	if zone_id not in ZONE_IDS: return
+	selected_zone = zone_id
+	if _scroll != null:
+		_scroll.scroll_horizontal = 0
+		_scroll.scroll_vertical = 0
+	_layout()
+
+func _configure_card(card, entry: Dictionary) -> void:
+	card.boss_id = str(entry.get("monster", entry.get("boss", "")))
+	card.card_tier = str(entry.get("tier", "gold"))
+	card.card_zone = str(entry.zone)
 
 ## Local presentation adapter: class cards elsewhere keep their original lens and locked look.
 class AlbumCard extends "res://client/card_deck_screen.gd".HubCard:
@@ -32,7 +60,7 @@ class AlbumCard extends "res://client/card_deck_screen.gd".HubCard:
 		super(on)
 		if locked and not boss_id.is_empty():
 			_frame.modulate = T.HUB_WHITE
-			_frame.material = T.boss_locked_gold_material()
+			_frame.material = T.card_locked_material(card_tier == "silver")
 			_back.modulate = T.BOSS_MAP_DIM
 
 	func _update_warp() -> void:
@@ -45,6 +73,7 @@ class AlbumCard extends "res://client/card_deck_screen.gd".HubCard:
 
 ## A quiet ink-gold sunburst, drawn behind the reward, with the live foil above it.
 class GoldBurst extends Control:
+	var silver := false
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
@@ -53,19 +82,19 @@ class GoldBurst extends Control:
 		var centre := size * 0.5
 		var radius := minf(size.x, size.y) * 0.48
 		for ring in range(12, 0, -1):
-			draw_circle(centre, radius * float(ring) / 12.0, T.BOSS_BURST)
+			draw_circle(centre, radius * float(ring) / 12.0, T.CARD_SILVER_BURST if silver else T.BOSS_BURST)
 		for ray in 24:
 			var angle := TAU * float(ray) / 24.0
 			var points := PackedVector2Array([
 				centre + Vector2.from_angle(angle - 0.025) * radius * 0.35,
 				centre + Vector2.from_angle(angle) * radius,
 				centre + Vector2.from_angle(angle + 0.025) * radius * 0.35])
-			draw_colored_polygon(points, T.BOSS_RAY)
+			draw_colored_polygon(points, T.CARD_SILVER_RAY if silver else T.BOSS_RAY)
 
 func setup(p, item = null) -> void:
 	profile = p
 	socket_item = item
-	_entries = Cards.entries()
+	_entries = Cards.entries_all()
 	if is_inside_tree(): _build()
 
 func _ready() -> void:
@@ -86,15 +115,44 @@ func _build() -> void:
 	_info = null
 	_action = null
 	_burst = null
+	_info_scroll = null
 	_board = Panel.new()
 	add_child(_board)
 	Look.board(_board, 1.0)
+	_tabs = HBoxContainer.new()
+	add_child(_tabs)
+	T.gap(_tabs, 8.0, 1.0)
+	for zone_id in ZONE_IDS:
+		var tab := Button.new()
+		tab.text = _zone({"zone": zone_id})
+		tab.custom_minimum_size = Vector2(0.0, 44.0)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.toggle_mode = true
+		T.style_text(tab, T.BOSS_CAPTION_FONT, T.HUB_INK, 1.0)
+		tab.pressed.connect(select_zone.bind(zone_id))
+		_tabs.add_child(tab)
+		Look.plate_button(tab, 1.0)
+	_scroll = ScrollContainer.new()
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(_scroll)
 	_grid = Control.new()
-	add_child(_grid)
+	_scroll.add_child(_grid)
+	_previous = Button.new()
+	_next = Button.new()
+	for button in [_previous, _next]:
+		add_child(button)
+		T.style_text(button, T.BOSS_FONT, T.HUB_INK, 1.0)
+		button.custom_minimum_size = Vector2(44.0, 44.0)
+	_previous.text = "‹"
+	_next.text = "›"
+	_previous.tooltip_text = T.t("card_previous")
+	_next.tooltip_text = T.t("card_next")
+	_previous.pressed.connect(func(): _scroll.scroll_horizontal -= 164)
+	_next.pressed.connect(func(): _scroll.scroll_horizontal += 164)
 	for id in _entries:
 		var entry: Dictionary = _entries[id]
 		var card := AlbumCard.new()
-		card.boss_id = str(entry.boss)
+		_configure_card(card, entry)
 		card.always_shine = true
 		_grid.add_child(card)
 		card.build("sword_shield")
@@ -131,7 +189,9 @@ func _zone(entry: Dictionary) -> String:
 	return str(zone.get("name_th" if T.language == "th" else "name_en", entry.zone))
 
 func _drop_rate(entry: Dictionary, short: bool = false) -> String:
-	var percent := str(snappedf(float(entry.get("drop_chance", 0.01)) * 100.0, 0.01))
+	var pct := snappedf(float(entry.get("drop_chance", 0.01)) * 100.0, 0.01)
+	var percent := str(int(pct)) if is_equal_approx(pct, roundf(pct)) else str(pct)  # (1 not 1.0)
+	if str(entry.get("tier", "gold")) == "silver": return T.t("card_drop_kill") % percent
 	return T.t("boss_drop_short" if short else "boss_drop_rate") % percent
 
 func _back() -> void:
@@ -142,7 +202,11 @@ func _back() -> void:
 		_info = null
 		_action = null
 		_burst = null
-		_grid.show()
+		_info_scroll = null
+		_scroll.show()
+		_tabs.show()
+		_previous.show()
+		_next.show()
 		_layout()
 	else:
 		closed.emit()
@@ -170,32 +234,48 @@ func _layout() -> void:
 	if _detail != null:
 		_layout_detail(area, phone)
 		return
-	_grid.position = area.position
-	_grid.size = area.size
-	var count := cards.size()
-	if count == 0: return
-	var gap := 16.0 if phone else 22.0
-	var caption_h := 44.0 if phone else 26.0
+	_tabs.position = area.position
+	_tabs.size = Vector2(area.size.x, 44.0)
+	for i in ZONE_IDS.size():
+		_tabs.get_child(i).set_pressed_no_signal(ZONE_IDS[i] == selected_zone)
+		Look.plate_button(_tabs.get_child(i), 1.0, "chosen" if ZONE_IDS[i] == selected_zone else "")
+	area.position.y += 52.0
+	area.size.y -= 52.0
+	_previous.position = area.position + Vector2(-20.0, maxf(0.0, (area.size.y - 44.0) * 0.5))
+	_next.position = area.position + Vector2(area.size.x - 24.0, maxf(0.0, (area.size.y - 44.0) * 0.5))
+	for button in [_previous, _next]:
+		button.size = Vector2(44.0, 44.0)
+		Look.plate_button(button, 1.0)
+	area.position.x += 28.0
+	area.size.x -= 56.0
+	_scroll.position = area.position
+	_scroll.size = area.size
+	var ids := album_ids(selected_zone)
+	var gap := 24.0
+	var caption_h := 38.0
 	var ratio := T.HUB_CARD.y / T.HUB_CARD.x
-	# Reserve the perspective envelope AND hover lift, separately from the caption.
-	var width := minf((area.size.x - gap * (count - 1) - 24.0) / count, (area.size.y - caption_h - 24.0) / ratio / T.BOSS_ALBUM_ENVELOPE)
-	var slot_w := width
-	var row_w := slot_w * count + gap * (count - 1)
+	var width := maxf(140.0, minf(260.0, (area.size.y - caption_h - 32.0) / ratio / T.BOSS_ALBUM_ENVELOPE))
 	var card_h := width * ratio
 	var envelope_h := card_h * T.BOSS_ALBUM_ENVELOPE
-	var top := (area.size.y - envelope_h - caption_h - 16.0) * 0.5
-	var ids := _entries.keys()
-	for i in count:
+	var row_w := (width + gap) * ids.size() + gap
+	_grid.custom_minimum_size = Vector2(maxf(area.size.x, row_w), envelope_h + caption_h + 24.0)
+	_grid.size = _grid.custom_minimum_size
+	var top := maxf(0.0, (area.size.y - envelope_h - caption_h - 24.0) * 0.5)
+	var offset := maxf(gap, (area.size.x - row_w) * 0.5 + gap)
+	for i in cards.size():
 		var card = cards[i]
+		var slot := ids.find(card.boss_card_id)
+		card.visible = slot >= 0
+		_labels[i].visible = slot >= 0
+		if slot < 0: continue
 		card.layout(width, 1.0, phone)
 		_card_text(card)
-		var x := (area.size.x - row_w) * 0.5 + i * (slot_w + gap)
-		card.base_position = Vector2(x + (slot_w - width) * 0.5, top + (envelope_h - card_h) * 0.5 + 8.0)
+		var x := offset + slot * (width + gap)
+		card.base_position = Vector2(x, top + (envelope_h - card_h) * 0.5 + 8.0)
 		card.position = card.base_position
-		var entry: Dictionary = _entries[ids[i]]
-		_labels[i].text = _zone(entry) + ("\n" if phone else " · ") + _drop_rate(entry, true)
-		_labels[i].position = Vector2(x - gap * 0.5, top + envelope_h + 16.0)
-		_labels[i].size = Vector2(slot_w + gap, caption_h)
+		_labels[i].text = _drop_rate(_entries[card.boss_card_id], true)
+		_labels[i].position = Vector2(x - gap * 0.5, top + envelope_h + 12.0)
+		_labels[i].size = Vector2(width + gap, caption_h)
 
 func _card_text(card) -> void:
 	T.set_font_px(card._name, T.BOSS_NAME_FONT)
@@ -214,7 +294,10 @@ func open_card(id: String) -> void:
 	if _detail != null:
 		remove_child(_detail)
 		_detail.queue_free()
-	_grid.hide()
+	_scroll.hide()
+	_tabs.hide()
+	_previous.hide()
+	_next.hide()
 	_detail = Control.new()
 	add_child(_detail)
 	# Header and back stay above the detail layer.
@@ -227,18 +310,22 @@ func open_card(id: String) -> void:
 	_burst = null
 	if _is_drop():
 		_burst = GoldBurst.new()
+		_burst.silver = str(entry.get("tier", "gold")) == "silver"
 		_detail.add_child(_burst)
 	detail_card = AlbumCard.new()
-	detail_card.boss_id = str(entry.boss)
+	_configure_card(detail_card, entry)
 	detail_card.always_shine = true
 	_detail.add_child(detail_card)
 	detail_card.build("sword_shield")
 	detail_card.apply_boss(id, entry, false)
 	if not _is_drop():
+		_info_scroll = ScrollContainer.new()
+		_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_detail.add_child(_info_scroll)
 		_info = VBoxContainer.new()
-		_detail.add_child(_info)
+		_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_info_scroll.add_child(_info)
 		T.gap(_info, 8.0, 1.0)
-		_info.minimum_size_changed.connect(_centre_info)
 		_info_line(str(entry.get("name_th" if T.language == "th" else "name", id)), T.BOSS_DETAIL_FONT)
 		_info_line(_zone(entry))
 		_info_line(T.card_effect_text(entry.effect))
@@ -293,28 +380,17 @@ func _layout_detail(area: Rect2, phone: bool) -> void:
 	else:
 		var info_w := minf(560.0, area.size.x * 0.46)
 		T.gap(_info, 4.0 if phone else 12.0, 1.0)
-		_info.custom_minimum_size.x = info_w
-		_info.size.x = info_w
+		_info_scroll.position = Vector2(area.size.x * 0.51, 0.0)
+		_info_scroll.size = Vector2(info_w, area.size.y)
+		_info.custom_minimum_size.x = info_w - 16.0
 		for line in _info.get_children():
 			if line is Label:
 				T.set_font_px(line, (T.BOSS_PHONE_NAME_FONT if line == _info.get_child(0) else T.BOSS_CAPTION_FONT) if phone else (T.BOSS_DETAIL_FONT if line == _info.get_child(0) else T.BOSS_FONT))
-		# Minimum height includes wrapped text at the actual column width (also after resize).
-		_info.reset_size()
-		_info.size.x = info_w
-		var info_h := _info.get_minimum_size().y
-		_info.position = Vector2(area.size.x * 0.51, (area.size.y - info_h) * 0.5)
-		_info.size.y = info_h
 		_info.queue_sort()
-		_centre_info.call_deferred()
 	if _action != null: Look.plate_button(_action, 1.0)
-
-func _centre_info() -> void:
-	if _detail == null or _info == null: return
-	var height := _info.get_minimum_size().y
-	_info.size.y = height
-	_info.position.y = (_detail.size.y - height) * 0.5
 
 func _process(delta: float) -> void:
 	if _detail == null:
-		for card in cards: card.animate(delta, true)
+		for card in cards:
+			if card.visible: card.animate(delta, true)
 	if detail_card != null and is_instance_valid(detail_card): detail_card.animate(delta, true)

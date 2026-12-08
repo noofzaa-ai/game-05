@@ -5,9 +5,15 @@ var _bounds := AABB()
 var _skeleton: Skeleton3D
 var _animation: RefCounted
 var _clock := 0.0
+static var _enemies: Dictionary = {}
 
 func load_boss(id: String) -> bool:
 	var path := "res://art/monsters/%s/%s.glb" % [id, id]
+	if _enemies.is_empty():
+		_enemies = JSON.parse_string(FileAccess.get_file_as_string("res://data/combat/combat.json")).get("enemies", {})
+	var entry: Dictionary = _enemies.get(id, {})
+	# Dedicated mummy variants override the older shared-mummy combat model path.
+	if not ResourceLoader.exists(path): path = str(entry.get("model", path))
 	if not ResourceLoader.exists(path): return false
 	var figure := (load(path) as PackedScene).instantiate() as Node3D
 	add_child(figure)
@@ -22,8 +28,10 @@ func load_boss(id: String) -> bool:
 	figure.scale = Vector3.ONE * fit
 	figure.position = Vector3(-_bounds.get_center().x, -_bounds.position.y, -_bounds.get_center().z) * fit
 	_bounds = AABB(Vector3(-_bounds.size.x * fit * 0.5, 0, -_bounds.size.z * fit * 0.5), _bounds.size * fit)
-	var clips := {"goblin_chief": "goblin_chief", "mummy_boss": "monster_clips_greatsword", "mummy_high_wizard": "monster_clips_wizard_boss", "orc_warlock": "monster_clips_orc_warlock", "grove_warden": "monster_clips_grove_warden"}
-	_animation = AnimationSet.load_file("res://art/animations/" + str(clips.get(id, id)) + ".glb")
+	var clips := {"mummy_knight": "monster_clips_sword_shield", "mummy_mage": "monster_clips_magic", "mummy_boss": "monster_clips_greatsword"}
+	var animation_path := str(entry.get("animations", ""))
+	if animation_path.is_empty(): animation_path = "res://art/animations/" + str(clips.get(id, id)) + ".glb"
+	_animation = AnimationSet.load_file(animation_path)
 	if _animation == null or not _animation.has_clip("idle"):
 		_animation = AnimationSet.load_file(path)
 	var rigs := figure.find_children("*", "Skeleton3D", true, false)

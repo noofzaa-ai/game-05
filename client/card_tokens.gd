@@ -739,6 +739,11 @@ const PORTRAIT_IDLE_BLEND := 0.6
 static var language := "en"  ## Boss 2026-11-11: hub and card text in English
 const BOSS_GOLD := Color("e2b65d")
 const BOSS_GOLD_LIGHT := Color("fff0ad")
+const CARD_SILVER := Color("b9cbdc")
+const CARD_SILVER_LIGHT := Color("e8f4ff")
+const CARD_SILVER_DARK := Color("536475")
+const CARD_SILVER_BURST := Color(0.65, 0.80, 0.95, 0.13)
+const CARD_SILVER_RAY := Color(0.70, 0.85, 1.0, 0.12)
 const BOSS_SILHOUETTE := Color("080b10")
 const BOSS_LOCKED_GOLD := Color("827865")
 const BOSS_MAP_DIM := Color("686562")
@@ -755,7 +760,12 @@ const BOSS_NAME_FONT := 16
 const BOSS_TILT_ANGLE := Vector2(1.45, 0.35)
 const STRINGS := {
 	"boss_handbook": ["สมุดคู่มือ", "Handbook"],
-	"boss_collection": ["สมุดการ์ดบอส", "Boss Card Album"],
+	"boss_collection": ["สมุดการ์ด", "Card Album"],
+	"card_monster_tag": ["มอนสเตอร์", "MONSTER"],
+	"card_miniboss_tag": ["♛ มินิ", "♛ MINI"],
+	"card_previous": ["การ์ดก่อนหน้า", "Previous cards"],
+	"card_next": ["การ์ดถัดไป", "Next cards"],
+	"card_drop_kill": ["ดรอป %s%% ต่อตัว", "%s%% drop per kill"],
 	"card_sockets_line": ["ช่องการ์ด: %s", "Card sockets: %s"],
 	"boss_socket_state_n": ["ช่องการ์ด %d: %s", "Socket %d: %s"],
 	"card_stat_attack_pct": ["ATK / MATK +%s%%", "ATK / MATK +%s%%"],
@@ -770,11 +780,11 @@ const STRINGS := {
 	"card_stat_element_pen": ["เจาะธาตุ +%s", "Element pen +%s"],
 	"boss_effect": ["ATK +%d กับอาวุธกายภาพ / MATK +%d กับอาวุธเวท", "ATK +%d with physical weapons / MATK +%d with magic weapons"],
 	"boss_drop_where": ["%s · โอกาส 1%% เมื่อชนะ", "%s · 1%% per victory"],
-	"boss_socket": ["ใส่การ์ดบอส", "Socket card"],
-	"boss_unsocket": ["ถอดการ์ดบอส", "Remove card"],
+	"boss_socket": ["ใส่การ์ด", "Socket card"],
+	"boss_unsocket": ["ถอดการ์ด", "Remove card"],
 	"boss_weapon": ["ช่องการ์ดอาวุธ", "WEAPON CARD SOCKET"],
 	"boss_empty": ["ช่องว่าง · แตะการ์ดเพื่อใส่", "Empty socket · tap a card to socket"],
-	"boss_drop": ["ได้รับการ์ดบอส!", "BOSS CARD FOUND!"],
+	"boss_drop": ["ได้รับการ์ด!", "CARD FOUND!"],
 	"boss_close": ["ปิด", "Close"],
 	"boss_take": ["เก็บ", "Take"],
 	"boss_drop_short": ["ดรอป %s%%", "Drop %s%%"],
@@ -1476,6 +1486,14 @@ static func grey_material() -> ShaderMaterial:
 
 ## Locked gold set: flat, desaturated gold with no animated sheen.
 static var _boss_locked_gold: ShaderMaterial
+static var _card_locked_silver: ShaderMaterial
+static func card_locked_material(silver: bool) -> ShaderMaterial:
+	if not silver: return boss_locked_gold_material()
+	if _card_locked_silver == null:
+		_card_locked_silver = boss_locked_gold_material().duplicate()
+		_card_locked_silver.set_shader_parameter("gold", CARD_SILVER_DARK)
+	return _card_locked_silver
+
 static func boss_locked_gold_material() -> ShaderMaterial:
 	if _boss_locked_gold == null:
 		var shader := Shader.new()

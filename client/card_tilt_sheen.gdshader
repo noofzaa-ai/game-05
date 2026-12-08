@@ -7,6 +7,8 @@ shader_type canvas_item;
 
 group_uniforms sheen;
 uniform bool gold_frame = false;
+uniform bool silver_frame = false;
+uniform vec4 metal_tint : source_color = vec4(1.0);
 uniform vec4 sheen_color : source_color = vec4(1.0, 0.86, 0.62, 1.0);
 uniform float sheen_strength = 0.0;   // 0 = off (idle card)
 uniform float sheen_width = 0.16;     // band half-width, card uv
@@ -25,6 +27,7 @@ void vertex() {
 void fragment() {
 	vec4 c = COLOR;
 	if (gold_frame) { float l = dot(c.rgb, vec3(0.3, 0.59, 0.11)); c.rgb = vec3(1.0, 0.72, 0.25) * l * 1.35; } // gold variant
+	if (silver_frame) { float l = dot(c.rgb, vec3(0.3, 0.59, 0.11)); c.rgb = metal_tint.rgb * l * 1.35; }
 	// // (already the texture times the modulate)
 	vec2 uv = card_uv;
 	// diagonal band; it slides across the card with the tilt

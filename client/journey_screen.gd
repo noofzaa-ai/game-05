@@ -432,12 +432,14 @@ static func _shown_tier(entry: Dictionary, rules = null) -> int:
 ## cell with its icon and tier) and the Relic. Solo runs use key "1"; a squad room the local player's slot.
 func _add_boss_loot(j, width: float, s: float) -> void:
 	var paid: Dictionary = j.get("boss_loot") if "boss_loot" in j and j.get("boss_loot") is Dictionary else {}
-	if paid.is_empty():
-		return
 	var key := "1"
 	if GameState.remote_session != null and GameState.remote_session.has_method("player_id"):
 		key = str(GameState.remote_session.player_id())
-	var mine: Dictionary = paid.get(key, paid.values()[0] if paid.size() == 1 else {})
+	var mine: Dictionary = paid.get(key, paid.values()[0] if paid.size() == 1 else {}).duplicate()
+	var found_cards: Dictionary = mine.get("boss_cards", {}).duplicate()
+	for id in GameState.run_loot.get("cards", {}):
+		found_cards[id] = int(found_cards.get(id, 0)) + int(GameState.run_loot.cards[id])
+	if not found_cards.is_empty(): mine["boss_cards"] = found_cards
 	if mine.is_empty():
 		return
 	var camp = GameState.camp_data
@@ -451,7 +453,8 @@ func _add_boss_loot(j, width: float, s: float) -> void:
 		var button := Button.new()
 		button.text = CardTokens.t("boss_drop")
 		CardTokens.button_skin(button, "primary", s)
-		CardTokens.style_text(button, CardTokens.BOSS_FONT, CardTokens.BOSS_GOLD_LIGHT, maxf(s, 1.0))
+		var silver := str(preload("res://logic/boss_cards.gd").entries_all().get(card_id, {}).get("tier", "gold")) == "silver"
+		CardTokens.style_text(button, CardTokens.BOSS_FONT, CardTokens.CARD_SILVER_LIGHT if silver else CardTokens.BOSS_GOLD_LIGHT, maxf(s, 1.0))
 		button.custom_minimum_size = Vector2(240, 48)
 		button.pressed.connect(_show_boss_card.bind(str(card_id)))
 		row.add_child(button)

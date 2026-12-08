@@ -474,6 +474,8 @@ class HubCard extends Control:
 	var class_id := ""
 	var boss_id := ""
 	var boss_card_id := ""
+	var card_tier := "gold"
+	var card_zone := ""
 	var boss_foil: Control
 	var always_shine := false
 	var locked := false
@@ -579,6 +581,7 @@ class HubCard extends Control:
 		if not boss_id.is_empty():
 			boss_foil = CardHolo.new()
 			boss_foil.gold = true
+			boss_foil.silver = card_tier == "silver"
 			_mask.add_child(boss_foil)
 			boss_foil.set_active(true, true)
 		_name = CardTokens.hub_label("", CardTokens.FONT_HUB_CARD_NAME, CardTokens.HUB_INK, 1.0)
@@ -603,11 +606,15 @@ class HubCard extends Control:
 		focus_exited.connect(func() -> void: _focus.visible = false)
 
 	func boss_backdrop() -> Texture2D:
-		var path := "res://art/ui/boss_cards/card_backdrop_" + boss_id + ".png"
+		var zone_boss := {"goblin_base": "goblin_chief", "pyramid": "mummy_boss", "orc_camp": "orc_warlock", "elder_tree": "grove_warden"}
+		var backdrop_id := str(zone_boss.get(card_zone, boss_id)) if card_tier == "silver" else boss_id
+		var path := "res://art/ui/boss_cards/card_backdrop_" + backdrop_id + ".png"
 		return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 	func apply_boss(id: String, entry: Dictionary, missing: bool) -> void:
 		boss_card_id = id
+		card_tier = str(entry.get("tier", "gold"))
+		card_zone = str(entry.get("zone", ""))
 		locked = missing
 		_back.texture = boss_backdrop()
 		_back.visible = true
@@ -616,9 +623,9 @@ class HubCard extends Control:
 		_scene_front.visible = false
 		_name.text = "?" if missing else str(entry.get("name_th" if CardTokens.language == "th" else "name", id))
 		CardTokens.set_font_px(_name, CardTokens.BOSS_NAME_FONT)
-		_squad_label.text = "?" if missing else CardTokens.t("boss_tag")
+		_squad_label.text = "?" if missing else CardTokens.t(("card_miniboss_tag" if str(entry.get("rank", "")) == "miniboss" else "card_monster_tag") if card_tier == "silver" else "boss_tag")
 		portrait.modulate = CardTokens.BOSS_SILHOUETTE if missing else CardTokens.HUB_WHITE
-		_frame.modulate = CardTokens.HUB_LOCKED if missing else CardTokens.BOSS_GOLD_LIGHT
+		_frame.modulate = CardTokens.HUB_LOCKED if missing else (CardTokens.CARD_SILVER_LIGHT if card_tier == "silver" else CardTokens.BOSS_GOLD_LIGHT)
 		squad_button.visible = false
 		_lock.visible = false
 		if boss_foil != null: boss_foil.set_active(not missing, true)
@@ -887,8 +894,10 @@ class HubCard extends Control:
 			_tilt_mat.shader = TILT_SHADER
 			_sheen_mat = ShaderMaterial.new()
 			_sheen_mat.shader = TILT_SHEEN_SHADER
-			_sheen_mat.set_shader_parameter("sheen_color", CardTokens.BOSS_GOLD_LIGHT if not boss_id.is_empty() else CardTokens.HUB_SHEEN_COLOR)
-			_sheen_mat.set_shader_parameter("gold_frame", not boss_id.is_empty())
+			_sheen_mat.set_shader_parameter("sheen_color", (CardTokens.CARD_SILVER_LIGHT if card_tier == "silver" else CardTokens.BOSS_GOLD_LIGHT) if not boss_id.is_empty() else CardTokens.HUB_SHEEN_COLOR)
+			_sheen_mat.set_shader_parameter("gold_frame", not boss_id.is_empty() and card_tier != "silver")
+			_sheen_mat.set_shader_parameter("silver_frame", not boss_id.is_empty() and card_tier == "silver")
+			_sheen_mat.set_shader_parameter("metal_tint", CardTokens.CARD_SILVER)
 			_sheen_mat.set_shader_parameter("sheen_width", CardTokens.HUB_SHEEN_WIDTH)
 			_clip_mat = ShaderMaterial.new()
 			_clip_mat.shader = TILT_CLIP_SHADER

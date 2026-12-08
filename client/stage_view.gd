@@ -1048,7 +1048,7 @@ func _handle_events() -> void:
 					_bank_loot()
 			"loot":
 				if _journey != null and _is_our_team(int(event["player"])):  # the summary lists the whole squad's pick-ups
-					GameState.note_run_loot(int(event["gold"]), event["materials"], event["items"])
+					GameState.note_run_loot(int(event["gold"]), event["materials"], event["items"], str(event.get("card", "")) if int(event["player"]) == _local_player_id else "")
 				if event["player"] == _local_player_id:
 					_show_loot(event)
 					_play_loot(event)
