@@ -1,0 +1,63 @@
+extends SceneTree
+## Evidence shots of a REAL fight with a build (build-system step 2, Boss 2026-12-08). Run windowed (not headless):
+##   godot --path . --script res://tools/shots/build_fight_shots.gd -- <case> <out_dir> [frames] [every_frames]
+## case: fork   = Inkwright (magic), Ember Bolt + Fork (a projectile that splits)
+##       zone   = Gravestroke (greatsword), Crater Drop + Aftershock (a ground area, then a second ring)
+##       slash  = Gravestroke (greatsword), Wide Reap (a melee arc slash)
+## In-memory profile only (never saved). Starts the Goblin Base wave journey with one card and saves a PNG every
+## `every_frames` frames once the first cast of the case's skill has been seen (frames: how many PNGs).
+const CASES := {
+	"fork": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ember_bolt", "runes": [{"id": "fork", "tier": 1}]}]}, "skill": "ember_bolt"},
+	"zone": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "crater_drop", "runes": [{"id": "aftershock", "tier": 1}]}]}, "skill": "crater_drop"},
+	"slash": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "wide_reap", "runes": []}]}, "skill": "wide_reap"},
+}
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var kind := str(args[0]) if args.size() > 0 else "fork"
+	var out := str(args[1]) if args.size() > 1 else "res://build/fight_build"
+	var frames := int(args[2]) if args.size() > 2 else 6
+	var every := int(args[3]) if args.size() > 3 else 6
+	var case: Dictionary = CASES[kind]
+	var size := Vector2i(1280, 720)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	DisplayServer.window_set_size(size)
+	root.size = size
+	await process_frame
+	var gs = root.get_node("GameState")
+	gs.ensure_profile()
+	var Deck := preload("res://logic/card_deck.gd")
+	var Profile := preload("res://logic/profile.gd")
+	gs.profile.tutorial = Profile.done_tutorial()
+	Deck.set_squad(gs.profile.card_deck, [str(case["card"])])
+	gs.profile.card_deck["cards"][str(case["card"])]["progress"] = {"level": 30, "xp": 0}
+	Deck.set_build(gs.profile.card_deck, str(case["card"]), case["build"])
+	gs.squad_size = 1
+	if not gs.start_journey("goblin_waves", 4242):
+		print("START FAILED")
+		quit(1)
+		return
+	var seen := false
+	var shot := 0
+	var waited := 0
+	while shot < frames and waited < 60 * 120:
+		await process_frame
+		waited += 1
+		var session = gs.get_session()
+		if not seen and session != null:
+			for e in session.events:
+				if str(e.get("type", "")) == "build_cast" and str(e.get("skill", "")) == str(case["skill"]):
+					seen = true
+					print("CAST ", e["skill"], " runes ", e["runes"], " at frame ", waited)
+		if seen and waited % every == 0:
+			await RenderingServer.frame_post_draw
+			var path := "%s/%s_%02d.png" % [out, kind, shot]
+			root.get_texture().get_image().save_png(path)
+			print("SHOT ", path)
+			shot += 1
+	quit()

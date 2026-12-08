@@ -85,6 +85,7 @@ var _hitbox_views: Dictionary = {}  ## fighter id -> translucent box shown while
 var _telegraph_views: Dictionary = {}  ## fighter id -> red ground warning while a telegraphed move winds up
 var _rig: Node
 var _effects: Node3D
+var _build_vfx: Node3D  ## client/vfx/build_skill_vfx.gd
 var _ranged: ProjectileView
 var _class_vfx  ## client/skills/class_skill_vfx.gd: the 16 class skill effects (class_skill/<id>)
 var _monster_vfx  ## client/monster_vfx.gd: baked monster move effects (data/combat/monster_vfx.json)
@@ -767,6 +768,10 @@ func _build_effects_and_hud() -> void:
 	_ranged = ProjectileView.new()  # arrows, bolts and ground circles (logic/projectiles.gd)
 	_ranged.effects = _effects
 	add_child(_ranged)
+	_build_vfx = preload("res://client/vfx/build_skill_vfx.gd").new()  # build-system skills: ink recipes per cast (step 2)
+	_build_vfx.effects = _effects
+	_build_vfx.bodies_of = func() -> Dictionary: return _session.bodies
+	add_child(_build_vfx)
 	_class_vfx = preload("res://client/skills/class_skill_vfx.gd").new()
 	_class_vfx.session = _session
 	_class_vfx.views = _views
@@ -908,6 +913,8 @@ func _camera_text() -> String:
 ## data/combat/vfx.json by action key (see client/vfx/vfx_library.gd).
 func _handle_events() -> void:
 	var skill_impact := {"tier": 0, "crit": false}  # strongest skill blow this frame that involves us
+	if _build_vfx != null:
+		_build_vfx.handle(_session.events)
 	for event in _session.events:
 		if event.get("type") == "party_ping":
 			_popup(event.pos, preload("res://client/party_hud.gd").TEXT.get(event.kind, ""), Color(0.9, 0.75, 0.3), 0.012)
@@ -923,6 +930,14 @@ func _handle_events() -> void:
 					_play_at_fighter("skill_gem/" + str(event.effect), int(event.player))
 				_play_at_fighter("skill_cast/" + str(event.skill), int(event.player), _vfx.skill_color(str(event.skill), DEFAULT_WEAPON_COLOR))
 				_announce_cast(int(event.player), str(event.skill))
+			"build_cast":
+				_announce_cast(int(event.player), str(event.skill))
+			"build_hit":
+				if _views.has(int(event.target)) and _session.bodies.has(int(event.target)):
+					_views[int(event.target)].flash()
+					_spawn_damage_number(_session.bodies[int(event.target)].position, int(event.damage), bool(event.get("crit", false)), false, int(event.target) == _local_player_id, _max_hp_of(int(event.target)))
+			"build_state":
+				pass  # the state's ink glyph shows over the monster from its skill_view.build_states (client/status_vfx.gd)
 			"skill_hit":
 				if _views.has(event.target):
 					_views[event.target].flash()
@@ -1138,6 +1153,10 @@ func _is_our_team(id: int) -> bool:
 static var _skill_names: Dictionary = {}
 ## A skill's player-facing name (data/class_skills/class_skills.json name), cached.
 static func skill_display_name(skill: String) -> String:
+	if not _skill_names.has(skill):
+		var full: Dictionary = preload("res://logic/build/sim/sim_content.gd").load_default().skills
+		if full.has(skill):
+			_skill_names[skill] = str(full[skill].get("name", skill.capitalize()))
 	if not _skill_names.has(skill) and is_class_skill(skill):
 		_skill_names[skill] = str(ClassSkillData.load_default().skill(skill).get("name", skill.capitalize()))
 	if not _skill_names.has(skill):

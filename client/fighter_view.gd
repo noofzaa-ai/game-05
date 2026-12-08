@@ -1017,8 +1017,9 @@ func _show_effects(fighter: Fighter, data: CombatData) -> void:
 ## Statuses (and the immune ring) as small looping effects (client/status_vfx.gd) instead of a body tint.
 ## Built on the first status or immune moment.
 func _show_status_vfx(fighter: Fighter, data: CombatData) -> void:
+	var build_states: Array = fighter.skill_view.get("build_states", [])  # build-system enemy states (logic/build/live_fight.gd)
 	if _status_vfx == null:
-		if fighter.effects.is_empty() and (fighter.state == Fighter.State.DOWN or not Combat.is_invulnerable(fighter, data)):
+		if fighter.effects.is_empty() and build_states.is_empty() and (fighter.state == Fighter.State.DOWN or not Combat.is_invulnerable(fighter, data)):
 			return
 		_status_vfx = StatusVfx.new()
 		_status_vfx.name = "StatusVfx"
@@ -1026,7 +1027,7 @@ func _show_status_vfx(fighter: Fighter, data: CombatData) -> void:
 	_status_vfx.head_height = _height + (0.95 if show_health_bar else 0.25)
 	_status_vfx.size_scale = clampf(maxf(status_visual_size.x, status_visual_size.z) / 0.8, 0.8, 2.2)
 	var immune := fighter.state != Fighter.State.DOWN and Combat.is_invulnerable(fighter, data)
-	_status_vfx.show_effects(fighter.effects.keys(), data.effects, fighter.is_alive(), immune)
+	_status_vfx.show_effects(fighter.effects.keys() + build_states, data.effects, fighter.is_alive(), immune)
 
 
 ## The status loops shown now: {"head": look, "feet": look} ("" = none). Tests.

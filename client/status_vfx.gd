@@ -27,15 +27,18 @@ const LOOK_OF := {
 	"burn": "burn", "poison": "poison", "bleed": "bleed", "wound": "bleed",
 	"slow": "slow", "exhaust": "slow", "sunder": "sunder", "weaken": "sunder",
 	"regen": "regen",
+	# build-system enemy states (logic/build/live_fight.gd skill_view.build_states): ink glyph markers of the same name
+	"freeze": "freeze", "chill": "chill", "mark": "mark", "broken": "broken", "stagger": "stagger", "hexed": "hexed",
+	"taunted": "taunted",
 }
-const HEAD_LOOKS := ["stun", "sleep"]
+const HEAD_LOOKS := ["stun", "freeze", "sleep", "taunted", "stagger"]
 ## Looks made from another look's asset with its materials tinted (no extra download): look -> [source, colour].
 ## The source rings are near-white, so the tint sets the colour. "immune": the fighter cannot be hit right now
 ## (dodge, skill i-frames, getting up); PO 2026-11-14 in place of the old cyan body tint.
 const RECOLOR := {"immune": ["buff", Color(0.35, 0.95, 1.0, 1.0)]}
 const IMMUNE_MIN_SECONDS := 0.25  ## a short i-frame window still shows long enough to read, without flicker
 ## Which feet look wins when several statuses are on (the first one found in this order).
-const FEET_ORDER := ["shock", "burn", "poison", "bleed", "slow", "sunder", "debuff", "regen", "buff"]
+const FEET_ORDER := ["shock", "burn", "chill", "poison", "bleed", "mark", "broken", "hexed", "slow", "sunder", "debuff", "regen", "buff"]
 
 static var _packed: Dictionary = {}  ## look -> PackedScene (null = asset missing)
 static var _slim_clip: Dictionary = {}  ## look -> slimmed Animation, shared by every instance of the look
