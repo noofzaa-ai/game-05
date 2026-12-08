@@ -63,6 +63,7 @@ const TEST_FILES := [
 	"res://tests/test_build_tree.gd",
 	"res://tests/test_build_sim.gd",
 	"res://tests/test_build_plan.gd",
+	"res://tests/test_build_fight.gd",
 	"res://tests/test_popup_style.gd",
 	"res://tests/test_fight_text.gd",
 	"res://tests/test_fight_hud_layout.gd",
