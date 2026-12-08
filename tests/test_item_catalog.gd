@@ -39,7 +39,7 @@ func run(ctx) -> void:
 	ctx.check("every item and set has an English name the web font can show (bad: %s)" % [not_english], not_english.is_empty())
 	var rng := RandomNumberGenerator.new()
 	var katana = ItemSystem.create_item(rules, "k", "weapon", 1, rng, "", "race_human_sword_shield_weapon")
-	ctx.check("a catalog item is titled by its own name (%s)" % ItemText.title(katana, rules), ItemText.title(katana, rules) == "Rare Human Sword")
+	ctx.check("a catalog item is titled by its own name (%s)" % ItemText.title(katana, rules), ItemText.title(katana, rules) == "Rare Teal Sword")  # looks named by art (Boss 2026-12-08)
 	var shield = ItemSystem.create_item(rules, "s", "offhand", 0, rng, "", "race_human_shield")
 	ctx.check("a piece with no set has no set line", ItemText.set_text(shield, rules, []) == "")
 	var no_icon: Array[String] = []

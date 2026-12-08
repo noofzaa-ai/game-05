@@ -56,7 +56,7 @@ func run(ctx) -> void:
 			Profile.slot_problem(cls, item, rules, 20) == "" and Profile.slot_problem(cls, item, rules, 19) == "level_too_low"
 			and Profile.slot_problem(spec[5], item, rules, 25) != "")
 		# the level-15 reference: the race weapon of the class; the shield: the race shield (no level-15 shield item exists)
-		var ref_id: String = rules.catalog.class_piece("human", cls, "weapon") if slot == "weapon" else rules.catalog.class_shield("human")
+		var ref_id: String = rules.catalog.class_piece("human", cls, "weapon", 15) if slot == "weapon" else rules.catalog.class_shield("human", 15)
 		var ref = ItemSystem.create_item(rules, "bw-ref", slot, 1, RandomNumberGenerator.new(), "", ref_id)
 		# Boss 2026-11-22: a level-20 boss weapon at refine +0 has exactly the main stat of the level-15 weapon of the same
 		# type/tier at refine +10 (for the shield: the race shield x the level-15 multiplier, since no level-15 shield item
@@ -66,7 +66,7 @@ func run(ctx) -> void:
 		for t in rules.tiers.size():
 			var w = ItemSystem.create_item(rules, "bw-t-" + id, slot, t, RandomNumberGenerator.new(), "", id)
 			var r = ItemSystem.create_item(rules, "bw-tr-" + id, slot, t, RandomNumberGenerator.new(), "", ref_id)
-			var l15: float = rules.catalog.level_mul(15) / rules.catalog.main_stat_mul(ref_id, r.id)  # 1.0 for the sword refs, x1.5 for the race shield
+			var l15: float = 1.0  # the refs are the tier-2 (_lv15, level 15) weapon / shield: their own level multiplier is in main_value
 			var ref0: float = r.main_value(rules) * l15
 			r.refine_level = 10
 			var ref10: float = r.main_value(rules) * l15
@@ -126,9 +126,9 @@ func _epic_drops(ctx, rules, camp) -> void:
 			ctx.check("boss weapon %s: the grant path drops it" % id, false)
 			continue
 		var w = got[0]
-		var ref_id: String = rules.catalog.class_piece("human", spec[2], "weapon") if spec[0] == "weapon" else rules.catalog.class_shield("human")
+		var ref_id: String = rules.catalog.class_piece("human", spec[2], "weapon", 15) if spec[0] == "weapon" else rules.catalog.class_shield("human", 15)
 		var r = ItemSystem.create_item(rules, "bw-epic-ref", spec[0], epic, RandomNumberGenerator.new(), "", ref_id)
-		var l15: float = rules.catalog.level_mul(15) / rules.catalog.main_stat_mul(ref_id, r.id)  # the race shield: x1.5 base
+		var l15: float = 1.0  # tier-2 refs (_lv15, level 15): their level multiplier is in main_value (Boss 2026-12-08)
 		var ref0: float = r.main_value(rules) * l15
 		r.refine_level = 10
 		var ref10: float = r.main_value(rules) * l15

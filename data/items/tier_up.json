@@ -5,7 +5,7 @@
  "cost_gold": 2500,
  "level_stat_mul": {"15": 1.5, "20": 1.8, "25": 2.1},
  "paths": {
-  "weapon": "race_{art}_{class}_weapon",
+  "weapon": "race_{art}_{class}_weapon_lv15",
   "shirt": "armour_{class}_shirt",
   "pants": "armour_{class}_pants",
   "armband": "armour_{class}_armband",

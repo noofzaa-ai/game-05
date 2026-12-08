@@ -69,7 +69,7 @@ static func load_monsters(path: String = MONSTER_PATH, types: Array = Vocab.DAMA
 
 
 static func check_items(d: Dictionary, errors: Array[String], types: Array = Vocab.DAMAGE_TYPES) -> void:
-	_keys(d, ["version", "levels", "bands", "rarities", "roll_spread", "stats", "hybrid", "edges", "slots", "budget", "weapon_tiers"], "item_stats", errors, true)
+	_keys(d, ["version", "levels", "bands", "rarities", "roll_spread", "stats", "hybrid", "edges", "slots", "budget"], "item_stats", errors, true)
 	var lv = d.get("levels")
 	if not lv is Dictionary or not _num(lv.get("min")) or not _num(lv.get("max")) or float(lv["min"]) < 1 or float(lv["max"]) <= float(lv["min"]):
 		errors.append("item_stats.levels must be {min >= 1, max > min}")
@@ -172,7 +172,6 @@ static func check_items(d: Dictionary, errors: Array[String], types: Array = Voc
 	_check_edges(d, stats, errors)
 	_check_slots(d, stats, beat, errors)
 	_check_budget(d, stats, errors)
-	_check_weapon_tiers(d, errors)
 
 
 ## The edges block: both families present, disjoint, offence stats only, never ATK/MATK (the attack axis is
@@ -356,24 +355,6 @@ static func _check_budget(d: Dictionary, stats: Dictionary, errors: Array[String
 		for st in lines:
 			if not stats.has(st) or str(stats[st].get("group", "")) != "defense":
 				errors.append("item_stats.budget.%s: %s is not a defence stat" % [key, st])
-
-
-static func _check_weapon_tiers(d: Dictionary, errors: Array[String]) -> void:
-	var wt = d.get("weapon_tiers")
-	if not wt is Dictionary or not wt.get("tiers") is Array or wt["tiers"].is_empty() or not wt.get("classes") is Dictionary:
-		errors.append("item_stats.weapon_tiers must hold tiers [...] and classes {...}")
-		return
-	var last := 0
-	var arts := {}
-	for t in wt["tiers"]:
-		if not t is Dictionary or not _num(t.get("level")) or int(t["level"]) <= last or not t.get("art") is String or not t.get("prefix") is String:
-			errors.append("item_stats.weapon_tiers.tiers: each tier needs a rising level, an art and a prefix (%s)" % [t])
-			continue
-		_keys(t, ["zone", "level", "art", "prefix", "prefix_th"], "item_stats.weapon_tiers.tiers", errors)
-		if arts.has(t["art"]):
-			errors.append("item_stats.weapon_tiers.tiers: art %s used twice" % t["art"])
-		arts[t["art"]] = true
-		last = int(t["level"])
 
 
 ## The edge a stat belongs to ("pierce" / "keen"), "" when edge-free (attack, defence, utility ...).

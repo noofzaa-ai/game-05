@@ -229,7 +229,7 @@ func _call_sites(ctx, tree: SceneTree, rules) -> void:
 	ctx.check("card portrait %s: starts in the %s starter shirt (%s)" % [card, race, model._armor_wanted.get("shirt", "") if model != null else "no model"],
 		model != null and model._armor_wanted.get("shirt", "") == SHARED + "%s_shirt.glb" % Deck.gear_art(card))
 	var gs_shirt = _piece(rules, "drop-gs-shirt", "shirt", "armour_greatsword_shirt")
-	var gs_weapon = _piece(rules, "drop-gs-weapon", "weapon", "race_%s_greatsword_weapon" % race)
+	var gs_weapon = _piece(rules, "drop-gs-weapon", "weapon", "race_%s_greatsword_weapon_lv15" % race)  # tier 2 (Boss 2026-12-08)
 	p.stash.items.append(gs_shirt)
 	p.stash.items.append(gs_weapon)
 	ch.refresh()

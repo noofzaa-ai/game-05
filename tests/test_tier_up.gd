@@ -84,7 +84,7 @@ func _matrix(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 					var subs: Array = piece.substats.duplicate(true)
 					var gold_before: int = p.stash.gold
 					var res: Dictionary = Commands.apply(state, {"type": "tier_up", "item": piece.id, "card": card}, rng)
-					var want: String = rules.catalog.class_piece(race, card, slot)
+					var want: String = rules.catalog.class_piece(race, card, slot, 15)  # Boss 2026-12-08: the weapon becomes its tier-2 (_lv15) sibling
 					var good: bool = res.get("ok", false) and piece.item_id == want and piece.tier == tier and not piece.id.begins_with("starter-") \
 						and p.stash.gold == gold_before - COST and absf(piece.durability_ratio() - 0.37) < 0.001 and piece.refine_level == 3 and piece.level == 2 \
 						and piece.upgrade_count == 2 and piece.substats == subs and p.stash.items.has(piece) and piece.slot == slot
@@ -118,16 +118,17 @@ func _main_stat(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void
 					subs_before.append(piece.substat_value(n, rules))
 				var res: Dictionary = Commands.apply(_state(p, rules, camp, cosmetics), {"type": "tier_up", "item": piece.id, "card": card}, rng)
 				var after: float = piece.main_value(rules)
-				ok = ok and res.get("ok", false) and absf(after - before * mul) < 0.0001 and before > 0.0
+				var want_mul: float = rules.catalog.main_stat_mul(piece.item_id, piece.id)  # armour x1.5; tier-2 weapon x2.159 (item_stats ATK at Lv15)
+				ok = ok and res.get("ok", false) and absf(after - before * want_mul) < 0.0001 and before > 0.0 and want_mul >= mul
 				for n in piece.substats.size():
 					subs_same = subs_same and is_equal_approx(piece.substat_value(n, rules), subs_before[n])
-	ctx.check("tier-up: the computed main stat becomes x1.5 for every class x slot (weapon and armour) x tier", ok)
+	ctx.check("tier-up: the computed main stat becomes x1.5 (armour) / x2.159 (weapon tier 2) for every class x slot x tier", ok)
 	ctx.check("tier-up: substats are not scaled by the level multiplier", subs_same)
 	var fresh = Profile.new_player(rules, camp, rng)
 	var starter = fresh.loadout_of("longbow").item_at("weapon", 0)
 	var plain = ItemSystem.create_item(rules, "starter-plain", "weapon", starter.tier, rng, "", starter.item_id)
 	var drop = ItemSystem.create_item(rules, "drop-plain", "weapon", starter.tier, rng, "", starter.item_id)
-	ctx.check("level multiplier: a starter piece stays x1.0, the same catalog item as a drop is x1.5", is_equal_approx(plain.main_value(rules), starter.main_value(rules)) and is_equal_approx(drop.main_value(rules), plain.main_value(rules) * 1.5))
+	ctx.check("level multiplier: a tier-1 weapon (level 1, Boss 2026-12-08) is x1.0 as a starter and as a drop", is_equal_approx(plain.main_value(rules), starter.main_value(rules)) and is_equal_approx(drop.main_value(rules), plain.main_value(rules)))
 	var shield = fresh.loadout_of("sword_shield").item_at("offhand", 0)
 	var shield_drop = ItemSystem.create_item(rules, "drop-shield", "offhand", 0, rng, "", shield.item_id)
 	ctx.check("level multiplier: a level-1 catalog item (shield) is never scaled", is_equal_approx(shield_drop.main_value(rules), shield.main_value(rules)))
@@ -163,7 +164,7 @@ func _new_player(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> voi
 	var piece = _starter_piece(rules, "starter-new", "weapon", 0, "magic", "runeborn")
 	p.stash.add_item(piece)
 	var res: Dictionary = Commands.apply(_state(p, rules, camp, cosmetics), {"type": "tier_up", "item": "starter-new", "card": "magic"}, rng)
-	ctx.check("tier-up: a new player's card tiers up at once (%s)" % str(res.get("error", "")), res.get("ok", false) and piece.item_id == "race_runeborn_magic_weapon" and not piece.id.begins_with("starter-"))
+	ctx.check("tier-up: a new player's card tiers up at once (%s)" % str(res.get("error", "")), res.get("ok", false) and piece.item_id == "race_runeborn_magic_weapon_lv15" and not piece.id.begins_with("starter-"))
 
 
 func _worn(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
@@ -173,7 +174,7 @@ func _worn(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 	var old_id: String = worn.id
 	ctx.check("tier-up: the new player's weapon is a starter piece", old_id.begins_with("starter-"))
 	var res: Dictionary = Commands.apply(state, {"type": "tier_up", "item": old_id}, rng)
-	ctx.check("tier-up: a worn piece needs no card, becomes the class weapon, stays worn", res.get("ok", false) and p.loadout_of("longbow").item_at("weapon", 0) == worn and worn.item_id == "race_elf_longbow_weapon" and worn.weapon_type == "longbow")
+	ctx.check("tier-up: a worn piece needs no card, becomes the class weapon, stays worn", res.get("ok", false) and p.loadout_of("longbow").item_at("weapon", 0) == worn and worn.item_id == "race_elf_longbow_weapon_lv15" and worn.weapon_type == "longbow")
 	var bare: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "shoes", "magic")}, rng)
 	ctx.check("tier-up: a stash piece without a card is refused (no_card)", bare.get("error", "") == "no_card")
 	var stranger: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "pants", "magic"), "card": "ghost"}, rng)

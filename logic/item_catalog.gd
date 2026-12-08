@@ -141,14 +141,20 @@ func req_level(item_id: String) -> int:
 ## The piece id a card of `class_id` gets for `slot_id` ("" when the catalog has none): the weapon is the class weapon
 ## race_<art>_<class>_weapon (`art` = the gear art folder, data/classes gear_art; the ids keep their old "race_" names so
 ## owned items never change identity); armour is the class armour armour_<class>_<slot>.
-func class_piece(art: String, class_id: String, slot_id: String) -> String:
+## Boss 2026-12-08: weapons have two tiers by art, level 1 (this id) and level 15 (this id + "_lv15"): `level` 15 asks
+## for the tier-2 weapon. Armour has one id (its level is req_level).
+func class_piece(art: String, class_id: String, slot_id: String, level: int = 1) -> String:
 	var id := "race_%s_%s_%s" % [art, class_id, slot_id] if slot_id == "weapon" else "armour_%s_%s" % [class_id, slot_id]
+	if slot_id == "weapon" and level >= 15 and items.has(id + "_lv15"):
+		id += "_lv15"
 	return id if items.has(id) else ""
 
 
 ## The off-hand shield id of gear art `art` ("" when the catalog has none).
-func class_shield(art: String) -> String:
+func class_shield(art: String, level: int = 1) -> String:
 	var id := "race_%s_shield" % art
+	if level >= 15 and items.has(id + "_lv15"):
+		id += "_lv15"
 	return id if items.has(id) else ""
 
 

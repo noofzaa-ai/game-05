@@ -86,9 +86,9 @@ static func fit(rules, item, cap: int):
 	if item == null or str(item.item_id).is_empty() or str(item.id).begins_with("starter-") or rules.catalog.entry(item.item_id).is_empty():
 		return item
 	var own: int = rules.catalog.req_level(item.item_id)
-	if own <= 1:
-		return item
 	var levels := allowed_levels(rules, item, cap)
+	if own <= 1 and levels.size() <= 1:
+		return item  # a level-1 catalog piece with no higher sibling under the cap (Boss 2026-12-08: tier-1 weapons are level 1)
 	var weights = data().get("level_weights", {})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["gear_level", item.id])
@@ -104,7 +104,8 @@ static func fit(rules, item, cap: int):
 				pick = level
 				break
 	if pick == 1:
-		item.id = LEVEL1_PREFIX + str(item.id)
+		if own > 1:
+			item.id = LEVEL1_PREFIX + str(item.id)
 		return item
 	if pick == own:
 		return item

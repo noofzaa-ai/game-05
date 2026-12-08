@@ -120,7 +120,7 @@ func _bad_layouts(ctx) -> void:
 		"keen split not using every piece": func(d): d["budget"]["keen_split"]["crit_rate"] = 3,
 		"gear share over 100%": func(d): d["budget"]["gear_share"] = 1.2,
 		"slot without an identity": func(d): d["slots"]["ring"].erase("identity"),
-		"weapon tiers not rising": func(d): d["weapon_tiers"]["tiers"][2]["level"] = 10,
+		"per-zone weapon tiers back (Boss 2026-12-08: weapon tiers are levels 1 / 15 in the catalog)": func(d): d["weapon_tiers"] = {},
 	}
 	for what in cases:
 		var d: Dictionary = items.duplicate(true)

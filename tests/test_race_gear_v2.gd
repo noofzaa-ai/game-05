@@ -35,9 +35,9 @@ func _catalog(ctx, rules) -> void:
 		for slot in ARMOUR:
 			var e: Dictionary = rules.catalog.entry("armour_%s_%s" % [cls, slot])
 			ok = ok and str(e.get("class", "")) == cls and e["set"] == "" and e["req_level"] == 15 and e["slot"] == slot
-		for race in RACES:
-			ok = ok and rules.catalog.entry("race_%s_%s_weapon" % [race, cls])["req_level"] == 15
-	ctx.check("race gear v2: class armour and race weapons need level 15, armour has no set", ok)
+		for race in RACES:  # Boss 2026-12-08: weapon tier 1 = level 1, tier 2 (_lv15) = level 15
+			ok = ok and rules.catalog.entry("race_%s_%s_weapon" % [race, cls])["req_level"] == 1 and rules.catalog.entry("race_%s_%s_weapon_lv15" % [race, cls])["req_level"] == 15
+	ctx.check("race gear v2: class armour needs level 15, weapons tier 1 level 1 / tier 2 level 15, armour has no set", ok)
 	ctx.check("race gear v2: the race shield has no level gate", rules.catalog.req_level("race_human_shield") == 1)
 
 
@@ -80,7 +80,7 @@ func _level_gate(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> voi
 	var p = Profile.new_player(rules, camp, rng)
 	var state := {"profile": p, "rules": rules, "camp": camp, "location": "camp", "cosmetics": cosmetics}
 	var piece = ItemSystem.create_item(rules, "lvl15-shirt", "shirt", 1, rng, "", "armour_sword_shield_shirt")
-	var blade = ItemSystem.create_item(rules, "lvl15-blade", "weapon", 1, rng, "", "race_human_sword_shield_weapon")
+	var blade = ItemSystem.create_item(rules, "lvl15-blade", "weapon", 1, rng, "", "race_human_sword_shield_weapon_lv15")
 	p.stash.add_item(piece)
 	p.stash.add_item(blade)
 	var low: Dictionary = Commands.apply(state, {"type": "equip", "item": "lvl15-shirt", "source": "stash", "card": "sword_shield"}, rng)

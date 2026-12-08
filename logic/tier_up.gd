@@ -66,7 +66,7 @@ static func quote(p, rules, item, card_hint: String = "") -> Dictionary:
 		return out
 	out["target"] = target
 	out["need_level"] = rules.catalog.req_level(target)
-	out["main_mul"] = rules.catalog.level_mul(int(out["need_level"]))  ## the main stat gain shown to the player
+	out["main_mul"] = rules.catalog.main_stat_mul(target, "tier-up")  ## the main stat gain shown to the player (tier-2 weapon: its own x2.159)
 	var problem := Profile.slot_problem(card, item, rules)  # the piece must be one this card can wear at all
 	if not problem.is_empty():
 		out["reason"] = problem

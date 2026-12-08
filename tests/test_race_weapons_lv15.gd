@@ -50,17 +50,22 @@ func _chain(ctx, rules, catalog) -> void:
 			var info: Dictionary = catalog.entry("race_%s_%s_weapon" % [race, cls])
 			var mid := str(info["asset_path"])
 			picks = picks and ItemAssets.lv15_weapon(mid) == mid.replace(".glb", "_lv15.glb")
-			icons = icons and ItemAssets.icon_for_id("race_%s_%s_weapon" % [race, cls], catalog) == load(str(info["icon_path"]).replace(".png", "_lv15.png"))
+			# Boss 2026-12-08: tier 1 (level 1) keeps its own icon; the tier-2 entry (_lv15) names the _lv15 icon itself
+			icons = icons and ItemAssets.icon_for_id("race_%s_%s_weapon" % [race, cls], catalog) == load(str(info["icon_path"]))
+			icons = icons and ItemAssets.icon_for_id("race_%s_%s_weapon_lv15" % [race, cls], catalog) == load(str(info["icon_path"]).replace(".png", "_lv15.png"))
 			icons = icons and ItemAssets.icon_for_id("race_%s_%s_weapon" % [race, cls], catalog, "", true) == load(str(info["icon_path"]))
 		picks = picks and ItemAssets.lv15_weapon(str(catalog.entry("race_%s_shield" % race)["asset_path"])) == "res://art/weapons/race_%s/shield_lv15.glb" % race
-	ctx.check("lv15 weapons: race weapon and shield items resolve to the _lv15 file, their icons to icon-<file>_lv15.png", picks and icons)
+	ctx.check("lv15 weapons: the tier-2 (_lv15) weapon / shield entries use the _lv15 files and icons, tier 1 its own", picks and icons)
 	# the whole looks() chain: a bought / dropped weapon shows lv15, a starter piece the old file
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1117
 	var loadout := _Loadout.new()
-	loadout.items["weapon"] = ItemSystem.create_item(rules, "drop-1", "weapon", 0, rng, "greatsword", "race_elf_greatsword_weapon")
+	loadout.items["weapon"] = ItemSystem.create_item(rules, "drop-1", "weapon", 0, rng, "greatsword", "race_elf_greatsword_weapon_lv15")
 	var shown: Dictionary = ItemAssets.looks(loadout, catalog, "greatsword")
-	ctx.check("lv15 weapons: looks() gives the lv15 file for a normal race weapon (%s)" % [shown["weapon"]["path"]], shown["weapon"]["path"] == "res://art/weapons/race_elf/greatsword_lv15.glb")
+	ctx.check("lv15 weapons: looks() gives the lv15 file for a tier-2 weapon (%s)" % [shown["weapon"]["path"]], shown["weapon"]["path"] == "res://art/weapons/race_elf/greatsword_lv15.glb")
+	loadout.items["weapon"] = ItemSystem.create_item(rules, "drop-1b", "weapon", 0, rng, "greatsword", "race_elf_greatsword_weapon")
+	shown = ItemAssets.looks(loadout, catalog, "greatsword")
+	ctx.check("lv15 weapons: a tier-1 drop keeps its own (level-1) file (%s)" % [shown["weapon"]["path"]], shown["weapon"]["path"] == "res://art/weapons/race_elf/greatsword.glb")
 	loadout.items["weapon"] = ItemSystem.create_item(rules, "starter-kit-v3-greatsword-weapon", "weapon", 0, rng, "greatsword", "race_elf_greatsword_weapon")
 	shown = ItemAssets.looks(loadout, catalog, "greatsword")
 	ctx.check("lv15 weapons: a starter piece keeps the MID file (%s)" % [shown["weapon"]["path"]], shown["weapon"]["path"] == "res://art/weapons/race_elf/greatsword.glb")

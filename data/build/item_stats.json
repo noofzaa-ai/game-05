@@ -73,10 +73,5 @@
 		"hybrid_detour_more": -0.1,
 		"tank_lines": {"def": {"main": 2, "sub": 6}, "crit_resist": {"main": 1, "sub": 2}, "crit_guard": {"sub": 3}},
 		"light_lines": {"def": {"main": 1, "sub": 2}}
-	},
-	"weapon_tiers": {
-		"_comment": "Boss 2026-12-08: the old race-art starter weapons and shields become the ZONE weapon tiers, named by zone, not race; boss (gold) weapons stay special. level = the tier's item level (its ATK / MATK main and req level). Catalog ids stay race_<art>_<class>_weapon / race_<art>_shield; the rename (name / name_th / drop and req level) is a follow-up in tools/items/build_race_gear.py, which builds those catalog entries.",
-		"tiers": [{"zone": "goblin_base", "level": 1, "art": "human", "prefix": "Base", "prefix_th": "ฐานก็อบลิน"}, {"zone": "pyramid", "level": 15, "art": "runeborn", "prefix": "Pyramid", "prefix_th": "พีระมิด"}, {"zone": "orc_camp", "level": 20, "art": "viking", "prefix": "Warcamp", "prefix_th": "ค่ายออร์ค"}, {"zone": "elder_tree", "level": 30, "art": "elf", "prefix": "Grove", "prefix_th": "ป่าโบราณ"}],
-		"classes": {"sword_shield": "Sword", "greatsword": "Greatsword", "longbow": "Longbow", "magic": "Staff", "shield": "Shield"}
 	}
 }

@@ -68,7 +68,7 @@ func run(ctx) -> void:
 	# Boss loot (design/gdd/boss-loot.md): boss set pieces are the only non-race items, and they never drop from monsters.
 	var plain_ids: Array = rules.catalog.items.keys().filter(func(id): return str(rules.catalog.entry(id).get("boss", "")).is_empty())
 	var boss_ids: Array = rules.catalog.items.keys().filter(func(id): return not str(rules.catalog.entry(id).get("boss", "")).is_empty())
-	ctx.check("starter kit: the catalog holds only race pieces (+ boss pieces), and the race pieces all drop", plain_ids.all(func(id): return (str(id).begins_with("race_") or str(id).begins_with("armour_")) and rules.catalog.candidates(rules.catalog.entry(id)["slot"], rules.catalog.entry(id)["weapon_type"], 1).has(id)))
+	ctx.check("starter kit: the catalog holds only race pieces (+ boss pieces), and the race pieces all drop", plain_ids.all(func(id): return (str(id).begins_with("race_") or str(id).begins_with("armour_")) and rules.catalog.candidates(rules.catalog.entry(id)["slot"], rules.catalog.entry(id)["weapon_type"], rules.catalog.entry(id)["drop_level"]).has(id)))  # tier-2 weapons drop from level 15 (Boss 2026-12-08)
 	ctx.check("starter kit: boss pieces never drop from monsters", boss_ids.all(func(id): return str(id).begins_with("boss_") and not rules.catalog.candidates(rules.catalog.entry(id)["slot"], "", 99).has(id)))
 
 	# Old save (pre-kit): S&S wears a rare blade + epic shirt, greatsword holds a blade and lost its pants, magic is bare.

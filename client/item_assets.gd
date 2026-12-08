@@ -137,7 +137,9 @@ static func icon_for_id(item_id: String, catalog, race: String = "", starter: bo
 		if not lv15_icon.is_empty() and ResourceLoader.exists(lv15_icon): return load(lv15_icon) as Texture2D
 	var native_icon := with_race(str(info.get("icon_path","")), race)
 	if not starter:
-		var lv15_weapon_icon := lv15_weapon(native_icon)  # race weapons and shields: the level-15 icon
+		# Boss 2026-12-08: weapons and shields have two catalog tiers (race_<art>_<x> level 1, + _lv15 level 15) that name
+		# their own file; only a legacy level-15 entry without its own _lv15 path still swaps to the level-15 icon
+		var lv15_weapon_icon := lv15_weapon(native_icon) if int(info.get("req_level", 1)) >= 15 else ""
 		if not lv15_weapon_icon.is_empty(): return load(lv15_weapon_icon) as Texture2D
 	if not native_icon.is_empty() and ResourceLoader.exists(native_icon): return load(native_icon) as Texture2D
 	for fallback_icon in chain(with_race(str(info.get("fallback_icon_path", "")), race)):  # race gear before the Studio icon lands (docs/art/race_gear_handoff.md)
@@ -219,7 +221,7 @@ static func looks(loadout, catalog, style: String, race: String = "") -> Diction
 	if weapon != null and not weapon.destroyed and weapon.weapon_type == style:
 		var asset_id: String = catalog.entry(weapon.item_id).get("asset_id", "")
 		var own := str(catalog.entry(weapon.item_id).get("asset_path", ""))  # a race weapon's Studio file, when it exists
-		var own_lv15 := lv15_weapon(own) if not str(weapon.id).begins_with("starter-") else ""  # starter pieces keep the old look
+		var own_lv15 := lv15_weapon(own) if not str(weapon.id).begins_with("starter-") and catalog.req_level(weapon.item_id) >= 15 else ""  # tier 1 keeps its look (Boss 2026-12-08)
 		result["weapon"]["path"] = own_lv15 if not own_lv15.is_empty() else (own if own.begins_with("res://art/weapons/") and ResourceLoader.exists(own) else path(asset_id))
 		result["refine"]["weapon"] = weapon.refine_level
 	for slot_id in BODY_SLOTS:
@@ -245,7 +247,7 @@ static func looks(loadout, catalog, style: String, race: String = "") -> Diction
 			shield_file = path(str(info.get("asset_id", "")))
 		if not shield_file.is_empty() and not ResourceLoader.exists(shield_file):
 			shield_file = ""
-		var shield_lv15 := lv15_weapon(shield_file) if not str(shield.id).begins_with("starter-") else ""
+		var shield_lv15 := lv15_weapon(shield_file) if not str(shield.id).begins_with("starter-") and catalog.req_level(shield.item_id) >= 15 else ""
 		if not shield_lv15.is_empty():
 			shield_file = shield_lv15
 		result["offhand"] = {"item_id": shield.item_id, "asset_id": str(info.get("asset_id", "")), "procedural": bool(info.get("procedural", false)), "path": shield_file, "refine_level": shield.refine_level}
