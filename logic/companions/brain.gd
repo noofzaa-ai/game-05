@@ -84,7 +84,7 @@ func think(sim, id: int):
 		return frame
 	if fighter.state not in [Fighter.State.IDLE, Fighter.State.GUARD]: return frame
 	if skill_wait == 0:
-		var slots: Array = fighter.skill_view.get("slots", [])  # class skills (logic/class_skills/engine.gd publish_view)
+		var slots: Array = fighter.skill_view.get("slots", fighter.skill_view.get("build", {}).get("slots", []))  # class skills, or the build's (logic/build/live_fight.gd)
 		for slot in mini(4, slots.size()):
 			var row: Dictionary = slots[slot]
 			if not str(row.get("skill", "")).is_empty() and float(row.get("left", 0)) <= 0 and fighter.energy >= float(row.get("cost", 0)):
