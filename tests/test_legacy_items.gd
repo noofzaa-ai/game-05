@@ -79,9 +79,10 @@ func run(ctx) -> void:
 	ctx.check("legacy items: worn pieces take the card's race and class, unworn the first squad card's race (wrong: %s)" % [wrong], wrong.is_empty())
 	var katana = by_id.get("old-katana")
 	var kept: bool = katana != null and katana.tier == 2 and katana.level == 6 and katana.refine_level == 2 and katana.upgrade_count == 8 \
-		and katana.substats.size() == 2 and katana.substats[0]["stat"] == "CRIRATE" and katana.substats[0]["boosts"] == 6 and is_equal_approx(float(katana.substats[0]["upgrade_bonus"]), 1.5) \
+		and katana.substats.size() == 1 and katana.substats[0]["stat"] == "ATKSPD" \
 		and is_equal_approx(katana.durability, 62.5) and katana.weapon_type == "blade"
-	ctx.check("legacy items: tier, level, refine, upgrade count, substats and durability are kept", kept)
+	# item slots v2 (Boss 2026-12-08): the old CRIRATE substat is dropped on load (crit lines live only on jewellery as beat lines)
+	ctx.check("legacy items: tier, level, refine, upgrade count, edge-free substats and durability are kept (the old CRIRATE sub is dropped)", kept)
 	var shoes = by_id.get("old-shoes")
 	ctx.check("legacy items: a legendary stays legendary, slot kept", shoes != null and shoes.tier == 3 and shoes.level == 9 and shoes.refine_level == 4 and shoes.slot == "shoes")
 	ctx.check("legacy items: a destroyed piece stays destroyed", by_id.has("old-broken") and by_id["old-broken"].destroyed)

@@ -593,10 +593,16 @@ func _give_drop(target_id: int, killer_id: int) -> void:
 	var item_summaries: Array[Dictionary] = []
 	for item in stored["items"]:
 		item_summaries.append({"slot": item.slot, "tier": item.tier, "weapon_type": item.weapon_type, "item_id": item.item_id})
+	# Silver monster card (Boss 2026-12-08, data/items/monster_cards.json): one draw per kill of a monster that has a card,
+	# x this player's loot factor, from its OWN stream seeded per (sim seed, kill, player), so the loot / sim streams never
+	# shift. The card goes straight into the profile's collection (never lost on a death).
+	var card_rng := RandomNumberGenerator.new()
+	card_rng.seed = hash([rng.seed, "monster-card", target_id, killer_id])
+	var card: String = load("res://logic/boss_cards.gd").grant_kill(runs[killer_id].profile, str(dead.enemy_type), factor, card_rng)
 	events.append({
 		"type": "loot", "player": killer_id, "enemy": target_id, "gold": stored["gold"], "materials": stored["materials"],
 		"items": item_summaries, "lost_items": stored["lost_items"].size(), "lost_materials": stored["lost_materials"],
-	})
+	}.merged({"card": card} if not card.is_empty() else {}))
 
 
 ## Personal loot (online-squads 3.5): the player's own stream per kill, seeded from (sim seed, enemy, player slot), so

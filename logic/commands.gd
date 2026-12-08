@@ -43,7 +43,9 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		"farm_seed": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_plant": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_harvest": {"plot":TYPE_INT},
 		"shop_buy": {"sku": TYPE_STRING},
 		# Boss Relics (design/gdd/boss-loot.md 2, logic/boss_loot.gd): free, camp only; unsocket returns the relic intact.
-		"boss_card_socket": {"item": TYPE_STRING, "boss_card": TYPE_STRING}, "boss_card_unsocket": {"item": TYPE_STRING},
+		# Weapon cards (Boss 2026-12-08: 2 sockets, gold boss + silver monster cards, logic/boss_cards.gd): unsocket takes
+		# "boss_card" (optional) = which socketed card; without it the last one comes out.
+		"boss_card_socket": {"item": TYPE_STRING, "boss_card": TYPE_STRING}, "boss_card_unsocket": {"item": TYPE_STRING, "boss_card": TYPE_STRING},
 		"relic_socket": {"item": TYPE_STRING, "relic": TYPE_STRING}, "relic_unsocket": {"item": TYPE_STRING},
 		"shop_sell": {"item": TYPE_STRING, "expected_price": TYPE_INT},
 		"shop_sell_batch": {"entries": TYPE_ARRAY, "expected_price": TYPE_INT},
@@ -76,7 +78,7 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		elif typeof(value) != schema[key]:
 			return _error("invalid_command")
 	for key in schema:
-		if not command.has(key) and not key in ["index", "protect", "card"]:
+		if not command.has(key) and not key in ["index", "protect", "card"] and not (kind == "boss_card_unsocket" and key == "boss_card"):
 			return _error("invalid_command")
 	var p: Profile = state["profile"]
 	var card: String = command.get("card", "")
@@ -234,7 +236,7 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 				"shop_sell_material": result = preload("res://logic/shop.gd").sell_material(p, state["camp"], command.material, int(command.count), int(command.expected_price))
 				"shop_buy": result = preload("res://logic/shop.gd").buy(p, state["rules"], state["camp"], command.sku, _rng)
 				"boss_card_socket": result = preload("res://logic/boss_cards.gd").socket(p, item, command.boss_card)
-				"boss_card_unsocket": result = preload("res://logic/boss_cards.gd").unsocket(p, item)
+				"boss_card_unsocket": result = preload("res://logic/boss_cards.gd").unsocket(p, item, str(command.get("boss_card", "")))
 				"relic_socket": result = BossLoot.socket(p, state["rules"], item, command.relic)
 				"relic_unsocket": result = BossLoot.unsocket(p, item)
 				"daily_claim": result = preload("res://logic/daily_quests.gd").claim(p, command.quest, int(state.get("now", 0)))

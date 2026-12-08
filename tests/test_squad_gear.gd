@@ -77,7 +77,8 @@ func _member_gear_and_build(ctx) -> void:
 	f.profile.loadout_of("greatsword").equip(ring)
 	var sim = squad_sim(f)
 	ctx.check("squad: each fighter wears its own card's gear", sim.runs[2].loadout() == f.profile.loadout_of("greatsword") and sim.runs[1].loadout() == f.profile.loadout_of("sword_shield"))
-	ctx.check("squad: fighter stats differ when card loadouts differ", sim.runs[2].stats(f.rules) != sim.runs[1].stats(f.rules) and sim.runs[2].stats(f.rules).get("EFFECT_RES", 0.0) > sim.runs[1].stats(f.rules).get("EFFECT_RES", 0.0))
+	var bs: String = ring.beat_stat  # item slots v2: a ring's main is its one beat line (PEN / CRIRATE / CRIDMG / ELEMENT_PEN)
+	ctx.check("squad: fighter stats differ when card loadouts differ (the ring's %s line)" % bs, sim.runs[2].stats(f.rules) != sim.runs[1].stats(f.rules) and float(sim.runs[2].stats(f.rules).get(bs, 0.0)) > float(sim.runs[1].stats(f.rules).get(bs, 0.0)))
 	# Forcing a style must not swap in that style's default build: the card's own build stays.
 	sim.set_class_style(3, "blade")
 	# (build-system step 2, Boss 2026-12-08: a card fights with its build's skills, not the old class skills)

@@ -73,16 +73,21 @@ func _boss_set_parity(ctx) -> void:
 	# Level-15 gear: a non-starter pyramid piece has the level-15 main stat multiplier, a goblin piece has none.
 	var mummy_item = ItemSystem.create_item(f.rules, "bp-mm", "ring", 1, F.rng(5), "", "boss_mummy_high_wizard_ring")
 	var goblin_item = ItemSystem.create_item(f.rules, "bp-gb", "ring", 1, F.rng(5), "", "boss_goblin_chief_ring")
-	ctx.check("boss set pyramid: pieces are real catalog items of their slot and the level-15 main stat is x%s of the goblin one" % [f.rules.catalog.level_mul(15)],
-		mummy_item != null and mummy_item.item_id == "boss_mummy_high_wizard_ring" and goblin_item != null and absf(mummy_item.main_value(f.rules) / goblin_item.main_value(f.rules) - f.rules.catalog.level_mul(15)) < 0.001)
+	# Item slots v2 (Boss 2026-12-08): a jewellery piece's main is its ONE beat line, fixed by its item level (the boss curve)
+	var BeatLines := preload("res://logic/beat_lines.gd")
+	var mummy_lv := BeatLines.item_level(f.rules, mummy_item)
+	ctx.check("boss set pyramid: pieces are real catalog items of their slot; the ring's beat line is its level-%d curve value (%s %.1f)" % [mummy_lv, mummy_item.beat_stat, mummy_item.main_value(f.rules)],
+		mummy_item != null and mummy_item.item_id == "boss_mummy_high_wizard_ring" and goblin_item != null and mummy_lv == 15
+		and absf(mummy_item.main_value(f.rules) - BeatLines.value(mummy_item.beat_stat, 15.0)) < 0.001)
 	# Orc Camp (2026-11-21): its own set/coin/relic (no longer the mummy placeholder), level-20 pieces one step above the mummy
 	# ones (x level_mul(20) of the goblin piece), set steps and relic above the mummy's.
 	var orc_entry: Dictionary = BossLoot.boss("orc_camp")
 	ctx.check("boss set orc_camp: boss_loot.json entry names the Warlock set, coin and relic, sold for 500 Warlock coins",
 		orc_entry.get("set", "") == "boss_orc_warlock" and orc_entry.get("coin", "") == "coin_orc_warlock" and orc_entry.get("relic", "") == "relic_orc_warlock" and int(orc_entry.get("price_coins", 0)) == 500)
 	var orc_item = ItemSystem.create_item(f.rules, "bp-oc", "ring", 1, F.rng(5), "", "boss_orc_warlock_ring")
-	ctx.check("boss set orc_camp: level-20 main stat is x%s of the goblin one and above the mummy one" % [f.rules.catalog.level_mul(20)],
-		orc_item != null and absf(orc_item.main_value(f.rules) / goblin_item.main_value(f.rules) - f.rules.catalog.level_mul(20)) < 0.001 and orc_item.main_value(f.rules) > mummy_item.main_value(f.rules))
+	ctx.check("boss set orc_camp: the level-20 ring's beat line is above the same line at level 15 and level 1",
+		orc_item != null and BeatLines.item_level(f.rules, orc_item) == 20 and orc_item.main_value(f.rules) == BeatLines.value(orc_item.beat_stat, 20.0)
+		and BeatLines.value(orc_item.beat_stat, 20.0) > BeatLines.value(orc_item.beat_stat, 15.0) and BeatLines.value(orc_item.beat_stat, 15.0) > BeatLines.value(orc_item.beat_stat, 1.0))
 	var mummy_steps: Array = f.rules.catalog.sets["boss_mummy_high_wizard"].steps
 	var orc_steps: Array = f.rules.catalog.sets["boss_orc_warlock"].steps
 	var steps_up := true
@@ -252,6 +257,7 @@ func _ac3_set_steps(ctx) -> void:
 		# Same pieces without the set: the stats the gear itself gives.
 		var t := {}
 		for stat in f.rules.stat_ids: t[stat] = float(f.rules.stat_base[stat])
+		for stat in f.rules.beat_stats: t[stat] = float(t.get(stat, 0.0))  # jewellery beat lines (item slots v2)
 		for item in list:
 			var add: Dictionary = item.stat_totals(f.rules)
 			for stat in add: t[stat] += add[stat]

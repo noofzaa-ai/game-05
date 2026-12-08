@@ -48,7 +48,31 @@ static func parse(text: String) -> ItemRules:
 	_parse_enhancement(root, rules)
 	_parse_durability(root, rules)
 	_parse_refine(root, rules)
+	_parse_beat_lines(root, rules)
 	return rules
+
+
+## Boss 2026-12-08 item slots v2: the jewellery beat lines (logic/beat_lines.gd). Optional block; a slot must exist.
+static func _parse_beat_lines(root: Dictionary, rules: ItemRules) -> void:
+	var block = root.get("beat_lines", {})
+	if not block is Dictionary:
+		rules.errors.append("beat_lines must be an object")
+		return
+	for stat in block.get("stats", []):
+		rules.beat_stats.append(str(stat))
+	var slots = block.get("slots", {})
+	for slot in slots:
+		if rules.slot(str(slot)).is_empty():
+			rules.errors.append("beat_lines.slots.%s is not a slot" % slot)
+			continue
+		var list: Array = []
+		for stat in slots[slot]:
+			if not rules.beat_stats.has(str(stat)):
+				rules.errors.append("beat_lines.slots.%s: %s is not a beat stat" % [slot, stat])
+			list.append(str(stat))
+		if list.is_empty():
+			rules.errors.append("beat_lines.slots.%s must list at least one beat stat" % slot)
+		rules.beat_slots[str(slot)] = list
 
 
 static func _dict(parent: Dictionary, key: String, rules: ItemRules) -> Dictionary:

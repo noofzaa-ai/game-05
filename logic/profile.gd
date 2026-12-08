@@ -605,6 +605,21 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 		p.migrations_log = preload("res://logic/gear_purge.gd").clean_log(d["migrations_log"])
 	preload("res://logic/gear_levels.gd").repair_forged(p, item_rules)  # Boss 2026-11-17: a crafted starter-drop- id on a never-droppable piece loses its level exemption
 	preload("res://logic/gear_purge.gd").purge(p, item_rules)
+	repair_beat_lines(p, item_rules)
 	return p
+
+
+## Item slots v2 load repair (Boss 2026-12-08; staging saves were wiped, dropping old lines is enough): every jewellery
+## piece gets its ONE beat line (old main stats go), unknown substats are dropped, weapon / armour lose any beat line.
+## Deterministic and idempotent (logic/beat_lines.gd repair). Returns the number of pieces changed.
+static func repair_beat_lines(p, item_rules) -> int:
+	var BeatLines := preload("res://logic/beat_lines.gd")
+	var lists: Array = [p.stash.items, p.vault.items] + p.worn_lists()
+	var fixed := 0
+	for list in lists:
+		for item in list:
+			if item != null and BeatLines.repair(item_rules, item):
+				fixed += 1
+	return fixed
 
 

@@ -1,6 +1,8 @@
 extends RefCounted
-## Live gear (old stats) -> damage v2 blocks for the build system in real fights (logic/build/live_fight.gd). Numbers:
-## data/build/live_bridge.json (placeholders; replaced by the item migration of stats_items_monsters.md 3).
+## Live gear -> damage v2 blocks for the build system in real fights (logic/build/live_fight.gd). Numbers:
+## data/build/live_bridge.json (placeholders). Item slots v2 (Boss 2026-12-08): the jewellery beat lines arrive as real
+## stats (PEN, CRIRATE, CRIDMG, ELEMENT_PEN; logic/beat_lines.gd) and the weapon cards as CARD_* channels
+## (logic/boss_cards.gd); PEN is ONE stat for physical and magic hits.
 ## Pure rules: no nodes, no client, no GameState.
 
 const Tables := preload("res://logic/build/stat_tables.gd")
@@ -16,15 +18,20 @@ static func rules() -> Dictionary:
 	return _rules
 
 
-## The hero's v2 sheet (damage.gd attacker + defender stats) from old gear totals `gear` holding `weapon`.
+## The hero's v2 sheet (damage.gd attacker + defender stats) from gear totals `gear` (logic/stats.gd) holding `weapon`.
+## atk / matk = ATK x atk_per_ATK x (1 + CARD_ATK_PCT %) (matk only on a focus weapon); pen = pen_base (every hero) +
+## the jewellery PEN lines + CARD_PEN (one pierce stat for both sets); crit_rate = CRIRATE - 5 (the base is in rules),
+## crit_damage = CRIDMG - 150; element_pen = ELEMENT_PEN + CARD_ELEMENT_PEN on every element.
 static func hero_sheet(gear: Dictionary, _card: Dictionary, weapon: String) -> Dictionary:
 	var h: Dictionary = rules()["hero"]
-	var atk := float(gear.get("ATK", 10.0)) * float(h.get("atk_per_ATK", 1.0))
+	var atk := float(gear.get("ATK", 10.0)) * float(h.get("atk_per_ATK", 1.0)) * (1.0 + float(gear.get("CARD_ATK_PCT", 0.0)) / 100.0)
 	var focus := weapon == "magic" or weapon == "tome"
 	var def := float(gear.get("DEF", 0.0)) * float(h.get("def_per_DEF", 0.2))
-	return {"atk": atk + float(gear.get("BOSS_CARD_ATK", 0.0)), "matk": (atk if focus else 0.0) + float(gear.get("BOSS_CARD_MATK", 0.0)), "pen": 0.0 if focus else float(h.get("pen_base", 40)),
-		"mpen": float(h.get("pen_base", 40)) if focus else 0.0, "crit_rate": maxf(0.0, float(gear.get("CRIRATE", 5.0)) - 5.0),
+	return {"atk": atk, "matk": atk if focus else 0.0,
+		"pen": float(h.get("pen_base", 60)) + float(gear.get("PEN", 0.0)) + float(gear.get("CARD_PEN", 0.0)),
+		"crit_rate": maxf(0.0, float(gear.get("CRIRATE", 5.0)) - 5.0),
 		"crit_damage": maxf(0.0, float(gear.get("CRIDMG", 150.0)) - 150.0), "status_chance": float(gear.get("EFFECT_ACC", 0.0)),
+		"element_pen": float(gear.get("ELEMENT_PEN", 0.0)) + float(gear.get("CARD_ELEMENT_PEN", 0.0)),
 		"def": def, "mdef": def, "max_hp": 0.0}
 
 

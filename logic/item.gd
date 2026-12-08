@@ -21,15 +21,21 @@ var destroyed := false  ## set when an enhancement attempt breaks the item
 var durability := 100.0  ## wears down with use; below some level the item's stats drop (see ItemRules.durability_factor)
 var max_durability := 100.0
 var run_wear := 0.0  ## durability this item lost during the current run (capped by rules durability.max_loss_per_run_fraction, logic/wear.gd); reset when a run starts
-var boss_card := ""  ## Weapon-only collectible socket.
+var cards: Array = []  ## weapon card sockets (logic/boss_cards.gd: gold boss + silver monster card ids, at most `sockets` = 2)
+var beat_stat := ""  ## jewellery only (Boss 2026-12-08, item slots v2): its ONE beat line (PEN / CRIRATE / CRIDMG / ELEMENT_PEN), value FIXED by level (logic/beat_lines.gd); "" = none
 var relic := ""  ## the boss Relic socketed in this item (design/gdd/boss-loot.md 2; logic/boss_loot.gd), "" = empty / no socket
 
 
 func main_value(rules: ItemRules) -> float:
+	if not beat_stat.is_empty():  # a jewellery beat line: FIXED by item level (no enhancement / refine; Boss 2026-12-08)
+		return base_value(rules)
 	return base_value(rules) * (1.0 + rules.main_bonus_per_level * float(level) + float(rules.refine.get("bonus_per_level", 0.0)) * float(refine_level))
 
 
 func base_value(rules: ItemRules) -> float:
+	if not beat_stat.is_empty():
+		var BeatLines := preload("res://logic/beat_lines.gd")
+		return BeatLines.value(beat_stat, float(BeatLines.item_level(rules, self)))
 	var kind := str(rules.catalog.entry(item_id).get("armor_class",""))
 	var multiplier := float(rules.armor.get("class_base_multipliers",{}).get(kind,{}).get(main_stat,1.0))
 	return rules.main_base(main_stat,tier)*multiplier*rules.catalog.main_stat_mul(item_id, id)  ## x level_stat_mul for a non-starter level-15 piece (tier-up)
@@ -79,7 +85,8 @@ func duplicate_item() -> Object:
 	copy.durability = durability
 	copy.max_durability = max_durability
 	copy.relic = relic
-	copy.boss_card = boss_card
+	copy.cards = cards.duplicate()
+	copy.beat_stat = beat_stat
 	copy.run_wear = run_wear
 	for sub in substats:
 		copy.substats.append(sub.duplicate())
@@ -96,10 +103,10 @@ const SCALED_STATS: Array[String] = ["HP", "ATK", "HPREGEN"]
 
 ## Versioned owned data only; computed stats always come from current rules.
 func to_dict() -> Dictionary:
-	return {"boss_card": boss_card, "v": 1, "stat_scale": STAT_SCALE, "id": id, "slot": slot, "tier": tier, "level": level,
+	return {"cards": cards.duplicate(), "v": 1, "stat_scale": STAT_SCALE, "id": id, "slot": slot, "tier": tier, "level": level,
 		"upgrade_count": upgrade_count, "refine_level": refine_level, "main_stat": main_stat, "weapon_type": weapon_type, "item_id": item_id,
 		"substats": substats.map(func(sub): return {"stat": sub["stat"], "quality": StateCodec.float_text(sub["quality"]), "boosts": sub["boosts"], "upgrade_bonus": StateCodec.float_text(float(sub.get("upgrade_bonus", 0.0)))}), "destroyed": destroyed,
-		"durability": StateCodec.float_text(durability), "max_durability": StateCodec.float_text(max_durability)}.merged({"relic": relic} if not relic.is_empty() else {}).merged({"run_wear": StateCodec.float_text(run_wear)} if run_wear > 0.0 else {})
+		"durability": StateCodec.float_text(durability), "max_durability": StateCodec.float_text(max_durability)}.merged({"relic": relic} if not relic.is_empty() else {}).merged({"beat_stat": beat_stat} if not beat_stat.is_empty() else {}).merged({"run_wear": StateCodec.float_text(run_wear)} if run_wear > 0.0 else {})
 
 
 static func from_dict(d: Dictionary):
@@ -116,8 +123,17 @@ static func from_dict(d: Dictionary):
 	item.durability = StateCodec.float_value(d["durability"])
 	item.max_durability = StateCodec.float_value(d["max_durability"])
 	item.relic = str(d.get("relic", ""))
-	var saved_card := str(d.get("boss_card", ""))
-	item.boss_card = saved_card if item.slot == "weapon" and preload("res://logic/boss_cards.gd").entries().has(saved_card) else ""
+	# Weapon card sockets (2, Boss 2026-12-08). Load repair: an old single "boss_card" becomes the first socket; unknown ids,
+	# duplicates and anything past the socket count are dropped (staging saves were wiped; the one account is repaired).
+	var Cards := preload("res://logic/boss_cards.gd")
+	var saved_cards: Array = d.get("cards", []) if d.get("cards") is Array else []
+	if saved_cards.is_empty() and not str(d.get("boss_card", "")).is_empty():
+		saved_cards = [str(d["boss_card"])]
+	if item.slot == "weapon":
+		for id in saved_cards:
+			if Cards.entries_all().has(str(id)) and item.cards.size() < Cards.sockets() and (not item.cards.has(str(id)) or bool(Cards.rules().get("allow_duplicates", false))):
+				item.cards.append(str(id))
+	item.beat_stat = str(d.get("beat_stat", ""))
 	item.run_wear = StateCodec.float_value(d["run_wear"]) if d.has("run_wear") else 0.0  # saves from before the per-run cap have none
 	for sub in d["substats"]:
 		item.substats.append({"stat": str(sub["stat"]), "quality": StateCodec.float_value(sub["quality"]), "boosts": int(sub["boosts"]), "upgrade_bonus": StateCodec.float_value(sub.get("upgrade_bonus", "0"))})
@@ -126,4 +142,6 @@ static func from_dict(d: Dictionary):
 			if SCALED_STATS.has(str(sub["stat"])):
 				sub["upgrade_bonus"] = float(sub["upgrade_bonus"]) / OLD_STAT_SCALE
 	preload("res://logic/armor_migration.gd").apply(item)
+	if item.beat_stat.is_empty() or not preload("res://logic/beat_lines.gd").BUILD_STAT.has(item.beat_stat):
+		item.beat_stat = ""  # an unknown saved beat line is repaired by Profile load (logic/beat_lines.gd repair)
 	return item

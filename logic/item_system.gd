@@ -27,6 +27,10 @@ static func create_item(rules: ItemRules, id: String, slot_id: String, tier: int
 		if slot_id == "weapon":
 			weapon_type = base["weapon_type"]
 	item.weapon_type = weapon_type if slot_id == "weapon" else ""
+	if rules.beat_slots.has(slot_id):  # jewellery: its ONE beat line (Boss 2026-12-08), own generator so loot streams never shift
+		var beat_rng := RandomNumberGenerator.new()
+		beat_rng.seed = hash(["beat_line", id, item_id, slot_id])
+		preload("res://logic/beat_lines.gd").roll(rules, item, beat_rng)
 	item.max_durability = rules.durability_max
 	item.durability = rules.durability_max
 	_add_substats(rules, item, int(rules.tiers[tier]["substat_count"]) - item.substats.size(), rng)
@@ -91,11 +95,12 @@ static func _roll_outcome(odds: Dictionary, rng: RandomNumberGenerator) -> Strin
 	return last
 
 
-## Rolls `count` new, distinct sub stats (never the main stat, never one the item already has).
+## Rolls `count` new, distinct sub stats (never the main stat, never one the item already has, never a beat stat:
+## Boss 2026-12-08, one beat line per piece and none on weapon / armour).
 static func _add_substats(rules: ItemRules, item: Item, count: int, rng: RandomNumberGenerator) -> void:
 	var candidates: Array[String] = []
 	for stat in rules.stat_ids:
-		if stat == item.main_stat:
+		if stat == item.main_stat or rules.beat_stats.has(stat):
 			continue
 		var taken := false
 		for sub in item.substats:

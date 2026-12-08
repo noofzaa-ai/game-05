@@ -31,6 +31,8 @@ var max_level := 0
 var main_bonus_per_level := 0.0  ## main stat gains this fraction of its base per enhancement level
 var odds_by_level: Dictionary = {}  ## target level (int) -> {outcome: probability}
 var protection: Dictionary = {}  ## outcome -> outcome it becomes when a protection item is used
+var beat_stats: Array[String] = []  ## jewellery beat stats (rules.json beat_lines.stats; logic/beat_lines.gd): never substats
+var beat_slots: Dictionary = {}  ## jewellery slot -> the beat stats it may roll (ONE per piece, fixed by item level)
 var catalog = ItemCatalog.new()  ## ItemCatalog: the named items and set bonuses (empty for rules parsed from text alone)
 var errors: Array[String] = []  ## filled by the loader; empty means the rules are valid
 

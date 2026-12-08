@@ -107,11 +107,11 @@ func _test_create(ctx, rules) -> void:
 				distinct_ok = distinct_ok and not stats.has(sub["stat"]) and sub["stat"] != item.main_stat
 				stats.append(sub["stat"])
 				quality_ok = quality_ok and sub["quality"] >= 0.0 and sub["quality"] <= 1.0
-			main_ok = main_ok and item.main_stat == "EFFECT_RES"
+			main_ok = main_ok and ["PEN", "CRIRATE", "CRIDMG", "ELEMENT_PEN"].has(item.main_stat) and item.beat_stat == item.main_stat  # a ring: ONE beat line (item slots v2)
 	ctx.check("sub stat count matches the tier (1/2/3/4)", counts_ok)
 	ctx.check("sub stats are distinct and never repeat the main stat", distinct_ok)
 	ctx.check("sub stat roll quality stays within 0..1", quality_ok)
-	ctx.check("main stat comes from the slot", main_ok)
+	ctx.check("a ring's main is its one beat line (PEN / CRIRATE / CRIDMG / ELEMENT_PEN; Boss 2026-12-08)", main_ok)
 	ctx.check("unknown slot gives no item", ItemSystem.create_item(rules, "x", "tail", 0, rng) == null)
 	ctx.check("unknown tier gives no item", ItemSystem.create_item(rules, "x", "ring", 9, rng) == null)
 

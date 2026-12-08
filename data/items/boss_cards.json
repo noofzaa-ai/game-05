@@ -1,58 +1,70 @@
 {
-	"_comment": "PLACEHOLDER: +10 ATK physical / +10 MATK magic. One weapon socket. Camp only.",
+	"_comment": "GOLD boss cards (Boss 2026-12-08, item slots v2). A weapon has `sockets` card sockets (2, both open from the start); a card socketed in the weapon adds its effect to the wearer (logic/boss_cards.gd card_stats -> logic/stats.gd -> the live damage sheet). Two copies of the SAME card in one weapon are not allowed (allow_duplicates false). Effects are FIXED per card (no level scaling): the damage model is additive in stat points (pair A), so a fixed card moves A by the same amount at every level. stat words (data/items/monster_cards.json uses the same): attack_pct = ATK (MATK on a staff) +value %, pen = the one PEN (+value), crit_rate / crit_damage (+value % points), max_hp / def = +value % of HP / DEF, attack_speed / move_speed / status_chance / element_pen = +value. Sizes (tests/test_item_slots.gd, balance_check.gd card_gaps): a 4 + 4 keen set lands at 89% crit, the Pharaoh's +12 fills it to 100% at every level; the best two cards lift pierce and keen to the same ~x3.30 (106% of x3.1) on the average boss; |pierce - keen| <= 0.5x on every boss with 0 / 1 / 2 cards. drop_chance per WON run of the zone (data/loot/boss_loot.json card_drops) x the player's loot factor. PLACEHOLDER numbers until the Boss plays.",
+	"sockets": 2,
+	"allow_duplicates": false,
 	"cards": {
 		"card_goblin_chief": {
 			"id": "card_goblin_chief",
+			"tier": "gold",
 			"boss": "goblin_chief",
 			"zone": "goblin_base",
 			"name": "Goblin Chief",
 			"name_th": "หัวหน้าก็อบลิน",
 			"effect": {
-				"attack": 10
+				"stat": "attack_pct",
+				"value": 3
 			},
 			"drop_chance": 0.01
 		},
 		"card_mummy_boss": {
 			"id": "card_mummy_boss",
+			"tier": "gold",
 			"boss": "mummy_boss",
 			"zone": "pyramid",
 			"name": "Pharaoh",
 			"name_th": "ฟาโรห์",
 			"effect": {
-				"attack": 10
+				"stat": "crit_rate",
+				"value": 12
 			},
 			"drop_chance": 0.01
 		},
 		"card_mummy_high_wizard": {
 			"id": "card_mummy_high_wizard",
+			"tier": "gold",
 			"boss": "mummy_high_wizard",
 			"zone": "pyramid",
 			"name": "High Wizard",
 			"name_th": "มหาจอมเวท",
 			"effect": {
-				"attack": 10
+				"stat": "pen",
+				"value": 5
 			},
 			"drop_chance": 0.01
 		},
 		"card_orc_warlock": {
 			"id": "card_orc_warlock",
+			"tier": "gold",
 			"boss": "orc_warlock",
 			"zone": "orc_camp",
 			"name": "Orc Warlock",
 			"name_th": "จอมเวทออร์ค",
 			"effect": {
-				"attack": 10
+				"stat": "crit_damage",
+				"value": 20
 			},
 			"drop_chance": 0.01
 		},
 		"card_grove_warden": {
 			"id": "card_grove_warden",
+			"tier": "gold",
 			"boss": "grove_warden",
 			"zone": "elder_tree",
 			"name": "Grove Warden",
 			"name_th": "ผู้พิทักษ์พงไพร",
 			"effect": {
-				"attack": 10
+				"stat": "pen",
+				"value": 5
 			},
 			"drop_chance": 0.01
 		}

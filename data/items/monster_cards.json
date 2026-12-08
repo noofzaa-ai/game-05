@@ -1,0 +1,237 @@
+{
+	"_comment": "SILVER monster cards (Boss 2026-12-08): normal monsters (rank normal) and mini-bosses (rank miniboss) drop a card of their own; the SAME weapon sockets, socket / unsocket commands and stat path as the gold boss cards (logic/boss_cards.gd: entries_all, card_stats; data/items/boss_cards.json sockets / allow_duplicates / the stat words). Visuals, album and art: another worker (silver frame/foil). Sizes: normal tier ~1/3, miniboss ~2/3 of the gold card of the same stat, so a gold card always beats a silver card on the same stat (attack_pct 3 > 2 > 1, crit_rate 12 > 8 > 4, pen 5 > 3 > 2, crit_damage 20 > 13 > 7; tested). The pierce / keen 0.5x cap holds with the best two cards of gold + silver (tests/test_item_slots.gd). DROP: drop_chance per KILL of that monster type (logic/game_sim.gd _give_drop, server RNG seeded per kill and player, x the player's loot factor); straight into the profile's card collection (never lost on a death). normal 0.2% = 500 kills per card, miniboss 1% = 100 kills. The Orc Camp has no mini-boss (orc_waves.json: grunt, archer, mage, Warlock). PLACEHOLDER numbers until the Boss plays.",
+	"tiers": {
+		"normal": {
+			"drop_chance": 0.002
+		},
+		"miniboss": {
+			"drop_chance": 0.01
+		}
+	},
+	"cards": {
+		"card_goblin": {
+			"id": "card_goblin",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "goblin",
+			"zone": "goblin_base",
+			"name": "Goblin",
+			"name_th": "ก็อบลิน",
+			"effect": {
+				"stat": "max_hp",
+				"value": 3
+			},
+			"drop_chance": 0.002
+		},
+		"card_goblin_archer": {
+			"id": "card_goblin_archer",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "goblin_archer",
+			"zone": "goblin_base",
+			"name": "Goblin Archer",
+			"name_th": "พลธนูก็อบลิน",
+			"effect": {
+				"stat": "crit_rate",
+				"value": 4
+			},
+			"drop_chance": 0.002
+		},
+		"card_goblin_mage": {
+			"id": "card_goblin_mage",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "goblin_mage",
+			"zone": "goblin_base",
+			"name": "Goblin Mage",
+			"name_th": "จอมเวทก็อบลิน",
+			"effect": {
+				"stat": "attack_pct",
+				"value": 1
+			},
+			"drop_chance": 0.002
+		},
+		"card_goblin_knight": {
+			"id": "card_goblin_knight",
+			"tier": "silver",
+			"rank": "miniboss",
+			"monster": "goblin_knight",
+			"zone": "goblin_base",
+			"name": "Goblin Knight",
+			"name_th": "อัศวินก็อบลิน",
+			"effect": {
+				"stat": "pen",
+				"value": 3
+			},
+			"drop_chance": 0.01
+		},
+		"card_mummy": {
+			"id": "card_mummy",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "mummy",
+			"zone": "pyramid",
+			"name": "Mummy",
+			"name_th": "มัมมี่",
+			"effect": {
+				"stat": "def",
+				"value": 4
+			},
+			"drop_chance": 0.002
+		},
+		"card_mummy_archer": {
+			"id": "card_mummy_archer",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "mummy_archer",
+			"zone": "pyramid",
+			"name": "Mummy Archer",
+			"name_th": "พลธนูมัมมี่",
+			"effect": {
+				"stat": "crit_damage",
+				"value": 7
+			},
+			"drop_chance": 0.002
+		},
+		"card_mummy_mage": {
+			"id": "card_mummy_mage",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "mummy_mage",
+			"zone": "pyramid",
+			"name": "Mummy Mage",
+			"name_th": "จอมเวทมัมมี่",
+			"effect": {
+				"stat": "element_pen",
+				"value": 5
+			},
+			"drop_chance": 0.002
+		},
+		"card_mummy_knight": {
+			"id": "card_mummy_knight",
+			"tier": "silver",
+			"rank": "miniboss",
+			"monster": "mummy_knight",
+			"zone": "pyramid",
+			"name": "Mummy Knight",
+			"name_th": "อัศวินมัมมี่",
+			"effect": {
+				"stat": "crit_rate",
+				"value": 8
+			},
+			"drop_chance": 0.01
+		},
+		"card_orc_grunt": {
+			"id": "card_orc_grunt",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "orc_grunt",
+			"zone": "orc_camp",
+			"name": "Orc Grunt",
+			"name_th": "ทหารออร์ค",
+			"effect": {
+				"stat": "attack_pct",
+				"value": 1
+			},
+			"drop_chance": 0.002
+		},
+		"card_orc_archer": {
+			"id": "card_orc_archer",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "orc_archer",
+			"zone": "orc_camp",
+			"name": "Orc Archer",
+			"name_th": "พลธนูออร์ค",
+			"effect": {
+				"stat": "crit_rate",
+				"value": 4
+			},
+			"drop_chance": 0.002
+		},
+		"card_orc_mage": {
+			"id": "card_orc_mage",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "orc_mage",
+			"zone": "orc_camp",
+			"name": "Orc Mage",
+			"name_th": "จอมเวทออร์ค",
+			"effect": {
+				"stat": "pen",
+				"value": 2
+			},
+			"drop_chance": 0.002
+		},
+		"card_grove_sapling": {
+			"id": "card_grove_sapling",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "grove_sapling",
+			"zone": "elder_tree",
+			"name": "Grove Sapling",
+			"name_th": "ต้นอ่อนพงไพร",
+			"effect": {
+				"stat": "max_hp",
+				"value": 3
+			},
+			"drop_chance": 0.002
+		},
+		"card_grove_spore_archer": {
+			"id": "card_grove_spore_archer",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "grove_spore_archer",
+			"zone": "elder_tree",
+			"name": "Spore Archer",
+			"name_th": "พลธนูสปอร์",
+			"effect": {
+				"stat": "crit_damage",
+				"value": 7
+			},
+			"drop_chance": 0.002
+		},
+		"card_grove_moss_druid": {
+			"id": "card_grove_moss_druid",
+			"tier": "silver",
+			"rank": "normal",
+			"monster": "grove_moss_druid",
+			"zone": "elder_tree",
+			"name": "Moss Druid",
+			"name_th": "ดรูอิดมอส",
+			"effect": {
+				"stat": "status_chance",
+				"value": 4
+			},
+			"drop_chance": 0.002
+		},
+		"card_grove_thorn_guard": {
+			"id": "card_grove_thorn_guard",
+			"tier": "silver",
+			"rank": "miniboss",
+			"monster": "grove_thorn_guard",
+			"zone": "elder_tree",
+			"name": "Thorn Guard",
+			"name_th": "ผู้คุมหนาม",
+			"effect": {
+				"stat": "def",
+				"value": 8
+			},
+			"drop_chance": 0.01
+		},
+		"card_grove_bramble_knight": {
+			"id": "card_grove_bramble_knight",
+			"tier": "silver",
+			"rank": "miniboss",
+			"monster": "grove_bramble_knight",
+			"zone": "elder_tree",
+			"name": "Bramble Knight",
+			"name_th": "อัศวินพุ่มหนาม",
+			"effect": {
+				"stat": "crit_damage",
+				"value": 13
+			},
+			"drop_chance": 0.01
+		}
+	}
+}
