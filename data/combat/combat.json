@@ -67,7 +67,13 @@
 		"orc_grunt": {"ground_light": "orc_grunt_chop", "ground_heavy": "orc_grunt_cleave", "air_light": "orc_grunt_chop", "special": "orc_grunt_cleave"},
 		"orc_archer": {"ground_light": "orc_archer_shot", "ground_heavy": "orc_archer_shot", "air_light": "orc_archer_shot", "special": "orc_archer_volley"},
 		"orc_mage": {"ground_light": "orc_mage_bolt", "ground_heavy": "orc_mage_blink", "air_light": "orc_mage_bolt", "special": "orc_mage_hex"},
-		"orc_warlock": {"ground_light": "orc_warlock_cleave", "ground_heavy": "orc_warlock_skyfall", "air_light": "orc_warlock_cleave", "special": "orc_warlock_cataclysm"}
+		"orc_warlock": {"ground_light": "orc_warlock_cleave", "ground_heavy": "orc_warlock_skyfall", "air_light": "orc_warlock_cleave", "special": "orc_warlock_cataclysm"},
+		"grove_sapling": {"ground_light": "grove_sapling_bonk", "ground_heavy": "grove_sapling_lunge", "air_light": "grove_sapling_bonk", "special": "grove_sapling_lunge"},
+		"grove_thorn_guard": {"ground_light": "grove_thorn_guard_thrust", "ground_heavy": "grove_thorn_guard_bash", "air_light": "grove_thorn_guard_thrust", "special": "grove_thorn_guard_bash"},
+		"grove_spore_archer": {"ground_light": "grove_spore_archer_shot", "ground_heavy": "grove_spore_archer_shot", "air_light": "grove_spore_archer_shot", "special": "grove_spore_archer_volley"},
+		"grove_moss_druid": {"ground_light": "grove_moss_druid_bolt", "ground_heavy": "grove_moss_druid_blink", "air_light": "grove_moss_druid_bolt", "special": "grove_moss_druid_roots"},
+		"grove_bramble_knight": {"ground_light": "grove_bramble_knight_lash", "ground_heavy": "grove_bramble_knight_bash", "air_light": "grove_bramble_knight_lash", "special": "grove_bramble_knight_bash"},
+		"grove_warden": {"ground_light": "grove_warden_hammer", "ground_heavy": "grove_warden_stomp", "air_light": "grove_warden_hammer", "special": "grove_warden_sweep"}
 	},
 
 	"_ranged_comment": "RANGED ATTACKS (logic/projectiles.gd). A move fires through its 'spawns' list: {projectile: id | area: id | blink: meters, frame: move frame (default = its startup, the strike), offset: [forward, up, side (+ = the shooter's right)] from the feet in meters, measured on the clip's release frame (2026-10-12: archer arrow tip at frame 34 of shoot / 44 of volley, mage crystal at frame 30 of cast, where the staff has thrust forward), angle: degrees off the facing}. A move with spawns hits only through them (melee: true to also swing). Damage, guard, dodge and effects are the melee rules with the move's power. PROJECTILES: look = how the client draws it (arrow, bolt), speed m/s, range m it flies, radius m, pierce = extra targets it passes through, gravity m/s2 down and lift = m/s up at release (an arrow's slight arc), homing = degrees per second it turns toward its target (0 = none, weak = 30-60), walls = stops at walls and the floor, aim_cone = it aims straight at the nearest opponent within this many degrees of the facing (free aim; otherwise straight ahead). It can be guarded from the front (unless the move ignores_guard) and i-frames let it fly through. AREAS: a circle marked on the ground at the opponent the caster faces (within range and aim_cone), radius m, delay = ticks of warning before it goes off (at least 20; the circle fills up meanwhile), active = ticks it hurts (each opponent once), height m it reaches up, guardable (false: step out or dodge).",
@@ -80,6 +86,8 @@
 		"hw_bolt": {"look": "gold_bolt", "speed": 10.0, "range": 12.0, "radius": 0.35, "pierce": 0, "gravity": 0.0, "lift": 0.0, "homing": 40.0, "walls": true, "aim_cone": 40},
 		"orc_arrow": {"look": "arrow", "speed": 16.0, "range": 13.0, "radius": 0.15, "pierce": 0, "gravity": 3.0, "lift": 0.9, "homing": 0.0, "walls": true, "aim_cone": 30},
 		"orc_bolt": {"look": "bolt", "speed": 8.5, "range": 11.0, "radius": 0.28, "pierce": 0, "gravity": 0.0, "lift": 0.0, "homing": 45.0, "walls": true, "aim_cone": 40},
+		"grove_spore_arrow": {"look": "arrow", "speed": 16.0, "range": 13.0, "radius": 0.15, "pierce": 0, "gravity": 3.0, "lift": 0.9, "homing": 0.0, "walls": true, "aim_cone": 30},
+		"grove_moss_bolt": {"look": "bolt", "speed": 8.5, "range": 11.0, "radius": 0.28, "pierce": 0, "gravity": 0.0, "lift": 0.0, "homing": 45.0, "walls": true, "aim_cone": 40},
 		"pharaoh_sand_crescent": {"look": "bolt", "speed": 11.0, "range": 4.5, "radius": 0.45, "pierce": 2, "gravity": 0.0, "lift": 0.0, "homing": 0.0, "walls": true, "aim_cone": 30},
 		"player_jade_arrow": {
 			"look": "jade_arrow",
@@ -110,6 +118,7 @@
 	"areas": {
 		"goblin_hex": {"look": "hex_circle", "radius": 1.6, "delay": 66, "active": 3, "height": 2.2, "range": 9.0, "aim_cone": 70, "guardable": false},
 		"orc_hex": {"look": "hex_circle", "radius": 1.6, "delay": 66, "active": 3, "height": 2.2, "range": 9.0, "aim_cone": 70, "guardable": false},
+		"grove_roots": {"look": "hex_circle", "radius": 1.6, "delay": 66, "active": 3, "height": 2.2, "range": 9.0, "aim_cone": 70, "guardable": false},
 		"mummy_curse": {"look": "hex_circle", "radius": 1.6, "delay": 66, "active": 3, "height": 2.2, "range": 9.0, "aim_cone": 70, "guardable": false},
 		"hw_curse": {"look": "curse_mark", "radius": 2.0, "delay": 44, "active": 3, "height": 3.0, "range": 12.0, "aim_cone": 90, "guardable": false},
 		"hw_star": {"look": "star_mark", "radius": 1.5, "delay": 36, "active": 3, "height": 3.0, "range": 12.0, "aim_cone": 120, "guardable": false}
@@ -388,6 +397,104 @@
 			"hit_offset": [1.3, 1.2, 0.0], "hit_size": [2.2, 2.0, 2.6],
 			"knockback": 7.0, "launch": 0.0, "hitstun": 18, "hitstop": 6,
 			"effects": [{"id": "fortify", "target": "self"}, {"id": "exhaust", "chance": 50}, {"id": "weaken", "chance": 30}]
+		},
+		"grove_sapling_bonk": {
+			"startup": 18, "active": 4, "recovery": 16, "power": 0.75,
+			"hit_offset": [0.95, 0.85, 0.0], "hit_size": [1.4, 1.2, 1.4],
+			"knockback": 2.5, "launch": 0.0, "hitstun": 12, "hitstop": 3
+		},
+		"grove_sapling_lunge": {
+			"startup": 30, "active": 10, "recovery": 34, "power": 2.0, "cooldown": 360, "telegraph": true,
+			"hit_offset": [1.2, 0.85, 0.0], "hit_size": [1.6, 1.2, 1.6],
+			"knockback": 6.0, "launch": 0.0, "hitstun": 22, "hitstop": 6,
+			"effects": [{"id": "slow", "chance": 50}]
+		},
+		"grove_thorn_guard_thrust": {
+			"startup": 26, "active": 6, "recovery": 32, "power": 1.6, "telegraph": true,
+			"hit_offset": [1.7, 1.0, 0.0], "hit_size": [2.6, 1.6, 2.2],
+			"knockback": 6.0, "launch": 0.0, "hitstun": 22, "hitstop": 6,
+			"effects": [{"id": "bleed", "chance": 30, "duration": 180}]
+		},
+		"grove_thorn_guard_bash": {
+			"startup": 34, "active": 6, "recovery": 40, "power": 2.4, "cooldown": 360, "telegraph": true,
+			"hit_offset": [1.3, 1.0, 0.0], "hit_size": [1.8, 1.6, 1.8],
+			"knockback": 9.0, "launch": 0.0, "hitstun": 30, "hitstop": 8, "advance": 8.0,
+			"effects": [{"id": "stun", "chance": 35}, {"id": "sunder", "chance": 60}]
+		},
+		"grove_spore_archer_shot": {
+			"startup": 46, "active": 4, "recovery": 28, "power": 0.85,
+			"hit_offset": [0.5, 0.7, 0.0], "hit_size": [0.4, 0.4, 0.4],
+			"knockback": 2.5, "launch": 0.0, "hitstun": 14, "hitstop": 3, "telegraph": false,
+			"spawns": [{"projectile": "grove_spore_arrow", "frame": 46, "offset": [0.62, 1.0, 0.12]}]
+		},
+		"grove_spore_archer_volley": {
+			"startup": 62, "active": 4, "recovery": 34, "power": 0.8, "cooldown": 420, "telegraph": true,
+			"hit_offset": [0.5, 0.7, 0.0], "hit_size": [0.4, 0.4, 0.4],
+			"knockback": 2.0, "launch": 0.0, "hitstun": 12, "hitstop": 3,
+			"spawns": [{"projectile": "grove_spore_arrow", "frame": 62, "offset": [0.62, 1.0, 0.12], "angle": -14}, {"projectile": "grove_spore_arrow", "frame": 62, "offset": [0.62, 1.0, 0.12]}, {"projectile": "grove_spore_arrow", "frame": 62, "offset": [0.62, 1.0, 0.12], "angle": 14}],
+			"effects": [{"id": "poison", "chance": 40}]
+		},
+		"grove_moss_druid_bolt": {
+			"startup": 28, "active": 2, "recovery": 26, "power": 0.85,
+			"hit_offset": [0.5, 0.8, 0.0], "hit_size": [0.4, 0.4, 0.4],
+			"knockback": 3.0, "launch": 0.0, "hitstun": 16, "hitstop": 4,
+			"spawns": [{"projectile": "grove_moss_bolt", "frame": 28, "offset": [0.8, 1.1, -0.18]}]
+		},
+		"grove_moss_druid_roots": {
+			"startup": 40, "active": 2, "recovery": 36, "power": 2.0, "cooldown": 300, "telegraph": true,
+			"hit_offset": [0.5, 0.8, 0.0], "hit_size": [0.4, 0.4, 0.4],
+			"knockback": 5.0, "launch": 4.0, "hitstun": 26, "hitstop": 6,
+			"spawns": [{"area": "grove_roots"}],
+			"effects": [{"id": "slow", "chance": 70}, {"id": "poison", "chance": 40}]
+		},
+		"grove_moss_druid_blink": {
+			"startup": 8, "active": 2, "recovery": 18, "power": 0.0, "invuln_from": 6, "invuln_to": 12,
+			"hit_offset": [0.5, 0.8, 0.0], "hit_size": [0.4, 0.4, 0.4],
+			"knockback": 0.0, "launch": 0.0, "hitstun": 0, "hitstop": 0,
+			"spawns": [{"blink": -4.0, "frame": 8}]
+		},
+		"grove_bramble_knight_lash": {
+			"startup": 30, "active": 6, "recovery": 34, "power": 1.2, "telegraph": true,
+			"hit_offset": [2.0, 1.0, 0.0], "hit_size": [2.8, 1.6, 2.4],
+			"knockback": 5.0, "launch": 0.0, "hitstun": 20, "hitstop": 5,
+			"effects": [{"id": "bleed", "chance": 35, "duration": 180}]
+		},
+		"grove_bramble_knight_bash": {
+			"startup": 34, "active": 6, "recovery": 40, "power": 2.2, "cooldown": 300, "telegraph": true,
+			"hit_offset": [1.3, 1.0, 0.0], "hit_size": [1.9, 1.6, 1.9],
+			"knockback": 9.0, "launch": 0.0, "hitstun": 30, "hitstop": 8, "advance": 8.0,
+			"effects": [{"id": "stun", "chance": 30}, {"id": "sunder", "chance": 50}]
+		},
+		"grove_bramble_knight_wall": {
+			"startup": 20, "active": 2, "recovery": 110, "power": 0.4, "cooldown": 480, "telegraph": true,
+			"invuln_from": 18, "invuln_to": 60,
+			"hit_offset": [1.2, 1.0, 0.0], "hit_size": [2.0, 1.8, 2.2],
+			"knockback": 6.0, "launch": 0.0, "hitstun": 16, "hitstop": 5,
+			"effects": [{"id": "fortify", "target": "self"}, {"id": "exhaust", "chance": 40}]
+		},
+		"grove_warden_hammer": {
+			"startup": 30, "active": 4, "recovery": 30, "power": 0.9,
+			"hit_offset": [2.0, 1.4, 0.0], "hit_size": [3.0, 2.4, 3.0],
+			"knockback": 5.0, "launch": 0.0, "hitstun": 18, "hitstop": 6,
+			"effects": [{"id": "weaken", "chance": 25}]
+		},
+		"grove_warden_stomp": {
+			"startup": 52, "active": 4, "recovery": 46, "power": 2.2, "cooldown": 300, "telegraph": true,
+			"hit_offset": [1.0, 1.0, 0.0], "hit_size": [6.5, 2.4, 6.5],
+			"knockback": 9.0, "launch": 4.0, "hitstun": 30, "hitstop": 9,
+			"effects": [{"id": "sunder", "chance": 60}, {"id": "stun", "chance": 25}]
+		},
+		"grove_warden_sweep": {
+			"startup": 60, "active": 8, "recovery": 48, "power": 1.6, "cooldown": 360, "telegraph": true,
+			"hit_offset": [0.0, 1.2, 0.0], "hit_size": [7.5, 2.4, 7.5],
+			"knockback": 11.0, "launch": 0.0, "hitstun": 26, "hitstop": 8,
+			"effects": [{"id": "slow", "chance": 60}, {"id": "bleed", "chance": 40, "duration": 180}]
+		},
+		"grove_warden_rally": {
+			"startup": 20, "active": 2, "recovery": 70, "power": 0.3, "cooldown": 600, "telegraph": true,
+			"hit_offset": [0.0, 1.2, 0.0], "hit_size": [8.0, 3.0, 8.0],
+			"knockback": 3.0, "launch": 0.0, "hitstun": 10, "hitstop": 4,
+			"effects": [{"id": "fortify", "target": "self"}, {"id": "exhaust", "chance": 50}, {"id": "weaken", "chance": 40}]
 		}
 	},
 
@@ -669,6 +776,99 @@
 			"poise": 140,
 			"ai": {"attack_range": 3.0, "cooldown_min": 23, "cooldown_max": 40, "opening_cooldown": 10, "run_beyond": 5.0, "target_priority": "ranged_first", "attack_input": "light", "wait_range": 4.6, "skill_chance": 0,
 				"skills": [{"move": "orc_warlock_cataclysm", "chance": 30}, {"move": "orc_warlock_skyfall", "chance": 40}, {"move": "orc_warlock_bulwark", "chance": 35}]}
+		},
+		"grove_sapling": {
+			"role": "Sapling: the Elder Grove's basic melee ent with a wooden club. It walks straight in and bonks; it winds up ('!') a lunging two-step swing whose roots can SLOW you. It never flees.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. One band above the orc grunt (zone order 4): HP 30 -> 38, ATK 20 -> 25, DEF 30 -> 38 (x1.25). Moves mirror orc_grunt_chop / _cleave (frames on the grove_sapling clip marks: bonk wind-up 0.4 s -> 18, lunge 0.63 s -> 30), the lunge slows (50%) instead of wounding. Not aggressive like the orcs (ents wait their turn), never retreats or flees. MOVESPD -12 (run clip 1.15x). Enemy ids are grove_* so the zone's family (first id part) is 'grove'; the art keeps its folder art/monsters/sapling.",
+			"style": "grove_sapling",
+			"color": [0.45, 0.36, 0.22],
+			"model": "res://art/monsters/sapling/sapling.glb",
+			"animations": "res://art/animations/monster_clips_grove_sapling.glb",
+			"clips": {"grove_sapling_bonk": "attack_1", "grove_sapling_lunge": "attack_2"},
+			"run_clip_speed": 1.909,
+			"model_height": 1.6,
+			"body_height": 1.5,
+			"stats": {"HP": 38, "ATK": 25, "DEF": 38, "MOVESPD": -12, "CRIRATE": 0},
+			"poise": 0,
+			"ai": {"attack_range": 1.7, "cooldown_min": 40, "cooldown_max": 70, "run_beyond": 3.0, "attack_input": "light", "wait_range": 3.6, "skill_chance": 25, "retreat_ticks": 0, "flee_hp": 0}
+		},
+		"grove_thorn_guard": {
+			"role": "Thorn Guard: a bark-armoured ent with a thorn spear and a round thorn shield (the grove's knight). Slow and armoured, poise 140: light hits do not stagger it. Each blow is wound up ('!'): a long spear thrust that can make you BLEED, and a shield bash that steps in and can stun. Dodge, then punish the recovery.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. The orc family had no knight: this is the mummy knight's tier (HP 140 / ATK 36 / DEF 120, poise 140, EFFECT_RES 30) with ATK 38 (zone 4). Moves mirror mummy_knight_cleave / _bash frames (clip marks grove_guard: thrust wind-up 0.6 s, bash 0.68 s); the thrust reaches further (2.6 m box) and bleeds 30%. MOVESPD -36 (run clip 1.08x).",
+			"style": "grove_thorn_guard",
+			"color": [0.42, 0.34, 0.2],
+			"model": "res://art/monsters/thorn_guard/thorn_guard.glb",
+			"animations": "res://art/animations/monster_clips_grove_guard.glb",
+			"clips": {"grove_thorn_guard_thrust": "attack_1", "grove_thorn_guard_bash": "attack_2"},
+			"run_clip_speed": 1.334,
+			"model_height": 1.75,
+			"body_height": 1.65,
+			"stats": {"HP": 140, "ATK": 38, "DEF": 120, "MOVESPD": -36, "CRIRATE": 0, "EFFECT_RES": 30},
+			"poise": 140,
+			"ai": {"attack_range": 3.2, "cooldown_min": 90, "cooldown_max": 150, "attack_input": "light", "wait_range": 4.2, "skill_chance": 35}
+		},
+		"grove_spore_archer": {
+			"role": "Spore Archer: a mushroom-capped ent with a longbow. It keeps its distance and shoots; a rarer slow draw fires a 3-arrow spore volley that warns ('!') and can POISON. Close in: it backs away but is weak up close.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. One band above the orc archer: HP 22 -> 28, ATK 19 -> 24, DEF 20 -> 25. Shot/volley = the orc/mummy archer frames (the same player bow shot on the grove_archer clips, release 46 / 62), projectile grove_spore_arrow = orc_arrow numbers; the volley poisons 40%. Not aggressive: keeps 7 m, backs off under 4 m and strafes like the mummy archer, never flees. MOVESPD -12 (run clip 1.10x).",
+			"style": "grove_spore_archer",
+			"color": [0.55, 0.42, 0.3],
+			"model": "res://art/monsters/spore_archer/spore_archer.glb",
+			"animations": "res://art/animations/monster_clips_grove_archer.glb",
+			"clips": {"grove_spore_archer_shot": "shoot", "grove_spore_archer_volley": "volley"},
+			"nock_mesh": "arrow",
+			"run_clip_speed": 2.042,
+			"model_height": 1.55,
+			"body_height": 1.45,
+			"stats": {"HP": 28, "ATK": 24, "DEF": 25, "MOVESPD": -12, "CRIRATE": 0},
+			"poise": 0,
+			"ai": {"attack_range": 11.0, "cooldown_min": 50, "cooldown_max": 85, "attack_input": "light", "wait_range": 7.0, "skill_chance": 25, "keep_range": 7.0, "retreat_range": 4.0, "strafe": 0.45, "flee_hp": 0, "flee_ticks": 0}
+		},
+		"grove_moss_druid": {
+			"role": "Moss Druid: a leaf-robed ent with a seed staff. It keeps away, throws slow homing moss bolts and marks the ground where you stand: the circle fills, then roots burst out that SLOW and may POISON. When you reach it, it blinks away.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. One band above the orc mage: HP 24 -> 30, ATK 22 -> 27, DEF 25 -> 31, EFFECT_RES 20, DEBUFF_ACC 10 (as the mummy mage). Moves mirror orc_mage_bolt / _hex / _blink (projectile grove_moss_bolt = orc_bolt, area grove_roots = orc_hex; roots startup 40 on the cast_aoe 1.13 s wind-up), roots slow 70% + poison 40%. Not aggressive: keeps 7.5 m, backs off under 4.5 m, blinks away every 360 ticks (the mummy mage AI), never flees. MOVESPD -18 (run clip 1.08x).",
+			"style": "grove_moss_druid",
+			"color": [0.36, 0.5, 0.26],
+			"model": "res://art/monsters/moss_druid/moss_druid.glb",
+			"animations": "res://art/animations/monster_clips_grove_druid.glb",
+			"clips": {"grove_moss_druid_bolt": "cast", "grove_moss_druid_roots": "cast_aoe", "grove_moss_druid_blink": "blink"},
+			"run_clip_speed": 1.894,
+			"model_height": 1.6,
+			"body_height": 1.5,
+			"stats": {"HP": 30, "ATK": 27, "DEF": 31, "MOVESPD": -18, "CRIRATE": 0, "EFFECT_RES": 20, "DEBUFF_ACC": 10},
+			"poise": 0,
+			"ai": {"attack_range": 10.0, "cooldown_min": 80, "cooldown_max": 130, "attack_input": "light", "wait_range": 7.5, "skill_chance": 45, "keep_range": 7.5, "retreat_range": 4.5, "strafe": 0.35, "escape_input": "heavy", "escape_range": 2.6, "escape_cooldown": 360, "flee_hp": 0, "flee_ticks": 0}
+		},
+		"grove_bramble_knight": {
+			"role": "Bramble Knight: the Elder Grove's MINI-BOSS, a 2 m bark knight with a thorn-vine whip and a kite bark shield (one of it, mid-journey). Poise 180: it does not stagger easily. A long whip LASH that makes you BLEED, a stepping SHIELD BASH that can stun and sunder, and the BARK WALL: it plants its shield (it cannot be hurt for a moment, its defence rises) and the push exhausts whoever stands in front. Hit it between its walls.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. An elite (data/races/rules.json elite_types, not boss_types: it is not the zone boss, so no CTRL_RES 100). It comes alone in wave 6 of elder_waves as a 'boss': true entry (data only, the Mummy Pharaoh mini-boss precedent: the count is never multiplied by wave_count_scale, it stands on the boss spot and gets the journey's boss hp_mult 1.7 / poise_mult 2; the client's boss bar stays the Warden's because only wave 9 counts as the boss wave). About 2x the Thorn Guard: HP 300, ATK 44, DEF 140, poise 180, EFFECT_RES 30. Clips monster_clips_bramble_knight: lash = attack_1 (wind-up 0.6 s of a 1.8 s clip) 30/6/34, bash = attack_2 (0.68 s) = the mummy knight bash at power 2.2 cd 300, wall = block (held ~3 s) 20/2/110 with invuln 18-60 + fortify, cd 480. ai.skills: bash 40%, wall 30%. MOVESPD -36 (run clip 1.06x).",
+			"style": "grove_bramble_knight",
+			"color": [0.4, 0.3, 0.16],
+			"model": "res://art/monsters/bramble_knight/bramble_knight.glb",
+			"animations": "res://art/animations/monster_clips_bramble_knight.glb",
+			"clips": {"grove_bramble_knight_lash": "attack_1", "grove_bramble_knight_bash": "attack_2", "grove_bramble_knight_wall": "block"},
+			"run_clip_speed": 0.771,
+			"model_height": 2.0,
+			"body_height": 1.9,
+			"stats": {"HP": 300, "ATK": 44, "DEF": 140, "MOVESPD": -36, "CRIRATE": 0, "EFFECT_RES": 30, "DEBUFF_ACC": 10},
+			"poise": 180,
+			"ai": {"attack_range": 3.4, "cooldown_min": 70, "cooldown_max": 120, "run_beyond": 5.0, "attack_input": "light", "wait_range": 4.4, "skill_chance": 0,
+				"skills": [{"move": "grove_bramble_knight_bash", "chance": 40}, {"move": "grove_bramble_knight_wall", "chance": 30}]}
+		},
+		"grove_warden": {
+			"role": "Grove Warden: the BOSS of the Elder Grove, a 3.6 m ancient ent with a canopy crown and root fists. Slow and heavy, its thick BARK shrugs off much of every blow. It hammers with both fists; every big move is marked first: the QUAKE STOMP (it leaps and lands: sunder, may stun), the ROOT SWEEP (a full turn of its root arms all around it: slows, bleeds) and the GROVE'S CALL (a roar: its bark hardens, the squad near it is exhausted and weakened). Step out of the marks, burst it before its bark hardens again. It cannot be stunned, shocked, put to sleep, staggered or knocked away (boss rule); debuffs and DoTs still work on it.",
+			"_design": "combat-designer 2026-12-05 (Boss: Elder Grove playable, zone 4). PLACEHOLDER numbers until the Boss plays. Boss-class like the Orc Warlock (boss_types, CTRL_RES 100, EFFECT_RES 40, DEBUFF_ACC 20 / DOT_ACC 15 / CTRL_ACC 5, ai.skills, target_priority ranged_first). One band above the Warlock: HP 1500 -> 2000, ATK 46 -> 52, DEF 90 -> 150 (thick bark: 60% damage cut vs the Warlock's 47%; the live engine has ONE DEF for every damage type, so a physical-only bark needs the build-system damage types: Boss decision). Slow giant instead of the Warlock's 3x tempo: hammer 30/4/30 (clip attack_1 wind-up 0.5 s), stomp 52/4/46 cd 300 (clip stomp, lands 0.97 s), sweep 60/8/48 cd 360 (clip sweep 1.19 s), rally 20/2/70 cd 600 (clip rally roar, fortify self = DEF +50% for 8 s). AI rest 45-75 (Warlock 23-40), opening 30, MOVESPD -30 (2.66 m/s, run clip 0.72x inside the clamp).",
+			"style": "grove_warden",
+			"color": [0.38, 0.3, 0.16],
+			"model": "res://art/monsters/grove_warden/grove_warden.glb",
+			"animations": "res://art/animations/monster_clips_grove_warden.glb",
+			"clips": {"grove_warden_hammer": "attack_1", "grove_warden_stomp": "stomp", "grove_warden_sweep": "sweep", "grove_warden_rally": "rally"},
+			"run_clip_speed": 0.767,
+			"model_height": 3.6,
+			"body_height": 3.0,
+			"stats": {"HP": 2000, "ATK": 52, "DEF": 150, "MOVESPD": -30, "CRIRATE": 0, "EFFECT_RES": 40, "CTRL_RES": 100, "DEBUFF_ACC": 20, "DOT_ACC": 15, "CTRL_ACC": 5},
+			"poise": 160,
+			"ai": {"attack_range": 3.4, "cooldown_min": 45, "cooldown_max": 75, "opening_cooldown": 30, "run_beyond": 6.0, "target_priority": "ranged_first", "attack_input": "light", "wait_range": 5.0, "skill_chance": 0,
+				"skills": [{"move": "grove_warden_sweep", "chance": 30}, {"move": "grove_warden_stomp", "chance": 40}, {"move": "grove_warden_rally", "chance": 25}]}
 		}
 	}
 }

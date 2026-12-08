@@ -1,0 +1,44 @@
+{
+  "id": "bramble_knight",
+  "model": "res://art/monsters/bramble_knight/bramble_knight.glb",
+  "model_height": 2.0,
+  "animations": "res://art/animations/monster_clips_bramble_knight.glb",
+  "stance": "bramble_knight",
+  "clips": [
+    "attack_1",
+    "attack_2",
+    "block",
+    "death",
+    "hit",
+    "idle",
+    "run"
+  ],
+  "move_clips": {
+    "attack_1": "the whip lash",
+    "attack_2": "the shield bash",
+    "block": "the bark wall (held guard)"
+  },
+  "run_clip_speed": 0.771,
+  "hips_scale": 1.0,
+  "sockets": {
+    "Monster_BrambleKnight_Shield": "mixamorig_LeftForeArm",
+    "Monster_BrambleKnight_Whip": "mixamorig_RightHand"
+  },
+  "meshes": {
+    "Monster_BrambleKnight_Body": 3235,
+    "Monster_BrambleKnight_Shield": 498,
+    "Monster_BrambleKnight_Whip": 258
+  },
+  "triangles": 3991,
+  "joints": 106,
+  "extra_joints": [
+    "bandage_upper_L",
+    "bandage_upper_R",
+    "bandage_lower_L",
+    "bandage_lower_R"
+  ],
+  "rig": "shared studio05 102-joint rig (donor art/characters/studio05/split/body_longbow.glb), no donor joint removed or merged",
+  "texture": "one 1024x1024 albedo (the Boss model atlas), lossy",
+  "built_by": "tools/monsters/build_mummy_family.gd",
+  "request_sheet": "docs/art/monster_requests/bramble_knight.md"
+}

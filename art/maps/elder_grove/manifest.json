@@ -2,40 +2,85 @@
   "elder_grove_gate": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 19,
+    "kit_pieces": {
+      "corner_tree": 2,
+      "elder_tree": 1,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2,
+      "vine_gate": 1
+    },
     "lights": 2,
-    "mesh_bytes": 325653,
-    "scene_bytes": 2483,
-    "triangles": 24770,
+    "mesh_bytes": 497946,
+    "scene_bytes": 8028,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared sets kit / flora / tree, each colour1024/normal512/MR512 (not per map)",
+    "triangles": 90422,
     "triangles_by_mesh": {
-      "dressing": 13462,
-      "floor": 3736,
-      "kit": 7572
+      "dressing": 11226,
+      "ferns": 9564,
+      "floor": 3726,
+      "kit_pieces": 65906
     }
   },
   "elder_grove_heart": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 20,
+    "kit_pieces": {
+      "corner_tree": 3,
+      "elder_tree": 1,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "root_ring": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2
+    },
     "lights": 2,
-    "mesh_bytes": 323435,
-    "scene_bytes": 2510,
-    "triangles": 24310,
+    "mesh_bytes": 560459,
+    "scene_bytes": 8299,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared sets kit / flora / tree, each colour1024/normal512/MR512 (not per map)",
+    "triangles": 95917,
     "triangles_by_mesh": {
-      "dressing": 14278,
-      "floor": 3896,
-      "kit": 6136
+      "dressing": 12618,
+      "ferns": 11176,
+      "floor": 3720,
+      "kit_pieces": 68403
     }
   },
   "elder_grove_shrine": {
     "cover": 0,
     "draw_surfaces": 5,
+    "kit_piece_draws": 19,
+    "kit_pieces": {
+      "corner_tree": 2,
+      "elder_tree": 1,
+      "fallen_log": 1,
+      "glowcap_a": 4,
+      "glowcap_b": 2,
+      "moss_shrine": 1,
+      "standing_stone": 3,
+      "stone_lantern": 2,
+      "stump": 2,
+      "vine_gate": 1
+    },
     "lights": 2,
-    "mesh_bytes": 328430,
-    "scene_bytes": 2494,
-    "triangles": 24976,
+    "mesh_bytes": 500102,
+    "scene_bytes": 8006,
+    "shared_kit": "art/props/elder_grove/meshes/*.res + shared sets kit / flora / tree, each colour1024/normal512/MR512 (not per map)",
+    "triangles": 90760,
     "triangles_by_mesh": {
-      "dressing": 13588,
-      "floor": 3816,
-      "kit": 7572
+      "dressing": 11484,
+      "ferns": 9564,
+      "floor": 3806,
+      "kit_pieces": 65906
     }
   }
 }

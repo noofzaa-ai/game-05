@@ -1,0 +1,618 @@
+{
+  "converter": "tools/blender/build_elder_grove_kit.py: split / join, bottom-centre, fit height; meshoptimizer simplifyWithAttributes (normal 0.1, uv 0.25, permissive) to per-piece caps chosen by game-camera captures; mood recolour in the derivative; then tools/maps/build_elder_grove.gd -> meshes/*.res",
+  "exported_triangles": 59784.0,
+  "flora": {
+    "added": "2026-12-05 (kit v3)",
+    "atlas": "flora: 2 x 2 quadrants, each piece's 4096 maps box-filtered to 512 (colour) / 256 (data); tree: the elder tree's 4096 maps box-filtered to the full 1024 / 512 / 512",
+    "converter": "tools/blender/build_elder_grove_kit.py -- --flora-only",
+    "mood": "each set graded like the kit (mix 0.6, saturation x0.85), brightness x{'flora': [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.45, 0.45, 0.45, 0.45, 0.48, 1.0], 'tree': [1.0, 1.0, 1.0, 1.0, 0.93, 1.0, 1.0, 0.45, 0.45, 1.0, 0.76, 1.0]}; metallic 0",
+    "sets": {
+      "flora": {
+        "colour": "shared/elder_flora_colour.png",
+        "mr": "shared/elder_flora_mr.png",
+        "normal": "shared/elder_flora_normal.png"
+      },
+      "tree": {
+        "colour": "shared/elder_tree_colour.png",
+        "mr": "shared/elder_tree_mr.png",
+        "normal": "shared/elder_tree_normal.png"
+      }
+    },
+    "sources": {
+      "elder_tree.fbx": {
+        "bytes": 152360732.0,
+        "sha256": "f3cb40b2eff12a7dfd48fa4ee66f9d3c3fe78c55f160156cf2790733622129a4"
+      },
+      "fern_large.fbx": {
+        "bytes": 43027420.0,
+        "sha256": "7d9e5bed29e951141d774f021ca913932c337be439073f3460946c085e36e4ca"
+      },
+      "fern_medium.fbx": {
+        "bytes": 41734988.0,
+        "sha256": "77d97da53cdd1255a18fc24470f04085c96eba33f9e60d084b742e4ffaa1790e"
+      },
+      "fern_small.fbx": {
+        "bytes": 40738300.0,
+        "sha256": "9c7e37c9ce056d616fa3d64cdbfb0076a9e3de99dce51cdc8bb5f245c063824f"
+      },
+      "root_ring.fbx": {
+        "bytes": 37163916.0,
+        "sha256": "a2af638e9d7368fd654649f9d4870bce126c588a126d7477dfd479d4b836ae7d"
+      }
+    },
+    "texture_budget": {
+      "colour": 1024.0,
+      "metallic_roughness": 512.0,
+      "normal": 512.0
+    },
+    "unused": {
+      "ground_tile.fbx": "not shipped: a 0.14 x 0.25 bevelled slab (not a 2 x 2 m square) whose top bakes six raised mushroom discs and an outlined rim; a square crop would repeat those discs on a 4 m grid across the 16 x 9 board (build/elder_kit/v3/ground_tile_repeat.png) and its edges do not tile, while the floor must stay seamless. The boards keep the seamless painted dirt / grass with the builder's moss / loam vertex patches (the concept's look).",
+      "zorx_pieces_sheet.fbx": "the bot's source sheet (two junk pieces): ignored"
+    }
+  },
+  "id": "elder_grove_kit_01",
+  "mood": {
+    "canopy": "corner_tree cream / pink canopy -> grove greens #8FAE5A..#4E7A34 (texel brightness kept)",
+    "glowcap": "glow caps bright cream -> pale sage #C9D6A4 x0.82",
+    "grade": "whole atlas: recolour_atlas_from_palette.py method toward the grove builder palette (mix 0.6, saturation x0.85), brightness x[1.0, 1.0, 1.0, 1.0, 0.59, 1.0, 0.45, 0.45, 0.45, 0.45, 0.45, 1.0]",
+    "metallic": "0 (no metal shine)",
+    "recoloured_texels_4096": {
+      "corner_tree": 224551.0,
+      "glowcap_a": 466334.0,
+      "glowcap_b": 469664.0
+    }
+  },
+  "original_source_untouched": true,
+  "parts": [
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/standing_stone.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.9,
+      "foot_y": 0.0,
+      "id": "standing_stone",
+      "keep": 0.0069,
+      "lights": [],
+      "normalization_scale": 10.4562,
+      "recolour": null,
+      "runtime_bytes": 18807,
+      "runtime_path": "meshes/standing_stone.res",
+      "simplification_error": 0.02464,
+      "size_godot_whd": [
+        0.895,
+        1.888,
+        0.575
+      ],
+      "source_meshes": [
+        "part_0"
+      ],
+      "source_triangles": 87444.0,
+      "triangles": 600.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/fallen_log.glb",
+      "fit_axis": "x",
+      "fit_metres": 2.6,
+      "foot_y": 0.0,
+      "id": "fallen_log",
+      "keep": 0.0115,
+      "lights": [],
+      "normalization_scale": 15.2104,
+      "recolour": null,
+      "runtime_bytes": 33029,
+      "runtime_path": "meshes/fallen_log.res",
+      "simplification_error": 0.01134,
+      "size_godot_whd": [
+        2.597,
+        0.836,
+        1.464
+      ],
+      "source_meshes": [
+        "part_1"
+      ],
+      "source_triangles": 86810.0,
+      "triangles": 1000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/stump.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.4,
+      "foot_y": 0.0,
+      "id": "stump",
+      "keep": 0.0214,
+      "lights": [],
+      "normalization_scale": 9.9162,
+      "recolour": null,
+      "runtime_bytes": 94651,
+      "runtime_path": "meshes/stump.res",
+      "simplification_error": 0.0085,
+      "size_godot_whd": [
+        1.496,
+        1.399,
+        1.055
+      ],
+      "source_meshes": [
+        "part_2"
+      ],
+      "source_triangles": 140004.0,
+      "triangles": 3000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/corner_tree.glb",
+      "fit_axis": "z",
+      "fit_metres": 4.6,
+      "foot_y": 0.0,
+      "id": "corner_tree",
+      "keep": 0.0212,
+      "lights": [],
+      "normalization_scale": 28.7234,
+      "recolour": "canopy",
+      "runtime_bytes": 92559,
+      "runtime_path": "meshes/corner_tree.res",
+      "simplification_error": 0.00703,
+      "size_godot_whd": [
+        5.064,
+        4.587,
+        2.837
+      ],
+      "source_meshes": [
+        "part_3"
+      ],
+      "source_triangles": 141514.0,
+      "triangles": 3000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/cliff_edge.glb",
+      "fit_axis": "x",
+      "fit_metres": 4.0,
+      "foot_y": 0.0,
+      "id": "cliff_edge",
+      "keep": 0.0298,
+      "lights": [],
+      "normalization_scale": 20.7584,
+      "recolour": null,
+      "runtime_bytes": 90481,
+      "runtime_path": "meshes/cliff_edge.res",
+      "simplification_error": 0.00437,
+      "size_godot_whd": [
+        3.999,
+        1.475,
+        1.279
+      ],
+      "source_meshes": [
+        "part_4"
+      ],
+      "source_triangles": 100528.0,
+      "triangles": 3000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/root_wall.glb",
+      "fit_axis": "x",
+      "fit_metres": 2.0,
+      "foot_y": 0.0,
+      "id": "root_wall",
+      "keep": 0.0316,
+      "lights": [],
+      "normalization_scale": 12.123,
+      "recolour": null,
+      "runtime_bytes": 66941,
+      "runtime_path": "meshes/root_wall.res",
+      "simplification_error": 0.01537,
+      "size_godot_whd": [
+        1.995,
+        0.573,
+        0.473
+      ],
+      "source_meshes": [
+        "part_5"
+      ],
+      "source_triangles": 63362.0,
+      "triangles": 2000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/vine_gate.glb",
+      "fit_axis": "x",
+      "fit_metres": 4.4,
+      "foot_y": 0.0,
+      "id": "vine_gate",
+      "keep": 0.0348,
+      "lights": [],
+      "normalization_scale": 25.9599,
+      "recolour": null,
+      "runtime_bytes": 95104,
+      "runtime_path": "meshes/vine_gate.res",
+      "simplification_error": 0.00717,
+      "size_godot_whd": [
+        4.397,
+        3.435,
+        0.94
+      ],
+      "source_meshes": [
+        "part_6"
+      ],
+      "source_triangles": 86128.0,
+      "triangles": 3000.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/stone_lantern.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "foot_y": 0.0,
+      "id": "stone_lantern",
+      "keep": 0.0103,
+      "lights": [
+        [
+          -0.042,
+          0.815,
+          0.034
+        ]
+      ],
+      "normalization_scale": 8.99,
+      "recolour": null,
+      "runtime_bytes": 39608,
+      "runtime_path": "meshes/stone_lantern.res",
+      "simplification_error": 0.01295,
+      "size_godot_whd": [
+        1.016,
+        1.499,
+        0.888
+      ],
+      "source_meshes": [
+        "part_7"
+      ],
+      "source_triangles": 116314.0,
+      "triangles": 1200.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/moss_shrine.glb",
+      "fit_axis": "x",
+      "fit_metres": 2.6,
+      "foot_y": 0.0,
+      "id": "moss_shrine",
+      "keep": 0.0089,
+      "lights": [],
+      "normalization_scale": 14.7475,
+      "recolour": null,
+      "runtime_bytes": 75452,
+      "runtime_path": "meshes/moss_shrine.res",
+      "simplification_error": 0.00753,
+      "size_godot_whd": [
+        2.597,
+        1.813,
+        2.025
+      ],
+      "source_meshes": [
+        "part_12",
+        "part_13"
+      ],
+      "source_triangles": 281005.0,
+      "triangles": 2500.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/glowcap_a.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "foot_y": 0.0,
+      "id": "glowcap_a",
+      "keep": 0.0065,
+      "lights": [],
+      "normalization_scale": 8.3022,
+      "recolour": "glowcap",
+      "runtime_bytes": 57569,
+      "runtime_path": "meshes/glowcap_a.res",
+      "simplification_error": 0.08859,
+      "size_godot_whd": [
+        1.237,
+        1.479,
+        0.914
+      ],
+      "source_meshes": [
+        "part_9",
+        "part_15",
+        "part_17"
+      ],
+      "source_triangles": 262388.0,
+      "triangles": 1700.0
+    },
+    {
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/glowcap_b.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.5,
+      "foot_y": 0.0,
+      "id": "glowcap_b",
+      "keep": 0.0061,
+      "lights": [],
+      "normalization_scale": 10.2171,
+      "recolour": "glowcap",
+      "runtime_bytes": 55779,
+      "runtime_path": "meshes/glowcap_b.res",
+      "simplification_error": 0.09734,
+      "size_godot_whd": [
+        1.666,
+        1.492,
+        1.391
+      ],
+      "source_meshes": [
+        "part_10",
+        "part_11",
+        "part_14",
+        "part_16"
+      ],
+      "source_triangles": 280798.0,
+      "triangles": 1704.0
+    },
+    {
+      "atlas_quadrant": [
+        0.0,
+        1.0
+      ],
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/fern_small.glb",
+      "fit_axis": "z",
+      "fit_metres": 0.4,
+      "flatten_to": null,
+      "foot_y": 0.0,
+      "id": "fern_small",
+      "keep": 0.0013,
+      "lights": [],
+      "normalization_scale": 3.8049,
+      "recolour": "grade",
+      "runtime_bytes": 11275,
+      "runtime_path": "meshes/fern_small.res",
+      "set": "flora",
+      "simplification_error": 0.08273,
+      "size_godot_whd": [
+        0.538,
+        0.391,
+        0.592
+      ],
+      "source": "art_source/props/elder_grove/fern_small.fbx",
+      "source_maps": {
+        "base color": [
+          4096.0,
+          4096.0
+        ],
+        "metallic": [
+          4096.0,
+          4096.0
+        ],
+        "normal": [
+          4096.0,
+          4096.0
+        ],
+        "roughness": [
+          4096.0,
+          4096.0
+        ]
+      },
+      "source_meshes": 1.0,
+      "source_triangles": 224432.0,
+      "triangles": 293.0
+    },
+    {
+      "atlas_quadrant": [
+        1.0,
+        1.0
+      ],
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/fern_medium.glb",
+      "fit_axis": "z",
+      "fit_metres": 0.7,
+      "flatten_to": null,
+      "foot_y": 0.0,
+      "id": "fern_medium",
+      "keep": 0.0019,
+      "lights": [],
+      "normalization_scale": 6.5199,
+      "recolour": "grade",
+      "runtime_bytes": 17621,
+      "runtime_path": "meshes/fern_medium.res",
+      "set": "flora",
+      "simplification_error": 0.05889,
+      "size_godot_whd": [
+        0.981,
+        0.675,
+        0.942
+      ],
+      "source": "art_source/props/elder_grove/fern_medium.fbx",
+      "source_maps": {
+        "base color": [
+          4096.0,
+          4096.0
+        ],
+        "metallic": [
+          4096.0,
+          4096.0
+        ],
+        "normal": [
+          4096.0,
+          4096.0
+        ],
+        "roughness": [
+          4096.0,
+          4096.0
+        ]
+      },
+      "source_meshes": 1.0,
+      "source_triangles": 257022.0,
+      "triangles": 493.0
+    },
+    {
+      "atlas_quadrant": [
+        0.0,
+        0.0
+      ],
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/fern_large.glb",
+      "fit_axis": "z",
+      "fit_metres": 1.1,
+      "flatten_to": null,
+      "foot_y": 0.0,
+      "id": "fern_large",
+      "keep": 0.0027,
+      "lights": [],
+      "normalization_scale": 10.3709,
+      "recolour": "grade",
+      "runtime_bytes": 26768,
+      "runtime_path": "meshes/fern_large.res",
+      "set": "flora",
+      "simplification_error": 0.03976,
+      "size_godot_whd": [
+        1.739,
+        1.071,
+        1.662
+      ],
+      "source": "art_source/props/elder_grove/fern_large.fbx",
+      "source_maps": {
+        "base color": [
+          4096.0,
+          4096.0
+        ],
+        "metallic": [
+          4096.0,
+          4096.0
+        ],
+        "normal": [
+          4096.0,
+          4096.0
+        ],
+        "roughness": [
+          4096.0,
+          4096.0
+        ]
+      },
+      "source_meshes": 1.0,
+      "source_triangles": 295246.0,
+      "triangles": 799.0
+    },
+    {
+      "atlas_quadrant": [
+        1.0,
+        0.0
+      ],
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/root_ring.glb",
+      "fit_axis": "x",
+      "fit_metres": 3.6,
+      "flatten_to": 0.06,
+      "foot_y": 0.0,
+      "id": "root_ring",
+      "keep": 0.0207,
+      "lights": [],
+      "normalization_scale": 23.2913,
+      "recolour": "grade",
+      "runtime_bytes": 49170,
+      "runtime_path": "meshes/root_ring.res",
+      "set": "flora",
+      "simplification_error": 0.00052,
+      "size_godot_whd": [
+        3.598,
+        0.059,
+        3.594
+      ],
+      "source": "art_source/props/elder_grove/root_ring.fbx",
+      "source_maps": {
+        "base color": [
+          4096.0,
+          4096.0
+        ],
+        "metallic": [
+          4096.0,
+          4096.0
+        ],
+        "normal": [
+          4096.0,
+          4096.0
+        ],
+        "roughness": [
+          4096.0,
+          4096.0
+        ]
+      },
+      "source_meshes": 1.0,
+      "source_triangles": 120804.0,
+      "triangles": 2497.0
+    },
+    {
+      "atlas_quadrant": null,
+      "authoring_glb": "art_source/props/elder_grove/kit_parts/elder_tree.glb",
+      "fit_axis": "z",
+      "fit_metres": 6.4,
+      "flatten_to": null,
+      "foot_y": 0.0,
+      "id": "elder_tree",
+      "keep": 0.0158,
+      "lights": [
+        [
+          0.208,
+          0.891,
+          -0.184
+        ]
+      ],
+      "normalization_scale": 8.7118,
+      "recolour": "grade",
+      "runtime_bytes": 1101201,
+      "runtime_path": "meshes/elder_tree.res",
+      "set": "tree",
+      "simplification_error": 0.03906,
+      "size_godot_whd": [
+        7.935,
+        6.341,
+        6.819
+      ],
+      "source": "art_source/props/elder_grove/elder_tree.fbx",
+      "source_maps": {
+        "base color": [
+          4096.0,
+          4096.0
+        ],
+        "metallic": [
+          4096.0,
+          4096.0
+        ],
+        "normal": [
+          4096.0,
+          4096.0
+        ],
+        "roughness": [
+          4096.0,
+          4096.0
+        ]
+      },
+      "source_meshes": 18.0,
+      "source_triangles": 2089966.0,
+      "triangles": 32998.0
+    }
+  ],
+  "source": "art_source/props/elder_grove/elder_grove_props.fbx (Boss 2026-12-03, generated from docs/art/elder_grove_prompts.md)",
+  "source_bytes": 133980268.0,
+  "source_maps": {
+    "base color": [
+      4096.0,
+      4096.0
+    ],
+    "metallic": [
+      4096.0,
+      4096.0
+    ],
+    "normal": [
+      4096.0,
+      4096.0
+    ],
+    "roughness": [
+      4096.0,
+      4096.0
+    ]
+  },
+  "source_sha256": "7cd3e27c59aaa708fddb4c056fbdd78f407a59658063e52936123ce0edfe0794",
+  "source_triangles": 1646295.0,
+  "texture_budget": {
+    "colour": 1024.0,
+    "metallic_roughness": 512.0,
+    "normal": 512.0
+  },
+  "textures": {
+    "colour": "shared/elder_colour.png",
+    "mr": "shared/elder_mr.png",
+    "normal": "shared/elder_normal.png"
+  },
+  "unused_source_meshes": {
+    "part_8": "near-duplicate of part_7 (stone lantern)"
+  },
+  "version": 3.0
+}

@@ -1,0 +1,44 @@
+{
+  "id": "spore_archer",
+  "model": "res://art/monsters/spore_archer/spore_archer.glb",
+  "model_height": 1.55,
+  "animations": "res://art/animations/monster_clips_grove_archer.glb",
+  "stance": "grove_archer",
+  "clips": [
+    "death",
+    "hit",
+    "idle",
+    "run",
+    "shoot",
+    "volley"
+  ],
+  "move_clips": {
+    "shoot": "one spore arrow",
+    "volley": "three arrows (slow draw)"
+  },
+  "run_clip_speed": 2.042,
+  "hips_scale": 1.0,
+  "sockets": {
+    "Monster_SporeArcher_Bow": "mixamorig_LeftHand",
+    "Monster_SporeArcher_BowString": "mixamorig_LeftHand",
+    "arrow": "mixamorig_RightHand"
+  },
+  "meshes": {
+    "Monster_SporeArcher_Body": 3619,
+    "Monster_SporeArcher_Bow": 450,
+    "Monster_SporeArcher_BowString": 20,
+    "arrow": 42
+  },
+  "triangles": 4131,
+  "joints": 106,
+  "extra_joints": [
+    "bandage_upper_L",
+    "bandage_upper_R",
+    "bandage_lower_L",
+    "bandage_lower_R"
+  ],
+  "rig": "shared studio05 102-joint rig (donor art/characters/studio05/split/body_longbow.glb), no donor joint removed or merged",
+  "texture": "one 1024x1024 albedo (the Boss model atlas), lossy",
+  "built_by": "tools/monsters/build_mummy_family.gd",
+  "request_sheet": "docs/art/monster_requests/grove_family.md"
+}

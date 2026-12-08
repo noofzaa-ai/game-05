@@ -250,6 +250,103 @@
    "asset_path": "res://art/weapons/race_boss/orc_warlock_shield.glb",
    "icon_path": "res://art/items/boss/orc_warlock/shield.png"
   },
+  "boss_grove_warden_necklace": {
+   "asset_id": "",
+   "name": "Warden's Heartwood Amulet",
+   "name_th": "เครื่องรางแก่นไม้ผู้พิทักษ์พฤกษา",
+   "slot": "necklace",
+   "set": "boss_grove_warden",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "asset_path": "",
+   "icon_path": "res://art/items/boss/grove_warden/necklace.png"
+  },
+  "boss_grove_warden_earring": {
+   "asset_id": "",
+   "name": "Warden's Acorn Earring",
+   "name_th": "ต่างหูลูกโอ๊กผู้พิทักษ์พฤกษา",
+   "slot": "earring",
+   "set": "boss_grove_warden",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "asset_path": "",
+   "icon_path": "res://art/items/boss/grove_warden/earring.png"
+  },
+  "boss_grove_warden_bracelet": {
+   "asset_id": "",
+   "name": "Warden's Rootbound Bracer",
+   "name_th": "กำไลรากไม้ผู้พิทักษ์พฤกษา",
+   "slot": "bracelet",
+   "set": "boss_grove_warden",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "asset_path": "",
+   "icon_path": "res://art/items/boss/grove_warden/bracelet.png"
+  },
+  "boss_grove_warden_ring": {
+   "asset_id": "",
+   "name": "Warden's Mossheart Ring",
+   "name_th": "แหวนหัวใจมอสผู้พิทักษ์พฤกษา",
+   "slot": "ring",
+   "set": "boss_grove_warden",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "asset_path": "",
+   "icon_path": "res://art/items/boss/grove_warden/ring.png"
+  },
+  "boss_grove_warden_back": {
+   "asset_id": "",
+   "name": "Warden's Canopy Mantle",
+   "name_th": "ผ้าคลุมเรือนยอดผู้พิทักษ์พฤกษา",
+   "slot": "back",
+   "set": "boss_grove_warden",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "asset_path": "",
+   "icon_path": "res://art/items/boss/grove_warden/back.png"
+  },
+  "boss_grove_warden_bow": {
+   "asset_id": "",
+   "name": "Warden's Heartwood Longbow",
+   "name_th": "ธนูยาวแก่นไม้ผู้พิทักษ์พฤกษา",
+   "slot": "weapon",
+   "weapon_type": "longbow",
+   "class": "longbow",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "main_stat_mul": 1.695,
+   "asset_path": "res://art/weapons/race_elf/longbow_lv15.glb",
+   "icon_path": "res://art/items/boss/grove_warden/longbow.png",
+   "_placeholder": "2026-12-05: 3D = the elf level-15 longbow, icon = its icon recoloured gold; the Warden's own bow model and icon are art still to make."
+  },
+  "boss_grove_warden_staff": {
+   "asset_id": "",
+   "name": "Warden's Seedheart Staff",
+   "name_th": "คทาเมล็ดหัวใจผู้พิทักษ์พฤกษา",
+   "slot": "weapon",
+   "weapon_type": "magic",
+   "class": "magic",
+   "boss": "elder_tree",
+   "no_drop": true,
+   "drop_level": 25,
+   "req_level": 25,
+   "main_stat_mul": 1.695,
+   "asset_path": "res://art/weapons/race_elf/magic_lv15.glb",
+   "icon_path": "res://art/items/boss/grove_warden/staff.png",
+   "_placeholder": "2026-12-05: 3D = the elf level-15 staff, icon = its icon recoloured gold; the Warden's own staff model and icon are art still to make."
+  },
   "armour_sword_shield_shirt": {
    "asset_id": "armour_sword_shield_shirt",
    "name": "Sword & Shield Tunic",
@@ -761,6 +858,17 @@
  },
  "_comment": "Game items made from the model team's assets (art/items/item_manifest.json). The key is the item_id the game and saves use; asset_id finds the model. slot is the game's slot, weapon_type the combat style, set a set id in sets.json, drop_level the lowest monster level that drops it. tools/items/build_catalog.py adds new assets and never changes entries already here.",
  "relics": {
+  "relic_grove_warden": {
+   "name": "Grove Warden's Relic",
+   "name_th": "เรลิกผู้พิทักษ์พฤกษา",
+   "boss": "elder_tree",
+   "icon_path": "res://art/items/boss/grove_warden/relic.png",
+   "text": "ATK +12%, max HP +8%.", "text_th": "ATK +12%, HP สูงสุด +8%",
+   "effects": [
+    {"type": "stat_mod", "stat": "ATK", "mul": 0.12},
+    {"type": "stat_mod", "stat": "HP", "mul": 0.08}
+   ]
+  },
   "relic_orc_warlock": {
    "name": "Orc Warlock's Relic",
    "name_th": "เรลิกจอมเวทออร์ค",
@@ -819,5 +927,5 @@
    ]
   }
  },
- "_boss_items": "Boss loot (design/gdd/boss-loot.md, Boss 2026-11-16): boss_<boss>_<slot> = that boss's accessory set (necklace, earring, bracelet, ring, back), 2D icons only (never on the 3D model), no_drop = never a normal monster/chest/shop-tier drop (logic/boss_loot.gd gives them). relics = socket gems (a stack material in camp.json, never worn alone); effects count while the socketed item is worn and not broken (durability 0). Not built by tools/items/build_race_gear.py (it keeps non-race keys). Boss unique WEAPONS (Boss 2026-11-21): boss_mummy_boss_crook (the Pharaoh mini boss's golden crook, a greatsword) and boss_mummy_high_wizard_staff (the High Wizard's staff, magic): no set (they never count toward a boss set and are never in the boss shop), boss=pyramid, no_drop, req_level 20; given only by data/loot/boss_loot.json weapon_drops. Boss-unique tier: their main stat uses data/items/tier_up.json level_stat_mul \"20\". Orc Warlock set boss_orc_warlock (2026-11-21): boss=orc_camp, req/drop level 20 (gear_levels.json orc_camp), main stat x1.8 like the boss weapons. Orc Warlock weapons (2026-11-21): boss_orc_warlock_sword (Sword & Shield one-hand sword, weapon_type blade) and boss_orc_warlock_shield (offhand), no set, boss=orc_camp, no_drop, req/drop level 20, given only by boss_loot.json orc_camp weapon_drops; their 3D is a PLACEHOLDER (tools/items/build_orc_warlock_weapons.py, from the Warlock's mockup pieces): the real models replace them by asset_path / icon_path here (data only). Models: art/weapons/race_boss/ (built by tools/items/build_boss_weapons.py on the Studio rig)."
+ "_boss_items": "Boss loot (design/gdd/boss-loot.md, Boss 2026-11-16): boss_<boss>_<slot> = that boss's accessory set (necklace, earring, bracelet, ring, back), 2D icons only (never on the 3D model), no_drop = never a normal monster/chest/shop-tier drop (logic/boss_loot.gd gives them). relics = socket gems (a stack material in camp.json, never worn alone); effects count while the socketed item is worn and not broken (durability 0). Not built by tools/items/build_race_gear.py (it keeps non-race keys). Boss unique WEAPONS (Boss 2026-11-21): boss_mummy_boss_crook (the Pharaoh mini boss's golden crook, a greatsword) and boss_mummy_high_wizard_staff (the High Wizard's staff, magic): no set (they never count toward a boss set and are never in the boss shop), boss=pyramid, no_drop, req_level 20; given only by data/loot/boss_loot.json weapon_drops. Boss-unique tier: their main stat uses data/items/tier_up.json level_stat_mul \"20\". Orc Warlock set boss_orc_warlock (2026-11-21): boss=orc_camp, req/drop level 20 (gear_levels.json orc_camp), main stat x1.8 like the boss weapons. Orc Warlock weapons (2026-11-21): boss_orc_warlock_sword (Sword & Shield one-hand sword, weapon_type blade) and boss_orc_warlock_shield (offhand), no set, boss=orc_camp, no_drop, req/drop level 20, given only by boss_loot.json orc_camp weapon_drops; their 3D is a PLACEHOLDER (tools/items/build_orc_warlock_weapons.py, from the Warlock's mockup pieces): the real models replace them by asset_path / icon_path here (data only). Models: art/weapons/race_boss/ (built by tools/items/build_boss_weapons.py on the Studio rig). Grove Warden (combat-designer 2026-12-05, Boss: the Elder Grove boss drops GOLD items): set boss_grove_warden (5 pieces, boss=elder_tree, req/drop level 25 = gear_levels elder_tree, main stat level_stat_mul 25) and the boss-unique GOLD weapons boss_grove_warden_bow (longbow) and boss_grove_warden_staff (magic), no set, no_drop, level 25, main_stat_mul 1.695 (the Warlock weapons rule), dropped at the fixed LEGENDARY (gold) tier by boss_loot.json elder_tree weapon_drops. PLACEHOLDER art: the weapons use the elf level-15 bow/staff models, every Warden icon is a recolour of an existing icon (art/items/boss/grove_warden/)."
 }

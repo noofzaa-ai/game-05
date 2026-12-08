@@ -1,0 +1,44 @@
+{
+  "attack_1": {
+    "length": 1.35,
+    "loop": false,
+    "strike_end": 0.825,
+    "windup_end": 0.5
+  },
+  "death": {
+    "length": 2.6,
+    "loop": false
+  },
+  "hit": {
+    "length": 0.8333,
+    "loop": false
+  },
+  "idle": {
+    "length": 2.5207,
+    "loop": true
+  },
+  "rally": {
+    "length": 3.5166,
+    "loop": false,
+    "strike_end": 0.4,
+    "windup_end": 0.2
+  },
+  "run": {
+    "foot_speed": 0.767,
+    "length": 0.9486,
+    "loop": true,
+    "travel_per_second": 0.767
+  },
+  "stomp": {
+    "length": 2.18,
+    "loop": false,
+    "strike_end": 1.17,
+    "windup_end": 0.97
+  },
+  "sweep": {
+    "length": 2.3541,
+    "loop": false,
+    "strike_end": 1.4125,
+    "windup_end": 1.1875
+  }
+}

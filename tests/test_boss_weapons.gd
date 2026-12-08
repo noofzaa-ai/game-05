@@ -154,7 +154,7 @@ func _level20(ctx, rules) -> void:
 		var e: Dictionary = rules.catalog.items[id]
 		if not e.no_drop:
 			droppable_max = maxi(droppable_max, maxi(int(e.drop_level), rules.catalog.req_level(id)))
-		if int(e.drop_level) >= 20 or rules.catalog.req_level(id) >= 20:
+		if int(e.drop_level) == 20 or rules.catalog.req_level(id) == 20:  # (level 25 = the Grove Warden pieces: tests/test_elder_zone.gd)
 			lv20.append(str(id))
 	lv20.sort()
 	var weapons: Array = IDS.keys()

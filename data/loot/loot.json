@@ -9,6 +9,8 @@
 
 	"_orc_family": "Orc Camp (2026-11-22 fix: the four orc types had NO by_enemy entry, so every orc kill rolled nothing and the zone dropped nothing). Same structure as the mummies: orc_grunt -> grunt (the zone's base melee, like mummy), orc_archer / orc_mage -> goblin (like their goblin/mummy twins), the Orc Warlock boss -> brute (like goblin_chief / mummy_high_wizard). Dropped pieces then follow data/loot/race_drops.json (random race + class) and the gear level cap (data/world/gear_levels.json, orc_camp = 20). tests/test_loot_coverage.gd fails if any combat.json monster type has no table.",
 
+	"_grove_family": "Elder Grove (combat-designer 2026-12-05): the mummy mapping one to one (sapling -> grunt like mummy / orc_grunt, thorn_guard -> charger like the mummy knight, archer / druid -> goblin, the Bramble Knight mini-boss and the Grove Warden -> brute like the Pharaoh / High Wizard / Warlock).",
+
 	"gold_per_level": 0.12,
 
 	"tier_weights": [
@@ -68,6 +70,12 @@
 		"orc_archer": "goblin",
 		"orc_mage": "goblin",
 		"orc_warlock": "brute",
+		"grove_sapling": "grunt",
+		"grove_thorn_guard": "charger",
+		"grove_spore_archer": "goblin",
+		"grove_moss_druid": "goblin",
+		"grove_bramble_knight": "brute",
+		"grove_warden": "brute",
 		"dummy_grunt": "grunt",
 		"goblin": "goblin",
 		"goblin_chief": "brute",

@@ -28,6 +28,9 @@ const THEMES := {
 	"boss_orc_warlock_necklace": "curse", "boss_orc_warlock_earring": "bleed", "boss_orc_warlock_bracelet": "sunder",
 	"boss_orc_warlock_ring": "burn", "boss_orc_warlock_back": "slow",
 	"boss_orc_warlock_sword": "wound", "boss_orc_warlock_shield": "weaken",
+	"boss_grove_warden_necklace": "poison", "boss_grove_warden_earring": "slow", "boss_grove_warden_bracelet": "sunder",
+	"boss_grove_warden_ring": "weaken", "boss_grove_warden_back": "exhaust",
+	"boss_grove_warden_bow": "bleed", "boss_grove_warden_staff": "curse",
 }
 
 var _combat
@@ -58,8 +61,8 @@ func _data(ctx) -> void:
 		if not str(_rules.catalog.items[id].get("boss", "")).is_empty():
 			boss_ids.append(str(id))
 	boss_ids.sort()
-	ctx.check("boss options: 19 boss-drop pieces (3 sets of 5 + 4 weapons/shield), each with an option (%d)" % boss_ids.size(),
-		boss_ids.size() == 19 and boss_ids.all(func(id): return not BossProcs.option(id).is_empty()))
+	ctx.check("boss options: 26 boss-drop pieces (4 sets of 5 + 6 weapons/shield; the Grove Warden set + bow + staff 2026-12-05), each with an option (%d)" % boss_ids.size(),
+		boss_ids.size() == 26 and boss_ids.all(func(id): return not BossProcs.option(id).is_empty()))
 	ctx.check("boss options: no zone drop has one (only catalog boss pieces)", _rules.catalog.items.keys().all(func(id):
 		return not BossProcs.option(str(id)).is_empty() == not str(_rules.catalog.items[id].get("boss", "")).is_empty()))
 	var themed := true

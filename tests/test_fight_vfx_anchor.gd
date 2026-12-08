@@ -18,6 +18,8 @@ const CASTER_CENTRED := [
 	"windup/mummy_mage_curse", "windup/mummy_boss_nova", "swing/mummy_boss_nova",  # the mage's cast glyph; the Pharaoh's nova is a box on itself
 	"windup/orc_mage_hex",  # the orc shaman's cast glyph (as the goblin and mummy mages)
 	"windup/orc_warlock_cataclysm", "swing/orc_warlock_cataclysm",  # the Orc Warlock's cataclysm is a ring around itself (as the Pharaoh's nova)
+	"windup/grove_moss_druid_roots",  # the moss druid's cast glyph (as the other mages)
+	"windup/grove_warden_stomp", "windup/grove_warden_sweep", "swing/grove_warden_rally",  # the Grove Warden's stomp / sweep / roar are boxes on itself
 	"skill_cast/riposte", "skill_cast/lightning_strike", "skill_cast/frost_armor",
 	"guard_break", "knockdown", "death", "loot", "rest",
 ]

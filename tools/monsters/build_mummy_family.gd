@@ -70,6 +70,42 @@ const VARIANTS := {
 		"tint": Color(1.0, 1.0, 1.0), "gear": ["real_shield", "real_sword"], "source": "res://build/orc_warlock/rigged.glb",
 		"albedo": "res://build/orc_warlock/albedo_brown.png", "texture_size": 1024, "simplify": false, "sheet": "orc_warlock",
 		"clips": {"attack_1": "the sweeping cleave", "skyfall": "the leaping skyfall smash", "cataclysm": "the airborne ground breaker", "block": "the bulwark (shield slam, then the held guard)"}},
+	## ---- Elder Grove (Boss FBX 2026-12-03; docs/art/elder_grove_prompts.md 3 and 4). Each its own supplied model, squeezed by
+	## squeeze_fbx.py and landmark-rigged by tools/monsters/rig_grove_fbx.py into build/<id> (kept out of git). No tint (own albedo).
+	## The Bramble Knight (mini-boss, ~2 m): bark-armoured knight with a thorn crown and moss cape; its thorn-vine WHIP and bark kite
+	## SHIELD are the Boss's REAL models from the Elder Grove weapon sheet (tools/items/prep_bramble_knight_weapons_fbx.py).
+	"bramble_knight": {"node": "Monster_BrambleKnight", "height": 2.0, "stance": "bramble_knight", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["grove_shield", "grove_whip"], "source": "res://build/bramble_knight/rigged.glb",
+		"albedo": "res://build/bramble_knight/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "bramble_knight",
+		"clips": {"attack_1": "the whip lash", "attack_2": "the shield bash", "block": "the bark wall (held guard)"}},
+	## The Grove Warden (zone BOSS, giant ent ~4 m in the prompt; 3.6 m in game, above the High Wizard's 3.4 m): empty knot fists.
+	"grove_warden": {"node": "Monster_GroveWarden", "height": 3.6, "stance": "grove_warden", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": [], "source": "res://build/grove_warden/rigged.glb",
+		"albedo": "res://build/grove_warden/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_warden",
+		"clips": {"attack_1": "the root hammer (two-fist overhead smash)", "stomp": "the quake stomp (leap and land)", "sweep": "the spinning root sweep", "rally": "the grove's call (roar)"}},
+	## ---- The NORMAL grove family (Boss FBX 2026-12-04, one per type: monster_spore_archer.fbx, monster_moss_druid.fbx). Both are
+	## the same small walking-ent base (same face, limbs and proportions), rigged by ONE family landmark set (rig_grove_fbx.py
+	## archer / druid) so every type has the same skeleton layout; the type costume is part of each supplied mesh (as the mummy
+	## types each have their own body).
+	## Sizes (Boss 2026-12-04: consistent with the other families' normals, not the prompt's 1.1 m): the orc / mummy role sizes, the knight
+	## the biggest, archer and mage a little smaller (orc 1.7 / 1.6 / 1.6, mummy 1.8 / 2.0 / 1.8 / 1.9; the hero is 1.35, the Bramble
+	## Knight mini-boss 2.0). Saturation x0.75 brings the albedos into the other families' range.
+	"sapling": {"node": "Monster_Sapling", "height": 1.6, "stance": "grove_sapling", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["wood_club"], "source": "res://build/sapling/rigged.glb",
+		"albedo": "res://build/sapling/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_family", "saturation": 0.75,
+		"clips": {"attack_1": "the club bonk", "attack_2": "the lunging swing"}},
+	"thorn_guard": {"node": "Monster_ThornGuard", "height": 1.75, "stance": "grove_guard", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["thorn_shield", "thorn_spear"], "source": "res://build/thorn_guard/rigged.glb",
+		"albedo": "res://build/thorn_guard/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_family", "saturation": 0.75,
+		"clips": {"attack_1": "the spear thrust", "attack_2": "the shield bash (keyed)"}},
+	"spore_archer": {"node": "Monster_SporeArcher", "height": 1.55, "stance": "grove_archer", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["branch_bow"], "source": "res://build/spore_archer/rigged.glb",
+		"albedo": "res://build/spore_archer/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_family", "saturation": 0.75,
+		"clips": {"shoot": "one spore arrow", "volley": "three arrows (slow draw)"}},
+	"moss_druid": {"node": "Monster_MossDruid", "height": 1.6, "stance": "grove_druid", "width": 1.0, "head": 1.0,
+		"tint": Color(1.0, 1.0, 1.0), "gear": ["grove_staff"], "source": "res://build/moss_druid/rigged.glb",
+		"albedo": "res://build/moss_druid/albedo.png", "texture_size": 1024, "simplify": false, "sheet": "grove_family", "saturation": 0.75,
+		"clips": {"cast": "the seed bolt", "cast_aoe": "the root snare (ground)", "blink": "the escape"}},
 }
 const ORC_SOURCE := "res://build/orc_base/rigged.glb"
 const ORC_ALBEDO := "res://build/orc_base/albedo.png"
@@ -277,6 +313,7 @@ func _build(id: String, spec: Dictionary) -> void:
 	var tex_size: int = int(spec.get("texture_size", TEXTURE_SIZE))
 	texture_image.resize(tex_size, tex_size, Image.INTERPOLATE_LANCZOS)
 	_tint(texture_image, spec["tint"])
+	_saturate(texture_image, float(spec.get("saturation", 1.0)))
 	var body_material := StandardMaterial3D.new()
 	body_material.resource_name = "bandage"
 	body_material.albedo_texture = ImageTexture.create_from_image(texture_image)
@@ -651,7 +688,7 @@ func _gear_bow(ctx: Dictionary) -> Dictionary:
 	var armor_sk := Rig.donor_skeleton(armor)
 	var armor_global := _globals(armor_sk)
 	var made := {}
-	for piece in [["L 01 | Bow", "_Bow", LEATHER.darkened(0.1)], ["L 17 | Bow string", "_BowString", BONE]]:
+	for piece in [["L 01 | Bow", "_Bow", ctx.get("bow_color", LEATHER.darkened(0.1))], ["L 17 | Bow string", "_BowString", BONE]]:
 		var mi := armor.find_child(piece[0], true, false) as MeshInstance3D
 		var a := mi.mesh.surface_get_arrays(0)
 		var av: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -805,8 +842,114 @@ func _gear_real_shield(ctx: Dictionary) -> Dictionary:
 	return _real_piece(ctx, "monster_shield", "Shield", "mixamorig_LeftForeArm")
 
 
-func _real_piece(ctx: Dictionary, file: String, part: String, joint: String) -> Dictionary:
-	var scene := Rig.load_gltf(REAL_WEAPONS + file + ".glb")
+## The Bramble Knight's real whip and shield (Elder Grove weapon sheet, 2026-12-03): tools/items/prep_bramble_knight_weapons_fbx.py ->
+## tools/items/build_bramble_knight_weapons.py writes build/grove_weapons/monster_whip.glb / monster_shield.glb (same rule as above).
+const GROVE_WEAPONS := "res://build/grove_weapons/"
+
+
+func _gear_grove_whip(ctx: Dictionary) -> Dictionary:
+	return _real_piece(ctx, "monster_whip", "Whip", "mixamorig_RightHand", GROVE_WEAPONS)
+
+
+func _gear_grove_shield(ctx: Dictionary) -> Dictionary:
+	return _real_piece(ctx, "monster_shield", "Shield", "mixamorig_LeftForeArm", GROVE_WEAPONS)
+
+
+## The Moss Druid's real seed staff (same weapon sheet; tools/items/prep_moss_druid_staff_fbx.py -> build_moss_druid_staff.py).
+func _gear_grove_staff(ctx: Dictionary) -> Dictionary:
+	return _real_piece(ctx, "monster_staff", "Staff", "mixamorig_RightHand", GROVE_WEAPONS)
+
+
+## The Spore Archer's "branch bow": no bow in the Boss's FBX, so the player's longbow (as the orc archer's) in mossy bark brown.
+const BARK := Color(0.36, 0.25, 0.14)
+
+
+func _gear_branch_bow(ctx: Dictionary) -> Dictionary:
+	ctx["bow_color"] = BARK
+	return _gear_bow(ctx)
+
+
+## The Sapling's and the Thorn Guard's gear: no weapon in the Boss's FBX (20261204010247_bdb90d13 / 20261204012826_f2679324), so it
+## is built here in the pose of the player's sword / shield (as the orc cleaver and the mummy shield): plain big shapes, flat colours.
+const MOSS := Color(0.56, 0.68, 0.35)
+const THORN := Color(0.79, 0.84, 0.64)
+
+
+## A knobbly wooden club: a short grip, a shaft thickening to a lumpy head with two side knots and a moss cap.
+func _gear_wood_club(ctx: Dictionary) -> Dictionary:
+	var frame := _weapon_frame(ARMOR_SWORD_SHIELD, ["B 02 | Sword"])
+	var d: Vector3 = frame["dir"]
+	var side: Vector3 = frame["side"]
+	var g: Vector3 = frame["grip"]
+	var L: float = frame["reach"] * 0.95
+	var r: float = L * 0.045
+	var wood := _acc()
+	_add_tube(wood, g - d * frame["tail"] * 0.8, g + d * L * 0.45, r, r * 1.5, 6, true)
+	_add_tube(wood, g + d * L * 0.45, g + d * L * 0.92, r * 1.5, r * 2.6, 6, false)
+	_add_crystal(wood, g + d * L * 0.92, d, side, r * 2.6, r * 1.6)
+	for sgn in [-1.0, 1.0]:
+		_add_crystal(wood, g + d * L * (0.68 + sgn * 0.08) + side * sgn * r * 2.2, side * sgn, d, r * 1.0, r * 1.2)
+	var moss := _acc()
+	_add_crystal(moss, g + d * L * 1.0, d, side, r * 2.0, r * 0.9)
+	var name: String = ctx["node"] + "_Club"
+	_add_piece(ctx, name, wood, frame["joint"], frame, _mat("club_wood", BARK, 0.0, 0.85), moss, _mat("club_moss", MOSS, 0.0, 0.9))
+	return {name: frame["joint"]}
+
+
+## The Thorn Guard's spear: a long bark shaft gripped near its middle in the sword hand (head toward the blade end, the butt
+## behind the fist: a longer head end would hang below the feet in the rest pose and lift the fitted model), a thorn spearhead.
+func _gear_thorn_spear(ctx: Dictionary) -> Dictionary:
+	var frame := _weapon_frame(ARMOR_SWORD_SHIELD, ["B 02 | Sword"])
+	var d: Vector3 = frame["dir"]
+	var side: Vector3 = frame["side"]
+	var g: Vector3 = frame["grip"]
+	var reach: float = frame["reach"]
+	var r: float = reach * 0.035
+	var wood := _acc()
+	_add_tube(wood, g - d * reach * 1.05, g + d * reach * 0.8, r * 0.9, r, 6, true)
+	var head := _acc()
+	_add_crystal(head, g + d * reach * 0.93, d, side, r * 2.4, reach * 0.16)
+	for sgn in [-1.0, 1.0]:
+		_add_crystal(head, g + d * reach * 0.79 + side * sgn * r * 1.6, (d + side * sgn).normalized(), d, r * 0.8, r * 2.0)
+	_add_tube(head, g - d * reach * 0.1, g + d * reach * 0.12, r * 1.35, r * 1.35, 6, true)
+	var name: String = ctx["node"] + "_Spear"
+	_add_piece(ctx, name, wood, frame["joint"], frame, _mat("spear_wood", BARK, 0.0, 0.85), head, _mat("spear_thorn", THORN, 0.0, 0.7))
+	return {name: frame["joint"]}
+
+
+## The round wooden shield covered in thorns (the prompt): a round bark board on the player's shield frame, a moss boss in the
+## middle and a ring of pale thorns on the face.
+func _gear_thorn_shield(ctx: Dictionary) -> Dictionary:
+	var frame := _weapon_frame(ARMOR_SWORD_SHIELD, ["B 01 | Shield"])
+	var R: float = frame["width"] * 0.62
+	var up: Vector3 = -(frame["side"] as Vector3) * SHIELD_TOP
+	var across: Vector3 = frame["up"]
+	var normal: Vector3 = frame["normal"]
+	var disc := PackedVector2Array()
+	for i in 12:
+		disc.append(Vector2(cos(TAU * i / 12.0), sin(TAU * i / 12.0)) * R)
+	var board := _acc()
+	var thick := 0.1 * R
+	_add_extrude(board, disc, frame["centre"], up, across, normal, thick, Vector3.ZERO)
+	var thorns := _acc()
+	var boss := PackedVector2Array()
+	for i in 8:
+		boss.append(Vector2(cos(TAU * i / 8.0), sin(TAU * i / 8.0)) * R * 0.3)
+	var moss := _acc()
+	_add_extrude(moss, boss, frame["centre"] + normal * (thick * 0.5 + 0.002), up, across, normal, thick * 0.8, Vector3.ZERO)
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		var p: Vector3 = frame["centre"] + (up * cos(a) + across * sin(a)) * R * 0.72 + normal * thick * 0.5
+		_add_crystal(thorns, p + normal * R * 0.1, normal, up, R * 0.06, R * 0.12)
+	var name: String = ctx["node"] + "_Shield"
+	_add_piece(ctx, name, board, frame["joint"], frame, _mat("shield_board", BARK, 0.0, 0.85), thorns, _mat("shield_thorn", THORN, 0.0, 0.7))
+	var moss_name: String = ctx["node"] + "_ShieldMoss"
+	_add_piece(ctx, moss_name, moss, frame["joint"], frame, _mat("shield_moss", MOSS, 0.0, 0.9))
+	return {name: frame["joint"], moss_name: frame["joint"]}
+
+
+func _real_piece(ctx: Dictionary, file: String, part: String, joint: String, folder: String = REAL_WEAPONS) -> Dictionary:
+	var scene := Rig.load_gltf(folder + file + ".glb")
 	var mi := scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var a := mi.mesh.surface_get_arrays(0)
 	# mesh space -> the file's skeleton rest space (as _weapon_frame does): the joint's rest global times its skin bind pose
@@ -829,7 +972,7 @@ func _real_piece(ctx: Dictionary, file: String, part: String, joint: String) -> 
 	acc["uv"] = Array(a[Mesh.ARRAY_TEX_UV])
 	acc["i"] = Array(a[Mesh.ARRAY_INDEX])
 	scene.free()
-	var image := Image.load_from_file(ProjectSettings.globalize_path(REAL_WEAPONS + part.to_lower() + "_256.png"))
+	var image := Image.load_from_file(ProjectSettings.globalize_path(folder + part.to_lower() + "_256.png"))
 	var m := _mat(part.to_lower(), Color.WHITE, 0.0, 0.85)
 	m.albedo_texture = ImageTexture.create_from_image(image)
 	var name: String = ctx["node"] + "_" + part
@@ -1342,6 +1485,17 @@ static func _bounds(pos: PackedVector3Array, infl: Array, bone: String, min_weig
 			else:
 				box = box.expand(pos[v])
 	return box
+
+
+## Scales the colour saturation (the grove albedos are far more saturated than the goblin / mummy / orc ones: 0.60-0.73 vs 0.19-0.57).
+static func _saturate(img: Image, k: float) -> void:
+	if absf(k - 1.0) < 0.001:
+		return
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			c.s = clampf(c.s * k, 0.0, 1.0)
+			img.set_pixel(x, y, c)
 
 
 static func _tint(img: Image, tint: Color) -> void:
