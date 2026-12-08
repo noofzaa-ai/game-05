@@ -740,13 +740,23 @@ static var language := "en"  ## Boss 2026-11-11: hub and card text in English
 const BOSS_GOLD := Color("e2b65d")
 const BOSS_GOLD_LIGHT := Color("fff0ad")
 const BOSS_SILHOUETTE := Color("080b10")
+const BOSS_LOCKED_GOLD := Color("827865")
+const BOSS_MAP_DIM := Color("686562")
+const BOSS_BURST := Color(0.83, 0.64, 0.30, 0.13)
+const BOSS_RAY := Color(0.65, 0.47, 0.21, 0.12)
+const BOSS_TITLE_FONT := 28
+const BOSS_DETAIL_FONT := 30
+const BOSS_PHONE_NAME_FONT := 22
+const BOSS_CAPTION_FONT := 16
+const BOSS_ALBUM_FOCAL := 4.5
+const BOSS_ALBUM_ENVELOPE := 1.25
 const BOSS_FONT := 18
 const BOSS_NAME_FONT := 16
 const BOSS_TILT_ANGLE := Vector2(1.45, 0.35)
 const STRINGS := {
 	"boss_handbook": ["สมุดคู่มือ", "Handbook"],
-	"boss_collection": ["การ์ดบอส", "BOSS CARDS"],
-	"boss_effect": ["อาวุธกายภาพ ATK +%d / อาวุธเวท MATK +%d (ค่าชั่วคราว)", "Physical ATK +%d / Magic MATK +%d (placeholder)"],
+	"boss_collection": ["สมุดการ์ดบอส", "Boss Card Album"],
+	"boss_effect": ["ATK +%d กับอาวุธกายภาพ / MATK +%d กับอาวุธเวท", "ATK +%d with physical weapons / MATK +%d with magic weapons"],
 	"boss_drop_where": ["%s · โอกาส 1%% เมื่อชนะ", "%s · 1%% per victory"],
 	"boss_socket": ["ใส่การ์ดบอส", "Socket card"],
 	"boss_unsocket": ["ถอดการ์ดบอส", "Remove card"],
@@ -754,6 +764,11 @@ const STRINGS := {
 	"boss_empty": ["ช่องว่าง · แตะการ์ดเพื่อใส่", "Empty socket · tap a card to socket"],
 	"boss_drop": ["ได้รับการ์ดบอส!", "BOSS CARD FOUND!"],
 	"boss_close": ["ปิด", "Close"],
+	"boss_take": ["เก็บ", "Take"],
+	"boss_drop_short": ["ดรอป %s%%", "Drop %s%%"],
+	"boss_drop_rate": ["ดรอป %s%% เมื่อชนะ", "%s%% drop per victory"],
+	"boss_socket_state": ["ช่องการ์ด: %s", "Socket: %s"],
+	"boss_socket_empty_short": ["ว่าง", "Empty"],
 	"err_boss_card_socket_full": ["ช่องการ์ดอาวุธไม่ว่าง", "The weapon card socket is occupied."],
 	"err_boss_card_socket_empty": ["ไม่มีการ์ดในช่องอาวุธ", "No card in the weapon socket."],
 	"err_invalid_boss_card": ["ไม่พบการ์ดบอสนี้", "Unknown boss card."],
@@ -1437,6 +1452,18 @@ static func grey_material() -> ShaderMaterial:
 		_grey = ShaderMaterial.new()
 		_grey.shader = shader
 	return _grey
+
+
+## Locked gold set: flat, desaturated gold with no animated sheen.
+static var _boss_locked_gold: ShaderMaterial
+static func boss_locked_gold_material() -> ShaderMaterial:
+	if _boss_locked_gold == null:
+		var shader := Shader.new()
+		shader.code = "shader_type canvas_item; uniform vec4 gold : source_color; void fragment() { vec4 c = texture(TEXTURE, UV) * COLOR; float l = dot(c.rgb, vec3(0.3, 0.59, 0.11)); COLOR = vec4(gold.rgb * l * 1.35, c.a); }"
+		_boss_locked_gold = ShaderMaterial.new()
+		_boss_locked_gold.shader = shader
+		_boss_locked_gold.set_shader_parameter("gold", BOSS_LOCKED_GOLD)
+	return _boss_locked_gold
 
 
 ## The leather/parchment plate of hub_menu_plate.png as a button skin (action buttons of the hub panels).
