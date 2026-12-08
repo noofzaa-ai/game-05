@@ -396,7 +396,7 @@ static func duo_tick(f: Dictionary) -> void:
 
 
 func _two_cards(ctx) -> void:
-	ctx.check("SQUAD_MAX is 2 and a new player starts with 1", CardDeck.SQUAD_MAX == 2 and CardDeck.initial()["squad"].size() == 1)
+	ctx.check("SQUAD_MAX is 2 and a new player starts with 2", CardDeck.SQUAD_MAX == 2 and CardDeck.initial()["squad"].size() == 2)
 	var builds := {"sword_shield": {"nodes": [], "skills": [{"id": "clean_stroke", "runes": []}, {"id": "rending_cut", "runes": []}]},
 		"magic": {"nodes": [], "skills": [{"id": "mending_ink", "runes": []}, {"id": "ember_bolt", "runes": [{"id": "fork", "tier": 1}]}]}}
 	var f := duo(builds)

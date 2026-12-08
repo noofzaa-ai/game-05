@@ -126,12 +126,12 @@ static func initial(cosmetics = null) -> Dictionary:
 	for class_id in classes():
 		cards[class_id] = starter_card(class_id, cosmetics)
 	var deck := {"v": 1, "cards": cards, "squad": []}
-	deck["squad"] = fallback_squad(deck).slice(0, NEW_PLAYER_SQUAD)  # a new player starts with one card and adds a second
+	deck["squad"] = fallback_squad(deck).slice(0, NEW_PLAYER_SQUAD)  # a new player starts with two cards (Boss 2026-12-08)
 	return deck
 
 
 ## Cards in a brand new player's squad (director 2026-12-08: the start puts ONE card in; the player adds a second).
-const NEW_PLAYER_SQUAD := 1
+const NEW_PLAYER_SQUAD := 2  ## Boss 2026-12-08: a new player starts with two cards in the squad (Vowkeeper + Gravestroke)
 
 
 ## The fallback squad (a save whose squad is missing or invalid): STARTER_SQUAD cards the deck has, cut to SQUAD_MAX.

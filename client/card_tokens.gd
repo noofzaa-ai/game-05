@@ -807,10 +807,11 @@ const STRINGS := {
 	"done": ["เสร็จ", "Done"],
 	"cancel": ["ยกเลิก", "Cancel"],
 	"change_failed": ["เปลี่ยนไม่สำเร็จ ลองใหม่อีกครั้ง", "Couldn't change that, try again"],
-	"class_sword_shield": ["ดาบและโล่", "Sword & Shield"],
-	"class_greatsword": ["ดาบใหญ่", "Great Sword"],
-	"class_longbow": ["ธนูยาว", "Longbow"],
-	"class_magic": ["เวทมนตร์", "Magic"],
+	# Boss 2026-12-08: cards are named by their power-axis build card (data/build/cards.json), not by the old class
+	"class_sword_shield": ["วาวคีปเปอร์", "Vowkeeper"],
+	"class_greatsword": ["เกรฟสโตรก", "Gravestroke"],
+	"class_longbow": ["สวิฟต์ควิล", "Swiftquill"],
+	"class_magic": ["อิงค์ไรต์", "Inkwright"],
 	"outfit_none": ["ชุดพื้นฐาน", "Basic"],
 	"outfit_silver": ["Silver Silk", "Silver Silk"],
 	"makeup_anime_soft": ["Anime Soft", "Anime Soft"],  ## Studio: soft curved liner with outer-corner lashes

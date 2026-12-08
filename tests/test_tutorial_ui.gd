@@ -134,12 +134,14 @@ func _targets(ctx, tree: SceneTree, root: Control) -> void:
 	hub.locked_classes = ["magic"]
 	hub.show_deck(fresh, null)
 	await tree.process_frame
-	ctx.check("a new player's first card is in the squad", hub._squad() == ["sword_shield"])
+	ctx.check("a new player starts with two cards in the squad (2026-12-08)", hub._squad() == ["sword_shield", "greatsword"])
 	ctx.check("FIGHT is open for a new player", not hub._fight.disabled)
 	ctx.check("no card shows a '?' medallion", hub.find_child("RacelessMark", true, false) == null)
 	ctx.check("the hub has no race synergy strip and no combo chip", hub.find_child("ComboPill", true, false) == null and not "_synergy" in hub)
 	hub._toggle_squad("greatsword")
-	ctx.check("a second card joins (two on the field, director 2026-12-08)", hub._squad() == ["sword_shield", "greatsword"])
+	ctx.check("a card can be taken out", hub._squad() == ["sword_shield"])
+	hub._toggle_squad("greatsword")
+	ctx.check("a second card joins again (two on the field, director 2026-12-08)", hub._squad() == ["sword_shield", "greatsword"])
 	hub._toggle_squad("longbow")
 	ctx.check("a third card is refused while the tray is full (no swap at SQUAD_MAX 2)", hub._squad() == ["sword_shield", "greatsword"])
 	panel.queue_free()

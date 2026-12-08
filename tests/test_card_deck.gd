@@ -15,7 +15,7 @@ func run(ctx) -> void:
 	var deck := Deck.initial(cosmetics)
 	ctx.check("a new deck is valid", Deck.validate(deck, cosmetics) == "")
 	ctx.check("every class has its own card", deck["cards"].size() == classes.size())
-	ctx.check("a new squad holds the first card (a new player starts with one; director 2026-12-08: up to two on the field)", deck["squad"] == ["sword_shield"] and Deck.SQUAD_MAX == 2)
+	ctx.check("a new squad holds the first two cards (director 2026-12-08: a new player starts with two)", deck["squad"] == ["sword_shield", "greatsword"] and Deck.SQUAD_MAX == 2)
 	ctx.check("the starter cards differ", deck["cards"]["sword_shield"] != deck["cards"]["greatsword"])
 
 	# One card changes, the others stay.

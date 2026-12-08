@@ -26,7 +26,7 @@ func run(ctx) -> void:
 	var deck := Deck.initial()
 	ctx.check("AC1 no new card has a race field", deck["cards"].values().all(func(c): return not c.has("race")))
 	ctx.check("AC1 the starter classes and magic exist", deck["cards"].has_all(["sword_shield", "greatsword", "longbow", "magic"]))
-	ctx.check("AC1 the first card (Sword & Shield) is in the new squad", deck["squad"] == ["sword_shield"])
+	ctx.check("AC1 the first two cards are in the new squad (2026-12-08)", deck["squad"] == ["sword_shield", "greatsword"])
 	ctx.check("AC1 a new deck validates", Deck.validate(deck) == "")
 	ctx.check("AC1 magic is locked for a new profile", not Unlocks.is_class_unlocked(p, "magic") and Unlocks.is_class_unlocked(p, "longbow"))
 	ctx.check("AC1 new profile: unlock false, step ''", p.unlocks.get("magic_runeborn") == false and p.tutorial["step"] == "")
@@ -128,7 +128,7 @@ func run(ctx) -> void:
 
 	# 9. Online rooms refused before battle_tip.
 	var fresh = Profile.new_player(f.rules, f.camp, F.rng(11))
-	ctx.check("a new player's squad is fight-ready without any pick", fresh.card_deck["squad"] == ["sword_shield"] and Commands.fight_problem(fresh) == "")
+	ctx.check("a new player's squad is fight-ready without any pick", fresh.card_deck["squad"] == ["sword_shield", "greatsword"] and Commands.fight_problem(fresh) == "")
 	var lobby: Dictionary = mgr.create("tutorialroomguard1", 6, [{"id": 1, "profile": fresh.to_dict()}], true, 2)
 	ctx.check("AC9 a shared room is refused with tutorial", lobby.get("error") == "tutorial")
 	ctx.check("AC9 not past battle_tip", not Tutorial.past(fresh, "battle_tip"))
