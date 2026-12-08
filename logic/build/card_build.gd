@@ -228,15 +228,14 @@ static func problems(b, class_id: String, level: int, weapon: String) -> Array:
 	return out
 
 
-## The weapon family the card holds in a profile (worn weapon's catalog weapon_type), else its class weapon.
+## The weapon family the card holds in a profile (worn weapon's catalog weapon_type), else the build card's default weapon.
 static func weapon_of(profile, class_id: String) -> String:
 	if profile != null and profile.has_method("loadout_of"):
 		var worn = profile.loadout_of(class_id)
 		var w = worn.item_at("weapon", 0) if worn != null else null
 		if w != null and str(w.weapon_type) != "":
 			return str(w.weapon_type)
-	var cd: Dictionary = preload("res://logic/card_deck.gd").class_data(class_id)
-	return str(cd.get("weapon", content().data.cards.get(build_card_of(class_id), {}).get("default_weapon", "")))
+	return str(content().data.cards.get(build_card_of(class_id), {}).get("default_weapon", ""))  # (= the class weapon for all 4 cards)
 
 
 # ------------------------------------------------------------------------------------------------ questions the screen asks
