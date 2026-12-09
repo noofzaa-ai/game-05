@@ -37,6 +37,7 @@ uniform float clock = -1.0;     // >= 0: the shader's time (the skill preview st
                                 // in Godot and in the web Game Studio); < 0 = TIME (the game)
 uniform float drawn = 1.0;      // (kept for the shared pooled-material setup in client/effects.gd; the brush is always ink)
 uniform float edge_amount = 0.0; // 0 = charcoal pen rim; >0 mixes `accent` into that rim (a rune edge, still mix-blended)
+uniform float brushy = 0.0; // 0 = the shared shapes; 1 = ragged dry-brush (the four epic-ink skills)
 
 varying float v_len;
 
@@ -108,7 +109,11 @@ void fragment() {
 	if (brush == 0) {  // splash
 		vec2 q = rot(p, seed * 6.2831853 + spin) * 0.5 + 0.5;
 		float d = (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) ? 0.0 : texture(ink_tex, q).b;
-		float grow = ease_out(pr / 0.3);
+		float grow = ease_out(pr / (brushy > 0.5 ? 0.62 : 0.3)); // brushy: the stain creeps out through the bleed
+		if (brushy > 0.5) {
+			float bite = texture(ink_tex, q * 1.7 + vec2(seed * 0.13, seed * 0.07)).r;
+			d *= (0.6 + 0.4 * g) * (1.0 - smoothstep(0.76, 0.95, bite) * 0.7);
+		}
 		o = paint(d, threshold(grow, 0.06, g), g, color.rgb, smoothstep(0.55, 0.95, d) * (1.0 - smoothstep(0.0, 0.45, pr)));
 	} else if (brush == 1) {  // enso: expanding brush ring, drawn on round the circle
 		float grow = ease_out(pr / 0.45);
@@ -160,7 +165,7 @@ void fragment() {
 		vec3 col = mix(pen, color.rgb * (0.9 + 0.2 * g), smoothstep(0.35, 0.6, fill));
 		col = mix(col, accent.rgb, smoothstep(0.75, 1.0, fill) * 0.25 * (1.0 - smoothstep(0.0, 0.3, pr)));
 		o = vec4(col, cover);
-	} else if (brush == 5) {  // comet: loaded head + dry tail
+	} else if (brush == 5) {  // comet: the shared needle. brushy only breaks the tail.
 		float u = uv.y;  // 0 = head
 		float v = p.x;
 		float wob = (texture(ink_tex, vec2(u * 0.7 - time * 1.3, 0.3 + seed * 0.1)).r - 0.5) * 0.25 * u;
@@ -169,13 +174,38 @@ void fragment() {
 		d = max(d, head);
 		float flick = texture(ink_tex, vec2(u * 2.0 - time * 2.4, v * 0.5 + 0.5 + seed)).r;
 		d *= 0.75 + 0.5 * flick * smoothstep(0.1, 0.5, u) + 0.25 * (1.0 - smoothstep(0.1, 0.5, u));
-		o = paint(d, 0.2 + (1.0 - hold) * smoothstep(0.85, 1.0, pr) * 0.8, flick, color.rgb, head);
+		float hi = head;
+		if (brushy > 0.5) {
+			float br = texture(ink_tex, vec2(u * 6.0 + seed, 0.31)).r;
+			float gap = smoothstep(0.58, 0.92, u) * smoothstep(0.4, 0.66, br);
+			d *= 1.0 - gap;
+			hi = 0.0;
+		}
+		o = paint(d, 0.2 + (1.0 - hold) * smoothstep(0.85, 1.0, pr) * 0.8, flick, color.rgb, hi);
 	} else if (brush == 6) {  // pillar: a vertical stroke rising from the ground
 		float u = 1.0 - uv.y;  // 0 at the ground
 		float rise = ease_out(pr / 0.12);
-		float d = texture(ink_tex, vec2(clamp(u / max(rise, 0.05), 0.0, 1.0) * 0.95 + 0.02, p.x * 0.5 + 0.5)).g * step(u, rise);
-		float glint = smoothstep(0.7, 1.0, d) * (1.0 - smoothstep(0.0, 0.5, pr));
-		o = paint(d, threshold(1.0, 0.16, g), g, color.rgb, glint * 0.8 + smoothstep(0.85, 1.0, 1.0 - u) * 0.0);
+		if (brushy > 0.5) {
+			float n = texture(ink_tex, vec2(u * 1.7 + seed * 0.2, p.x * 0.45 + 0.5)).r;
+			float br = texture(ink_tex, vec2(u * 5.5, p.x * 2.4 + seed)).r;
+			float halfw = 0.7 + (n - 0.5) * 0.7;
+			float body = smoothstep(halfw, halfw - 0.16, abs(p.x));
+			float stray = smoothstep(0.55, 0.82, br) * smoothstep(halfw * 0.3, halfw + 0.4, abs(p.x));
+			float hole = smoothstep(0.58, 0.86, texture(ink_tex, vec2(u * 3.1 + 2.0, p.x * 1.5 + seed)).r);
+			body *= 1.0 - hole * 0.9 * smoothstep(0.05, 0.35, abs(p.x));
+			body *= 0.55 + 0.45 * n;
+			float d = max(body, stray * 0.85) * step(u, rise);
+			float center = smoothstep(0.55, 0.12, abs(p.x));
+			vec3 wash = mix(color.rgb, vec3(0.93, 0.89, 0.8), 0.2);
+			vec3 rgb = mix(ink_color.rgb, wash, center);
+			rgb = mix(rgb, accent.rgb, clamp(edge_amount, 0.0, 1.0) * center);
+			rgb = mix(rgb, vec3(0.93, 0.89, 0.8), hole * (1.0 - center) * 0.4);
+			o = vec4(rgb, d * (0.75 + 0.25 * n));
+		} else {
+			float d = texture(ink_tex, vec2(clamp(u / max(rise, 0.05), 0.0, 1.0) * 0.95 + 0.02, p.x * 0.5 + 0.5)).g * step(u, rise);
+			float glint = smoothstep(0.7, 1.0, d) * (1.0 - smoothstep(0.0, 0.5, pr));
+			o = paint(d, threshold(1.0, 0.16, g), g, color.rgb, glint * 0.8 + smoothstep(0.85, 1.0, 1.0 - u) * 0.0);
+		}
 	} else {  // cut: a straight slash drawn across
 		vec2 q = rot(p, seed * 3.14159265 * 0.5 - 0.7 + spin);
 		float along = q.x * 0.5 + 0.5;

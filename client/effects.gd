@@ -283,6 +283,8 @@ func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 		var fx: Dictionary = _live[-1]
 		fx["age"] = float(fx["age"]) + float(fx["seconds"]) * 0.1
 		if float(fx["age"]) >= 0.0:
+	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
+	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 			if not fx["shown"]:
 				_start(fx)
 			_animate(fx, clampf(float(fx["age"]) / float(fx["seconds"]), 0.0, 1.0))
@@ -336,6 +338,9 @@ func _sprite(layer: Dictionary, ctx: Dictionary, delay: float, strength: float) 
 		node.position = (from + to) * 0.5
 		var along := (to - from) / link_length if from.distance_to(to) > 0.001 else Vector3.UP
 		node.quaternion = Quaternion(Vector3.UP, along) if along.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)
+	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
+	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
+	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 	var mat: ShaderMaterial = node.material_override
 	_common_uniforms(mat, layer, ctx, 0.0)
 	mat.set_shader_parameter("mode", VfxLibrary.SPRITE_MODES.find(mode))
@@ -573,7 +578,7 @@ static func _yaw(facing: Vector2) -> float:
 ## A brush-stroke ribbon in the fighter's space (+x = facing, heights from the feet). UV.x runs
 ## from the start of the stroke to its end (the shader moves the head along it), UV.y across.
 func _trail_mesh(layer: Dictionary) -> ArrayMesh:
-	var key := str([layer.get("shape"), layer.get("radius"), layer.get("width"), layer.get("from"), layer.get("to"), layer.get("rise"), layer.get("tilt"), layer.get("lanes"), layer.get("lane_gap")])
+	var key := str([layer.get("shape"), layer.get("radius"), layer.get("width"), layer.get("from"), layer.get("to"), layer.get("rise"), layer.get("tilt"), layer.get("lanes"), layer.get("lane_gap"), layer.get("taper"), layer.get("drops")])
 	if _trail_meshes.has(key):
 		return _trail_meshes[key]
 	var shape := str(layer.get("shape", "arc"))
@@ -599,18 +604,22 @@ func _trail_mesh(layer: Dictionary) -> ArrayMesh:
 			var inner: Vector3
 			if shape == "thrust":
 				var x := lerpf(from, to, t)
-				var w := width * (0.35 + 0.65 * t) * 0.5
+				var profile := lerpf(1.0, 0.22, smoothstep(0.4, 1.0, t)) if lift else (0.35 + 0.65 * t)
+				var w := width * profile * 0.5
 				outer = Vector3(x, h, side - w)
 				inner = Vector3(x, h, side + w)
 			else:
 				var angle := deg_to_rad(lerpf(from, to, t))
-				var w := width * (0.4 + 0.6 * t)
+				var belly := sin(t * PI)
+				var profile := lerpf(0.55, 1.0, belly) * lerpf(1.0, 0.18, smoothstep(0.62, 1.0, t)) if lift else (0.4 + 0.6 * t)
+				var w := width * profile
 				outer = _tilted(Vector3(cos(angle) * radius, 0.0, -sin(angle) * radius), tilt) + Vector3(0.0, h, 0.0)
 				inner = _tilted(Vector3(cos(angle) * (radius - w), 0.0, -sin(angle) * (radius - w)), tilt) + Vector3(0.0, h, 0.0)
 				outer.z += side
 				inner.z += side
 			vertices.append(outer)
 			vertices.append(inner)
+	var lift := str(layer.get("taper", "")) == "lift"  # thick where the brush lands, thin where it lifts
 			uvs.append(Vector2(t, 0.0))
 			uvs.append(Vector2(t, 1.0))
 		for i in segments:
@@ -642,6 +651,38 @@ static func _build_burst_mesh() -> ArrayMesh:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for i in VfxLibrary.MAX_BURST:
+	if bool(layer.get("drops", false)):
+		# Same draw as the stroke: a few ink cards where the brush lifts.
+		var tip := Vector3(to, float(rise[1]), 0.0)
+		var tangent := Vector3(1.0 if to >= from else -1.0, 0.0, 0.0)
+		if shape != "thrust":
+			var ang := deg_to_rad(to)
+			tip = _tilted(Vector3(cos(ang) * radius, 0.0, -sin(ang) * radius), tilt) + Vector3(0.0, float(rise[1]), 0.0)
+			var ang2 := deg_to_rad(lerpf(from, to, 0.9))
+			var prev := _tilted(Vector3(cos(ang2) * radius, 0.0, -sin(ang2) * radius), tilt) + Vector3(0.0, lerpf(float(rise[0]), float(rise[1]), 0.9), 0.0)
+			tangent = tip - prev
+		if tangent.length() < 0.001:
+			tangent = Vector3.RIGHT
+		tangent = tangent.normalized()
+		var side := tangent.cross(Vector3.UP)
+		if side.length() < 0.001:
+			side = Vector3.FORWARD
+		side = side.normalized()
+		for spec in [[-0.2, 0.14, 0.07], [-0.5, -0.18, 0.055], [-0.85, 0.22, 0.06], [-1.2, -0.1, 0.045], [-1.55, 0.16, 0.05], [-0.35, -0.26, 0.04]]:
+			var c := tip + tangent * float(spec[0]) + side * float(spec[1])
+			var s := float(spec[2])
+			var u := tangent * s
+			var v := side * s
+			var base := vertices.size()
+			vertices.append(c - u - v)
+			vertices.append(c + u - v)
+			vertices.append(c - u + v)
+			vertices.append(c + u + v)
+			uvs.append(Vector2(0.0, 2.0))
+			uvs.append(Vector2(1.0, 2.0))
+			uvs.append(Vector2(0.0, 3.0))
+			uvs.append(Vector2(1.0, 3.0))
+			indices.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
 		var random := Vector2(rng.randf(), rng.randf())
 		var color := Color(float(i) / 255.0, rng.randf(), rng.randf(), 1.0)
 		var base := vertices.size()

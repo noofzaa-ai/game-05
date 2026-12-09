@@ -133,6 +133,14 @@ func _later(seconds: float, f: Callable) -> void:
 		get_tree().create_timer(seconds).timeout.connect(f)
 
 
+## A rune tints the needle's rim. A bare shot stays 0 so the element's pale tone is not painted down the shaft.
+func _flight_edge(hit: Dictionary) -> float:
+	for l in hit.get("layers", []):
+		if float(l.get("edge_amount", 0.0)) > 0.5:
+			return 0.8
+	return 0.0
+
+
 func _launch(from: Vector3, to: Vector3, color: Color, edge: Color, hit: Dictionary, spec: Dictionary) -> void:
 	var node := _shot()
 	if node == null:
@@ -142,7 +150,8 @@ func _launch(from: Vector3, to: Vector3, color: Color, edge: Color, hit: Diction
 	mat.set_shader_parameter("accent", edge)
 	mat.set_shader_parameter("ink", 0.9)
 	mat.set_shader_parameter("hold", 1.0)
-	mat.set_shader_parameter("edge_amount", 0.8)
+	mat.set_shader_parameter("edge_amount", _flight_edge(hit))
+	mat.set_shader_parameter("brushy", float(spec.get("brushy", 0.0)))
 	mat.set_shader_parameter("progress", 0.4)
 	node.visible = true
 	var linger := float(spec.get("linger", 0.0))

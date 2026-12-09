@@ -237,6 +237,14 @@ func _shoot(color: Color, edge: Color) -> void:
 	_phase = "flying"
 
 
+## A rune tints the needle's rim. A bare shot stays 0 so the element's pale tone is not painted down the shaft.
+func _flight_edge(hit: Dictionary) -> float:
+	for l in hit.get("layers", []):
+		if float(l.get("edge_amount", 0.0)) > 0.5:
+			return 0.8
+	return 0.0
+
+
 func _launch(i: int, from: Vector3, to: Vector3, target: int, aim: Vector3, color: Color, edge: Color, spec: Dictionary, hops: int, back: bool) -> void:
 	var shot := _shots[i % MAX_SHOTS]
 	var mat := shot.material_override as ShaderMaterial
@@ -244,7 +252,8 @@ func _launch(i: int, from: Vector3, to: Vector3, target: int, aim: Vector3, colo
 	mat.set_shader_parameter("accent", edge)
 	mat.set_shader_parameter("ink", 0.9)
 	mat.set_shader_parameter("hold", 1.0)
-	mat.set_shader_parameter("edge_amount", 0.8)
+	mat.set_shader_parameter("edge_amount", _flight_edge(_composed_hit))
+	mat.set_shader_parameter("brushy", float(spec.get("brushy", 0.0)))
 	mat.set_shader_parameter("progress", 0.4)
 	shot.visible = true
 	var linger := float(spec.get("linger", 0.0))

@@ -747,9 +747,9 @@
 			{"type": "shake", "strength": 0.05, "seconds": 0.2}
 		]},
 		"loot": {"layers": [
-			{"type": "sprite", "mode": "beam", "anchor": "feet", "billboard": "y", "size": [0.9, 0.9], "height": 4.0, "seconds": 1.5, "color": "weapon"},
-			{"type": "ground", "mode": "ring", "anchor": "feet", "size": [0.3, 1.8], "seconds": 0.5, "color": "weapon", "ink": 0.2},
-			{"type": "burst", "style": "mote", "anchor": "feet", "count": 12, "speed": 2.0, "spread": 30, "dir": "up", "gravity": -1.5, "drag": 1, "size": 0.18, "seconds": 1.2, "color": "weapon"}
+			{"type": "ground", "mode": "stain", "anchor": "feet", "size": [0.28, 0.7], "seconds": 1.15, "color": "weapon", "ink": 0.88, "opacity": 0.8},
+			{"type": "ground", "mode": "ring", "anchor": "feet", "size": [0.3, 1.05], "seconds": 0.65, "color": "ink", "ink": 0.95},
+			{"type": "burst", "style": "mote", "anchor": "feet", "count": 5, "speed": 1.1, "spread": 24, "dir": "up", "gravity": 3.0, "drag": 2.2, "size": 0.05, "seconds": 0.4, "color": "ink"}
 		]},
 		"rest": {"layers": [
 			{"type": "ground", "mode": "glyph", "anchor": "feet", "size": [2.0, 3.4], "seconds": 1.6, "spin": 60, "color": "heal"},

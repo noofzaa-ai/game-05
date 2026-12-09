@@ -158,7 +158,7 @@ func _check_layer(where: String, layer: Dictionary) -> void:
 			errors.append("%s: unknown brush %s" % [where, layer["brush"]])
 		if not str(layer.get("billboard", "camera")) in BILLBOARDS:
 			errors.append("%s: unknown billboard %s" % [where, layer.get("billboard")])
-	elif not str(layer.get("type", "")) in ["trail", "burst", "shake", "punch"]:
+	elif not str(layer.get("type", "")) in ["trail", "burst", "shake", "punch", "ground"]:
 		errors.append("%s: a layer needs a brush or a type" % where)
 
 
@@ -291,6 +291,7 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	var colors := _tones(base_element, tint)
 	if element != base_element and element != "ctx" and elements.has(element):
 		colors["light"] = elements[element]["main"]
+		colors["edged"] = true
 	colors["twin"] = element_color(TWIN_OF.get(element, "fire"))  # (Twin Hue: the next element round the wheel)
 	out["body"] = colors["main"]
 	out["edge"] = colors["light"]
@@ -400,6 +401,7 @@ func flight_of(recipe_name: String, composed: Dictionary) -> Dictionary:
 		"linger": float(flight.get("linger", 0.0)),
 		"reach": float(flight.get("reach", 0.0)),
 		"line": bool(shape.get("line", false)),
+		"brushy": float(flight.get("brushy", 0.0)),
 	}
 
 
@@ -445,6 +447,8 @@ func _layer(src: Dictionary, colors: Dictionary, w: Dictionary, scale: float, de
 		l["type"] = "brush"
 		l["color"] = _resolve(src.get("color", "main"), colors)
 		l["accent"] = colors["light"] if not colors.has("ctx") else "weapon_light"
+		if bool(colors.get("edged", false)):
+			l["edge_amount"] = 0.85
 		l["ink"] = float(src.get("ink", 0.7)) * lerpf(0.85, 1.15, clampf(float(w.get("ink", 0.6)), 0.0, 1.0))
 		var s: Array = src.get("size", [1.0, 1.0])
 		l["size"] = [float(s[0]) * size_k, float(s[1]) * size_k]
@@ -461,6 +465,9 @@ func _layer(src: Dictionary, colors: Dictionary, w: Dictionary, scale: float, de
 	if type == "trail":
 		l["radius"] = float(src.get("radius", 1.5)) * sqrt(size_k)
 		l["width"] = float(src.get("width", 0.5)) * sqrt(size_k)
+		l["accent"] = colors["light"] if not colors.has("ctx") else "weapon_light"
+		if bool(colors.get("edged", false)):
+			l["edge_amount"] = 0.85
 	elif type == "burst":
 		l["size"] = float(src.get("size", 0.12)) * sqrt(size_k)
 		l["speed"] = float(src.get("speed", 4.0)) * sqrt(size_k)

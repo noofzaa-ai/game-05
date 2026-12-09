@@ -4,12 +4,16 @@ extends SceneTree
 ## case: fork   = Inkwright (magic), Ember Bolt + Fork (a projectile that splits)
 ##       zone   = Gravestroke (greatsword), Crater Drop + Aftershock (a ground area, then a second ring)
 ##       slash  = Gravestroke (greatsword), Wide Reap (a melee arc slash)
+##       lance  = Inkwright (magic), Frost Lance (one needle)
+##       fan    = Swiftquill (longbow), Scatter Fan (five shafts)
 ## In-memory profile only (never saved). Starts the Goblin Base wave journey with one card and saves a PNG every
 ## `every_frames` frames once the first cast of the case's skill has been seen (frames: how many PNGs).
 const CASES := {
 	"fork": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ember_bolt", "runes": [{"id": "fork", "tier": 1}]}]}, "skill": "ember_bolt"},
 	"zone": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "crater_drop", "runes": [{"id": "aftershock", "tier": 1}]}]}, "skill": "crater_drop"},
 	"slash": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "wide_reap", "runes": []}]}, "skill": "wide_reap"},
+	"lance": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "frost_lance", "runes": []}]}, "skill": "frost_lance"},
+	"fan": {"card": "longbow", "build": {"nodes": [], "skills": [{"id": "scatter_fan", "runes": []}]}, "skill": "scatter_fan"},
 }
 
 

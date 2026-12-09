@@ -38,11 +38,24 @@ func run(ctx) -> void:
 		if str(l.get("type")) == "trail":
 			rad = maxf(rad, float(l.get("radius", 0.0)))
 	ctx.check("wide_reap is one crescent several bodies across (radius %.2f m)" % rad, rad >= 3.2 and rad <= 5.0)
+	var reap_w := 0.0
+	var reap_brushy := false
+	for l in reap["layers"]:
+		if str(l.get("type")) == "trail":
+			reap_w = float(l.get("width", 0.0))
+			reap_brushy = float(l.get("brushy", 0.0)) > 0.5
+	ctx.check("wide_reap's head is a brush width, not a hairline (%.2f m)" % reap_w, reap_brushy and reap_w >= 0.45 and reap_w <= 0.95)
+	var reap_fire: Dictionary = ink.compose("wide_reap", "swing", {"runes": ["ember_ink"]})
+	var trail_tinted := false
+	for l in reap_fire["layers"]:
+		if str(l.get("type")) == "trail" and float(l.get("edge_amount", 0.0)) > 0.5 and l.get("accent") is Color:
+			trail_tinted = (l["accent"] as Color).is_equal_approx(ink.elements["fire"]["main"])
+	ctx.check("an ember rune tints the wide_reap trail wash", trail_tinted)
 	var fan: Dictionary = ink.compose("scatter_fan", "hit")
 	var spread := float(fan["fan"]) * float(maxi(int(fan["count"]) - 1, 1))
 	ctx.check("scatter_fan is five shafts across about 50 deg (%d, %.1f)" % [int(fan["count"]), spread], int(fan["count"]) == 5 and spread >= 45.0 and spread <= 60.0)
 	var lance: Dictionary = ink.flight_of("frost_lance", plain)
-	ctx.check("frost_lance is a long thin needle (%.1f x %.2f m)" % [float(lance["length"]), float(lance["width"])], float(lance["length"]) >= 8.0 and float(lance["length"]) <= 12.0 and float(lance["width"]) <= 0.5)
+	ctx.check("frost_lance is a long brush needle (%.1f x %.2f m)" % [float(lance["length"]), float(lance["width"])], float(lance["length"]) >= 8.0 and float(lance["length"]) <= 12.0 and float(lance["width"]) <= 0.95)
 	var fall: Dictionary = ink.compose("mountain_fall", "hit")
 	var tall := false
 	var stain := false
