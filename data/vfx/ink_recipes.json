@@ -601,12 +601,11 @@
 			]
 		},
 		"ink_crit": {
-			"_comment": "Player crit only (not a skill). Two draws: a dark pen cut across the body, and a vermilion starburst lifted behind the damage number. 0.42 s, pops then dries. No shake here: the stage nudges the camera at most once per 100 ms.",
+			"_comment": "Player crit only (not a skill). One draw: a dark pen cut across the body. The crit number colour marks the crit (Boss 2026-12-09: no red starburst). The stage nudges the camera at most once per 100 ms.",
 			"place": "melee",
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.16, "fade": 0.22},
 			"layers": [
-				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [1.7, 1.7], "seconds": 0.36, "color": "ink", "ink": 0.95, "pull": true},
-				{"beat": "impact", "at": "target", "brush": "star", "billboard": "camera", "size": [2.5, 2.5], "seconds": 0.42, "color": "main", "ink": 0.78, "pull": true, "offset": [0.0, 0.9, 0.0]}
+				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [1.7, 1.7], "seconds": 0.36, "color": "ink", "ink": 0.95, "pull": true}
 			]
 		}
 	},
@@ -679,7 +678,7 @@
 	"recipes": {
 		"_comment": "Named effects. shape + element + weight (+ tweaks: any layer field by index via 'tweak'). The game maps its keys to these in 'plays' (client/vfx/ink_recipe.gd); everything not listed here keeps its vfx.json look until migrated (style bible 10).",
 		"basic_melee":    {"shape": "slash",       "element": "neutral", "weight": "basic"},
-		"player_crit":    {"shape": "ink_crit",    "element": "neutral", "weight": "basic", "tint": "#d93832"},
+		"player_crit":    {"shape": "ink_crit",    "element": "neutral", "weight": "basic"},
 		"bolt_blight":    {"shape": "projectile",  "element": "blight",  "weight": "basic"},
 		"bolt_arcane":    {"shape": "projectile",  "element": "neutral", "weight": "basic", "tint": "#8c50aa"},
 		"roots_zone":     {"shape": "ground_zone", "element": "blight",  "weight": "skill"},

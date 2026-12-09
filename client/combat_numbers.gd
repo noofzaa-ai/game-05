@@ -51,9 +51,8 @@ func _draw() -> void:
 		if age >= LIFE or camera.is_position_behind(slot.at): continue
 		var point := camera.unproject_position(slot.at)
 		point+=Vector2(slot.scatter,-age*48.0-slot.pushed)*responsive
-		var peak := 1.34 if int(slot.kind) == 1 else 1.22  # crit (kind 1) punches a little harder; the other kinds stay put
-		var pop := lerpf(0.65,peak,age/0.07) if age<0.07 else lerpf(peak,1.0,clampf((age-0.07)/0.11,0,1))
-		var scale_factor: float=[0.56,0.94,0.52,0.6][slot.kind]*responsive*pop  # kind 1 is the crit row: larger, same atlas
+		var pop := lerpf(0.65,1.22,age/0.07) if age<0.07 else lerpf(1.22,1.0,clampf((age-0.07)/0.11,0,1))
+		var scale_factor: float=[0.56,0.76,0.52,0.6][slot.kind]*responsive*pop
 		var row: int=slot.kind
 		var tint: Color=Color.WHITE
 		var opacity := 1.0-smoothstep(0.48,LIFE,age)

@@ -99,9 +99,9 @@ func run(ctx) -> void:
 		crit_sec = maxf(crit_sec, float(l.get("seconds", 0.0)))
 		if l.get("color") is Color and (l["color"] as Color).to_html(false) == "d93832":
 			vermilion = true
-	ctx.check("a player crit draws a cut and a star, nothing else (%s)" % [crit_names], crit_drawn.size() == 2 and "cut" in crit_names and "star" in crit_names)
-	ctx.check("the crit mark lasts 0.35-0.5 s (%.2f)" % crit_sec, crit_sec >= 0.35 and crit_sec <= 0.5)
-	ctx.check("the crit wash is vermilion #d93832", vermilion)
+	ctx.check("a player crit draws one dark cut, no red star (Boss 2026-12-09) (%s)" % [crit_names], crit_drawn.size() == 1 and "cut" in crit_names and not "star" in crit_names)
+	ctx.check("the crit mark lasts 0.3-0.5 s (%.2f)" % crit_sec, crit_sec >= 0.3 and crit_sec <= 0.5)
+	ctx.check("no vermilion crit wash", not vermilion)
 	# plays replace real keys
 	var lib = VfxLibrary.load_default()
 	for key in ink.plays:
