@@ -30,7 +30,7 @@ static func assemble(data, spec: Dictionary) -> Dictionary:
 		if why != "":
 			errors.append("tree: " + why)
 		else:
-			mods = PassiveTree.mods_of(data, spec.get("tree", []))
+			mods = PassiveTree.mods_of(data, spec.get("tree", []), spec.get("elements", {}))
 	var picked: Array = spec.get("skills", [])
 	if picked.size() > MAX_SKILLS:
 		errors.append("%d skills (max %d)" % [picked.size(), MAX_SKILLS])

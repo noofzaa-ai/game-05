@@ -135,7 +135,7 @@ static func level10(cls: String) -> Dictionary:
 				continue
 			seen[nb] = true
 			if CardBuild.allocate_problem(b, cls, 10, nb).is_empty():
-				b = CardBuild.with_node(b, cls, 10, nb)
+				b = CardBuild.with_node(b, cls, 10, nb, "frost")  # chosen element nodes (Boss 2026-12-09): pick frost
 				queue.append(nb)
 	for i in (b["skills"] as Array).size():
 		for rid in ["fork", "aftershock", "pierce", "chain", "frost_ink", "ember_ink", "heavy_hand", "keen_eye", "kindle", "frostbite"]:

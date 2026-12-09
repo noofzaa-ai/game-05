@@ -92,6 +92,10 @@ class Tree:
         self.nodes[nid] = n
         return nid
 
+    def grip_line(self, region):
+        """The grip small line of a region (spec grip_lines, Boss 2026-12-09 A/B/C v3), else grip_small_line."""
+        return json.loads(json.dumps(self.spec.get("grip_lines", {}).get(region, self.spec["grip_small_line"])))
+
     def link(self, a, b):
         assert a in self.nodes and b in self.nodes, (a, b)
         key = tuple(sorted([a, b]))
@@ -322,7 +326,7 @@ class Tree:
                 at[other] = at.get(other, 0) + av["grip_small_extra"]
                 off = (i - (len(g["weapons"]) - 1) / 2.0) * 26
                 p = add(add(vp, d, 33), (-d[1], d[0]), off)
-                line = dict(self.spec["grip_small_line"])
+                line = self.grip_line(ax)
                 line["kit"] = list(w["grip_kit"])
                 gid = "%s_grip_%s" % (ax, wid)
                 self.node(gid, "small", "%s Grip of %s" % (w["name"], own.capitalize()), ax, p, axis=ax,
@@ -422,7 +426,7 @@ class Tree:
         items = []
         for i, wid in enumerate(gw):
             w = self.spec["weapons"][wid]
-            line = dict(self.spec["grip_small_line"])
+            line = self.grip_line(rid)
             line["kit"] = list(w["grip_kit"])
             items.append(("%s_grip_%s" % (rid, wid), "%s %s Grip" % (r["name"], w["name"]),
                           {"role": "grip", "mods": [line], "weapons": [wid]}))
@@ -473,7 +477,7 @@ class Tree:
                 if i in b["grip_spine_index"]:
                     wid = weapons.pop(0)
                     w = self.spec["weapons"][wid]
-                    line = dict(self.spec["grip_small_line"])
+                    line = self.grip_line(bid)
                     line["kit"] = list(w["grip_kit"])
                     self.node(nid, "small", "%s %s Grip" % (b["name"].split()[0], w["name"]), bid, p, axes=[a0, a1],
                               role="grip", attributes=at2, mods=[line], weapons=[wid])

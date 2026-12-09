@@ -3,6 +3,9 @@ extends RefCounted
 ## problems() enforces (tree connection + points, skill weapon / attribute requirement, rune fit, one per category,
 ## sockets and tiers by level, Ink), repair on load (unknown ids, loose / over-budget nodes), the card_build command
 ## (server allow-list, location, refusals leave the card alone), save/load round trip, and a missing build = empty.
+## Boss 2026-12-09 (A/B/C v3): CHOSEN element nodes (spirit_t2 is one): the player picks fire / frost / storm / blight when
+## allocating, the build saves it (`elements`), problems() refuses a missing / bad / stray pick, repair drops bad picks
+## and refunds an unpicked element node, a refund frees the pick, and the pick reaches the compiled mods.
 
 const CardBuild := preload("res://logic/build/card_build.gd")
 const Deck := preload("res://logic/card_deck.gd")
@@ -13,6 +16,7 @@ const ItemRulesLoader := preload("res://logic/item_rules_loader.gd")
 const CampDataLoader := preload("res://logic/camp_data_loader.gd")
 
 const SPIRIT_6 := ["spirit_t1", "spirit_t2", "spirit_t3", "spirit_mending_m1", "spirit_protector_m1", "spirit_road_p1_p2_1"]
+const PICK := {"spirit_t2": "frost"}  ## spirit_t2 (Threshold II) is a chosen element node
 
 
 func run(ctx) -> void:
@@ -21,6 +25,7 @@ func run(ctx) -> void:
 	_repair(ctx)
 	_screen_queries(ctx)
 	_command(ctx)
+	_elements(ctx)
 
 
 func _mapping(ctx) -> void:
@@ -35,7 +40,7 @@ func _mapping(ctx) -> void:
 
 
 func _rules(ctx) -> void:
-	var ok := {"nodes": SPIRIT_6.duplicate(), "skills": [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}]}]}
+	var ok := {"nodes": SPIRIT_6.duplicate(), "elements": PICK.duplicate(), "skills": [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}]}]}
 	ctx.check("a sound build has no problems %s" % [CardBuild.problems(ok, "sword_shield", 30, "blade")], CardBuild.problems(ok, "sword_shield", 30, "blade").is_empty())
 	ctx.check("the empty build is valid at level 1", CardBuild.problems(CardBuild.empty(), "sword_shield", 1, "blade").is_empty())
 	ctx.check("too many nodes for the level is refused", not CardBuild.problems(ok, "sword_shield", 5, "blade").is_empty())
@@ -73,14 +78,15 @@ func _rules(ctx) -> void:
 
 
 func _repair(ctx) -> void:
-	var junk := {"nodes": ["spirit_t1", "spirit_t2", "nope", "start_might", "might_t1", "spirit_mending_m1"], "skills": [
+	var junk := {"nodes": ["spirit_t1", "spirit_t2", "nope", "start_might", "might_t1", "spirit_mending_m1"], "elements": {"spirit_t2": "storm", "nope": "fire", "spirit_t1": "fire"}, "skills": [
 		{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 3}, {"id": "keen_eye", "tier": 1}, {"id": "ghost", "tier": 1}]},
 		{"id": "ghost_skill", "runes": []}, {"id": "clean_stroke", "runes": []}]}
 	var r := CardBuild.repaired(junk, "sword_shield", 30)
 	ctx.check("repair keeps only the connected known nodes %s" % [r["nodes"]], r["nodes"] == ["spirit_t1", "spirit_t2"])
+	ctx.check("repair keeps the valid element pick only (stray / non-element picks dropped) %s" % [r.get("elements")], r.get("elements", {}) == {"spirit_t2": "storm"})
 	ctx.check("repair drops unknown / repeated skills and runes, one per category", r["skills"].size() == 1 and r["skills"][0]["runes"].size() == 1 and r["skills"][0]["runes"][0]["id"] == "deep_cut")
 	ctx.check("repair lowers a tier the build cannot have", int(r["skills"][0]["runes"][0]["tier"]) == 1)
-	var over := CardBuild.repaired({"nodes": SPIRIT_6.duplicate(), "skills": []}, "sword_shield", 4)
+	var over := CardBuild.repaired({"nodes": SPIRIT_6.duplicate(), "elements": PICK.duplicate(), "skills": []}, "sword_shield", 4)
 	ctx.check("repair trims to the level's points, still connected", over["nodes"].size() == 3 and CardBuild.problems(over, "sword_shield", 4, "blade").is_empty())
 	ctx.check("repair of garbage is the empty build", CardBuild.repaired("x", "magic", 50) == CardBuild.empty() and CardBuild.repaired({"nodes": 5}, "magic", 50) == CardBuild.empty())
 	var deck := Deck.initial()
@@ -100,8 +106,9 @@ func _screen_queries(ctx) -> void:
 	ctx.check("allocate: level 1 has no points", CardBuild.allocate_problem(b, "sword_shield", 1, "spirit_t1").get("key", "") == "points")
 	ctx.check("allocate: a far node needs its path's points", CardBuild.path_to(b, "sword_shield", "spirit_t3") == ["spirit_t1", "spirit_t2", "spirit_t3"])
 	ctx.check("allocate: another start is a wall", CardBuild.allocate_problem(b, "sword_shield", 50, "start_might").get("key", "") == "other_start")
-	var b2 := CardBuild.with_node(b, "sword_shield", 30, "spirit_t3")
-	ctx.check("with_node allocates the path", b2["nodes"] == ["spirit_t1", "spirit_t2", "spirit_t3"])
+	ctx.check("allocate: the path to spirit_t3 crosses one element node (the screen asks its element)", CardBuild.element_nodes_on_path(b, "sword_shield", "spirit_t3") == ["spirit_t2"])
+	var b2 := CardBuild.with_node(b, "sword_shield", 30, "spirit_t3", "fire")
+	ctx.check("with_node allocates the path with the element pick", b2["nodes"] == ["spirit_t1", "spirit_t2", "spirit_t3"] and b2.get("elements", {}) == {"spirit_t2": "fire"})
 	ctx.check("refunding the middle node is refused (disconnects 1)", CardBuild.refund_problem(b2, "sword_shield", 30, "spirit_t2") == {"key": "disconnects", "args": [1]})
 	ctx.check("refunding the tip is allowed", CardBuild.refund_problem(b2, "sword_shield", 30, "spirit_t3").is_empty()
 		and CardBuild.without_node(b2, 30, "spirit_t3")["nodes"] == ["spirit_t1", "spirit_t2"])
@@ -128,7 +135,7 @@ func _command(ctx) -> void:
 	var profile = Profile.new_player(rules, camp, rng)
 	profile.card_deck["cards"]["sword_shield"]["progress"] = {"level": 30, "xp": 0}
 	var state := {"profile": profile, "rules": rules, "camp": camp, "location": "camp", "cosmetics": cosmetics}
-	var good := {"nodes": SPIRIT_6.duplicate(), "skills": [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}]}]}
+	var good := {"nodes": SPIRIT_6.duplicate(), "elements": PICK.duplicate(), "skills": [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}]}]}
 	ctx.check("the held weapon of the starter Sword & Shield is a blade", CardBuild.weapon_of(profile, "sword_shield") == "blade")
 	var ok: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": good}, rng)
 	ctx.check("card_build saves a valid build %s" % [ok], ok.get("ok", false) and (CardBuild.of(profile.card_deck, "sword_shield")["nodes"] as Array).size() == 6)
@@ -136,7 +143,7 @@ func _command(ctx) -> void:
 	var stored := CardBuild.of(profile.card_deck, "sword_shield")
 	var sorted_nodes: Array = SPIRIT_6.duplicate()
 	sorted_nodes.sort()
-	ctx.check("the stored build is canonical (sorted nodes)", stored["nodes"] == sorted_nodes)
+	ctx.check("the stored build is canonical (sorted nodes) and keeps the element pick", stored["nodes"] == sorted_nodes and stored.get("elements", {}) == PICK)
 	var bad: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": {"nodes": ["spirit_t3"], "skills": []}}, rng)
 	ctx.check("an invalid build is refused with its problems and nothing changes", not bad.get("ok", true) and bad.get("error") == "invalid_build" and not (bad.get("problems", []) as Array).is_empty() and CardBuild.of(profile.card_deck, "sword_shield") == stored)
 	var low: Dictionary = Commands.apply(state, {"type": "card_build", "class": "greatsword", "build": {"nodes": ["might_t1"], "skills": []}}, rng)
@@ -159,6 +166,64 @@ func _command(ctx) -> void:
 
 func _any(list: Array, word: String) -> bool:
 	return list.any(func(t): return str(t).to_lower().contains(word.to_lower()))
+
+
+## Boss 2026-12-09: choosable element nodes: save / validate / repair / refund / command / compiled mods.
+func _elements(ctx) -> void:
+	var base := {"nodes": ["spirit_t1", "spirit_t2"], "skills": []}
+	ctx.check("elements: spirit_t2 is a chosen element node, spirit_t1 is not", CardBuild.is_element_node("spirit_t2") and not CardBuild.is_element_node("spirit_t1"))
+	ctx.check("elements: an element node without a pick is refused", _any(CardBuild.problems(base, "sword_shield", 30, "blade"), "needs an element"))
+	for el in ["fire", "frost", "storm", "blight"]:
+		var b := base.duplicate(true)
+		b["elements"] = {"spirit_t2": el}
+		ctx.check("elements: %s is a valid pick" % el, CardBuild.problems(b, "sword_shield", 30, "blade").is_empty())
+	var cases := {
+		"neutral is not pickable": {"spirit_t2": "neutral"},
+		"an unknown element": {"spirit_t2": "holy"},
+		"a pick for a node not allocated": {"spirit_t2": "fire", "spirit_t3": "fire"},
+		"a pick on a node without an element": {"spirit_t2": "fire", "spirit_t1": "fire"},
+	}
+	for what in cases:
+		var b := base.duplicate(true)
+		b["elements"] = cases[what]
+		ctx.check("elements: refused: %s" % what, not CardBuild.problems(b, "sword_shield", 30, "blade").is_empty())
+	ctx.check("elements: a badly shaped elements field is a shape error", CardBuild.shape_problem({"nodes": [], "skills": [], "elements": ["fire"]}) != ""
+		and CardBuild.shape_problem({"nodes": [], "skills": [], "elements": {"spirit_t2": 3}}) != "")
+	var picked := base.duplicate(true)
+	picked["elements"] = {"spirit_t2": "storm"}
+	var freed := CardBuild.without_node(picked, 30, "spirit_t2")
+	ctx.check("elements: a refund frees the pick", not freed.has("elements") and freed["nodes"] == ["spirit_t1"])
+	var bad_load := CardBuild.repaired({"nodes": ["spirit_t1", "spirit_t2", "spirit_t3"], "elements": {"spirit_t2": "holy"}, "skills": []}, "sword_shield", 30)
+	ctx.check("elements: repair refunds an element node with a bad pick (and what hangs off it) %s" % [bad_load["nodes"]], bad_load["nodes"] == ["spirit_t1"] and not bad_load.has("elements"))
+	# the pick reaches the compiled hero (element damage on the picked element only)
+	var sheet := CardBuild.compile(picked, "sword_shield", 30, "blade")
+	var storm := 0.0
+	var other := 0.0
+	for m in sheet["mods"]:
+		if str(m.get("stat", "")) == "element_bonus":
+			if str(m.get("type", "")) == "storm":
+				storm += float(m["value"])
+			else:
+				other += float(m["value"])
+	ctx.check("elements: the compiled hero gets the node's element damage on the picked element only (storm %.0f, others %.0f)" % [storm, other], storm > 0.0 and other == 0.0)
+	var none := CardBuild.compile(base, "sword_shield", 30, "blade")
+	ctx.check("elements: an unpicked element node gives nothing (never a default element)", none["mods"].all(func(m): return str(m.get("stat", "")) != "element_bonus"))
+	# the command (server): saves, refuses, round trip
+	var rules = ItemRulesLoader.load_default()
+	var camp = CampDataLoader.load_default(rules.tiers.size())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var profile = Profile.new_player(rules, camp, rng)
+	profile.card_deck["cards"]["sword_shield"]["progress"] = {"level": 30, "xp": 0}
+	var state := {"profile": profile, "rules": rules, "camp": camp, "location": "camp", "cosmetics": Cosmetics.load_default()}
+	var res: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": picked}, rng)
+	ctx.check("elements: card_build saves the pick %s" % [res.get("problems", "")], res.get("ok", false) and CardBuild.of(profile.card_deck, "sword_shield").get("elements", {}) == {"spirit_t2": "storm"})
+	var forged: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": {"nodes": ["spirit_t1", "spirit_t2"], "elements": {"spirit_t2": "neutral"}, "skills": []}}, rng)
+	ctx.check("elements: card_build refuses a forged pick and keeps the saved one", not forged.get("ok", true) and CardBuild.of(profile.card_deck, "sword_shield").get("elements", {}) == {"spirit_t2": "storm"})
+	var unpicked: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": base}, rng)
+	ctx.check("elements: card_build refuses an element node without a pick", not unpicked.get("ok", true))
+	var copy = Profile.from_dict(JSON.parse_string(JSON.stringify(profile.to_dict())), rules, camp)
+	ctx.check("elements: the pick survives save and load", copy != null and CardBuild.of(copy.card_deck, "sword_shield").get("elements", {}) == {"spirit_t2": "storm"})
 
 
 func _cat(rune: String) -> String:

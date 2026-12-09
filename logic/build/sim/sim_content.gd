@@ -189,7 +189,8 @@ func kit_of(weapon: String) -> Array:
 	return k if not k.is_empty() else data.kit_of(weapon)
 
 
-## build: {card, weapon, tree: [ids], skills: [{id, runes: [{id, tier?}]}], gear: profile id (pierce / keen / support)}; band: 0..3.
+## build: {card, weapon, tree: [ids], elements?: {node id: element} (chosen element nodes, Boss 2026-12-09), skills: [{id, runes:
+## [{id, tier?}]}], gear: profile id (pierce / keen / support)}; band: 0..3.
 ## Returns a hero sheet {ok, errors, unmet, ...} (see sim_fight.gd Hero.setup).
 func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	var errs: Array[String] = []
@@ -238,7 +239,7 @@ func compile_hero(build: Dictionary, band: int) -> Dictionary:
 	for a in wreq:
 		if int(eff_attrs.get(a, 0)) < int(wreq[a]):
 			unmet.append("weapon %s %s needs %s %d (has %d)" % [weapon, band_id, a, wreq[a], eff_attrs.get(a, 0)])
-	var mods: Array = PassiveTree.mods_of(data, tree)
+	var mods: Array = PassiveTree.mods_of(data, tree, build.get("elements", {}))
 	mods.append_array(attribute_mods(attrs))
 	var compiled: Array = []
 	var max_skills := int(flags.get("max_skills", 4))

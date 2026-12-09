@@ -38,6 +38,7 @@ func run(ctx) -> void:
 	_loops(ctx)
 	_engines(ctx)
 	_keystone_loops(ctx)
+	_abc(ctx)
 
 
 # ---------------------------------------------------------------- counts
@@ -655,3 +656,59 @@ func _keystone_loops(ctx) -> void:
 		if not closes:
 			no_loop.append(id)
 	ctx.check("every hooked keystone closes a loop through other pieces %s" % [no_loop], no_loop.is_empty())
+
+
+# ---------------------------------------------------------------- A / B / C (Boss 2026-12-09)
+## B_MIN_POINTS: no B (damage_bonus) node within this many points of ANY card start. 9 = the far edge of a card's own core
+## (its first notables sit at 3-7, the adjacent hybrids open at 8-12): B starts where a player has to travel past their
+## own core, so at Lv10 (10 points) a card reaches at most its first B node and at Lv15 (16) only a few.
+const B_MIN_POINTS := 9
+const B_COUNT := [36, 50]
+
+
+func _abc(ctx) -> void:
+	var dist := {}
+	for card in CARDS:
+		var d: Dictionary = PassiveTree.distances(data, ["start_" + CARDS[card]])["dist"]
+		for id in d:
+			dist[id] = mini(int(dist.get(id, 999)), int(d[id]))
+	var b_nodes: Array = []
+	var c_nodes: Array = []
+	var a_nodes: Array = []
+	var bad: Array = []
+	var near: Array = []
+	for id in data.nodes:
+		var n: Dictionary = data.nodes[id]
+		for m in n.get("mods", []):
+			var st := str(m.get("stat", ""))
+			if st == "element_pen":
+				bad.append("%s element_pen" % id)
+			if st == "element_bonus" and str(m.get("type", "")) != Vocab.CHOSEN:
+				bad.append("%s fixed-element damage (must be chosen)" % id)
+			if st == "damage" and str(m.get("kind", "")) == "increased":
+				bad.append("%s increased damage (B is damage_bonus now)" % id)
+		var stats: Array = (n.get("mods", []) as Array).map(func(m): return str(m.get("stat", "")))
+		if stats.has("damage_bonus"):
+			b_nodes.append(id)
+			if int(dist.get(id, 999)) < B_MIN_POINTS:
+				near.append("%s at %d" % [id, dist.get(id, 999)])
+		if (n.get("mods", []) as Array).any(func(m): return str(m.get("type", "")) == Vocab.CHOSEN):
+			c_nodes.append(id)
+		if stats.has("pen") or stats.has("crit_rate") or stats.has("crit_damage"):
+			a_nodes.append(id)
+	ctx.check("tree: no element pen, no fixed-element damage, no 'increased damage' line (B = damage_bonus) %s" % [bad.slice(0, 4)], bad.is_empty())
+	ctx.check("tree: B (damage_bonus) is rare: %d-%d nodes (%d)" % [B_COUNT[0], B_COUNT[1], b_nodes.size()], b_nodes.size() >= B_COUNT[0] and b_nodes.size() <= B_COUNT[1])
+	ctx.check("tree: no B node within %d points of any start %s" % [B_MIN_POINTS, near], near.is_empty())
+	var mean := 0.0
+	for id in b_nodes:
+		mean += float(dist[id])
+	mean /= maxf(1.0, b_nodes.size())
+	ctx.check("tree: B nodes sit far (mean %.1f points from the nearest start >= 10.5)" % mean, mean >= 10.5)
+	ctx.check("tree: C (chosen element damage) is easier to get than B: %d element nodes > 2 x %d B nodes" % [c_nodes.size(), b_nodes.size()], c_nodes.size() > 2 * b_nodes.size())
+	ctx.check("tree: A (PEN / crit) nodes stay plentiful (%d)" % a_nodes.size(), a_nodes.size() >= 80)
+	# every card reaches C early and B only by travelling
+	for card in CARDS:
+		var d: Dictionary = PassiveTree.distances(data, ["start_" + CARDS[card]])["dist"]
+		var c_near := c_nodes.filter(func(id): return d.has(id) and int(d[id]) <= 8).size()
+		var b_reach := b_nodes.filter(func(id): return d.has(id) and int(d[id]) <= 12).size()
+		ctx.check("%s: >= 3 element nodes within 8 points (%d) and >= 3 B nodes within 12 (%d)" % [card, c_near, b_reach], c_near >= 3 and b_reach >= 3)

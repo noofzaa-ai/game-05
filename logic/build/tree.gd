@@ -4,6 +4,8 @@ extends RefCounted
 ## Nothing here (or anywhere) may add an edge or allocate an unconnected node: the only way in is along edges.
 ## Pure rules: no nodes, no client, no GameState.
 
+const Vocab := preload("res://logic/build/vocab.gd")
+
 
 ## "" when `allocated` (node ids, the start included or not) is a valid allocation for `start` within `points`,
 ## else the reason. Valid = every node is connected to the start through allocated nodes, cost <= points.
@@ -56,15 +58,31 @@ static func path_cost(data, start: String, goal: String) -> int:
 	return -1
 
 
-## The mods of an allocation, in sorted node-id order (deterministic).
-static func mods_of(data, allocated: Array) -> Array:
+## The mods of an allocation, in sorted node-id order (deterministic). `elements` = the player's element picks
+## {node id: fire | frost | storm | blight} (Boss 2026-12-09): a `type: "chosen"` element-damage mod takes its node's
+## pick; a chosen node without a pick gives nothing (never a default element).
+static func mods_of(data, allocated: Array, elements: Dictionary = {}) -> Array:
 	var ids: Array = allocated.map(func(i): return str(i))
 	ids.sort()
 	var out: Array = []
 	for id in ids:
 		for mod in data.nodes.get(id, {}).get("mods", []):
-			out.append((mod as Dictionary).duplicate(true))
+			var m: Dictionary = (mod as Dictionary).duplicate(true)
+			if str(m.get("type", "")) == Vocab.CHOSEN:
+				var el := str(elements.get(id, ""))
+				if not Vocab.PICKABLE.has(el):
+					continue
+				m["type"] = el
+			out.append(m)
 	return out
+
+
+## True when node `id` carries an element-damage mod whose element the player picks (Boss 2026-12-09).
+static func is_chosen_node(data, id: String) -> bool:
+	for mod in data.nodes.get(id, {}).get("mods", []):
+		if str(mod.get("type", "")) == Vocab.CHOSEN:
+			return true
+	return false
 
 
 ## Breadth-first distances (points) from a set of already-allocated node ids; other cards' starts are walls.

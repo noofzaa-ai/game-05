@@ -8,7 +8,9 @@ extends RefCounted
 ## `card_build` command (logic/commands.gd); a loaded build is cleaned with repaired() (bad data, not migration: the
 ## staging saves are wiped when this branch ships, director 2026-12-08).
 ##
-## build = {"nodes": [tree node ids, sorted, the start not included], "skills": [{"id": skill id, "runes": [{"id", "tier"}]}]}
+## build = {"nodes": [tree node ids, sorted, the start not included], "skills": [{"id": skill id, "runes": [{"id", "tier"}]}],
+##          "elements": {node id: fire | frost | storm | blight}} (optional; Boss 2026-12-09: every allocated CHOSEN
+##          element-damage node needs its pick, picked when allocating, changed only by refund / reset; no key for others)
 ## Card mapping: a class card plays the build card whose default_outfit is the class (data/build/cards.json).
 ## Insight points stay off (design_v3 2.3: 0 until quests exist).
 ## Pure rules: no nodes, no client, no GameState.
@@ -19,7 +21,8 @@ const PassiveTree := preload("res://logic/build/tree.gd")
 const MAX_SKILLS := 4
 const MAX_RUNES := 4  ## shape cap (3 + the extra-rune keystones); the level/keystone rule is in problems()
 const MAX_NODES := 600
-const KEYS: Array[String] = ["nodes", "skills"]
+const KEYS: Array[String] = ["nodes", "skills", "elements"]
+const Vocab := preload("res://logic/build/vocab.gd")
 
 
 static func content():
@@ -28,6 +31,27 @@ static func content():
 
 static func empty() -> Dictionary:
 	return {"nodes": [], "skills": []}
+
+
+## Is tree node `node` a CHOSEN element node (its element damage needs the player's pick)?
+static func is_element_node(node: String) -> bool:
+	return PassiveTree.is_chosen_node(content().data, node)
+
+
+## The element picks of a build ({} when none).
+static func elements_of(b: Dictionary) -> Dictionary:
+	var e = b.get("elements", {})
+	return (e as Dictionary).duplicate() if e is Dictionary else {}
+
+
+## The chosen element nodes of `nodes` that have no pick in `elements` (sorted).
+static func missing_elements(nodes: Array, elements: Dictionary) -> Array:
+	var out: Array = []
+	for n in nodes:
+		if is_element_node(str(n)) and not Vocab.PICKABLE.has(str(elements.get(str(n), ""))):
+			out.append(str(n))
+	out.sort()
+	return out
 
 
 ## The build card (data/build/cards.json id) class card `class_id` plays: the one whose default_outfit is the class.
@@ -108,6 +132,12 @@ static func shape_problem(b) -> String:
 			return "unknown build field %s" % k
 	if not b.get("nodes") is Array or not b.get("skills") is Array:
 		return "build needs nodes and skills lists"
+	if b.has("elements"):
+		if not b["elements"] is Dictionary or (b["elements"] as Dictionary).size() > MAX_NODES:
+			return "elements is {node id: element}"
+		for k in b["elements"]:
+			if not k is String or not b["elements"][k] is String:
+				return "elements is {node id: element}"
 	if (b["nodes"] as Array).size() > MAX_NODES or (b["skills"] as Array).size() > MAX_SKILLS:
 		return "build too large"
 	for n in b["nodes"]:
@@ -139,7 +169,16 @@ static func canonical(b: Dictionary) -> Dictionary:
 		for r in s.get("runes", []):
 			runes.append({"id": str(r["id"]), "tier": int(r["tier"])})
 		skills.append({"id": str(s["id"]), "runes": runes})
-	return {"nodes": nodes, "skills": skills}
+	var out := {"nodes": nodes, "skills": skills}
+	var picks := {}
+	var e = b.get("elements", {})
+	if e is Dictionary:
+		for n in nodes:
+			if (e as Dictionary).has(n):
+				picks[n] = str(e[n])
+	if not picks.is_empty():
+		out["elements"] = picks
+	return out
 
 
 # ------------------------------------------------------------------------------------------------ repair (load)
@@ -160,6 +199,15 @@ static func repaired(b, class_id: String, level: int) -> Dictionary:
 		var id := str(n)
 		if c.data.nodes.has(id) and str(c.data.nodes[id]["kind"]) != "start":
 			chosen[id] = true
+	var picks := {}
+	var raw_el = b.get("elements", {})
+	if raw_el is Dictionary:
+		for k in raw_el:
+			if chosen.has(str(k)) and is_element_node(str(k)) and Vocab.PICKABLE.has(str(raw_el[k])):
+				picks[str(k)] = str(raw_el[k])
+	for id in chosen.keys():
+		if is_element_node(id) and not picks.has(id):
+			chosen.erase(id)  # an element node without a valid pick is refunded on load (and what hangs off it)
 	var kept: Array = []
 	var seen := {start: true}
 	var queue: Array = [start]
@@ -198,6 +246,12 @@ static func repaired(b, class_id: String, level: int) -> Dictionary:
 			runes.append({"id": rid, "tier": clampi(t, 1, tier_cap)})
 		skills.append({"id": sid, "runes": runes})
 	var out := {"nodes": kept, "skills": skills}
+	var kept_picks := {}
+	for n in kept:
+		if picks.has(n):
+			kept_picks[n] = picks[n]
+	if not kept_picks.is_empty():
+		out["elements"] = kept_picks
 	# a 4th rune only with an extra-rune keystone still allocated
 	var extra := 1 if flags_of(kept).has("extra_rune") else 0
 	var max_skills := int(flags_of(kept).get("max_skills", MAX_SKILLS))
@@ -216,7 +270,7 @@ static func spec(b: Dictionary, class_id: String, level: int, weapon: String) ->
 		for r in s.get("runes", []):
 			runes.append({"id": str(r["id"]), "tier": int(r["tier"])})
 		skills.append({"id": str(s["id"]), "runes": runes, "allow_misfit": false})
-	return {"card": build_card_of(class_id), "weapon": weapon, "tree": b.get("nodes", []), "skills": skills,
+	return {"card": build_card_of(class_id), "weapon": weapon, "tree": b.get("nodes", []), "elements": elements_of(b), "skills": skills,
 		"level": clampi(level, 1, 50), "points": points_at(level), "gear": "pierce"}
 
 
@@ -239,6 +293,17 @@ static func problems(b, class_id: String, level: int, weapon: String) -> Array:
 	for n in cb["nodes"]:
 		if str(content().data.nodes.get(n, {}).get("kind", "")) == "start":
 			return ["node %s is a start" % n]
+	var el: Dictionary = b.get("elements", {}) if b.get("elements") is Dictionary else {}
+	for k in el:
+		if not (cb["nodes"] as Array).has(str(k)):
+			return ["element pick for node %s that is not allocated" % k]
+		if not is_element_node(str(k)):
+			return ["node %s has no element to pick" % k]
+		if not Vocab.PICKABLE.has(str(el[k])):
+			return ["element %s is not one of %s" % [el[k], Vocab.PICKABLE]]
+	var missing := missing_elements(cb["nodes"], el)
+	if not missing.is_empty():
+		return ["element node %s needs an element (fire / frost / storm / blight)" % missing[0]]
 	var sheet := compile(cb, class_id, level, weapon)
 	var out: Array = []
 	for e in sheet.get("errors", []):
@@ -328,13 +393,29 @@ static func allocate_problem(b: Dictionary, class_id: String, level: int, node: 
 	return {}
 
 
-## The build with `node` (and the path to it) allocated, rune tiers lowered to what the hero now meets.
-static func with_node(b: Dictionary, class_id: String, level: int, node: String) -> Dictionary:
+## The build with `node` (and the path to it) allocated, rune tiers lowered to what the hero now meets. `picks` =
+## {node id: element} for the chosen element nodes on that path (Boss 2026-12-09: the player picks when allocating);
+## `element` = the pick for every chosen node of the path that `picks` does not name ("" = none: problems() refuses it).
+static func with_node(b: Dictionary, class_id: String, level: int, node: String, element: String = "", picks: Dictionary = {}) -> Dictionary:
 	var out := b.duplicate(true)
 	var nodes: Array = out["nodes"]
-	nodes.append_array(path_to(b, class_id, node))
+	var path := path_to(b, class_id, node)
+	nodes.append_array(path)
 	nodes.sort()
+	var el := elements_of(out)
+	for n in path:
+		if is_element_node(str(n)):
+			var pick := str(picks.get(n, element))
+			if Vocab.PICKABLE.has(pick):
+				el[n] = pick
+	if not el.is_empty():
+		out["elements"] = el
 	return fit_tiers(out, level)
+
+
+## The chosen element nodes a click on `node` would allocate (the path, nearest first): the screen asks one pick each.
+static func element_nodes_on_path(b: Dictionary, class_id: String, node: String) -> Array:
+	return path_to(b, class_id, node).filter(func(n): return is_element_node(str(n)))
 
 
 ## {} when `node` can be refunded, else {key, args}: not_allocated / disconnects (count) / skill_attr (skill name,
@@ -390,6 +471,12 @@ static func _loose_count(rest: Array, class_id: String) -> int:
 static func without_node(b: Dictionary, level: int, node: String) -> Dictionary:
 	var out := b.duplicate(true)
 	out["nodes"] = (out["nodes"] as Array).filter(func(n): return n != node)
+	var el := elements_of(out)
+	el.erase(node)  # a refund frees the pick (re-pick on the next allocation)
+	if el.is_empty():
+		out.erase("elements")
+	else:
+		out["elements"] = el
 	return fit_tiers(out, level)
 
 
@@ -522,7 +609,7 @@ static func ink_used(b: Dictionary) -> int:
 ## Ink cap: the level's cap + tree Ink nodes.
 static func ink_cap(b: Dictionary, _class_id: String, level: int, _weapon: String) -> int:
 	var cap := int(level_rules(level)["ink_cap"])
-	for m in PassiveTree.mods_of(content().data, b.get("nodes", [])):
+	for m in PassiveTree.mods_of(content().data, b.get("nodes", []), elements_of(b)):
 		if str(m.get("stat", "")) == "ink":
 			cap += int(m.get("value", 0))
 	return cap
@@ -547,6 +634,8 @@ static func trimmed(b: Dictionary, class_id: String, level: int, weapon: String)
 		if ok:
 			skills.append({"id": str(s["id"]), "runes": s["runes"]})
 	var result := {"nodes": out["nodes"], "skills": skills.map(func(s): return {"id": s["id"], "runes": []})}
+	if out.has("elements"):
+		result["elements"] = (out["elements"] as Dictionary).duplicate()
 	for i in skills.size():
 		for r in skills[i]["runes"]:
 			if rune_problem(result, class_id, level, weapon, i, str(r["id"])).is_empty():
