@@ -31,6 +31,7 @@ func run(ctx) -> void:
 	_test_rules(ctx, data, combat)
 	_test_validation(ctx)
 	_test_boss_rules(ctx, data)
+	_test_crit_rules(ctx, data, combat)
 	var audio: Node = ctx.root.get_node_or_null("Audio")
 	ctx.check("the Audio autoload exists", audio != null)
 	if audio == null:
@@ -39,6 +40,7 @@ func run(ctx) -> void:
 	audio.muted_until_input = false
 	await _test_fight(ctx, audio, combat)
 	await _test_voices(ctx, audio)
+	await _test_crit_playback(ctx, audio)
 	await _test_ui(ctx, audio)
 	await _test_music(ctx, audio)
 	audio.cue_played.disconnect(_on_played)
@@ -107,7 +109,7 @@ func _test_rules(ctx, data: Dictionary, combat) -> void:
 		"armored": false, "move": "blade_light_1", "pos": Vector3.ZERO, "attacker_combo": 3}, sim, 1)
 	ctx.check("hit facts: weapon, kind, local, target is a monster", hit["weapon"] == "blade" and hit["kind"] == "light_1" and hit["local"] and hit["target_enemy"] and not hit["enemy"])
 	var cues := _names(AudioRules.pick(events["hit"], hit))
-	ctx.check("a blade crit plays crit + layered blade hit + monster hurt %s" % [cues], cues == ["hit_crit", "hit_blade_light", "enemy_hurt"])
+	ctx.check("a blade crit plays the crit sting + crit body + layered blade hit + monster hurt %s" % [cues], cues == ["crit_sting", "hit_crit", "hit_blade_light", "enemy_hurt"])
 	var pitched := AudioRules.pick(events["hit"], hit)
 	ctx.check("combo hits do not step up in pitch (they sounded like notes)", pitched[1]["pitch"] == 0.0)
 	var stepped := []
@@ -377,3 +379,66 @@ func _test_earth_rules(ctx, data: Dictionary) -> void:
 	for name in ["boss_slam", "ultimate_boom", "earth_slam", "meteor_impact"]:
 		var stream = load(str(data["cues"][name]["files"][0]))
 		ctx.check("%s is a full ground impact with a tail (%.2f s)" % [name, stream.get_length() if stream else 0.0], stream is AudioStream and stream.get_length() >= 1.2 and stream.get_length() <= 2.2)
+
+
+## Crit sting (Boss 2026-12-09, "crit gets VFX + sound like Ragnarok"): a player crit layers the sting over the
+## normal hit, a normal hit never plays it, monster crits on players do not, build skill/rune crits do.
+func _test_crit_rules(ctx, data: Dictionary, combat) -> void:
+	var sim := _duel(combat, "blade")
+	var events: Dictionary = data["events"]
+	var base := {"type": "hit", "attacker": 1, "target": 2, "power": 1.0, "launched": false, "armored": false,
+		"move": "blade_light_1", "pos": Vector3.ZERO}
+	var crit := base.duplicate()
+	crit["crit"] = true
+	var normal := base.duplicate()
+	normal["crit"] = false
+	var crit_cues := _names(AudioRules.pick(events["hit"], AudioRules.facts(crit, sim, 1)))
+	var normal_cues := _names(AudioRules.pick(events["hit"], AudioRules.facts(normal, sim, 1)))
+	ctx.check("a player crit plays the crit sting %s" % [crit_cues], "crit_sting" in crit_cues)
+	ctx.check("the sting is layered on the normal hit, not instead of it %s" % [crit_cues], "hit_blade_light" in crit_cues)
+	ctx.check("a normal hit does not play the crit sting %s" % [normal_cues], not "crit_sting" in normal_cues and not "hit_crit" in normal_cues)
+	var heavy := crit.duplicate()
+	heavy["power"] = 2.4
+	ctx.check("a heavy crit also stings", "crit_sting" in _names(AudioRules.pick(events["hit"], AudioRules.facts(heavy, sim, 1))))
+	var monster := {"type": "hit", "attacker": 2, "target": 1, "crit": true, "power": 1.0, "launched": false, "armored": false,
+		"move": "fists_light_1", "pos": Vector3.ZERO}
+	ctx.check("a monster crit on a player does not play the player's crit sting",
+		not "crit_sting" in _names(AudioRules.pick(events["hit"], AudioRules.facts(monster, sim, 1))))
+	ctx.check("build_hit (build skills / runes) has sound rules", events.has("build_hit"))
+	var build := {"type": "build_hit", "attacker": 1, "target": 2, "damage": 120.0, "crit": true, "source": "fireball", "kind": "skill", "pos": Vector3.ZERO}
+	var build_cues := _names(AudioRules.pick(events.get("build_hit", []), AudioRules.facts(build, sim, 1)))
+	ctx.check("a build skill crit plays the crit sting %s" % [build_cues], "crit_sting" in build_cues)
+	build["crit"] = false
+	ctx.check("a build skill normal hit does not", not "crit_sting" in _names(AudioRules.pick(events.get("build_hit", []), AudioRules.facts(build, sim, 1))))
+	var sting: Dictionary = data["cues"].get("crit_sting", {})
+	ctx.check("crit_sting has 2-3 variants", sting.get("files", []).size() >= 2 and sting.get("files", []).size() <= 3)
+	ctx.check("crit_sting is rate-limited (one voice, cooldown 80-100 ms)", int(sting.get("max_voices", 9)) == 1 and int(sting.get("cooldown_ms", 0)) >= 80 and int(sting.get("cooldown_ms", 0)) <= 100)
+	var bytes := 0
+	for file in sting.get("files", []):
+		var handle := FileAccess.open(str(file), FileAccess.READ)
+		if handle != null:
+			bytes += handle.get_length()
+		var stream = load(str(file))
+		ctx.check("%s is a short sting (0.2-0.45 s)" % str(file).get_file(), stream is AudioStream and stream.get_length() >= 0.2 and stream.get_length() <= 0.45)
+	ctx.check("crit stings stay small for the web (%d bytes)" % bytes, bytes > 0 and bytes < 40 * 1024)
+
+
+func _test_crit_playback(ctx, audio: Node) -> void:
+	audio._last_played.erase("crit_sting")
+	_played.clear()
+	var first: AudioStreamPlayer = audio.play("crit_sting")
+	var first_db: float = first.volume_db if first != null else 0.0
+	audio.play("crit_sting")
+	audio.play("crit_sting")
+	ctx.check("crits landing together play one sting (cooldown) %s" % [_played], _played.count("crit_sting") == 1)
+	# Past the cooldown but inside the repeat window: plays, but ducked.
+	audio._last_played["crit_sting"] = Time.get_ticks_msec() - 120
+	var second: AudioStreamPlayer = audio.play("crit_sting")
+	var duck := float(audio.data["cues"]["crit_sting"]["repeat_duck_db"])
+	ctx.check("a quick repeat crit sting is ducked (%.1f -> %.1f dB)" % [first_db, second.volume_db if second != null else 0.0],
+		first != null and second != null and second.volume_db <= first_db + duck + 1.1)
+	audio._last_played.erase("crit_sting")
+	var fresh: AudioStreamPlayer = audio.play("crit_sting")
+	ctx.check("a crit after a pause is full volume again", fresh != null and fresh.volume_db > first_db + duck + 1.1)
+	audio.stop_all()
+	await ctx.process_frame

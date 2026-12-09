@@ -60,3 +60,9 @@ Still NOT ElevenLabs: `audio/music/stage_ink_trail.ogg`, `hub_ember_waltz.ogg` (
 | File | How it was made | Source | Licence | Author |
 |---|---|---|---|---|
 | `audio/sfx/ground_crack_1..3`, `earth_slam_1..2`, `earth_boom_1..2`, `meteor_fall`, `meteor_fall_short`, `meteor_impact_1..2`, `magic_nova_1..2`, `debris_1..3` (.ogg) | Whole-event ElevenLabs sound generations via team proxy 11router (prompt_influence 0.35, 5-7 takes each), measured (sub share, decay, tonal peak) and picked, then sub-body reinforcement, a rubble tail from an unused debris take, baked outdoor room, Ogg q0.6 (`tools/audio/elevenlabs_earth.py`). Replace `boss_slam`, `ultimate_boom`, `skill_impact_hammer`, `ultimate_hammer` | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
+
+## Critical-hit sting (2026-12-09)
+
+| File | How it was made | Source | Licence | Author |
+|---|---|---|---|---|
+| `audio/sfx/crit_sting_1..3` (.ogg, ~7 KB each, 0.34 s mono) | ElevenLabs sound generation via team proxy 11router (14 candidates, 3 prompts), measured and ranked, one take per prompt, then high-pass 350 Hz + presence lift + a synthesized steel glint layer (inharmonic partials + noise crack), tail shaped, Ogg q0.5 (`tools/audio/elevenlabs_crit_sting.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |

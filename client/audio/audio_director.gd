@@ -235,6 +235,9 @@ func play(cue: String, at = null, pitch_scale: float = 1.0, volume_offset_db: fl
 	if _last_played.has(cue) and now - int(_last_played[cue]) < cooldown:
 		return null
 	var volume := float(settings.get("volume_db", 0.0)) + volume_offset_db
+	# repeat_window_ms + repeat_duck_db: a cue fired again soon after itself plays quieter (crit storms stay readable).
+	if settings.has("repeat_duck_db") and _last_played.has(cue) and now - int(_last_played[cue]) < int(settings.get("repeat_window_ms", 0)):
+		volume += float(settings["repeat_duck_db"])
 	if bool(settings.get("positional", true)) and at is Vector3 and _listener is Vector3:
 		var distance: float = (at as Vector3).distance_to(_listener)
 		var falloff: Dictionary = data.get("distance", {})

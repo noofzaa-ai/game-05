@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers and boss heavy hits / combos dip the music briefly). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; a rule may also have \"music\": id (+ music_fade s) to switch the scene music (boss layer on a boss's first attack/hit, back to stage when it dies or the team wipes); pitch_from raises the pitch with a numeric fact (not used on hits: combo-stepped hit pitch sounded like notes, Boss 2026-11-30). {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
+	"_comment": "Which sound plays for what. client/audio/audio_director.gd (autoload Audio) reads this; adding or changing a sound is an edit here, not code. cues: name -> files (one is picked at random, not the same twice in a row), bus, volume_db, pitch [min,max], volume_jitter_db, max_voices (copies of this cue at once; the oldest is cut), cooldown_ms (re-triggers sooner are ignored), repeat_window_ms + repeat_duck_db (a re-trigger inside the window plays that many dB quieter), priority (1-10: lowest loses its voice when the pool is full), positional (false = not quieter with distance), duck_music_db + duck_seconds (stingers and boss heavy hits / combos dip the music briefly). events: simulation event type -> rules checked in order; a rule plays its cues when every 'when' fact matches (a value, a list of allowed values, or {min,max}); 'stop' ends the list; a rule may also have \"music\": id (+ music_fade s) to switch the scene music (boss layer on a boss's first attack/hit, back to stage when it dies or the team wipes); pitch_from raises the pitch with a numeric fact (not used on hits: combo-stepped hit pitch sounded like notes, Boss 2026-11-30). {weapon} in a cue name becomes the fighter's move set. Facts are made in client/audio/audio_rules.gd facts(). ui: action -> cue for Audio.play_ui(). auto_ui: what every Button / TabBar plays by itself (a node can set meta audio_ui to another ui action, or to an empty string for silence). music / ambience: id -> looping file. scenes: scene file -> music + ambience (ambience_by_map uses GameState.selected_map_id).",
 	"defaults": {
 		"bus": "SFX",
 		"volume_db": 0.0,
@@ -304,6 +304,22 @@
 			],
 			"max_voices": 2,
 			"cooldown_ms": 50,
+			"priority": 9
+		},
+		"crit_sting": {
+			"_comment": "Critical-hit accent (Boss 2026-12-09, Ragnarok-style): a bright steel shing + crack layered OVER the normal hit, never instead of it. One voice, at most one per 90 ms; repeats inside repeat_window_ms play repeat_duck_db quieter so a crit storm stays a clear ping, not noise. tools/audio/elevenlabs_crit_sting.py.",
+			"files": [
+				"res://audio/sfx/crit_sting_1.ogg",
+				"res://audio/sfx/crit_sting_2.ogg",
+				"res://audio/sfx/crit_sting_3.ogg"
+			],
+			"volume_db": -1.0,
+			"pitch": [0.97, 1.04],
+			"volume_jitter_db": 0.5,
+			"max_voices": 1,
+			"cooldown_ms": 90,
+			"repeat_window_ms": 450,
+			"repeat_duck_db": -5.0,
 			"priority": 9
 		},
 		"hit_slice": {
@@ -1114,6 +1130,16 @@
 			{"when": {"enemy_type": "grove_warden", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
 			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock", "grove_warden"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{
+				"_comment": "Player / ally crit: the crit sting rides on top of the normal hit layers below (monster crits on players keep only hit_crit).",
+				"when": {
+					"crit": true,
+					"enemy": false
+				},
+				"play": [
+					"crit_sting"
+				]
+			},
+			{
 				"when": {
 					"crit": true
 				},
@@ -1172,6 +1198,19 @@
 				},
 				"play": [
 					"enemy_hurt"
+				]
+			}
+		],
+		"build_hit": [
+			{
+				"_comment": "Build-system skill / rune damage (logic/build/live_fight.gd _deal). Build basics arrive as 'hit' with the build crit, so only skills and runes land here. A crit plays the sting + the crit body; plain build hits stay silent here for now (their cast/VFX carry them).",
+				"when": {
+					"crit": true,
+					"enemy": false
+				},
+				"play": [
+					"crit_sting",
+					"hit_crit"
 				]
 			}
 		],
