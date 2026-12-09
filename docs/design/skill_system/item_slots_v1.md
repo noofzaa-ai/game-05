@@ -1,3 +1,76 @@
+# Damage A x B x C v3 (Boss 2026-12-09, wired into the live game)
+
+## สรุปสำหรับ Boss (ไทย)
+
+- **ดาเมจ = A x B x C** (A = เจาะเกราะหรือคริ, B = ดาเมจ% vs ลดดาเมจ, C = ความแรงธาตุ vs ต้านธาตุ) เพราะเป็น **ผลคูณ การกระจาย 3 แกนดีกว่ากองแกนเดียว** และระบบวัดแล้วว่าเป็นอย่างนั้นทุกโซนตั้งแต่ Lv20
+- **ธาตุเหลือค่าเดียว** "ความแรงธาตุ" ตัด "เจาะธาตุ" ออกทั้งหมด (ไอเทม แหวน รูน Bleach การ์ดเงิน Mummy Mage ต้นไม้ UI Game Studio)
+- **โหนดธาตุในต้นไม้เลือกธาตุได้** ตอนลงแต้มจะมีหน้าต่างให้เลือก ไฟ / น้ำแข็ง / สายฟ้า / พิษ เปลี่ยนได้เมื่อคืนแต้มหรือรีเซ็ต บันทึกในบิลด์ของการ์ด เซิร์ฟเวอร์ตรวจ โหนดแสดงสีธาตุ + ตัวอักษร
+  มีโหนดธาตุ 92 โหนด (เดิม 16) และหาง่ายกว่า B: ทุกการ์ดมีโหนดธาตุ >= 3 โหนดภายใน 8 แต้ม
+- **B (ดาเมจ%) หายากและอยู่ไกลเท่านั้น** เหลือ 41 โหนด (เดิม 173 โหนด "increased damage") ไม่มีโหนด B ใกล้จุดเริ่มกว่า 9 แต้ม (เฉลี่ย 11.4 แต้ม) ไม่มี B บนอุปกรณ์/การ์ด/เซ็ตเลย
+- **เส้นใหม่ (บอสเฉลี่ยของแต่ละโซน)**: ใส่ของครบแต่ลงต้นไม้ด้านดาเมจแค่ A = **x2.7** ทุกเลเวล; ลงต้นไม้แบบสมดุล (แต้มดาเมจ 1/3 ไป A, 1/3 ไป B ไกล, 1/3 ไปธาตุ) = **x2.87 (Lv15), x3.01 (Lv20), x3.25 (Lv30)**, สูงสุด (แบ่งที่ดีที่สุด) x3.27 ที่ Lv30
+- **บอสมีลดดาเมจ + ต้านธาตุ ตามเลเวล**: 3 / 28 / 31 / 34 (Lv1 / 15 / 20 / 30) ทั้งสองค่า, +0.2 ต่อเลเวลหลัง 30; ต้านธาตุใช้กับทุกส่วนของดาเมจ (ธาตุกลางด้วย) ธาตุที่บอสอ่อนยังอ่อนเหมือนเดิม; มอนธรรมดา 80% อีลิต 90% ทุกค่า
+- **ช่องว่างเจาะ vs คริ <= 0.5 ทุกบอส** ทั้งกายภาพ/เวท ทั้ง 0/1/2 การ์ด ทั้งแบบไม่ลง B/C แบบสมดุล และแบบดีที่สุด (แย่สุด 0.48 ที่ Grove Warden แบบสมดุล)
+- ค่าเครื่องประดับคำนวณใหม่จากเส้น (โอกาสคริยังมาจากเครื่องประดับล้วน 4+4 = 89%, การ์ดฟาโรห์ -> 100% ยังจริง ไม่ต้องแก้การ์ด)
+- การ์ดเงิน Mummy Mage: เจาะธาตุ +5 -> PEN +2 (เท่าการ์ดเงิน PEN ระดับปกติ)
+- การ์ดเริ่มต้น Lv1 ยังผ่านเวฟ 1-3 ฐานก็อบลินได้ (เทสต์ผ่าน)
+
+## v3.1 Rules (code: logic/build/damage.gd, stat_tables.gd, balance_check.gd, card_build.gd)
+
+- Pair C per portion: `1 + (element_bonus[el] - element_resist[el]) / 100`, floor 0.2; no element pen anywhere (vocab
+  refuses the stat). The boss curve resists every portion (neutral too). **Attunement** (PO default): a neutral portion
+  meets C as the attacker's strongest element (most element damage; type, tags and ailments stay neutral), so a
+  physical hero who takes element nodes gets C on plain hits too.
+- Tree: `element_bonus` with `type: "chosen"` = the player's pick (`build.elements {node: element}`); a chosen node with no
+  pick gives nothing and is refused by `problems()`; `repaired()` drops bad / stray picks and refunds an unpicked node;
+  `without_node` frees the pick. Command `card_build` validates (server).
+- B = `damage_bonus` (add, %) only, on 41 far tree nodes (tag-scoped ones count as B). No item slot may carry it (load error).
+- Curve v3 (`monster_defense.json curve`): `plain_total` 2.7, `reduction_points` = `element_resist_points` =
+  [[1,3],[15,28],[20,31],[30,34]], +0.2/level after 30. `target_a_at(L) = 2.7 / ((1-DR)(1-ER))`; the jewellery + the
+  tree's A share reach it. Ranks multiply DR / ER too (normal 0.8, elite 0.9).
+- Tree budget (`item_stats.json budget.tree`): 45% of a card's points go to damage; one point buys PEN 9 / crit damage 18
+  (A), damage_bonus 4 (B), element damage 4 (C) (measured on the real tree by greedy walks, roughly; see open question 2).
+  Jewellery carries need minus the tree's A share; crit_rate has no tree share (89% from jewellery alone).
+- Hybrid detour -0.10 -> -0.055 so the hybrid still wins the Pyramid pair once B / C carry part of the damage.
+
+## v3.2 Per level (average boss, `tests/test_item_slots.gd` prints it)
+
+| Lv | DEF | guard = crit resist | DR = ER | target A | tree pts / dmg pts | PEN / crit rate / crit dmg per piece |
+|---|---|---|---|---|---|---|
+| 1 | 100 | 15 | 3 | 2.87 | 0 / 0 | 26.1 / 24.8 / 38.0 |
+| 15 | 303 | 30 | 28 | 5.21 | 16 / 7 | 58.2 / 28.5 / 68.7 |
+| 20 | 376 | 45 | 31 | 5.67 | 22 / 10 | 66.8 / 32.3 / 70.5 |
+| 30 | 521 | 60 | 34 | 6.20 | 34 / 15 | 82.6 / 36.0 / 65.0 |
+| 50 | 811 | 90 | 38 | 7.02 | 57 / 26 | 111.6 / 43.5 / 43.6 |
+
+## v3.3 Spread vs pile (average boss, pierce; keen + Pharaoh identical; total = A x B x C)
+
+| Lv | plain (all A) | balanced 1/3 each | all B | all C | A+B | A+C | B+C | best |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 2.70 | 2.87 | 2.84 | 2.84 | 2.82 | 2.82 | 2.92 | 2.92 (3B 4C) |
+| 20 | 2.70 | 3.01 | 2.91 | 2.91 | 2.93 | 2.93 | 3.07 | 3.07 (5B 5C) |
+| 30 | 2.70 | 3.25 | 2.91 | 2.91 | 3.06 | 3.06 | 3.22 | 3.27 (6B 6C) |
+
+## v3.4 Zone bosses (zone level, physical, fire/plain-element hit)
+
+| Boss | pierce plain / balanced / best | keen plain / balanced | keen + Pharaoh plain / balanced |
+|---|---|---|---|
+| Goblin Chief Lv1 | 2.70 / 2.70 / 2.70 (no points) | 2.47 / 2.47 | 2.70 / 2.70 |
+| Pharaoh Lv15 | 2.45 / 2.56 / 2.57 | 2.41 / 2.57 | 2.70 / 2.87 |
+| Orc Warlock Lv20 | 2.52 / 2.77 / 2.79 | 2.62 / 2.93 | 2.73 / 3.06 |
+| Grove Warden Lv30 | 2.70 / 3.25 / 3.27 | 2.31 / 2.78 | 2.62 / 3.15 |
+
+Gap (pierce - keen, best 0 / 1 / 2 gold cards each): worst 0.39 plain, 0.48 balanced, 0.48 best (Grove Warden); all <= 0.5.
+
+## v3.5 Open
+
+1. Lv15 balanced is x2.87 (B+C x2.92 edges it): only 7 damage points at Lv15, so the spread pays less there.
+2. Tree yields are a model of "what one point buys"; the real tree gives more A per point to Might/Grace and more C to
+   Arcana. The live fight uses the real nodes.
+3. Attunement (neutral hits use the hero's element) is a PO default: without it physical heroes could not use C.
+4. Normal/elite DR / ER scale x0.8 / x0.9 like DEF.
+
+---
+
 # Item slot layout v2 (Boss 2026-12-08, FINAL, wired into the live game)
 
 ## สรุปสำหรับ Boss (ไทย)
