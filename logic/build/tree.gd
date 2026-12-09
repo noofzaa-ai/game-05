@@ -59,7 +59,7 @@ static func path_cost(data, start: String, goal: String) -> int:
 
 
 ## The mods of an allocation, in sorted node-id order (deterministic). `elements` = the player's element picks
-## {node id: fire | frost | storm | blight} (Boss 2026-12-09): a `type: "chosen"` element-damage mod takes its node's
+## {node id: fire | frost | storm | blight | neutral} (Boss 2026-12-09): a `type: "chosen"` element-damage mod takes its node's
 ## pick; a chosen node without a pick gives nothing (never a default element).
 static func mods_of(data, allocated: Array, elements: Dictionary = {}) -> Array:
 	var ids: Array = allocated.map(func(i): return str(i))

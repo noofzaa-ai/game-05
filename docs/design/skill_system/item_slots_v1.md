@@ -4,7 +4,7 @@
 
 - **ดาเมจ = A x B x C** (A = เจาะเกราะหรือคริ, B = ดาเมจ% vs ลดดาเมจ, C = ความแรงธาตุ vs ต้านธาตุ) เพราะเป็น **ผลคูณ การกระจาย 3 แกนดีกว่ากองแกนเดียว** และระบบวัดแล้วว่าเป็นอย่างนั้นทุกโซนตั้งแต่ Lv20
 - **ธาตุเหลือค่าเดียว** "ความแรงธาตุ" ตัด "เจาะธาตุ" ออกทั้งหมด (ไอเทม แหวน รูน Bleach การ์ดเงิน Mummy Mage ต้นไม้ UI Game Studio)
-- **โหนดธาตุในต้นไม้เลือกธาตุได้** ตอนลงแต้มจะมีหน้าต่างให้เลือก ไฟ / น้ำแข็ง / สายฟ้า / พิษ เปลี่ยนได้เมื่อคืนแต้มหรือรีเซ็ต บันทึกในบิลด์ของการ์ด เซิร์ฟเวอร์ตรวจ โหนดแสดงสีธาตุ + ตัวอักษร
+- **โหนดธาตุในต้นไม้เลือกธาตุได้** ตอนลงแต้มจะมีหน้าต่างให้เลือก ไฟ / น้ำแข็ง / สายฟ้า / พิษ / **ไร้ธาตุ** (Boss 2026-12-09: ไร้ธาตุเป็นธาตุที่ 5 ดันได้เหมือนธาตุอื่น สีหมึกเทา ตีไร้ธาตุใช้ความแรงไร้ธาตุ vs ต้านไร้ธาตุ ฮีโร่กายภาพเลือกไร้ธาตุเพื่อได้ C) เปลี่ยนได้เมื่อคืนแต้มหรือรีเซ็ต บันทึกในบิลด์ของการ์ด เซิร์ฟเวอร์ตรวจ โหนดแสดงสีธาตุ + ตัวอักษร
   มีโหนดธาตุ 92 โหนด (เดิม 16) และหาง่ายกว่า B: ทุกการ์ดมีโหนดธาตุ >= 3 โหนดภายใน 8 แต้ม
 - **B (ดาเมจ%) หายากและอยู่ไกลเท่านั้น** เหลือ 41 โหนด (เดิม 173 โหนด "increased damage") ไม่มีโหนด B ใกล้จุดเริ่มกว่า 9 แต้ม (เฉลี่ย 11.4 แต้ม) ไม่มี B บนอุปกรณ์/การ์ด/เซ็ตเลย
 - **เส้นใหม่ (บอสเฉลี่ยของแต่ละโซน)**: ใส่ของครบแต่ลงต้นไม้ด้านดาเมจแค่ A = **x2.7** ทุกเลเวล; ลงต้นไม้แบบสมดุล (แต้มดาเมจ 1/3 ไป A, 1/3 ไป B ไกล, 1/3 ไปธาตุ) = **x2.87 (Lv15), x3.01 (Lv20), x3.25 (Lv30)**, สูงสุด (แบ่งที่ดีที่สุด) x3.27 ที่ Lv30
@@ -17,9 +17,10 @@
 ## v3.1 Rules (code: logic/build/damage.gd, stat_tables.gd, balance_check.gd, card_build.gd)
 
 - Pair C per portion: `1 + (element_bonus[el] - element_resist[el]) / 100`, floor 0.2; no element pen anywhere (vocab
-  refuses the stat). The boss curve resists every portion (neutral too). **Attunement** (PO default): a neutral portion
-  meets C as the attacker's strongest element (most element damage; type, tags and ailments stay neutral), so a
-  physical hero who takes element nodes gets C on plain hits too.
+  refuses the stat). The boss curve resists every portion the same (neutral too). **Neutral is the 5th C element**
+  (Boss 2026-12-09 follow-up, replaces the PO's "attunement" default): a neutral portion uses neutral element damage
+  vs neutral resist, nothing is borrowed; a physical hero gets C by picking neutral on element nodes. Picker colour =
+  grey ink, name ไร้ธาตุ / Neutral. Same numbers as any element (tested: a neutral spread = a fire spread).
 - Tree: `element_bonus` with `type: "chosen"` = the player's pick (`build.elements {node: element}`); a chosen node with no
   pick gives nothing and is refused by `problems()`; `repaired()` drops bad / stray picks and refunds an unpicked node;
   `without_node` frees the pick. Command `card_build` validates (server).
@@ -63,10 +64,10 @@ Gap (pierce - keen, best 0 / 1 / 2 gold cards each): worst 0.39 plain, 0.48 bala
 
 ## v3.5 Open
 
-1. Lv15 balanced is x2.87 (B+C x2.92 edges it): only 7 damage points at Lv15, so the spread pays less there.
+1. Lv15 balanced is x2.87 (B+C x2.92 edges it): only 7 damage points at Lv15 (accepted by the Boss).
 2. Tree yields are a model of "what one point buys"; the real tree gives more A per point to Might/Grace and more C to
    Arcana. The live fight uses the real nodes.
-3. Attunement (neutral hits use the hero's element) is a PO default: without it physical heroes could not use C.
+3. Resolved (Boss): neutral is a pickable 5th element; Lv15 x2.87 and the B+C near-tie accepted.
 4. Normal/elite DR / ER scale x0.8 / x0.9 like DEF.
 
 ---

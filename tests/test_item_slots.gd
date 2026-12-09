@@ -404,6 +404,16 @@ func _abc_curve(ctx) -> void:
 						bad.append("Lv%d %s %s %.2f >= balanced %.2f" % [lv, edge, pile, v[pile], v["balanced"]])
 				if lv >= 20 and v["balanced"] < v["b_c"] - 0.15:
 					bad.append("Lv%d %s B+C pile %.2f far above balanced" % [lv, edge, v["b_c"]])
+	# NEUTRAL is a C element (Boss 2026-12-09 follow-up): a physical hero who picks neutral on its element nodes spreads
+	# exactly like one who picks fire for fire hits (the curve resists every portion the same)
+	var neutral_ok := true
+	for lv in [15, 20, 30]:
+		var t := _target(lv, "boss")
+		var sp := Balance.spreads(items, float(lv))
+		var f := Balance.spread_total(items, "physical", "pierce", float(lv), sp["balanced"], t, rules, monsters, [], {}, "fire")
+		var n := Balance.spread_total(items, "physical", "pierce", float(lv), sp["balanced"], t, rules, monsters, [], {}, "neutral")
+		neutral_ok = neutral_ok and absf(f - n) < 0.0001 and n > Balance.spread_total(items, "physical", "pierce", float(lv), sp["plain"], t, rules, monsters, [], {}, "neutral")
+	ctx.check("A x B x C: a neutral hero (neutral element nodes, neutral hits) gets the same C as an element hero", neutral_ok)
 	ctx.check("A x B x C: plain x2.6-2.8, balanced ~x3.1 (2.85-3.5) beats all-A / all-B / all-C / A+B / A+C at every zone, best spread <= 3.5 %s" % [bad.slice(0, 4)], bad.is_empty())
 
 

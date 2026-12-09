@@ -452,7 +452,8 @@ func check_mod(mod, label: String) -> void:
 		var t := str(mod.get("type", ""))
 		# Boss 2026-12-09: a TREE node's element damage may be `chosen` (the player picks the element when allocating)
 		var chosen_ok := t == Vocab.CHOSEN and stat == "element_bonus" and label.begins_with("tree.nodes.")
-		if not chosen_ok and (not types.has(t) or t == Vocab.NEUTRAL):
+		# element_bonus may name neutral (a C element, Boss 2026-12-09); element_resist may too
+		if not chosen_ok and not types.has(t):
 			errors.append("%s.type: must be an element (not %s)%s: %s" % [where, Vocab.NEUTRAL, " or chosen (tree element damage only)" if stat == "element_bonus" else "", mod.get("type", "")])
 	elif mod.has("type"):
 		errors.append("%s: type only belongs to %s" % [where, Vocab.TYPED_STATS])

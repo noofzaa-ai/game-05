@@ -55,7 +55,7 @@ func _screen(ctx, tree: SceneTree, gs, size: Vector2i) -> void:
 	ctx.check("%s: a node two steps away costs its path (2)" % tag, tab._act_main.text.contains("2"))
 	await tab._on_main()
 	# the path crosses an element node (spirit_t2, Boss 2026-12-09): the element picker opens first, nothing is sent yet
-	ctx.check("%s: allocating across an element node opens the element picker (4 element plates)" % tag, tab._element.visible and tab._element_buttons.size() == 4
+	ctx.check("%s: allocating across an element node opens the element picker (5 element plates incl. neutral)" % tag, tab._element.visible and tab._element_buttons.size() == 5
 		and (CardBuild.of(gs.profile.card_deck, "sword_shield")["nodes"] as Array).size() == 1)
 	await tab.pick_element("frost")
 	ctx.check("%s: the path is allocated" % tag, (CardBuild.of(gs.profile.card_deck, "sword_shield")["nodes"] as Array).size() == 3)

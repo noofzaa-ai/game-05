@@ -295,7 +295,7 @@ func _layout_element_picker() -> void:
 	var gap := CardTokens.BUILD_GAP * s
 	var tap := CardTokens.BUILD_TAP * s
 	var w := minf(size.x, 760.0 * s)
-	var h := minf(size.y, tap * 4.6 + CardTokens.FONT_BUILD_NAME * 1.4 * s + CardTokens.FONT_BUILD_SMALL * 3.2 * s + gap * 4.0)
+	var h := minf(size.y, tap * 5.7 + CardTokens.FONT_BUILD_NAME * 1.4 * s + CardTokens.FONT_BUILD_SMALL * 3.2 * s + gap * 4.0)
 	_element.position = Vector2.ZERO
 	_element.size = size
 	var board: Control = _element.get_node("Board")

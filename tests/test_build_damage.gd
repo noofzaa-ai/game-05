@@ -3,8 +3,8 @@ extends RefCounted
 ## docs/adr/0002-build-system.md): modifiers; base, increased vs more, tag matching; element conversion (neutral ->
 ## fire -> frost -> storm -> blight), gain-as-extra; stat sets (attack = ATK/PEN vs DEF, spell = MATK/PEN vs MDEF,
 ## one set per hit: explicit part set, spell beats attack, never "the better set"); pair A (knee continuity, sheet example, floor, cap shared by PEN and crit, crit ignores DEF/MDEF);
-## pair B; pair C (Boss 2026-12-09: ONE element stat, element damage vs element resist, no element pen; attunement: a
-## neutral portion meets C as the attacker's strongest element); flat not x A; crit guard; stat_as hybrid shares;
+## pair B; pair C (Boss 2026-12-09: ONE element stat, element damage vs element resist, no element pen; neutral is
+## a C element like the others: neutral element damage vs neutral resist, no borrowing); flat not x A; crit guard; stat_as hybrid shares;
 ## ailment chance vs status resist; min damage and the fixed RNG draw count; A x B x C rewards a spread over a pile.
 const Damage := preload("res://logic/build/damage.gd")
 const Mods := preload("res://logic/build/modifiers.gd")
@@ -199,17 +199,16 @@ func _pairs_bc_flat(ctx) -> void:
 	var fire := _hit(1.0, {"fire": 1.0})
 	ctx.check("C: fire bonus 50 vs resist 20 -> x1.3", _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 50, "type": "fire"}], {"element_resist": {"fire": 20}})["total"] == 130.0)
 	ctx.check("C: resist of another element does nothing", _resolve(fire, [], {"element_resist": {"frost": 75}})["total"] == 100.0)
-	ctx.check("C: neutral has no element, ignores every ELEMENT's resist", _resolve(_hit(1.0), [], {"element_resist": {"fire": 90, "frost": 90}})["total"] == 100.0)
+	ctx.check("C: a neutral hit ignores every OTHER element's resist", _resolve(_hit(1.0), [], {"element_resist": {"fire": 90, "frost": 90}})["total"] == 100.0)
 	ctx.check("C: a target's neutral resist (the boss curve, v3) meets a plain neutral hit (resist 20 -> x0.8)", _resolve(_hit(1.0), [], {"element_resist": {"neutral": 20}})["total"] == 80.0)
 	ctx.check("C: no element pen stat any more (Boss 2026-12-09): the vocabulary refuses it", not preload("res://logic/build/vocab.gd").STATS.has("element_pen") and not preload("res://logic/build/vocab.gd").TYPED_STATS.has("element_pen"))
 	ctx.check("C: the same element damage works on crits and non-crits (fire 30 vs resist 10 -> x1.2 both)", _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "fire"}], {"element_resist": {"fire": 10}})["total"] == 120.0
 		and _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "fire"}], {"element_resist": {"fire": 10}}, RULES, 1, {"crit_rate": 100})["total"] == 180.0)
-	# attunement (PO default 2026-12-09): a neutral portion counts as the attacker's strongest element for C only
-	var att := _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}, {"stat": "element_bonus", "kind": "add", "value": 10, "type": "fire"}], {"element_resist": {"neutral": 20, "frost": 20, "fire": 0}})
-	ctx.check("C attunement: a neutral hit uses its strongest element (frost 30 vs frost resist 20 -> x1.1) and stays neutral", att["total"] == 110.0 and att["tags"].has("neutral") and _near(att["by_type"]["neutral"], 110.0))
-	ctx.check("C attunement: a family weakness counts too (frost 30 vs frost -25 -> x1.55)", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}], {"element_resist": {"neutral": 20, "frost": -25}})["total"] == 155.0)
-	ctx.check("C attunement: no element damage at all -> the neutral resist", _resolve(_hit(1.0), [], {"element_resist": {"neutral": 20, "frost": -25}})["total"] == 80.0)
-	ctx.check("C attunement: a neutral-immune target stays immune", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}], {"immune": ["neutral"]})["total"] == 0.0)
+	# NEUTRAL is a C element (Boss 2026-12-09 follow-up): neutral element damage vs neutral resist; no borrowing
+	ctx.check("C neutral: neutral element damage 30 vs neutral resist 20 -> x1.1", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "neutral"}], {"element_resist": {"neutral": 20}})["total"] == 110.0)
+	ctx.check("C neutral: other elements' damage does NOT help a neutral hit (frost 30, neutral resist 20 -> x0.8)", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}], {"element_resist": {"neutral": 20, "frost": -25}})["total"] == 80.0)
+	ctx.check("C neutral: neutral damage does not help a fire hit (fire resist 20 -> x0.8)", _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "neutral"}], {"element_resist": {"fire": 20}})["total"] == 80.0)
+	ctx.check("C neutral: a neutral-immune target stays immune", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "neutral"}], {"immune": ["neutral"]})["total"] == 0.0)
 	ctx.check("C: an authored weakness stays (resist -30 -> x1.3)", _resolve(fire, [], {"element_resist": {"fire": -30}})["total"] == 130.0)
 	ctx.check("C floor 0.2: resist 150 -> x0.2", _resolve(fire, [], {"element_resist": {"fire": 150}})["total"] == 20.0)
 	ctx.check("C: target element_resist mods add", _resolve(fire, [], {"element_resist": {"fire": 10}, "mods": [{"stat": "element_resist", "kind": "add", "value": 40, "type": "fire"}]})["total"] == 50.0)

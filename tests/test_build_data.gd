@@ -106,7 +106,7 @@ func _bad(ctx) -> void:
 		"pair A not continuous at the knee": func(r): r["rules"]["damage"]["pen_offset"] = 0.0,
 		"pair floor 0 (no floor)": func(r): r["rules"]["damage"]["pair_floor"] = 0,
 		"a split naming physical (not an element)": func(r): r["skills"]["skills"]["storm_burst"]["payload"]["split"] = {"physical": 0.5, "storm": 0.5},
-		"element mod typed neutral": func(r): r["tree"]["nodes"]["arcana_notable"]["mods"][1]["type"] = "neutral",
+		"element mod typed with an unknown element": func(r): r["tree"]["nodes"]["arcana_notable"]["mods"][1]["type"] = "holy",
 		"old v1 stat name": func(r): r["tree"]["nodes"]["grace_t3"]["mods"][0]["stat"] = "crit_chance",
 		"stat_as to a non-share stat": func(r): r["tree"]["nodes"]["might_arcana_connector"]["mods"][0]["to"] = "crit_rate",
 		"stat_as onto itself": func(r): r["tree"]["nodes"]["might_arcana_connector"]["mods"][0]["to"] = "atk",

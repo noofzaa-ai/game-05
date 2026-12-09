@@ -173,12 +173,11 @@ func _elements(ctx) -> void:
 	var base := {"nodes": ["spirit_t1", "spirit_t2"], "skills": []}
 	ctx.check("elements: spirit_t2 is a chosen element node, spirit_t1 is not", CardBuild.is_element_node("spirit_t2") and not CardBuild.is_element_node("spirit_t1"))
 	ctx.check("elements: an element node without a pick is refused", _any(CardBuild.problems(base, "sword_shield", 30, "blade"), "needs an element"))
-	for el in ["fire", "frost", "storm", "blight"]:
+	for el in ["fire", "frost", "storm", "blight", "neutral"]:
 		var b := base.duplicate(true)
 		b["elements"] = {"spirit_t2": el}
 		ctx.check("elements: %s is a valid pick" % el, CardBuild.problems(b, "sword_shield", 30, "blade").is_empty())
 	var cases := {
-		"neutral is not pickable": {"spirit_t2": "neutral"},
 		"an unknown element": {"spirit_t2": "holy"},
 		"a pick for a node not allocated": {"spirit_t2": "fire", "spirit_t3": "fire"},
 		"a pick on a node without an element": {"spirit_t2": "fire", "spirit_t1": "fire"},
@@ -218,7 +217,7 @@ func _elements(ctx) -> void:
 	var state := {"profile": profile, "rules": rules, "camp": camp, "location": "camp", "cosmetics": Cosmetics.load_default()}
 	var res: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": picked}, rng)
 	ctx.check("elements: card_build saves the pick %s" % [res.get("problems", "")], res.get("ok", false) and CardBuild.of(profile.card_deck, "sword_shield").get("elements", {}) == {"spirit_t2": "storm"})
-	var forged: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": {"nodes": ["spirit_t1", "spirit_t2"], "elements": {"spirit_t2": "neutral"}, "skills": []}}, rng)
+	var forged: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": {"nodes": ["spirit_t1", "spirit_t2"], "elements": {"spirit_t2": "chaos"}, "skills": []}}, rng)
 	ctx.check("elements: card_build refuses a forged pick and keeps the saved one", not forged.get("ok", true) and CardBuild.of(profile.card_deck, "sword_shield").get("elements", {}) == {"spirit_t2": "storm"})
 	var unpicked: Dictionary = Commands.apply(state, {"type": "card_build", "class": "sword_shield", "build": base}, rng)
 	ctx.check("elements: card_build refuses an element node without a pick", not unpicked.get("ok", true))

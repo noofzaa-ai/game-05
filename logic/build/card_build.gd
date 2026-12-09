@@ -9,7 +9,7 @@ extends RefCounted
 ## staging saves are wiped when this branch ships, director 2026-12-08).
 ##
 ## build = {"nodes": [tree node ids, sorted, the start not included], "skills": [{"id": skill id, "runes": [{"id", "tier"}]}],
-##          "elements": {node id: fire | frost | storm | blight}} (optional; Boss 2026-12-09: every allocated CHOSEN
+##          "elements": {node id: fire | frost | storm | blight | neutral}} (optional; Boss 2026-12-09: every allocated CHOSEN
 ##          element-damage node needs its pick, picked when allocating, changed only by refund / reset; no key for others)
 ## Card mapping: a class card plays the build card whose default_outfit is the class (data/build/cards.json).
 ## Insight points stay off (design_v3 2.3: 0 until quests exist).
@@ -303,7 +303,7 @@ static func problems(b, class_id: String, level: int, weapon: String) -> Array:
 			return ["element %s is not one of %s" % [el[k], Vocab.PICKABLE]]
 	var missing := missing_elements(cb["nodes"], el)
 	if not missing.is_empty():
-		return ["element node %s needs an element (fire / frost / storm / blight)" % missing[0]]
+		return ["element node %s needs an element (fire / frost / storm / blight / neutral)" % missing[0]]
 	var sheet := compile(cb, class_id, level, weapon)
 	var out: Array = []
 	for e in sheet.get("errors", []):

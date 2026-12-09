@@ -100,8 +100,8 @@ const TYPED_STATS: Array[String] = ["element_bonus", "element_resist"]
 ## A tree node mod may name this instead of an element (element_bonus only): the player picks the element when allocating
 ## the node (Boss 2026-12-09); the card build saves it (logic/build/card_build.gd `elements`).
 const CHOSEN := "chosen"
-## The elements a player may pick for a chosen node (never neutral).
-const PICKABLE: Array[String] = ["fire", "frost", "storm", "blight"]
+## The elements a player may pick for a chosen node (Boss 2026-12-09 follow-up: neutral too, "ไร้ธาตุ").
+const PICKABLE: Array[String] = ["fire", "frost", "storm", "blight", "neutral"]
 const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to", "ailment", "while", "kit"]
 ## Mod conditions (Phase 1 tree): `while` = hero states that must hold, `kit` = held-weapon kit tags (any), `against`
 ## may also name an enemy state. modifiers.gd only passes a conditional mod when the caller lists the condition in the
