@@ -265,6 +265,7 @@ func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
 	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
 	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
+	mat.set_shader_parameter("jag", float(layer.get("jag", 0.0)))
 	mat.set_shader_parameter("ink_color", library.palette["ink"])
 	mat.set_shader_parameter("ink", float(layer.get("ink", 0.7)))
 	mat.set_shader_parameter("opacity", float(layer.get("opacity", 1.0)))
