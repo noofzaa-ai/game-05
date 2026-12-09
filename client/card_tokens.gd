@@ -681,7 +681,7 @@ const BUILD_PICKED := Color("8A4F12")  ## ring of the chosen picker entry
 ## Element picks (Boss 2026-12-09: choosable element-damage nodes). Each element has a colour AND a letter (never hue
 ## only): the node mark on the tree and the picker plates.
 ## neutral (Boss 2026-12-09 follow-up) = grey ink (the ink-VFX rule: neutral = grey ink).
-const BUILD_ELEMENT := {"fire": Color("D9481F"), "frost": Color("3C8DD6"), "storm": Color("8A5CD6"), "blight": Color("5E9A2E"), "neutral": Color("7A7470")}
+const BUILD_ELEMENT := {"fire": Color("D9481F"), "frost": Color("3C8DD6"), "storm": Color("E6BE2A"), "blight": Color("5E9A2E"), "neutral": Color("7A7470")}
 const BUILD_ELEMENT_LETTER := {"fire": "F", "frost": "I", "storm": "S", "blight": "B", "neutral": "N"}
 const BUILD_ELEMENT_UNPICKED := Color("BFB3A0")  ## an element node with no pick yet (an open diamond)
 const BUILD_ROMAN: Array[String] = ["", "I", "II", "III"]

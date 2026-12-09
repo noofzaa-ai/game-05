@@ -15,7 +15,7 @@ func run(ctx) -> void:
 	ctx.check("the ink recipe file is valid %s" % [ink.errors], ink.is_valid() and ink.enabled)
 	ctx.check("six element palettes, the Boss-approved main colours", ink.elements.size() == 6
 		and ink.elements["neutral"]["main"].to_html(false) == "6e665c" and ink.elements["fire"]["main"].to_html(false) == "de5626"
-		and ink.elements["frost"]["main"].to_html(false) == "78bce6" and ink.elements["storm"]["main"].to_html(false) == "6b46a8"
+		and ink.elements["frost"]["main"].to_html(false) == "78bce6" and ink.elements["storm"]["main"].to_html(false) == "e6be2a"
 		and ink.elements["blight"]["main"].to_html(false) == "a4c230" and ink.elements["heal"]["main"].to_html(false) == "e07a9e")
 	ctx.check("16 glyphs in the 4 x 4 atlas, every marker has one", ink.glyphs.size() == 16 and ink.markers.size() >= 12)
 	for state in ["burn", "chill", "freeze", "shock", "poison", "bleed", "mark", "broken", "stagger", "hexed", "taunted"]:

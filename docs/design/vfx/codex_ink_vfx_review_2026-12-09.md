@@ -1,5 +1,7 @@
 ## 1. Honest critique
 
+> **PO correction 2026-12-09:** the "storm = violet" premise in this review came from a wrong PO brief. Boss confirmed storm stays YELLOW (#e6be2a, the icon_style.md 2b colour). Ignore the violet advice below.
+
 The ink treatment exists. The missing ingredient is a commanding gesture: a clear direction, a sudden change of scale, and a convincing aftermath. More grain or more particles alone will not make these effects grand.
 
 - **Melee reads as damage stickers.** "'`clean_stroke`, `stroke_flurry`, `rending_cut`, and `wide_reap` share `slash`; `twin_flick`, `riposte`, `vein_needle`, and `long_thrust` share `thrust`. Most visible mass sits on the victim. Flurry does not communicate a sequence; Wide Reap lacks a dominant scything crescent; Long Thrust lacks a continuous spear line. Clean Stroke is barely visible in its bare impact sample.

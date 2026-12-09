@@ -13,7 +13,7 @@
 		"neutral": {"main": "#6e665c", "light": "#ece2cc", "dark": "#2a241e"},
 		"fire":    {"main": "#de5626", "light": "#f4be33", "dark": "#5a1a08"},
 		"frost":   {"main": "#78bce6", "light": "#e4f1f6", "dark": "#123a5a"},
-		"storm":   {"main": "#6b46a8", "light": "#d9c8ee", "dark": "#241433"},
+		"storm":   {"main": "#e6be2a", "light": "#f6e08a", "dark": "#3a3446"},
 		"blight":  {"main": "#a4c230", "light": "#d8e89a", "dark": "#2e3a0e"},
 		"heal":    {"main": "#e07a9e", "light": "#f7e5bb", "dark": "#5a1e34"}
 	},
