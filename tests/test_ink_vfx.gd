@@ -88,6 +88,20 @@ func run(ctx) -> void:
 	var wind: Dictionary = ink.compose("warden_stomp", "windup", {"telegraph_seconds": 0.9, "telegraph_size": 6.5})
 	ctx.check("a boss wind-up draws its sigil over the real startup and reach", wind["layers"].any(func(l): return str(l.get("brush", "")) == "sigil" and float(l["seconds"]) >= 0.9 and float(l["seconds"]) < 1.2 and absf(float(l["size"][0]) - 6.5) < 0.001))
 	ctx.check("the warden stomp hides the red wind-up box (its sigil is the warning)", ink.hides_warning("grove_warden_stomp") and not ink.hides_warning("grove_warden_sweep"))
+	ctx.check("star stays brush index 8, after cut", InkRecipe.BRUSHES.find("star") == 8 and InkRecipe.BRUSHES[7] == "cut")
+	var crit_hit: Dictionary = ink.compose("player_crit", "hit")
+	var crit_drawn: Array = crit_hit["layers"].filter(func(l): return str(l.get("type")) in InkRecipe.DRAWN_TYPES)
+	var crit_names: Array = []
+	var crit_sec := 0.0
+	var vermilion := false
+	for l in crit_drawn:
+		crit_names.append(str(l.get("brush", l.get("type", ""))))
+		crit_sec = maxf(crit_sec, float(l.get("seconds", 0.0)))
+		if l.get("color") is Color and (l["color"] as Color).to_html(false) == "d93832":
+			vermilion = true
+	ctx.check("a player crit draws a cut and a star, nothing else (%s)" % [crit_names], crit_drawn.size() == 2 and "cut" in crit_names and "star" in crit_names)
+	ctx.check("the crit mark lasts 0.35-0.5 s (%.2f)" % crit_sec, crit_sec >= 0.35 and crit_sec <= 0.5)
+	ctx.check("the crit wash is vermilion #d93832", vermilion)
 	# plays replace real keys
 	var lib = VfxLibrary.load_default()
 	for key in ink.plays:

@@ -94,6 +94,16 @@ void main(){
     float d=texture2D(ink_tex,vec2(clamp(1.-u,0.,1.)*0.9+0.05,q.y*1.6*0.5+0.5)).g*vis;
     d*=smoothstep(1.,0.82,abs(q.x))*smoothstep(0.62,0.3,abs(q.y))*smoothstep(1.,0.85,length(p));
     o=paint(d,threshold(1.,0.2,g),g,color,(1.-smoothstep(0.,0.3,pr))*smoothstep(0.5,0.9,d));
+  } else if(brush==8){ float ang=atan(p.y,p.x); float spoke=abs(fract(ang*1.59154943+seed*0.17)-0.5)*2.;
+    float rad=length(p); float grow=ease_out(pr/0.16); float reach=mix(0.96,0.30,spoke*spoke);
+    float valley=abs(fract(ang*1.59154943+0.5+seed*0.17)-0.5)*2.;
+    reach=max(reach,mix(0.58,0.26,valley)*0.9);
+    float tooth=texture2D(ink_tex,vec2(fract(ang*1.3+seed),0.41)).r;
+    reach*=(0.86+0.22*tooth)*mix(0.42,1.,grow);
+    float d=smoothstep(reach,reach-0.07,rad); d=max(d,smoothstep(0.42,0.1,rad)*grow);
+    o=paint(d,threshold(1.,0.1,g),g,color,smoothstep(0.22,0.,rad)*(1.-smoothstep(0.,0.2,pr)));
+    float outer=smoothstep(reach-0.22,reach-0.02,rad)*step(0.2,d);
+    o.rgb=mix(o.rgb,ink_color,outer*0.9);
   } else { float u=uv.y; float v=p.x;
     float wob=(texture2D(ink_tex,vec2(u*0.7-time*1.3,0.3+seed*0.1)).r-0.5)*0.25*u;
     float d=texture2D(ink_tex,vec2(clamp(u*0.92+0.04,0.,1.),(v+wob)*0.5+0.5)).g;
@@ -105,7 +115,7 @@ void main(){
   o.a*=opacity; if(o.a<=0.01) discard; gl_FragColor=vec4(o.rgb,o.a);
 }`;
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const BRUSH = { splash: 0, enso: 1, sigil: 2, wash: 2, glyph: 4, comet: 5, pillar: 5, cut: 7 };
+const BRUSH = { splash: 0, enso: 1, sigil: 2, wash: 2, glyph: 4, comet: 5, pillar: 5, cut: 7, star: 8 };
 const hex = (h) => new THREE.Color(h);
 function makeQuad(brush, el, opts = {}) {
   const m = new THREE.ShaderMaterial({

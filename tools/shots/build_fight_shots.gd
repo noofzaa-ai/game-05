@@ -35,6 +35,17 @@ const CASES := {
 	"mend": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "mending_ink", "runes": []}]}, "skill": "mending_ink"},
 	"veil": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ink_veil", "runes": []}]}, "skill": "ink_veil"},
 	"line": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "drawn_line", "runes": []}]}, "skill": "drawn_line"},
+	"riposte": {"card": "sword_shield", "build": {"nodes": [], "skills": [{"id": "riposte", "runes": []}]}, "skill": "riposte"},
+	"dashcut": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "dash_cut", "runes": []}]}, "skill": "dash_cut"},
+	"bulk": {"card": "sword_shield", "build": {"nodes": [], "skills": [{"id": "bulwark_charge", "runes": []}]}, "skill": "bulwark_charge"},
+	"stance": {"card": "sword_shield", "build": {"nodes": [], "skills": [{"id": "holding_stance", "runes": []}]}, "skill": "holding_stance"},
+	"snap": {"card": "longbow", "build": {"nodes": [], "skills": [{"id": "snap_shot", "runes": []}]}, "skill": "snap_shot"},
+	"quill": {"card": "longbow", "build": {"nodes": [], "skills": [{"id": "quill_rain", "runes": []}]}, "skill": "quill_rain"},
+	"rise": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "rising_stroke", "runes": []}]}, "skill": "rising_stroke"},
+	"rot": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "rot_bloom", "runes": []}]}, "skill": "rot_bloom"},
+	"step": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ink_step", "runes": []}]}, "skill": "ink_step"},
+	"gong": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "taunting_gong", "runes": []}]}, "skill": "taunting_gong"},
+	"wind": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "brushwind_leap", "runes": []}]}, "skill": "brushwind_leap"},
 }
 
 

@@ -27,6 +27,7 @@ const MapData := preload("res://logic/map_data.gd")
 const InkStyle := preload("res://client/ink_style.gd")
 const StageProps := preload("res://client/stage_props.gd")
 const VfxLibrary := preload("res://client/vfx/vfx_library.gd")
+const AudioRules := preload("res://client/audio/audio_rules.gd")
 const CardTokens := preload("res://client/card_tokens.gd")
 
 var _local_player_id := 1
@@ -84,6 +85,7 @@ var _retired: Dictionary = {}  ## fighter id -> true: its corpse faded out and w
 var _hitbox_views: Dictionary = {}  ## fighter id -> translucent box shown while a move is active (F3)
 var _telegraph_views: Dictionary = {}  ## fighter id -> red ground warning while a telegraphed move winds up
 var _rig: Node
+var _crit_nudge_ms := -1000  ## last player-crit camera nudge (rig.shake); at most one per 100 ms
 var _effects: Node3D
 var _build_vfx: Node3D  ## client/vfx/build_skill_vfx.gd
 var _ranged: ProjectileView
@@ -936,6 +938,7 @@ func _handle_events() -> void:
 				if _views.has(int(event.target)) and _session.bodies.has(int(event.target)):
 					_views[int(event.target)].flash()
 					_spawn_damage_number(_session.bodies[int(event.target)].position, int(event.damage), bool(event.get("crit", false)), false, int(event.target) == _local_player_id, _max_hp_of(int(event.target)))
+				_play_player_crit(event)
 			"build_state":
 				pass  # the state's ink glyph shows over the monster from its skill_view.build_states (client/status_vfx.gd)
 			"skill_hit":
@@ -956,6 +959,7 @@ func _handle_events() -> void:
 				var target_id: int = event["target"]
 				if _views.has(target_id): _views[target_id].flash()  # (a view still queued by _flush_pending_views has none yet)
 				_play_hit(event)
+				_play_player_crit(event)
 				_spawn_damage_number(_session.bodies[target_id].position, event["damage"], event["crit"], false, target_id==_local_player_id, _max_hp_of(target_id))
 			"blocked":
 				var guard_id: int = event["target"]
@@ -1229,7 +1233,44 @@ func _play_hit(event: Dictionary) -> void:
 	var ctx := Effects.context(event["pos"], _session.bodies[target_id].position, event["dir"], _color_of(int(event["attacker"])), {"scale": _vfx.hit_scale(float(event["damage"]))})
 	_fighter_context(target_id, ctx)
 	for key in _vfx.hit_keys(move_id, float(event["power"]), bool(event["crit"]), bool(event["launched"]), bool(event["armored"]), knockback):
+		if key == "hit/crit" and _player_crit(event):
+			continue  # the ink star replaces the old sprite cross; a monster crit still plays hit/crit
 		_effects.play(key, ctx)
+
+
+## Crit ink, same tick as the crit sting (commit 6d213b41). Both read this frame's events in
+## _process: this function from _handle_events, then Audio.handle_events. No new event.
+## The sting's rule is crit == true and enemy == false. enemy is AudioRules.is_enemy: the
+## attacker's enemy_type is set, so monsters are skipped and players and allies are not.
+## "hit" is normal moves and build basics (logic/combat.gd; a build basic does not also emit
+## build_hit). "build_hit" is build skills and runes (logic/build/live_fight.gd _deal: pos,
+## target, source, kind). impact_frame.gd is the full-screen boss hold (2 s gap) and is not
+## fired. The nudge is the existing camera rig shake, at most once per 100 ms.
+func _player_crit(event: Dictionary) -> bool:
+	if _session == null or not bool(event.get("crit", false)):
+		return false
+	return not AudioRules.is_enemy(_session, int(event.get("attacker", -1)))
+
+
+func _play_player_crit(event: Dictionary) -> void:
+	if not _player_crit(event) or _effects == null or _build_vfx == null:
+		return
+	var ink = _build_vfx.ink
+	if ink == null or not ink.recipes.has("player_crit"):
+		return
+	var target := int(event.get("target", -1))
+	if not _session.bodies.has(target):
+		return
+	var feet: Vector3 = _session.bodies[target].position
+	var facing := Vector2.RIGHT
+	if event.get("dir") is Vector2:
+		facing = event["dir"]
+	var layers: Array = ink.compose("player_crit", "hit")["layers"]
+	_effects.play_layers(layers, Effects.context(feet + Vector3(0.0, 1.35, 0.0), feet, facing, Color.WHITE, {"hitbox": feet}))
+	var now := Time.get_ticks_msec()
+	if now - _crit_nudge_ms >= 100 and _rig != null and _rig.has_method("shake"):
+		_crit_nudge_ms = now
+		_rig.shake(0.04, 0.12)
 
 
 ## A kill dropped something: a beam of light in the color of the best item (gold if only gold).

@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"_comment": "zorx ink VFX recipes (vfx-artist 2026-12-05, docs/design/vfx/style_bible.md sections 6-9). Engine-neutral: a web preview (Game Studio) mirrors this file 1:1, the game composes it with client/vfx/ink_recipe.gd into layers for client/effects.gd. An effect is NEVER baked per combination: what plays = base shape x element tint x rune modifiers x state markers x impact weight. Fields: elements = the 6 element palettes (main = the brush colour, light = accent/highlight, dark = the pen rim hue; the main colours are the Boss-approved build-system colours, docs icon_style.md 2b). weights = the hierarchy tiers (size, ink, shake, hold frames, max layers). shapes = the 8 base shapes; each lists its beats (anticipation, telegraph, impact, payload, fade: seconds; 0 = beat skipped) and its layers per beat. A layer: brush = splash | enso | sigil | wash | glyph | comet | pillar | cut (client/vfx/ink_brush.gdshader), plus the existing effects.gd layer types (trail, burst, shake, punch). 'color' = main | light | dark | ink | paper | <palette name>. 'at' = the anchor (target, caster, point, end, feet). modifiers = what a rune does to the recipe (count / spread / scale / extra layers / tint override); markers = the state glyphs (index into the glyph atlas art/vfx/ink/glyphs.png, colour, slot head | chest | feet). recipes = named effects the game plays (a skill's look = shape + element + its own tweaks).",
+	"_comment": "zorx ink VFX recipes (vfx-artist 2026-12-05, docs/design/vfx/style_bible.md sections 6-9). Engine-neutral: a web preview (Game Studio) mirrors this file 1:1, the game composes it with client/vfx/ink_recipe.gd into layers for client/effects.gd. An effect is NEVER baked per combination: what plays = base shape x element tint x rune modifiers x state markers x impact weight. Fields: elements = the 6 element palettes (main = the brush colour, light = accent/highlight, dark = the pen rim hue; the main colours are the Boss-approved build-system colours, docs icon_style.md 2b). weights = the hierarchy tiers (size, ink, shake, hold frames, max layers). shapes = the 8 base shapes; each lists its beats (anticipation, telegraph, impact, payload, fade: seconds; 0 = beat skipped) and its layers per beat. A layer: brush = splash | enso | sigil | wash | glyph | comet | pillar | cut | star (client/vfx/ink_brush.gdshader), plus the existing effects.gd layer types (trail, burst, shake, punch). 'color' = main | light | dark | ink | paper | <palette name>. 'at' = the anchor (target, caster, point, end, feet). modifiers = what a rune does to the recipe (count / spread / scale / extra layers / tint override); markers = the state glyphs (index into the glyph atlas art/vfx/ink/glyphs.png, colour, slot head | chest | feet). recipes = named effects the game plays (a skill's look = shape + element + its own tweaks).",
 
 	"enabled": true,
 	"status_markers": true,
@@ -273,7 +273,7 @@
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.2, "fade": 0.28},
 			"layers": [
 				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.0, 4.8], "seconds": 0.42, "color": "main", "ink": 0.9},
-				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.8, 8.0], "seconds": 0.5, "color": "#e6be2a", "ink": 0.9, "after": 0.1},
+				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.8, 8.0], "seconds": 0.5, "color": "#e6be2a", "ink": 0.9, "after": 0.1, "jag": 1},
 				{"beat": "payload", "at": "feet", "type": "burst", "style": "streak", "count": 12, "speed": 7.0, "spread": 12, "dir": "ring", "lift": 10, "gravity": 5, "drag": 1.8, "size": 0.07, "streak": 0.09, "seconds": 0.46, "color": "#f6e08a", "after": 0.1},
 				{"beat": "impact", "type": "shake", "strength": 0.04, "seconds": 0.14}
 			]
@@ -283,7 +283,7 @@
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.12, "fade": 0.28},
 			"layers": [
 				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [0.9, 1.25], "seconds": 0.34, "color": "main", "ink": 0.95, "pull": true},
-				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.55, 3.2], "seconds": 0.5, "color": "#e6be2a", "ink": 0.9, "after": 0.28},
+				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.55, 3.2], "seconds": 0.5, "color": "#e6be2a", "ink": 0.9, "after": 0.28, "jag": 1},
 				{"beat": "payload", "at": "target", "type": "burst", "style": "streak", "count": 8, "speed": 4.6, "spread": 50, "dir": "up", "gravity": 7, "drag": 1.4, "size": 0.07, "streak": 0.08, "seconds": 0.4, "color": "#f6e08a", "after": 0.28}
 			]
 		},
@@ -327,7 +327,7 @@
 			"beats": {"anticipation": 0.0, "telegraph": 1.2, "impact": 0.06, "payload": 0.14, "fade": 0.2},
 			"telegraph": {"brush": "sigil", "color": "main"},
 			"layers": [
-				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 4.0], "seconds": 0.42, "color": "main", "ink": 0.88},
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 4.0], "seconds": 0.42, "color": "main", "ink": 0.88, "jag": 1},
 				{"beat": "impact", "at": "feet", "type": "burst", "style": "streak", "count": 14, "speed": 8.0, "spread": 55, "dir": "up", "gravity": 9, "drag": 1.1, "size": 0.08, "streak": 0.16, "seconds": 0.45, "color": "light"}
 			]
 		},
@@ -335,23 +335,23 @@
 			"place": "melee",
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.1, "fade": 0.22},
 			"layers": [
-				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.58, "width": 0.34, "from": 58, "to": -38, "rise": [1.28, 0.72], "tilt": 16, "seconds": 0.32, "sweep": 0.32, "tail": 0.62, "color": "main", "ink": 0.95, "brushy": 1}
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 2.35, "width": 0.58, "from": 58, "to": -38, "rise": [1.28, 0.72], "tilt": 16, "seconds": 0.46, "sweep": 0.32, "tail": 0.72, "color": "main", "ink": 0.95, "brushy": 1}
 			]
 		},
 		"ink_flurry": {
 			"place": "melee",
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.16, "fade": 0.2},
 			"layers": [
-				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.22, "width": 0.28, "from": 92, "to": 18, "rise": [1.4, 1.05], "tilt": 20, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1},
-				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.38, "width": 0.26, "from": 36, "to": -34, "rise": [1.05, 0.62], "tilt": 2, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1, "after": 0.05},
-				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.15, "width": 0.24, "from": -12, "to": -88, "rise": [0.78, 0.42], "tilt": -16, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1, "after": 0.1}
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.85, "width": 0.46, "from": 92, "to": 18, "rise": [1.4, 1.05], "tilt": 20, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1},
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 2.05, "width": 0.44, "from": 36, "to": -34, "rise": [1.05, 0.62], "tilt": 2, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1, "after": 0.05},
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.7, "width": 0.4, "from": -12, "to": -88, "rise": [0.78, 0.42], "tilt": -16, "seconds": 0.7, "sweep": 0.2, "tail": 0.82, "color": "main", "ink": 0.95, "brushy": 1, "after": 0.1}
 			]
 		},
 		"ink_rend": {
 			"place": "melee",
 			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.14, "fade": 0.32},
 			"layers": [
-				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 2.55, "width": 0.46, "from": 75, "to": -75, "rise": [0.95, 0.55], "tilt": 6, "seconds": 0.48, "sweep": 0.36, "tail": 0.72, "color": "main", "ink": 0.95, "brushy": 1}
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 2.72, "width": 0.64, "from": 75, "to": -75, "rise": [0.95, 0.55], "tilt": 6, "seconds": 0.55, "sweep": 0.36, "tail": 0.75, "color": "main", "ink": 0.95, "brushy": 1}
 			]
 		},
 		"ink_tracer": {
@@ -376,7 +376,7 @@
 			"beats": {"anticipation": 0.0, "telegraph": 0.35, "impact": 0.05, "payload": 0.14, "fade": 0.24},
 			"telegraph": {"brush": "sigil", "color": "main"},
 			"layers": [
-				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.55, 3.2], "seconds": 0.42, "color": "main", "ink": 0.88},
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.55, 3.2], "seconds": 0.42, "color": "main", "ink": 0.88, "jag": 1},
 				{"beat": "impact", "at": "feet", "type": "burst", "style": "streak", "count": 9, "speed": 6.2, "spread": 48, "dir": "up", "gravity": 7, "drag": 1.2, "size": 0.07, "streak": 0.14, "seconds": 0.4, "color": "light"}
 			]
 		},
@@ -410,17 +410,17 @@
 		},
 		"ink_mend": {
 			"place": "ally",
-			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.4, "fade": 0.3},
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.35, "fade": 0.4},
 			"layers": [
-				{"beat": "impact", "at": "caster", "type": "burst", "style": "streak", "count": 7, "speed": 2.6, "spread": 16, "dir": "up", "gravity": -1.8, "drag": 0.7, "size": 0.08, "streak": 0.16, "seconds": 0.75, "color": "main"},
-				{"beat": "impact", "at": "caster", "brush": "splash", "billboard": "camera", "size": [0.32, 0.85], "seconds": 0.5, "color": "main", "ink": 0.85, "pull": true, "offset": [0.0, 0.85, 0.0]}
+				{"beat": "impact", "type": "trail", "shape": "arc", "hit": true, "radius": 1.15, "width": 0.62, "from": 18, "to": 108, "rise": [0.45, 1.65], "tilt": 58, "seconds": 0.7, "sweep": 0.34, "tail": 0.8, "color": "main", "ink": 0.55},
+				{"beat": "impact", "at": "caster", "type": "burst", "style": "streak", "count": 5, "speed": 3.4, "spread": 14, "dir": "up", "gravity": -2.4, "drag": 0.6, "size": 0.16, "streak": 0.42, "seconds": 0.85, "color": "main"}
 			]
 		},
 		"ink_thread": {
 			"place": "ally",
-			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.3, "fade": 0.35},
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.35, "fade": 0.4},
 			"layers": [
-				{"beat": "impact", "type": "trail", "shape": "thrust", "hit": true, "width": 0.1, "from": 0.2, "to": 3.6, "rise": [1.2, 1.05], "seconds": 0.6, "sweep": 0.28, "tail": 0.85, "color": "main", "ink": 0.62}
+				{"beat": "impact", "type": "trail", "shape": "thrust", "hit": true, "width": 0.38, "from": 0.15, "to": 4.4, "rise": [1.15, 1.35], "seconds": 0.8, "sweep": 0.3, "tail": 0.9, "color": "main", "ink": 0.5}
 			]
 		},
 		"ink_shell": {
@@ -436,6 +436,177 @@
 			"layers": [
 				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.28, "from": 0.2, "to": 6.0, "rise": [0.95, 0.55], "seconds": 0.55, "sweep": 0.26, "tail": 0.8, "color": "main", "ink": 0.95, "brushy": 1, "taper": "lift"},
 				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.28, 0.55], "seconds": 0.36, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_rise": {
+			"place": "caster",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.2, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.8, 4.0], "seconds": 0.45, "color": "main", "ink": 0.9},
+				{"beat": "impact", "type": "trail", "shape": "arc", "hit": true, "radius": 1.2, "width": 0.5, "from": 20, "to": 110, "rise": [0.4, 1.7], "tilt": 58, "seconds": 0.5, "sweep": 0.3, "tail": 0.75, "color": "main", "ink": 0.9, "brushy": 1}
+			]
+		},
+		"ink_riposte": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.12, "fade": 0.24},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 2.2, "width": 0.58, "from": -16, "to": 78, "rise": [0.7, 1.35], "tilt": 14, "seconds": 0.42, "sweep": 0.3, "tail": 0.7, "color": "main", "ink": 0.95, "brushy": 1}
+			]
+		},
+		"ink_twin": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.12, "fade": 0.22},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.48, "from": 0.15, "to": 2.05, "rise": [1.4, 1.15], "yaw": 16, "seconds": 0.4, "sweep": 0.22, "tail": 0.72, "color": "main", "ink": 0.95, "brushy": 1},
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.4, "from": 0.15, "to": 2.05, "rise": [0.82, 0.58], "yaw": -16, "seconds": 0.4, "sweep": 0.22, "tail": 0.72, "color": "main", "ink": 0.95, "brushy": 1, "after": 0.06}
+			]
+		},
+		"ink_vein": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.1, "fade": 0.2},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.36, "from": 0.15, "to": 2.05, "rise": [1.2, 0.85], "seconds": 0.36, "sweep": 0.2, "tail": 0.7, "color": "main", "ink": 0.95, "brushy": 1, "taper": "lift"},
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.18, 0.4], "seconds": 0.28, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_dash_cut": {
+			"place": "dash",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.14, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.4, "from": 0.2, "to": 6.0, "rise": [0.85, 0.5], "seconds": 0.48, "sweep": 0.24, "tail": 0.8, "color": "main", "ink": 0.95, "brushy": 1, "taper": "lift"},
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.24, 0.5], "seconds": 0.32, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_spear": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.14, "fade": 0.3},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.36, "from": 0.25, "to": 5.0, "rise": [1.05, 0.65], "seconds": 0.5, "sweep": 0.22, "tail": 0.8, "color": "main", "ink": 0.95, "brushy": 1, "taper": "lift"},
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.2, 0.42], "seconds": 0.3, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_bulwark": {
+			"place": "dash",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.16, "fade": 0.3},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.55, "from": -0.2, "to": 6.0, "rise": [0.7, 0.55], "seconds": 0.5, "sweep": 0.26, "tail": 0.82, "color": "main", "ink": 0.7},
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.3, 0.6], "seconds": 0.34, "color": "dark", "ink": 0.85, "opacity": 0.85}
+			]
+		},
+		"ink_feint": {
+			"place": "dash",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.12, "fade": 0.22},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.42, "from": 0.25, "to": -1.8, "rise": [0.95, 0.55], "seconds": 0.4, "sweep": 0.28, "tail": 0.75, "color": "main", "ink": 0.95, "brushy": 1},
+				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [1.05, 1.45], "seconds": 0.32, "color": "main", "ink": 0.9, "pull": true}
+			]
+		},
+		"ink_gap": {
+			"place": "dash",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.16, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.34, "from": -2.3, "to": -0.3, "rise": [0.22, 0.34], "seconds": 0.5, "sweep": 0.3, "tail": 0.85, "color": "ink", "ink": 0.9, "brushy": 1},
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 0.9, "width": 0.34, "from": 190, "to": 30, "rise": [0.4, 0.95], "tilt": 30, "seconds": 0.42, "sweep": 0.28, "tail": 0.7, "color": "ink", "ink": 0.9, "brushy": 1, "after": 0.05}
+			]
+		},
+		"ink_snap": {
+			"place": "shot",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.14, "fade": 0.24},
+			"flight": {"brush": "comet", "length": 5.0, "width": 0.38, "color": "main", "linger": 0.34, "brushy": 1},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "splash", "billboard": "ground", "size": [0.22, 0.48], "seconds": 0.32, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_skip": {
+			"place": "shot",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.16, "fade": 0.24},
+			"flight": {"brush": "comet", "length": 5.6, "width": 0.52, "color": "main", "linger": 0.36},
+			"layers": [
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "camera", "size": [0.35, 0.7], "seconds": 0.3, "color": "main", "ink": 0.85, "pull": true}
+			]
+		},
+		"ink_quill": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.2, "fade": 1.6},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.9, 4.8], "seconds": 0.5, "color": "main", "ink": 0.9},
+				{"beat": "impact", "at": "feet", "brush": "wash", "billboard": "ground", "size": [1.6, 4.8], "seconds": 2.0, "color": "main", "ink": 0.62, "opacity": 0.8},
+				{"beat": "impact", "at": "feet", "type": "burst", "style": "streak", "count": 14, "speed": 28, "spread": 55, "dir": "up", "gravity": 126, "drag": 0.12, "size": 0.2, "streak": 0.07, "seconds": 0.7, "color": "#1a1612"}
+			]
+		},
+		"ink_globe": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.4, "fade": 2.4},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 3.2], "seconds": 0.55, "color": "main", "ink": 0.9},
+				{"beat": "impact", "at": "feet", "brush": "wash", "billboard": "ground", "size": [1.2, 3.2], "seconds": 3.0, "color": "dark", "ink": 0.45, "opacity": 0.7},
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "camera", "size": [0.5, 1.55], "seconds": 2.4, "color": "ink", "ink": 0.9, "offset": [0.0, 1.45, 0.0]}
+			]
+		},
+		"ink_lantern": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.4, "fade": 4.4},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.9, 4.8], "seconds": 0.6, "color": "main", "ink": 0.75},
+				{"beat": "impact", "at": "feet", "brush": "wash", "billboard": "ground", "size": [1.8, 4.8], "seconds": 3.8, "color": "main", "ink": 0.55, "opacity": 0.78},
+				{"beat": "impact", "at": "feet", "type": "burst", "style": "streak", "count": 7, "speed": 3.2, "spread": 18, "dir": "up", "gravity": -2.2, "drag": 0.55, "size": 0.22, "streak": 0.5, "seconds": 1.15, "color": "main"}
+			]
+		},
+		"ink_bloom": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.24, "fade": 0.4},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "splash", "billboard": "ground", "size": [1.1, 3.2], "seconds": 0.8, "color": "main", "ink": 0.75, "opacity": 0.88, "brushy": 1},
+				{"beat": "payload", "at": "feet", "type": "burst", "style": "chunk", "count": 6, "speed": 2.4, "spread": 40, "dir": "up", "gravity": 6, "drag": 1.2, "size": 0.12, "seconds": 0.6, "color": "dark"}
+			]
+		},
+		"ink_vault": {
+			"place": "caster",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.18, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 4.0], "seconds": 0.42, "color": "main", "ink": 0.9},
+				{"beat": "impact", "type": "trail", "shape": "thrust", "hit": true, "width": 0.4, "from": 0.2, "to": -2.0, "rise": [0.75, 0.42], "seconds": 0.4, "sweep": 0.24, "tail": 0.72, "color": "main", "ink": 0.9, "brushy": 1}
+			]
+		},
+		"ink_spin": {
+			"place": "caster",
+			"pulses": [5, 0.5],
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.2, "fade": 0.25},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "arc", "hit": true, "radius": 2.2, "width": 0.62, "from": 30, "to": 300, "rise": [0.95, 1.05], "tilt": 8, "seconds": 0.48, "sweep": 0.4, "tail": 0.72, "color": "main", "ink": 0.9, "brushy": 1}
+			]
+		},
+		"ink_stance": {
+			"place": "caster",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.4, "fade": 2.0},
+			"layers": [
+				{"beat": "impact", "at": "caster", "brush": "enso", "billboard": "camera", "size": [0.7, 1.7], "seconds": 2.5, "color": "main", "ink": 0.88, "pull": true, "offset": [0.0, 0.7, 0.0]},
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.2, 6.4], "seconds": 0.7, "color": "main", "ink": 0.75}
+			]
+		},
+		"ink_gong": {
+			"place": "caster",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.2, "fade": 0.35},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.4, 9.6], "seconds": 0.7, "color": "main", "ink": 0.8},
+				{"beat": "payload", "at": "feet", "type": "burst", "style": "streak", "count": 10, "speed": 4.0, "spread": 12, "dir": "ring", "lift": 8, "gravity": 3, "drag": 1.4, "size": 0.06, "streak": 0.1, "seconds": 0.4, "color": "dark"}
+			]
+		},
+		"ink_brushwind": {
+			"place": "ally",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.18, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "arc", "hit": true, "radius": 1.45, "width": 0.52, "from": -8, "to": 86, "rise": [0.35, 1.55], "tilt": 48, "seconds": 0.5, "sweep": 0.28, "tail": 0.75, "color": "main", "ink": 0.5},
+				{"beat": "impact", "at": "feet", "brush": "splash", "billboard": "ground", "size": [0.32, 0.7], "seconds": 0.36, "color": "#2a241e", "ink": 0.85, "opacity": 0.85}
+			]
+		},
+		"ink_crit": {
+			"_comment": "Player crit only (not a skill). Two draws: a dark pen cut across the body, and a vermilion starburst lifted behind the damage number. 0.42 s, pops then dries. No shake here: the stage nudges the camera at most once per 100 ms.",
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.16, "fade": 0.22},
+			"layers": [
+				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [1.7, 1.7], "seconds": 0.36, "color": "ink", "ink": 0.95, "pull": true},
+				{"beat": "impact", "at": "target", "brush": "star", "billboard": "camera", "size": [2.5, 2.5], "seconds": 0.42, "color": "main", "ink": 0.78, "pull": true, "offset": [0.0, 0.9, 0.0]}
 			]
 		}
 	},
@@ -508,6 +679,7 @@
 	"recipes": {
 		"_comment": "Named effects. shape + element + weight (+ tweaks: any layer field by index via 'tweak'). The game maps its keys to these in 'plays' (client/vfx/ink_recipe.gd); everything not listed here keeps its vfx.json look until migrated (style bible 10).",
 		"basic_melee":    {"shape": "slash",       "element": "neutral", "weight": "basic"},
+		"player_crit":    {"shape": "ink_crit",    "element": "neutral", "weight": "basic", "tint": "#d93832"},
 		"bolt_blight":    {"shape": "projectile",  "element": "blight",  "weight": "basic"},
 		"bolt_arcane":    {"shape": "projectile",  "element": "neutral", "weight": "basic", "tint": "#8c50aa"},
 		"roots_zone":     {"shape": "ground_zone", "element": "blight",  "weight": "skill"},
@@ -526,44 +698,44 @@
 		"wide_reap": {"shape": "wide_sweep", "element": "neutral", "weight": "skill"},
 		"clean_stroke": {"shape": "ink_cut", "element": "neutral", "weight": "skill", "markers": ["mark"]},
 		"stroke_flurry": {"shape": "ink_flurry", "element": "neutral", "weight": "skill"},
-		"rising_stroke": {"shape": "nova", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
+		"rising_stroke": {"shape": "ink_rise", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
 		"ebb_cut": {"shape": "ink_ebb", "element": "neutral", "weight": "skill", "markers": ["freeze"]},
 		"drawn_line": {"shape": "ink_line", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
 		"rending_cut": {"shape": "ink_rend", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
-		"riposte": {"shape": "thrust", "element": "neutral", "weight": "skill", "markers": ["broken"]},
+		"riposte": {"shape": "ink_riposte", "element": "neutral", "weight": "skill", "markers": ["broken"]},
 		"tidal_sweep": {"shape": "nova", "element": "neutral", "weight": "skill"},
-		"dash_cut": {"shape": "dash", "element": "neutral", "weight": "skill"},
+		"dash_cut": {"shape": "ink_dash_cut", "element": "neutral", "weight": "skill"},
 		"mountain_fall": {"shape": "ink_column", "element": "neutral", "weight": "ult", "markers": ["broken"]},
-		"ink_cyclone": {"shape": "channel", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
-		"twin_flick": {"shape": "thrust", "element": "neutral", "weight": "skill"},
-		"feint_step": {"shape": "dash", "element": "neutral", "weight": "skill"},
-		"bulwark_charge": {"shape": "dash", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"]},
-		"holding_stance": {"shape": "warcry", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
-		"skipping_shield": {"shape": "projectile", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"], "hops": 2},
+		"ink_cyclone": {"shape": "ink_spin", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
+		"twin_flick": {"shape": "ink_twin", "element": "neutral", "weight": "skill"},
+		"feint_step": {"shape": "ink_feint", "element": "neutral", "weight": "skill"},
+		"bulwark_charge": {"shape": "ink_bulwark", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"]},
+		"holding_stance": {"shape": "ink_stance", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
+		"skipping_shield": {"shape": "ink_skip", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"], "hops": 2},
 		"venom_nick": {"shape": "ink_nick", "element": "neutral", "weight": "skill", "markers": ["poison"]},
-		"vein_needle": {"shape": "thrust", "element": "neutral", "weight": "skill"},
-		"long_thrust": {"shape": "thrust", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
-		"vaulting_spear": {"shape": "leap", "element": "neutral", "weight": "skill"},
+		"vein_needle": {"shape": "ink_vein", "element": "neutral", "weight": "skill"},
+		"long_thrust": {"shape": "ink_spear", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
+		"vaulting_spear": {"shape": "ink_vault", "element": "neutral", "weight": "skill"},
 		"anvil_toll": {"shape": "ink_anvil", "element": "neutral", "weight": "skill", "markers": ["shock"]},
 		"sundering_peal": {"shape": "ink_peal", "element": "neutral", "weight": "skill", "markers": ["broken"]},
 		"scatter_fan": {"shape": "ink_fan", "element": "neutral", "weight": "skill", "markers": ["bleed"], "count": 5, "fan": 12.5},
-		"quill_rain": {"shape": "ground_zone", "element": "neutral", "weight": "skill"},
-		"snap_shot": {"shape": "projectile", "element": "neutral", "weight": "skill"},
+		"quill_rain": {"shape": "ink_quill", "element": "neutral", "weight": "skill"},
+		"snap_shot": {"shape": "ink_snap", "element": "neutral", "weight": "skill"},
 		"heavy_draw": {"shape": "ink_heavy_line", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
 		"chain_spark": {"shape": "ink_fork", "element": "storm", "weight": "skill", "markers": ["shock"], "hops": 2},
-		"rot_bloom": {"shape": "area", "element": "blight", "weight": "skill", "markers": ["poison"]},
+		"rot_bloom": {"shape": "ink_bloom", "element": "blight", "weight": "skill", "markers": ["poison"]},
 		"withering_word": {"shape": "area", "element": "blight", "weight": "skill", "markers": ["hexed"]},
-		"ink_orb": {"shape": "ground_zone", "element": "neutral", "weight": "skill"},
+		"ink_orb": {"shape": "ink_globe", "element": "neutral", "weight": "skill"},
 		"sumi_burst": {"shape": "ink_sumi", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
 		"shatter_word": {"shape": "ink_shard", "element": "frost", "weight": "skill"},
 		"mending_ink": {"shape": "ink_mend", "element": "heal", "weight": "skill"},
 		"ink_veil": {"shape": "ink_shell", "element": "neutral", "weight": "skill", "tint": "#b0783a"},
 		"rallying_cry": {"shape": "warcry", "element": "heal", "weight": "skill"},
-		"lantern_ground": {"shape": "ground_zone", "element": "heal", "weight": "skill"},
-		"taunting_gong": {"shape": "warcry", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
+		"lantern_ground": {"shape": "ink_lantern", "element": "heal", "weight": "skill"},
+		"taunting_gong": {"shape": "ink_gong", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
 		"binding_thread": {"shape": "ink_thread", "element": "heal", "weight": "skill"},
-		"ink_step": {"shape": "dash", "element": "neutral", "weight": "skill"},
-		"brushwind_leap": {"shape": "leap", "element": "neutral", "weight": "skill"},
+		"ink_step": {"shape": "ink_gap", "element": "neutral", "weight": "skill"},
+		"brushwind_leap": {"shape": "ink_brushwind", "element": "heal", "weight": "skill"},
 		"snare_seal": {"shape": "ink_snare", "element": "neutral", "weight": "skill", "markers": ["chill"]},
 		"spark_mine": {"shape": "ink_mine", "element": "storm", "weight": "skill", "markers": ["shock"]}
 	},

@@ -13,7 +13,7 @@ extends RefCounted
 
 const DATA_PATH := "res://data/vfx/ink_recipes.json"
 const BEATS: Array[String] = ["anticipation", "telegraph", "impact", "payload", "fade"]
-const BRUSHES: Array[String] = ["splash", "enso", "sigil", "wash", "glyph", "comet", "pillar", "cut"]  ## index = shader brush
+const BRUSHES: Array[String] = ["splash", "enso", "sigil", "wash", "glyph", "comet", "pillar", "cut", "star"]  ## index = shader brush (star is 8; do not insert before cut)
 const BILLBOARDS: Array[String] = ["ground", "camera", "y", "axis"]  ## index = shader billboard
 const ANCHOR_OF := {"target": "at", "feet": "feet", "caster": "chest", "hitbox": "hitbox", "end": "end", "point": "at"}
 const DRAWN_TYPES: Array[String] = ["brush", "trail", "burst", "sprite", "ground"]

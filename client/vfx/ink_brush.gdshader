@@ -13,6 +13,7 @@ shader_type spatial;
 //   brush 5 comet    projectile: loaded brush head + dry tail along local -Y (UV.y 0 = head)                 axis
 //   brush 6 pillar   vertical brush stroke rising from the ground (loot, beams)                                y
 //   brush 7 cut      straight brush slash drawn across (hit mark), angle from seed                             camera
+//   brush 8 star     spiky brush burst behind a crit number (vermilion wash, dark rim, a few flecks)      camera
 // NaN-safe: every pow/div is guarded. No loops over pixels, 2-3 texture reads per pixel.
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
 
@@ -38,6 +39,7 @@ uniform float clock = -1.0;     // >= 0: the shader's time (the skill preview st
 uniform float drawn = 1.0;      // (kept for the shared pooled-material setup in client/effects.gd; the brush is always ink)
 uniform float edge_amount = 0.0; // 0 = charcoal pen rim; >0 mixes `accent` into that rim (a rune edge, still mix-blended)
 uniform float brushy = 0.0; // 0 = the shared shapes; 1 = ragged dry-brush (the four epic-ink skills)
+uniform float jag = 0.0;    // storm rings only: cracks the enso circumference. 0 leaves every other ring unchanged.
 
 varying float v_len;
 
@@ -118,10 +120,17 @@ void fragment() {
 	} else if (brush == 1) {  // enso: expanding brush ring, drawn on round the circle
 		float grow = ease_out(pr / 0.45);
 		vec2 q = rot(p, seed * 6.2831853 + spin) / mix(0.55, 1.0, grow);
+		float crack = 1.0;
+		if (jag > 0.02) {
+			float tooth = texture(ink_tex, vec2(fract(atan(q.y, q.x) * 0.9 + seed * 0.17), 0.37)).r;
+			q *= 1.0 + (tooth - 0.5) * jag * 0.7;
+			crack = mix(0.2, 1.0, smoothstep(0.18, 0.52, tooth));
+		}
 		float ang = fract(atan(q.y, q.x) / 6.2831853 + 0.5);
 		float on = smoothstep(0.0, 0.04, ease_out(pr / 0.25) * 1.06 - ang);
 		vec2 s = q * 0.5 + 0.5;
 		float d = (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) ? 0.0 : texture(ink_tex, s).a * on;
+		d *= crack;
 		o = paint(d, threshold(1.0, 0.22, g), g, color.rgb, (1.0 - smoothstep(0.0, 0.3, pr)) * 0.6);
 	} else if (brush == 2 || brush == 3) {  // sigil (telegraph) / wash (held zone)
 		float r = length(p);
@@ -206,6 +215,32 @@ void fragment() {
 			float glint = smoothstep(0.7, 1.0, d) * (1.0 - smoothstep(0.0, 0.5, pr));
 			o = paint(d, threshold(1.0, 0.16, g), g, color.rgb, glint * 0.8 + smoothstep(0.85, 1.0, 1.0 - u) * 0.0);
 		}
+	} else if (brush == 8) {  // star: a spiky brush burst. Flecks live in this quad, so a crit stays two draws.
+		float ang = atan(p.y, p.x);
+		float spoke = abs(fract(ang * 1.59154943 + seed * 0.17) - 0.5) * 2.0;  // 10 spikes; 0 on a tip, 1 in a valley
+		float rad = length(p);
+		float grow = ease_out(pr / 0.16);
+		float reach = mix(0.96, 0.30, spoke * spoke);
+		float valley = abs(fract(ang * 1.59154943 + 0.5 + seed * 0.17) - 0.5) * 2.0;
+		reach = max(reach, mix(0.58, 0.26, valley) * 0.9);
+		float tooth = texture(ink_tex, vec2(fract(ang * 1.3 + seed), 0.41)).r;
+		reach *= (0.86 + 0.22 * tooth) * mix(0.42, 1.0, grow);
+		float d = smoothstep(reach, reach - 0.07, rad);
+		d = max(d, smoothstep(0.42, 0.1, rad) * grow);
+		vec2 f1 = rot(vec2(0.62, 0.16), seed * 2.1);
+		vec2 f2 = rot(vec2(-0.5, 0.52), seed * 1.3 + 1.7);
+		vec2 f3 = rot(vec2(0.2, -0.68), seed * 0.7 + 3.1);
+		float fleck = smoothstep(0.16, 0.04, length(p - f1));
+		fleck = max(fleck, smoothstep(0.13, 0.03, length(p - f2)));
+		fleck = max(fleck, smoothstep(0.14, 0.035, length(p - f3)));
+		d = max(d, fleck * grow * 0.85);
+		float hi = smoothstep(0.22, 0.0, rad) * (1.0 - smoothstep(0.0, 0.2, pr));
+		o = paint(d, threshold(1.0, 0.1, g), g, color.rgb, hi);
+		float outer = smoothstep(reach - 0.22, reach - 0.02, rad) * step(0.2, d);
+		o.rgb = mix(o.rgb, ink_color.rgb, outer * 0.9);
+		float outside = step(reach * 0.75, rad);
+		o.rgb = mix(o.rgb, ink_color.rgb, fleck * outside);
+		o.a = max(o.a, fleck * outside * grow);
 	} else {  // cut: a straight slash drawn across
 		vec2 q = rot(p, seed * 3.14159265 * 0.5 - 0.7 + spin);
 		float along = q.x * 0.5 + 0.5;
