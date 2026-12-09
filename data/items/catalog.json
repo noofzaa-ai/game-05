@@ -587,6 +587,31 @@
    "fallback_asset_path": "res://art/armor/race_shared/{race}_shoes.glb",
    "fallback_icon_path": "res://art/armor/race_shared/icon-{race}_shoes.png"
   },
+  "race_human_dagger_weapon": {
+   "asset_id": "weapon_blade_01",
+   "name": "Teal Dagger",
+   "name_th": "ดาบสั้นคราม",
+   "slot": "weapon",
+   "weapon_type": "dagger",
+   "art": "human",
+   "drop_level": 1,
+   "req_level": 1,
+   "asset_path": "res://art/weapons/race_human/dagger.glb",
+   "icon_path": "res://art/weapons/race_human/icon-dagger.png"
+  },
+  "race_human_hammer_weapon": {
+   "asset_id": "procedural_class_greatsword",
+   "name": "Teal War Hammer",
+   "name_th": "ค้อนศึกคราม",
+   "slot": "weapon",
+   "weapon_type": "hammer",
+   "art": "human",
+   "drop_level": 1,
+   "req_level": 1,
+   "asset_path": "res://art/weapons/race_human/hammer.glb",
+   "icon_path": "res://art/weapons/race_human/icon-hammer.png",
+   "procedural": true
+  },
   "race_human_sword_shield_weapon": {
    "asset_id": "weapon_blade_01",
    "name": "Teal Sword",
