@@ -22,6 +22,19 @@ const CASES := {
 	"snare": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "snare_seal", "runes": []}]}, "skill": "snare_seal"},
 	"orb": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ink_orb", "runes": []}]}, "skill": "ink_orb"},
 	"rally": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "rallying_cry", "runes": []}]}, "skill": "rallying_cry"},
+	"cut": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "clean_stroke", "runes": []}]}, "skill": "clean_stroke"},
+	"cutb": {"card": "sword_shield", "build": {"nodes": [], "skills": [{"id": "clean_stroke", "runes": []}]}, "skill": "clean_stroke"},
+	"flurry": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "stroke_flurry", "runes": []}]}, "skill": "stroke_flurry"},
+	"rend": {"card": "sword_shield", "build": {"nodes": [], "skills": [{"id": "rending_cut", "runes": []}]}, "skill": "rending_cut"},
+	"tracer": {"card": "longbow", "build": {"nodes": [], "skills": [{"id": "tracer_shot", "runes": []}]}, "skill": "tracer_shot"},
+	"ember": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ember_bolt", "runes": []}]}, "skill": "ember_bolt"},
+	"hail": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "hail_well", "runes": []}]}, "skill": "hail_well"},
+	"cinder": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "cinder_field", "runes": []}]}, "skill": "cinder_field"},
+	"mine": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "spark_mine", "runes": []}]}, "skill": "spark_mine"},
+	"sumi": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "sumi_burst", "runes": []}]}, "skill": "sumi_burst"},
+	"mend": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "mending_ink", "runes": []}]}, "skill": "mending_ink"},
+	"veil": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ink_veil", "runes": []}]}, "skill": "ink_veil"},
+	"line": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "drawn_line", "runes": []}]}, "skill": "drawn_line"},
 }
 
 
