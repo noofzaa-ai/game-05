@@ -109,8 +109,14 @@ func _check_layout(ctx, size: Vector2i) -> void:
 		if not Rect2(Vector2.ZERO, area).encloses(card["panel"].get_global_rect()):
 			ok = false; why += " card %d off screen" % id
 	ctx.check("%s: stamina strip under the HP bar, clear of the HP number%s" % [tag, why], ok)
+	# Per-card units (Boss 2026-12-09): the name/HP plates keep the bottom 13 %; with the skill frames around each
+	# card's circle a unit reaches up to the bottom 20 %.
+	var plates_top := area.y
+	for id in [1, 2, 3]:
+		plates_top = minf(plates_top, (panel.card_rect(id) as Rect2).position.y)
+	ctx.check("%s: the squad plates stay in the bottom 13%% of the screen (top %.0f)" % [tag, plates_top], plates_top >= area.y * 0.87)
 	var top: float = panel.tutorial_rect().position.y
-	ctx.check("%s: the squad tray stays in the bottom 13%% of the screen (top %.0f)" % [tag, top], top >= area.y * 0.87)
+	ctx.check("%s: the squad units (with skill frames) stay in the bottom 20%% (top %.0f)" % [tag, top], top >= area.y * 0.8)
 	panel.queue_free()
 	holder.queue_free()
 	await ctx.process_frame

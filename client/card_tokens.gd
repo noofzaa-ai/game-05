@@ -1754,6 +1754,37 @@ const SQUAD_HUD_STA_LOW := 0.15  ## under this share the strip warns (the old HU
 const SQUAD_HUD_STA_EMPTY := Color("F0453A")  ## warning fill (InkUi.STAMINA_BLINK family)
 const SQUAD_HUD_STA_EMPTY_BACK := Color("7A1C14")  ## warning back: the strip reads red even when the fill is a sliver
 const SQUAD_HUD_STA_BLINK_HZ := 3.0  ## warning blinks per second (steady red with reduced motion)
+## --- Per-card fight unit (Boss 2026-12-09 "UI per card, small skill frames around the card's circle"): each squad
+## card is a round class medallion with its name/HP plate on the right and one small skill frame per equipped build
+## skill on an arc around the medallion's upper-left side (client/squad_panel.gd + client/squad_skill_orbit.gd).
+const SQUAD_UNIT_MEDAL := 76.0  ## the card's circle (class emblem medallion)
+const SQUAD_UNIT_PLATE := Vector2(226.0, 66.0)  ## name + HP + stamina plate; its left end tucked under the circle
+const SQUAD_UNIT_PLATE_DROP := 8.0  ## the plate's middle sits this far below the circle's centre
+const SQUAD_UNIT_GAP := 18.0  ## between two units (desktop, centred pair)
+const SQUAD_UNIT_COMPACT_H := 560  ## windows shorter than this (real px) are phones: units go to the bottom corners
+const SQUAD_UNIT_K_MAX := 1.5  ## how far a unit may grow on a small screen
+const SQUAD_SKILL_MIN_PX := 26.0  ## a skill frame is never under this many real window px (phone 844x390)
+const SQUAD_SKILL_FRAME := 34.0  ## one skill frame (square, icon inside)
+const SQUAD_SKILL_ORBIT_GAP := 3.0  ## circle edge to the frames
+const SQUAD_SKILL_ARC_MID := 232.5  ## degrees (screen, 270 = up): the middle of the frame arc (upper left)
+const SQUAD_SKILL_ARC_STEP := 45.0  ## degrees between frames (4 frames: 165..300)
+const SQUAD_SKILL_ARC_W := 3.0  ## the thin ink orbit line behind the frames
+const SQUAD_SKILL_EDGE_W := 2.0
+const SQUAD_SKILL_READY_W := 3.0  ## a ready frame has a thicker brass edge (shape, not colour only)
+const SQUAD_SKILL_INSET := 2.0  ## icon inset inside the frame
+const SQUAD_SKILL_RADIUS := 5.0
+const SQUAD_SKILL_USED_W := 3.0
+const FONT_SQUAD_SKILL_CD := 18  ## seconds left on a cooling frame
+const SQUAD_SKILL_USED_S := 0.55  ## the "just used" ring
+const SQUAD_SKILL_READY := Color("E2B866")  ## ready edge: bright brass
+const SQUAD_SKILL_EDGE := Color("2A140C")  ## cooling / locked edge: dark leather
+const SQUAD_SKILL_ORBIT := Color(0.102, 0.063, 0.039, 0.78)  ## the ink orbit line
+const SQUAD_SKILL_COOL_TINT := Color(0.74, 0.7, 0.66)  ## a cooling icon is darkened under the wipe
+const SQUAD_SKILL_LOCKED_TINT := Color(0.34, 0.33, 0.32, 0.8)  ## a fallen card's skills: dim + grey
+const SQUAD_SKILL_WIPE := Color(0.051, 0.035, 0.024, 0.7)  ## the cooldown clock wipe (dark ink)
+const SQUAD_SKILL_USED := Color("F0E2C4")  ## the "just used" ring (cream ink, no glow)
+const SQUAD_SKILL_TRIGGER := Color("F0E2C4")  ## the trigger skill's diamond mark (shape tells it apart)
+const SQUAD_SKILL_NUMBER := Color("F0E2C4")
 ## The class emblem medallion on each card frame (card_frame_<class>.png, 640x960): its region in art px.
 const CARD_FRAME_EMBLEM := Rect2(496.0, 14.0, 118.0, 118.0)
 ## Battle HUD trip panel and banners (client/hud.gd, auto-battle look).
