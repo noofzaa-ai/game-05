@@ -263,6 +263,8 @@ func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 	mat.set_shader_parameter("billboard", InkRecipe.BILLBOARDS.find(billboard))
 	mat.set_shader_parameter("color", _brush_color(layer.get("color", "main"), ctx))
 	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
+	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
+	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 	mat.set_shader_parameter("ink_color", library.palette["ink"])
 	mat.set_shader_parameter("ink", float(layer.get("ink", 0.7)))
 	mat.set_shader_parameter("opacity", float(layer.get("opacity", 1.0)))
@@ -283,8 +285,6 @@ func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 		var fx: Dictionary = _live[-1]
 		fx["age"] = float(fx["age"]) + float(fx["seconds"]) * 0.1
 		if float(fx["age"]) >= 0.0:
-	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
-	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 			if not fx["shown"]:
 				_start(fx)
 			_animate(fx, clampf(float(fx["age"]) / float(fx["seconds"]), 0.0, 1.0))
@@ -318,6 +318,9 @@ func _trail(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 	_common_uniforms(mat, layer, ctx, 0.6)
 	mat.set_shader_parameter("sweep", float(layer.get("sweep", 0.5)))
 	mat.set_shader_parameter("tail", float(layer.get("tail", 0.7)))
+	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
+	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
+	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 	_add(node, layer, delay, {})
 
 
@@ -338,9 +341,6 @@ func _sprite(layer: Dictionary, ctx: Dictionary, delay: float, strength: float) 
 		node.position = (from + to) * 0.5
 		var along := (to - from) / link_length if from.distance_to(to) > 0.001 else Vector3.UP
 		node.quaternion = Quaternion(Vector3.UP, along) if along.dot(Vector3.UP) > -0.999 else Quaternion(Vector3.RIGHT, PI)
-	mat.set_shader_parameter("accent", _brush_color(layer.get("accent", "paper"), ctx))
-	mat.set_shader_parameter("edge_amount", float(layer.get("edge_amount", 0.0)))
-	mat.set_shader_parameter("brushy", float(layer.get("brushy", 0.0)))
 	var mat: ShaderMaterial = node.material_override
 	_common_uniforms(mat, layer, ctx, 0.0)
 	mat.set_shader_parameter("mode", VfxLibrary.SPRITE_MODES.find(mode))
@@ -590,6 +590,7 @@ func _trail_mesh(layer: Dictionary) -> ArrayMesh:
 	var tilt := deg_to_rad(float(layer.get("tilt", 0.0)))
 	var lanes := maxi(1, int(layer.get("lanes", 1)))
 	var lane_gap := float(layer.get("lane_gap", 0.4))
+	var lift := str(layer.get("taper", "")) == "lift"  # thick where the brush lands, thin where it lifts
 	var vertices := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -619,38 +620,11 @@ func _trail_mesh(layer: Dictionary) -> ArrayMesh:
 				inner.z += side
 			vertices.append(outer)
 			vertices.append(inner)
-	var lift := str(layer.get("taper", "")) == "lift"  # thick where the brush lands, thin where it lifts
 			uvs.append(Vector2(t, 0.0))
 			uvs.append(Vector2(t, 1.0))
 		for i in segments:
 			var base := first + i * 2
 			indices.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_trail_meshes[key] = mesh
-	return mesh
-
-
-## Rolls a point of the stroke plane about the facing axis (+x) by `tilt` radians.
-static func _tilted(p: Vector3, tilt: float) -> Vector3:
-	return Vector3(p.x, p.y * cos(tilt) - p.z * sin(tilt), p.y * sin(tilt) + p.z * cos(tilt))
-
-
-## Up to 32 quads in one mesh; each carries its index (COLOR.r) and random numbers (UV2, COLOR.gb).
-static func _build_burst_mesh() -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var vertices := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var uv2s := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	for i in VfxLibrary.MAX_BURST:
 	if bool(layer.get("drops", false)):
 		# Same draw as the stroke: a few ink cards where the brush lifts.
 		var tip := Vector3(to, float(rise[1]), 0.0)
@@ -683,6 +657,32 @@ static func _build_burst_mesh() -> ArrayMesh:
 			uvs.append(Vector2(0.0, 3.0))
 			uvs.append(Vector2(1.0, 3.0))
 			indices.append_array([base, base + 1, base + 2, base + 1, base + 3, base + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_trail_meshes[key] = mesh
+	return mesh
+
+
+## Rolls a point of the stroke plane about the facing axis (+x) by `tilt` radians.
+static func _tilted(p: Vector3, tilt: float) -> Vector3:
+	return Vector3(p.x, p.y * cos(tilt) - p.z * sin(tilt), p.y * sin(tilt) + p.z * cos(tilt))
+
+
+## Up to 32 quads in one mesh; each carries its index (COLOR.r) and random numbers (UV2, COLOR.gb).
+static func _build_burst_mesh() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for i in VfxLibrary.MAX_BURST:
 		var random := Vector2(rng.randf(), rng.randf())
 		var color := Color(float(i) / 255.0, rng.randf(), rng.randf(), 1.0)
 		var base := vertices.size()
