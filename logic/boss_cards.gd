@@ -4,7 +4,7 @@ extends RefCounted
 ## rules (Boss 2026-12-08, item slots v2): a weapon has `sockets` card sockets (2, both open from the start); a card in a
 ## socket adds its fixed effect {stat, value} to the wearer; the same card twice in one weapon is refused unless
 ## allow_duplicates. Stat words: attack_pct (ATK, MATK on a staff, +value %), pen, crit_rate, crit_damage, max_hp / def
-## (+value % of HP / DEF), attack_speed, move_speed, status_chance, element_pen (+value).
+## (+value % of HP / DEF), attack_speed, move_speed, status_chance (+value). No element pen (Boss 2026-12-09).
 ## Effects reach the fight through logic/stats.gd totals (CHANNEL keys) -> logic/build/stat_bridge.gd hero_sheet.
 ## Drops: gold = per WON boss run (grant), silver = per KILL of that monster type (grant_kill). Both x the player's loot
 ## factor, server RNG. A dropped card goes straight into profile.boss_cards (the owned card counts, gold and silver).
@@ -12,12 +12,11 @@ const PATH := "res://data/items/boss_cards.json"
 const MONSTER_PATH := "res://data/items/monster_cards.json"
 ## The stat words a card effect may use.
 const STATS: Array[String] = ["attack_pct", "pen", "crit_rate", "crit_damage", "max_hp", "def", "attack_speed", "move_speed",
-	"status_chance", "element_pen"]
+	"status_chance"]
 ## logic/stats.gd totals key of each card stat word (read by logic/build/stat_bridge.gd; old-model stats where they exist).
 const CHANNEL := {"attack_pct": "CARD_ATK_PCT", "pen": "CARD_PEN", "crit_rate": "CRIRATE", "crit_damage": "CRIDMG",
-	"max_hp": "CARD_HP_PCT", "def": "CARD_DEF_PCT", "attack_speed": "ATKSPD", "move_speed": "MOVESPD", "status_chance": "EFFECT_ACC",
-	"element_pen": "CARD_ELEMENT_PEN"}
-const CARD_KEYS: Array[String] = ["CARD_ATK_PCT", "CARD_PEN", "CARD_HP_PCT", "CARD_DEF_PCT", "CARD_ELEMENT_PEN"]
+	"max_hp": "CARD_HP_PCT", "def": "CARD_DEF_PCT", "attack_speed": "ATKSPD", "move_speed": "MOVESPD", "status_chance": "EFFECT_ACC"}
+const CARD_KEYS: Array[String] = ["CARD_ATK_PCT", "CARD_PEN", "CARD_HP_PCT", "CARD_DEF_PCT"]
 static var _entries: Dictionary = {}
 static var _all: Dictionary = {}
 static var _rules: Dictionary = {}

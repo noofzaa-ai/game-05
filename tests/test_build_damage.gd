@@ -3,8 +3,9 @@ extends RefCounted
 ## docs/adr/0002-build-system.md): modifiers; base, increased vs more, tag matching; element conversion (neutral ->
 ## fire -> frost -> storm -> blight), gain-as-extra; stat sets (attack = ATK/PEN vs DEF, spell = MATK/PEN vs MDEF,
 ## one set per hit: explicit part set, spell beats attack, never "the better set"); pair A (knee continuity, sheet example, floor, cap shared by PEN and crit, crit ignores DEF/MDEF);
-## pair B; pair C with element pen; flat not x A; crit guard; stat_as hybrid shares; ailment chance vs status resist;
-## min damage and the fixed RNG draw count.
+## pair B; pair C (Boss 2026-12-09: ONE element stat, element damage vs element resist, no element pen; attunement: a
+## neutral portion meets C as the attacker's strongest element); flat not x A; crit guard; stat_as hybrid shares;
+## ailment chance vs status resist; min damage and the fixed RNG draw count; A x B x C rewards a spread over a pile.
 const Damage := preload("res://logic/build/damage.gd")
 const Mods := preload("res://logic/build/modifiers.gd")
 
@@ -198,9 +199,17 @@ func _pairs_bc_flat(ctx) -> void:
 	var fire := _hit(1.0, {"fire": 1.0})
 	ctx.check("C: fire bonus 50 vs resist 20 -> x1.3", _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 50, "type": "fire"}], {"element_resist": {"fire": 20}})["total"] == 130.0)
 	ctx.check("C: resist of another element does nothing", _resolve(fire, [], {"element_resist": {"frost": 75}})["total"] == 100.0)
-	ctx.check("C: neutral has no element, ignores every resist", _resolve(_hit(1.0), [], {"element_resist": {"fire": 90, "frost": 90}})["total"] == 100.0)
-	ctx.check("C: element pen lowers resist first (resist 40 - pen 30 -> x0.9)", _resolve(fire, [{"stat": "element_pen", "kind": "add", "value": 30, "type": "fire"}], {"element_resist": {"fire": 40}})["total"] == 90.0)
-	ctx.check("C: element pen stops at 0 resist (never creates a weakness)", _resolve(fire, [{"stat": "element_pen", "kind": "add", "value": 300, "type": "fire"}], {"element_resist": {"fire": 40}})["total"] == 100.0)
+	ctx.check("C: neutral has no element, ignores every ELEMENT's resist", _resolve(_hit(1.0), [], {"element_resist": {"fire": 90, "frost": 90}})["total"] == 100.0)
+	ctx.check("C: a target's neutral resist (the boss curve, v3) meets a plain neutral hit (resist 20 -> x0.8)", _resolve(_hit(1.0), [], {"element_resist": {"neutral": 20}})["total"] == 80.0)
+	ctx.check("C: no element pen stat any more (Boss 2026-12-09): the vocabulary refuses it", not preload("res://logic/build/vocab.gd").STATS.has("element_pen") and not preload("res://logic/build/vocab.gd").TYPED_STATS.has("element_pen"))
+	ctx.check("C: the same element damage works on crits and non-crits (fire 30 vs resist 10 -> x1.2 both)", _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "fire"}], {"element_resist": {"fire": 10}})["total"] == 120.0
+		and _resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "fire"}], {"element_resist": {"fire": 10}}, RULES, 1, {"crit_rate": 100})["total"] == 180.0)
+	# attunement (PO default 2026-12-09): a neutral portion counts as the attacker's strongest element for C only
+	var att := _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}, {"stat": "element_bonus", "kind": "add", "value": 10, "type": "fire"}], {"element_resist": {"neutral": 20, "frost": 20, "fire": 0}})
+	ctx.check("C attunement: a neutral hit uses its strongest element (frost 30 vs frost resist 20 -> x1.1) and stays neutral", att["total"] == 110.0 and att["tags"].has("neutral") and _near(att["by_type"]["neutral"], 110.0))
+	ctx.check("C attunement: a family weakness counts too (frost 30 vs frost -25 -> x1.55)", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}], {"element_resist": {"neutral": 20, "frost": -25}})["total"] == 155.0)
+	ctx.check("C attunement: no element damage at all -> the neutral resist", _resolve(_hit(1.0), [], {"element_resist": {"neutral": 20, "frost": -25}})["total"] == 80.0)
+	ctx.check("C attunement: a neutral-immune target stays immune", _resolve(_hit(1.0), [{"stat": "element_bonus", "kind": "add", "value": 30, "type": "frost"}], {"immune": ["neutral"]})["total"] == 0.0)
 	ctx.check("C: an authored weakness stays (resist -30 -> x1.3)", _resolve(fire, [], {"element_resist": {"fire": -30}})["total"] == 130.0)
 	ctx.check("C floor 0.2: resist 150 -> x0.2", _resolve(fire, [], {"element_resist": {"fire": 150}})["total"] == 20.0)
 	ctx.check("C: target element_resist mods add", _resolve(fire, [], {"element_resist": {"fire": 10}, "mods": [{"stat": "element_resist", "kind": "add", "value": 40, "type": "fire"}]})["total"] == 50.0)
@@ -213,6 +222,13 @@ func _pairs_bc_flat(ctx) -> void:
 	ctx.check("flat is NOT x A: PEN 100 doubles the hit, not the flat (200 + 40)", _resolve(_hit(1.0), flat, {}, RULES, 1, {"pen": 100})["total"] == 240.0)
 	ctx.check("flat is NOT x A on a crit either (150 + 40)", _resolve(_hit(1.0), flat, {}, RULES, 1, {"crit_rate": 100})["total"] == 190.0)
 	ctx.check("flat IS x B and x C ((100 + 40) x 1.5 x 1.2 = 252)", _resolve(fire, flat + [{"stat": "damage_bonus", "kind": "add", "value": 50}, {"stat": "element_bonus", "kind": "add", "value": 20, "type": "fire"}])["total"] == 252.0)
+	# THE PRODUCT (Boss 2026-12-09): with the same 6 "points" of +10 each, 2 / 2 / 2 beats piling into one pair
+	var t := {"def": 100, "damage_reduction": 20, "element_resist": {"fire": 20}}
+	var spread := float(_resolve(fire, [{"stat": "damage_bonus", "kind": "add", "value": 20}, {"stat": "element_bonus", "kind": "add", "value": 20, "type": "fire"}], t, RULES, 1, {"pen": 120})["total"])
+	var pile_a := float(_resolve(fire, [], t, RULES, 1, {"pen": 160})["total"])
+	var pile_b := float(_resolve(fire, [{"stat": "damage_bonus", "kind": "add", "value": 60}], t, RULES, 1, {"pen": 100})["total"])
+	var pile_c := float(_resolve(fire, [{"stat": "element_bonus", "kind": "add", "value": 60, "type": "fire"}], t, RULES, 1, {"pen": 100})["total"])
+	ctx.check("A x B x C: a balanced spread (%.0f) beats every pile (A %.0f, B %.0f, C %.0f)" % [spread, pile_a, pile_b, pile_c], spread > pile_a and spread > pile_b and spread > pile_c)
 	ctx.check("flat reduction above flat -> no negative flat", _resolve(_hit(1.0), flat, {"flat_reduction": 100})["total"] == 100.0)
 	ctx.check("target def mods: (DEF + add) x mult", _resolve(_hit(1.0), [], {"def": 50, "mods": [{"stat": "def", "kind": "increased", "value": 1.0}]})["total"] == 20.0)
 

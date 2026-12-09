@@ -25,7 +25,8 @@ const SET_ORDER: Array[String] = ["physical", "magic"]
 const PART_ORDER: Array[String] = ["weapon", "main"]
 
 ## Attacker stats (gear, tree, runes, buffs; also monsters). Percent stats are in % points.
-## element_bonus / element_pen are per element (a mod names `type`).
+## element_bonus ("element damage", pair C; Boss 2026-12-09: the ONE element stat, no element pen) is per element (a mod
+## names `type`; a tree node may say `type: "chosen"` = the element the player picks for that node, logic/build/tree.gd).
 const ATTACK_STATS: Array[String] = ["atk", "matk", "pen", "crit_rate", "crit_damage", "damage_bonus", "flat_damage", "status_chance"]
 ## Defender stats (monsters AND players). element_resist per element, status_resist for all ailments or one (`ailment`).
 const DEFENSE_STATS: Array[String] = ["def", "mdef", "crit_resist", "crit_guard", "damage_reduction", "flat_reduction"]
@@ -70,7 +71,6 @@ const STATS := {
 	"damage_bonus": ["add"],
 	"flat_damage": ["add"],
 	"element_bonus": ["add"],
-	"element_pen": ["add"],
 	"status_chance": ["add"],
 	"def": ["add", "increased", "more"],
 	"mdef": ["add", "increased", "more"],
@@ -96,7 +96,12 @@ const STATS := {
 	"gain_as": [],
 	"stat_as": [],
 }
-const TYPED_STATS: Array[String] = ["element_bonus", "element_pen", "element_resist"]
+const TYPED_STATS: Array[String] = ["element_bonus", "element_resist"]
+## A tree node mod may name this instead of an element (element_bonus only): the player picks the element when allocating
+## the node (Boss 2026-12-09); the card build saves it (logic/build/card_build.gd `elements`).
+const CHOSEN := "chosen"
+## The elements a player may pick for a chosen node (never neutral).
+const PICKABLE: Array[String] = ["fire", "frost", "storm", "blight"]
 const MOD_FIELDS: Array[String] = ["stat", "kind", "value", "tags", "not_tags", "type", "from", "to", "ailment", "while", "kit"]
 ## Mod conditions (Phase 1 tree): `while` = hero states that must hold, `kit` = held-weapon kit tags (any), `against`
 ## may also name an enemy state. modifiers.gd only passes a conditional mod when the caller lists the condition in the

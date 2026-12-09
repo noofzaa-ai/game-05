@@ -322,7 +322,7 @@
    "price": ""
   },
   "bleach": {
-   "text": "element_pen 15/25; T3: vs hexed ignores all resist of the main element (not immunity)",
+   "text": "element damage +15/20/25 (every element; Boss 2026-12-09: element pen is gone); T3: +25 more element damage vs hexed",
    "price": ""
   },
   "heavy_hand": {

@@ -23,8 +23,12 @@ extends RefCounted
 ##                             Both paths share one cap a_cap (<= 0 = no cap). A applies to the WHOLE hit (every
 ##                             element portion): toughness is DEF/MDEF only, elements never touch it.
 ##                B bonus      1 + (damage_bonus - damage_reduction) / 100
-##                C element    per portion: 1 + (element_bonus[el] - eff_resist[el]) / 100, eff_resist = resist minus
-##                             element_pen, never pushed below 0 by pen (an authored weakness < 0 stays). neutral: C = 1.
+##                C element    per portion: 1 + (element_bonus[el] - element_resist[el]) / 100 (Boss 2026-12-09: ONE element
+##                             stat, "element damage"; no element pen; a negative resist = a weakness). ATTUNEMENT (PO
+##                             default 2026-12-09, so every build meets C): a NEUTRAL portion counts as the attacker's
+##                             strongest element (most element damage, ties in rules.types order) for pair C only (type,
+##                             tags and ailments stay neutral); with no element damage at all it meets the target's
+##                             neutral resist (the boss curve resists every portion, stat_tables.gd profile).
 ##                             An element in the target's `immune` list -> that portion deals 0.
 ##   7 flat       + max(0, flat_damage - flat_reduction) x B x C (amount-weighted C of the hit), NOT x A
 ##   8 total      sum, rounded, at least min_damage when anything got through
@@ -39,7 +43,7 @@ const Mods := preload("res://logic/build/modifiers.gd")
 ## hit: {power, split: {element: share}, tags: [...], set?: physical|magic, mods: [...] (skill-local), cannot_crit?,
 ##   ailments?: [{type, chance, value}]}
 ## attacker: stat block {atk, matk, pen, crit_rate, crit_damage, damage_bonus, flat_damage, status_chance,
-##   element_bonus: {el: %}, element_pen: {el: %}, mods: [...]} (missing = 0; crit_rate/crit_damage add on top of the
+##   element_bonus: {el: %} (element damage), mods: [...]} (missing = 0; crit_rate/crit_damage add on top of the
 ##   rules base). Build/gear/tree mods in `mods` add to these.
 ## target: {def, mdef, crit_resist, crit_guard, damage_reduction, flat_reduction, element_resist: {el: %},
 ##   status_resist: {all | <ailment>: %}, immune: [elements / ailments], tags: [...], mods: [...]}
@@ -107,6 +111,9 @@ static func _compute(hit: Dictionary, attacker: Dictionary, target: Dictionary, 
 	for t in types:
 		by_type[t] = 0.0
 		c[t] = 0.0 if immune.has(t) else element_multiplier(t, atk, def, rules)
+	var tuned := attuned_element(atk, types)
+	if tuned != "" and not immune.has(Vocab.NEUTRAL):
+		c[Vocab.NEUTRAL] = float(c[tuned])
 	var raw_total := 0.0
 	var c_weighted := 0.0
 	var c_amount := 0.0
@@ -160,12 +167,11 @@ static func attack_stats(attacker: Dictionary, mods: Array, tags: Array, target_
 	for stat in Vocab.SHARE_STATS:
 		if shares.has(stat):
 			s[stat] = float(s[stat]) + float(shares[stat])
-	for stat in ["element_bonus", "element_pen"]:
-		var per := {}
-		var authored: Dictionary = attacker.get(stat, {})
-		for t in types:
-			per[t] = float(authored.get(t, 0.0)) + Mods.added(mods, stat, tags, target_tags, t)
-		s[stat] = per
+	var per := {}
+	var authored: Dictionary = attacker.get("element_bonus", {})
+	for t in types:
+		per[t] = float(authored.get(t, 0.0)) + Mods.added(mods, "element_bonus", tags, target_tags, t)
+	s["element_bonus"] = per
 	return s
 
 
@@ -215,14 +221,28 @@ static func bonus_multiplier(bonus: float, reduction: float, rules: Dictionary) 
 	return maxf(float(rules.get("pair_floor", 0.2)), 1.0 + (bonus - reduction) / 100.0)
 
 
-## Pair C for one element: element bonus vs resist after element pen (pen lowers resist to 0 at most; an authored
-## negative resist = a weakness and stays). neutral = 1 (no element: no bonus, no resist).
+## Pair C for one portion: element damage vs element resist (Boss 2026-12-09: one element stat, no element pen; a
+## negative resist = a weakness). neutral: no element damage, but the target's neutral resist (if any) still applies
+## (an attuned attacker uses its element instead, see attuned_element).
 static func element_multiplier(type: String, atk: Dictionary, def: Dictionary, rules: Dictionary) -> float:
-	if type == Vocab.NEUTRAL:
-		return 1.0
 	var res := float(def["element_resist"].get(type, 0.0))
-	var eff := maxf(res - float(atk["element_pen"].get(type, 0.0)), minf(res, 0.0))
-	return maxf(float(rules.get("pair_floor", 0.2)), 1.0 + (float(atk["element_bonus"].get(type, 0.0)) - eff) / 100.0)
+	var bonus := 0.0 if type == Vocab.NEUTRAL else float(atk["element_bonus"].get(type, 0.0))
+	return maxf(float(rules.get("pair_floor", 0.2)), 1.0 + (bonus - res) / 100.0)
+
+
+## The attacker's strongest element (most element damage > 0; ties in `types` order), "" when it has none. A neutral
+## portion uses this element for pair C (attunement, see the header).
+static func attuned_element(atk: Dictionary, types: Array) -> String:
+	var best := ""
+	var most := 0.0
+	for t in types:
+		if t == Vocab.NEUTRAL:
+			continue
+		var v := float(atk["element_bonus"].get(t, 0.0))
+		if v > most:
+			most = v
+			best = t
+	return best
 
 
 ## Ailment chance in %: authored chance + status_chance - (status_resist.all + status_resist[type] + target mods);

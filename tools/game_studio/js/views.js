@@ -193,7 +193,7 @@
 คู่ A (ไม่คริต): d = (PEN − DEF)/100 ;  d < ${rules.pen_knee} → A = d + 1 ;  ไม่งั้น A = d × ${rules.pen_slope} ${rules.pen_offset < 0 ? "−" : "+"} ${Math.abs(rules.pen_offset)}     (ต่อเนื่องที่จุดหัก)
 คู่ A (คริต):   A = (crit_damage − crit_resist)/100   ← ไม่สน DEF/MDEF ;  crit_damage เริ่มที่ ${rules.base_crit_damage}
 คู่ B:          1 + (damage_bonus − damage_reduction)/100
-คู่ C (ต่อธาตุ): 1 + (element_bonus − (resist − element_pen))/100   ; pen ลด resist ได้ถึง 0 เท่านั้น ; ธาตุกลาง (neutral) = 1
+คู่ C (ต่อธาตุ): 1 + (element_bonus − element_resist)/100   ; ธาตุมีค่าเดียว (ไม่มี element_pen, Boss 2026-12-09) ; บอสต้านทุกส่วน ; ธาตุกลางยืมธาตุที่แรงที่สุดของผู้ตี
 ทุกคู่ต่ำสุด ${rules.pair_floor} (ลดได้มากสุด 80%)   ·   A สูงสุด ×${rules.a_cap} (ทั้งทาง PEN และคริต)
 รวม = base × A × B × C  +  max(0, flat_damage − flat_reduction) × B × C   (flat ไม่คูณ A) → ปัดเศษ, ต่ำสุด ${rules.min_damage}</div>`));
     main.appendChild(S.el(`<p class="src">ธาตุ: ${rules.types.map((t) => `<span class="tag">${esc(t)}</span>`).join("")} (กายภาพไม่ใช่ธาตุ ไฟดาบ = กายภาพ+ไฟ, ลูกไฟ = เวท+ไฟ) · ชุดค่าเริ่มต้นเมื่อไม่มีแท็ก attack/spell: ${esc(rules.default_set)}</p>`));
@@ -212,7 +212,7 @@
         ${field("crit_guard", "crit_guard เป้าหมาย", 10)}${field("crit_resist", "crit_resist เป้าหมาย", 10)}
         ${field("damage_bonus", "damage_bonus %", 0)}${field("damage_reduction", "damage_reduction % เป้าหมาย", 5)}
         <label>ธาตุ<select name="element">${rules.types.map((t) => `<option>${t}</option>`).join("")}</select></label>
-        ${field("element_bonus", "element_bonus %", 0)}${field("element_pen", "element_pen %", 0)}${field("element_resist", "element_resist % (ลบ = อ่อน)", 0)}
+        ${field("element_bonus", "element_bonus % (ความแรงธาตุ)", 0)}${field("element_resist", "element_resist % (ลบ = อ่อน)", 0)}
         ${field("flat_damage", "flat_damage", 0)}${field("flat_reduction", "flat_reduction", 0)}
         <label>ห้ามคริต (Steady Hand)<select name="cannot_crit"><option value="">ไม่</option><option value="1">ใช่</option></select></label>
       </div><div class="out"></div><p class="src mirror"></p></form>`);

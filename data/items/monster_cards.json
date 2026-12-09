@@ -102,8 +102,8 @@
 			"name": "Mummy Mage",
 			"name_th": "จอมเวทมัมมี่",
 			"effect": {
-				"stat": "element_pen",
-				"value": 5
+				"stat": "pen",
+				"value": 2
 			},
 			"drop_chance": 0.002
 		},

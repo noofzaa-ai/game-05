@@ -18,7 +18,7 @@
 		"grace_t2": {"kind": "small", "axis": "grace", "name": "Threshold", "mods": [{"stat": "damage", "kind": "increased", "value": 0.05}]},
 		"grace_t3": {"kind": "small", "axis": "grace", "name": "Keen Eye", "mods": [{"stat": "crit_rate", "kind": "add", "value": 3}]},
 		"might_notable": {"kind": "notable", "axis": "might", "name": "Crushing Weight", "mods": [{"stat": "damage", "kind": "more", "value": 0.15, "tags": ["melee", "heavy"]}, {"stat": "max_hp", "kind": "increased", "value": 0.06}]},
-		"arcana_notable": {"kind": "notable", "axis": "arcana", "name": "Ember Lore", "mods": [{"stat": "damage", "kind": "increased", "value": 0.2, "tags": ["spell"]}, {"stat": "element_pen", "kind": "add", "value": 10, "type": "fire"}]},
+		"arcana_notable": {"kind": "notable", "axis": "arcana", "name": "Ember Lore", "mods": [{"stat": "damage", "kind": "increased", "value": 0.2, "tags": ["spell"]}, {"stat": "element_bonus", "kind": "add", "value": 10, "type": "fire"}]},
 		"might_arcana_connector": {"kind": "connector", "name": "Runed Path (hybrid)", "mods": [{"stat": "stat_as", "from": "atk", "to": "matk", "value": 0.25}]},
 		"centre_keystone": {"kind": "keystone", "name": "Still Pool (test)", "mods": [{"stat": "damage", "kind": "more", "value": 0.2, "tags": ["spell"]}, {"stat": "damage", "kind": "more", "value": -0.2, "tags": ["attack"]}]}
 	},

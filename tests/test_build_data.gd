@@ -73,7 +73,7 @@ func _bad(ctx) -> void:
 		"mod value not a number": func(r): r["tree"]["nodes"]["might_t1"]["mods"][0]["value"] = "lots",
 		"mod naming a skill id (unknown key)": func(r): r["tree"]["nodes"]["might_t1"]["mods"][0]["skill"] = "ember_bolt",
 		"mod with unknown tag": func(r): r["tree"]["nodes"]["might_t3"]["mods"][0]["tags"] = ["swords"],
-		"element_pen mod without type": func(r): r["tree"]["nodes"]["arcana_notable"]["mods"][1].erase("type"),
+		"element damage mod without type": func(r): r["tree"]["nodes"]["arcana_notable"]["mods"][1].erase("type"),
 		"type on an untyped stat": func(r): r["tree"]["nodes"]["might_t1"]["mods"][0]["type"] = "fire",
 		"backward conversion": func(r): r["tree"]["nodes"]["might_t1"]["mods"] = [{"stat": "convert", "from": "fire", "to": "neutral", "value": 0.5}],
 		"conversion over 100%": func(r): r["runes"]["runes"]["ember_ink"]["mods"][0]["value"] = 1.5,

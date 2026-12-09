@@ -22,7 +22,7 @@ var durability := 100.0  ## wears down with use; below some level the item's sta
 var max_durability := 100.0
 var run_wear := 0.0  ## durability this item lost during the current run (capped by rules durability.max_loss_per_run_fraction, logic/wear.gd); reset when a run starts
 var cards: Array = []  ## weapon card sockets (logic/boss_cards.gd: gold boss + silver monster card ids, at most `sockets` = 2)
-var beat_stat := ""  ## jewellery only (Boss 2026-12-08, item slots v2): its ONE beat line (PEN / CRIRATE / CRIDMG / ELEMENT_PEN), value FIXED by level (logic/beat_lines.gd); "" = none
+var beat_stat := ""  ## jewellery only (Boss 2026-12-08, item slots v2): its ONE beat line (PEN / CRIRATE / CRIDMG), value FIXED by level (logic/beat_lines.gd); "" = none
 var relic := ""  ## the boss Relic socketed in this item (design/gdd/boss-loot.md 2; logic/boss_loot.gd), "" = empty / no socket
 
 

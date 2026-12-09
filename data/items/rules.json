@@ -101,13 +101,13 @@
 	},
 
 	"beat_lines": {
-		"_comment": "Boss 2026-12-08 item slots v2 (logic/beat_lines.gd): every jewellery piece (these slots) carries EXACTLY ONE beat line, picked uniformly among its list when the piece is made (own generator seeded from the item id, so loot streams never shift); it is the piece's main stat. Its value is FIXED by item level from the boss curve (data/build/item_stats.json + data/build/monster_defense.json): no random range, no rarity, no enhancement / refine. PEN = the one pierce stat (vs DEF on physical hits, MDEF on magic); ELEMENT_PEN = the ring's elemental pierce option. Beat stats never roll as substats. PEN and ELEMENT_PEN are not rule-book stats (no tier table); CRIRATE and CRIDMG are, and their beat lines add to them.",
-		"stats": ["PEN", "CRIRATE", "CRIDMG", "ELEMENT_PEN"],
+		"_comment": "Boss 2026-12-08 item slots v2 (logic/beat_lines.gd): every jewellery piece (these slots) carries EXACTLY ONE beat line, picked uniformly among its list when the piece is made (own generator seeded from the item id, so loot streams never shift); it is the piece's main stat. Its value is FIXED by item level from the boss curve (data/build/item_stats.json + data/build/monster_defense.json): no random range, no rarity, no enhancement / refine. PEN = the one pierce stat (vs DEF on physical hits, MDEF on magic). No element pen (Boss 2026-12-09: elements are ONE stat, element damage, from the tree). Beat stats never roll as substats. PEN is not a rule-book stat (no tier table); CRIRATE and CRIDMG are, and their beat lines add to them.",
+		"stats": ["PEN", "CRIRATE", "CRIDMG"],
 		"slots": {
 			"necklace": ["PEN", "CRIRATE", "CRIDMG"],
 			"earring": ["PEN", "CRIRATE", "CRIDMG"],
 			"bracelet": ["PEN", "CRIRATE", "CRIDMG"],
-			"ring": ["PEN", "CRIRATE", "CRIDMG", "ELEMENT_PEN"],
+			"ring": ["PEN", "CRIRATE", "CRIDMG"],
 			"back": ["PEN", "CRIRATE", "CRIDMG"]
 		}
 	},

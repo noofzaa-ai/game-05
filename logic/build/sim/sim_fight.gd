@@ -24,7 +24,7 @@ const Vocab := preload("res://logic/build/vocab.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 
 const DMG_STATS: Array[String] = ["damage", "atk", "matk", "pen", "crit_rate", "crit_damage", "damage_bonus",
-	"flat_damage", "element_bonus", "element_pen", "status_chance", "convert", "gain_as", "stat_as"]
+	"flat_damage", "element_bonus", "status_chance", "convert", "gain_as", "stat_as"]
 const ELEMENT_AILMENT := {"fire": "burn", "frost": "chill", "storm": "shock", "blight": "poison", "neutral": "chill"}
 const HERO_STATES: Array[String] = ["still", "low_hp", "shielded", "guarding", "hasted", "near_ally"]
 const COUNTS_AS_ELEMENT: Array[String] = ["burn", "chill", "shock"]
@@ -105,9 +105,6 @@ func _make_hero(i: int, sh: Dictionary) -> Dictionary:
 		for other in ["fire", "frost", "storm", "blight"]:
 			if other != el:
 				dmods.append({"stat": "damage", "kind": "more", "value": -0.5, "tags": [other]})
-	if float(sheet.get("element_pen", 0.0)) > 0.0:  # gear element pen (ring beat line / Mummy Mage card): every element
-		for el in ["fire", "frost", "storm", "blight"]:
-			dmods.append({"stat": "element_pen", "kind": "add", "value": float(sheet["element_pen"]), "type": el})
 	if flags.has("painted_arrow"):
 		var pel := _dominant_element(sh["skills"], "frost")
 		dmods.append({"stat": "gain_as", "from": "neutral", "to": pel, "value": float(flags["painted_arrow"]), "tags": ["projectile", "attack"]})
@@ -185,11 +182,11 @@ func _skill_static_mods(k: Dictionary, crit_rate: float, crit_dmg: float) -> Arr
 		out.append({"stat": "crit_rate", "kind": "add", "value": -(1.0 - float(fx["crit_rate_mul"])) * (5.0 + crit_rate)})
 	for to in k["convert"]:
 		out.append({"stat": "convert", "to": to, "value": minf(1.0, float(k["convert"][to]))})
-	if fx.has("element_pen"):
+	if fx.has("element_bonus"):  # Bleach (Boss 2026-12-09: element damage, no element pen): every element; T3 more vs hexed
 		for el in ["fire", "frost", "storm", "blight"]:
-			out.append({"stat": "element_pen", "kind": "add", "value": float(fx["element_pen"]), "type": el})
+			out.append({"stat": "element_bonus", "kind": "add", "value": float(fx["element_bonus"]), "type": el})
 			if int(fx.get("bleach_hexed", 0)) > 0:
-				out.append({"stat": "element_pen", "kind": "add", "value": 100.0, "type": el, "against": ["hexed"]})
+				out.append({"stat": "element_bonus", "kind": "add", "value": float(fx["bleach_hexed"]), "type": el, "against": ["hexed"]})
 	if fx.has("twin_hue"):
 		var main := "fire"
 		for el in ["fire", "frost", "storm", "blight"]:

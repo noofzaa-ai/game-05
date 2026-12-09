@@ -11,7 +11,7 @@ static func totals(rules: ItemRules, worn: Array[Item]) -> Dictionary:
 	var result := {}
 	for stat in rules.stat_ids:
 		result[stat] = rules.stat_base[stat]
-	for stat in rules.beat_stats:  # jewellery beat lines that are not rule-book stats (PEN, ELEMENT_PEN): start at 0
+	for stat in rules.beat_stats:  # jewellery beat lines that are not rule-book stats (PEN): start at 0
 		if not result.has(stat):
 			result[stat] = 0.0
 	for item in worn:

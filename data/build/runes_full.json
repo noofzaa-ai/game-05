@@ -40,7 +40,7 @@
 			"consumes": ["ailment"], "produces": [], "fx": {"twin_hue": [0.25, 0.3, 0.35]}, "sim": "approx",
 			"note": "second element = the next one after the skill's main element (fire->frost->storm->blight->fire); its ailment (30%) only on a target that already has any ailment"},
 		"bleach": {"name": "Bleach", "category": "element", "attr": "wit", "ink": 2, "needs_any": ["fire", "frost", "storm", "blight"],
-			"consumes": ["hexed"], "produces": [], "fx": {"element_pen": [15, 25, 25], "bleach_hexed": [0, 0, 1]}, "sim": "full"},
+			"consumes": ["hexed"], "produces": [], "fx": {"element_bonus": [15, 20, 25], "bleach_hexed": [0, 0, 25]}, "sim": "full"},
 		"heavy_hand": {"name": "Heavy Hand", "category": "power", "attr": "weight", "ink": 2, "needs_any": ["attack"],
 			"consumes": [], "produces": [], "fx": {"more_phys": [0.35, 0.42, 0.5], "no_convert": 1}, "sim": "full"},
 		"steady_hand": {"name": "Steady Hand", "category": "power", "attr": "weight", "ink": 2, "needs_any": ["damaging"],

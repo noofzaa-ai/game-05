@@ -1,18 +1,17 @@
 extends RefCounted
 ## Jewellery beat lines in the LIVE game (Boss 2026-12-08, item slots v2; docs/design/skill_system/item_slots_v1.md v2).
 ## Every jewellery piece (necklace, earring x2, bracelet x2, ring x2, back; data/items/rules.json beat_slots) carries
-## EXACTLY ONE beat line: PEN, CRIRATE or CRIDMG (a ring may roll ELEMENT_PEN instead of PEN). Its value is FIXED by
+## EXACTLY ONE beat line: PEN, CRIRATE or CRIDMG (Boss 2026-12-09: no ELEMENT_PEN any more). Its value is FIXED by
 ## the piece's item level (catalog req_level, 1 for a starter piece) from the boss curve: no random range, no rarity,
 ## no enhancement or refine (logic/build/stat_tables.gd value_at with data/build/item_stats.json +
 ## data/build/monster_defense.json). Rarity still adds substats only. The line rides as the item's main stat (Item.main_stat
 ## = the beat stat, Item.beat_stat = the same id), so Stats.totals and every screen read it like any main.
-## ELEMENT_PEN = data/build/item_stats.json element_pen main (+per_level), all elements.
 ## Pure rules: no nodes, no client, no GameState.
 
 const Tables := preload("res://logic/build/stat_tables.gd")
 
 ## Live stat id -> item_stats.json stat id.
-const BUILD_STAT := {"PEN": "pen", "CRIRATE": "crit_rate", "CRIDMG": "crit_damage", "ELEMENT_PEN": "element_pen"}
+const BUILD_STAT := {"PEN": "pen", "CRIRATE": "crit_rate", "CRIDMG": "crit_damage"}
 
 static var _items: Dictionary = {}
 

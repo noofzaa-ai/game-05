@@ -28,10 +28,11 @@
     return Math.max(num(rules.pair_floor, 0.2), 1.0 + (bonus - reduction) / 100.0);
   }
   // damage.gd element_multiplier: eff = max(res - pen, min(res, 0)); neutral = 1
-  function elementMultiplier(type, elBonus, elPen, resist, rules) {
-    if (type === "neutral") return 1.0;
-    const eff = Math.max(resist - elPen, Math.min(resist, 0.0));
-    return Math.max(num(rules.pair_floor, 0.2), 1.0 + (elBonus - eff) / 100.0);
+  // Pair C (Boss 2026-12-09: ONE element stat, no element pen): element damage vs element resist; a neutral hit has no
+  // element damage of its own (attunement in damage.gd lends it the attacker's strongest element; here: pick the element).
+  function elementMultiplier(type, elBonus, resist, rules) {
+    const bonus = type === "neutral" ? 0.0 : elBonus;
+    return Math.max(num(rules.pair_floor, 0.2), 1.0 + (bonus - resist) / 100.0);
   }
 
   // One hit, both crit outcomes. In = plain numbers (see calc form). crit_damage is ON TOP of rules.base_crit_damage,
@@ -47,7 +48,7 @@
     const aC = critMultiplier(critDamage, num(i.crit_resist, 0), rules);
     const b = bonusMultiplier(num(i.damage_bonus, 0), num(i.damage_reduction, 0), rules);
     const immune = !!i.immune && i.element !== "neutral";
-    const c = immune ? 0 : elementMultiplier(i.element || "neutral", num(i.element_bonus, 0), num(i.element_pen, 0), num(i.element_resist, 0), rules);
+    const c = immune ? 0 : elementMultiplier(i.element || "neutral", num(i.element_bonus, 0), num(i.element_resist, 0), rules);
     const flat = Math.max(0, num(i.flat_damage, 0) - num(i.flat_reduction, 0));
     const flatPart = flat > 0 && base > 0 ? flat * b * c : 0; // step 7: x B x C, never x A
     const normalRaw = base * aN * b * c + flatPart;

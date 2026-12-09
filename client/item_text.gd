@@ -9,7 +9,7 @@ const InkUi := preload("res://client/ink_ui.gd")
 const STAT_LABELS := {
 	"HP": "HP", "ATK": "ATK", "DEF": "DEF", "ATKSPD": "ATK SPD", "MOVESPD": "MOVE SPD", "CRIRATE": "CRIT %", "CRIDMG": "CRIT DMG",
 	"EFFECT_ACC": "EFFECT ACC", "EFFECT_RES": "EFFECT RES", "HPREGEN": "HP REGEN", "STAREGEN": "STA REGEN", "ULTREGEN": "ULT REGEN", "STAMINA": "STAMINA",
-	"PEN": "PENETRATION", "ELEMENT_PEN": "ELEMENT PENETRATION",  # (full English name, Boss 2026-12-09) jewellery beat lines (Boss 2026-12-08 item slots v2, logic/beat_lines.gd)
+	"PEN": "PENETRATION",  # (full English name, Boss 2026-12-09) jewellery beat lines (Boss 2026-12-08 item slots v2, logic/beat_lines.gd)
 }
 
 
