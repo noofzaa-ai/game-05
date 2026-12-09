@@ -26,6 +26,7 @@ var _pos := {}  ## id -> Vector2 (tree units)
 var _edge_pairs: Array = []  ## [[a, b]] unique
 var _start := ""
 var _taken := {}  ## allocated ids (+ the start)
+var _elements := {}  ## allocated chosen element nodes -> picked element (Boss 2026-12-09)
 var _open := {}  ## ids next to the allocation (could be taken next)
 var _layer: Node2D
 var _overlay: Control
@@ -88,9 +89,10 @@ func _ready() -> void:
 	gui_input.connect(_on_input)
 
 
-## The card's start and its allocation (ids); redraws the node layer.
-func show_build(start: String, nodes: Array) -> void:
+## The card's start, its allocation (ids) and the element picks of its chosen element nodes; redraws the node layer.
+func show_build(start: String, nodes: Array, elements: Dictionary = {}) -> void:
 	_start = start
+	_elements = elements.duplicate()
 	_taken = {start: true}
 	for n in nodes:
 		_taken[str(n)] = true
@@ -235,6 +237,10 @@ func _build_mesh() -> void:
 		_shape(kind, at, maxf(r - ring_w * 1.4, r * 0.55), fill)
 		if taken and kind != "start":  # allocated: a dark centre dot as well as the gold (not hue only)
 			_shape("small", at, r * 0.28, CardTokens.BUILD_LABEL_OUTLINE)
+		if CardBuild.is_element_node(id):  # element node: a small diamond, its picked element's colour (letter in the overlay)
+			var el := str(_elements.get(id, ""))
+			_shape("keystone", at + Vector2(r * 0.9, -r * 0.9), maxf(r * 0.55, 2.5 * px), CardTokens.BUILD_LABEL_OUTLINE)
+			_shape("keystone", at + Vector2(r * 0.9, -r * 0.9), maxf(r * 0.42, 1.9 * px), CardTokens.BUILD_ELEMENT.get(el, CardTokens.BUILD_ELEMENT_UNPICKED))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -324,6 +330,18 @@ func _draw_overlay() -> void:
 			var base := box.position + Vector2(0.0, px)
 			_overlay.draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(3, int(px * 0.22)), CardTokens.BUILD_LABEL_OUTLINE)
 			_overlay.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, CardTokens.BUILD_LABEL)
+	# the picked element's letter next to each allocated element node (shape + letter, not colour only)
+	if unit >= CardTokens.BUILD_LABEL_NOTABLE_ZOOM:
+		var lpx := maxi(int(round(CardTokens.FONT_BUILD_SMALL * s)), CardTokens.FONT_MIN)
+		for id in _elements:
+			if not _pos.has(id) or not _taken.has(id):
+				continue
+			var at := screen_of(id) + Vector2(_radius_px(str(_data.nodes[id]["kind"])) * 1.6, -_radius_px(str(_data.nodes[id]["kind"])) * 1.1)
+			if not view.has_point(at):
+				continue
+			var letter := str(CardTokens.BUILD_ELEMENT_LETTER.get(str(_elements[id]), "?"))
+			_overlay.draw_string_outline(font, at, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, maxi(3, int(lpx * 0.25)), CardTokens.BUILD_LABEL_OUTLINE)
+			_overlay.draw_string(font, at, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, CardTokens.BUILD_ELEMENT.get(str(_elements[id]), CardTokens.BUILD_LABEL))
 	if selected != "" and _pos.has(selected):
 		var r := _radius_px(str(_data.nodes[selected]["kind"])) + 5.0 * maxf(s, 0.6)
 		_overlay.draw_arc(screen_of(selected), r + 2.0, 0.0, TAU, 32, CardTokens.BUILD_LABEL_OUTLINE, maxf(5.0 * s, 3.0))

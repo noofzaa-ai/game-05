@@ -678,6 +678,11 @@ const BUILD_INK_BACK := Color(0.23, 0.14, 0.08, 0.25)
 const BUILD_SHADE := Color(0.03, 0.02, 0.01, 0.62)  ## behind a picker / the preview
 const BUILD_LOCKED := Color(0.55, 0.53, 0.5, 0.8)  ## a locked choice in a picker (greyed + a slash + the reason line)
 const BUILD_PICKED := Color("8A4F12")  ## ring of the chosen picker entry
+## Element picks (Boss 2026-12-09: choosable element-damage nodes). Each element has a colour AND a letter (never hue
+## only): the node mark on the tree and the picker plates.
+const BUILD_ELEMENT := {"fire": Color("D9481F"), "frost": Color("3C8DD6"), "storm": Color("8A5CD6"), "blight": Color("5E9A2E")}
+const BUILD_ELEMENT_LETTER := {"fire": "F", "frost": "I", "storm": "S", "blight": "B"}
+const BUILD_ELEMENT_UNPICKED := Color("BFB3A0")  ## an element node with no pick yet (an open diamond)
 const BUILD_ROMAN: Array[String] = ["", "I", "II", "III"]
 const FONT_BUILD_NAME := 30  ## the selected node / skill / rune name
 const FONT_BUILD_BODY := 22
@@ -777,7 +782,6 @@ const STRINGS := {
 	"card_stat_attack_speed": ["ความเร็วโจมตี +%s%%", "Attack speed +%s%%"],
 	"card_stat_move_speed": ["ความเร็วเดิน +%s%%", "Move speed +%s%%"],
 	"card_stat_status_chance": ["โอกาสติดสถานะ +%s%%", "Status chance +%s%%"],
-	"card_stat_element_pen": ["เจาะธาตุ +%s", "Element pen +%s"],
 	"boss_effect": ["ATK +%d กับอาวุธกายภาพ / MATK +%d กับอาวุธเวท", "ATK +%d with physical weapons / MATK +%d with magic weapons"],
 	"boss_drop_where": ["%s · โอกาส 1%% เมื่อชนะ", "%s · 1%% per victory"],
 	"boss_socket": ["ใส่การ์ด", "Socket card"],
@@ -1848,6 +1852,16 @@ const STRINGS_BUILD := {
 	"build_remove": ["ถอด", "Remove"],
 	"build_preview": ["ดูเอฟเฟกต์", "Preview"],
 	"build_choose": ["เลือก", "Choose"],
+	"build_pick_element_title": ["เลือกธาตุ: %s", "Pick an element: %s"],
+	"build_pick_element_hint": ["โหนดนี้เพิ่มความแรงธาตุ เลือกธาตุหนึ่ง (เปลี่ยนได้เมื่อคืนแต้มหรือรีเซ็ต)", "This node adds element damage. Pick one element (change it by refunding the node or resetting)."],
+	"build_element_fire": ["ไฟ", "Fire"],
+	"build_element_frost": ["น้ำแข็ง", "Frost"],
+	"build_element_storm": ["สายฟ้า", "Storm"],
+	"build_element_blight": ["พิษ", "Blight"],
+	"build_element_chosen": ["ธาตุที่เลือก: %s", "Element: %s"],
+	"build_element_damage": ["ความแรงธาตุ", "element damage"],
+	"build_element_your_pick": ["ธาตุที่เลือก", "your pick"],
+	"build_element_pick_first": ["ต้องเลือกธาตุตอนลงแต้ม", "Pick its element when you allocate it"],
 	"build_close": ["ปิด", "Close"],
 	"build_pick_skill_title": ["เลือกสกิล (ช่อง %d)", "Choose a skill (slot %d)"],
 	"build_pick_rune_title": ["รูนของ %s (ช่อง %d)", "Rune for %s (socket %d)"],

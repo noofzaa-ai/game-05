@@ -4,7 +4,9 @@ extends Control
 ## carved ink look and touch first (every tap target >= BUILD_TAP, 44 px on a phone in landscape).
 ## Two views share the right column (counters + details + actions):
 ##   Tree   : client/build_tree_view.gd. Tap a node -> its name, kind, mods text, cost; Allocate (the shortest path) /
-##            Refund (never disconnects others or breaks a chosen skill); points left; Reset.
+##            Refund (never disconnects others or breaks a chosen skill); points left; Reset. A CHOSEN element node on the
+##            path (Boss 2026-12-09) first opens the element picker (fire / frost / storm / blight plates, one node at a
+##            time); the pick is saved with the build and shown on the node (colour + letter); refund / reset frees it.
 ##   Skills : 4 skill rows, each with its rune sockets (sockets open by card level); tap a skill / socket -> a picker
 ##            of the 50 skills / 61 runes (locked ones greyed with the reason); Preview opens the VFX preview
 ##            (client/vfx/vfx_preview.gd) over the screen with the summary under it. Ink meter.
@@ -73,6 +75,13 @@ var _picker_info_scroll: ScrollContainer
 var _picker_note: Label
 var _picker_choose: Button
 var _picker_close: Button
+var _element: Control  ## the element picker (shown while picking the element of a chosen node on an allocation path)
+var _element_title: Label
+var _element_hint: Label
+var _element_buttons := {}  ## element -> Button
+var _element_close: Button
+var element_queue: Array = []  ## chosen element nodes of the pending allocation still to pick (nearest first)
+var element_picks := {}  ## picks made so far for the pending allocation
 
 
 func _ready() -> void:
@@ -163,6 +172,7 @@ func _ready() -> void:
 		_side.remove_child(b)
 		tree_view.add_child(b)
 	_build_picker()
+	_build_element_picker()
 
 
 func _plate(id: String, callback: Callable) -> Button:
@@ -232,6 +242,132 @@ func _build_picker() -> void:
 	board.add_child(_picker_close)
 
 
+## The element picker: a board over the tab with one plate per element (colour swatch + name: shape + text, not hue
+## only) and Close. Tap = pick for the node named in the title.
+func _build_element_picker() -> void:
+	_element = Control.new()
+	_element.name = "ElementPicker"
+	_element.visible = false
+	_element.mouse_filter = Control.MOUSE_FILTER_STOP
+	_element.draw.connect(func() -> void: _element.draw_rect(Rect2(-_element.position, get_viewport_rect().size), CardTokens.BUILD_SHADE))
+	add_child(_element)
+	var board := Control.new()
+	board.name = "Board"
+	board.mouse_filter = Control.MOUSE_FILTER_STOP
+	_element.add_child(board)
+	_element_title = CardTokens.label("", CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, 1.0, 0, "display")
+	_element_title.clip_text = true
+	_element_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	board.add_child(_element_title)
+	_element_hint = CardTokens.label(CardTokens.t("build_pick_element_hint"), CardTokens.FONT_BUILD_SMALL, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_element_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	board.add_child(_element_hint)
+	for el in preload("res://logic/build/vocab.gd").PICKABLE:
+		var b := Button.new()
+		b.name = "Element_" + el
+		b.focus_mode = Control.FOCUS_ALL
+		b.text = CardTokens.t("build_element_" + el)
+		b.pressed.connect(pick_element.bind(el))
+		b.draw.connect(_draw_element_swatch.bind(b, el))
+		board.add_child(b)
+		_element_buttons[el] = b
+	_element_close = Button.new()
+	_element_close.name = "ElementClose"
+	_element_close.focus_mode = Control.FOCUS_ALL
+	_element_close.text = CardTokens.t("build_close")
+	_element_close.pressed.connect(close_element_picker)
+	board.add_child(_element_close)
+
+
+func _draw_element_swatch(b: Button, el: String) -> void:
+	var h := b.size.y * 0.5
+	var c := Vector2(h * 0.9, b.size.y * 0.5)
+	var pts := PackedVector2Array([c + Vector2(0, -h * 0.6), c + Vector2(h * 0.6, 0), c + Vector2(0, h * 0.6), c + Vector2(-h * 0.6, 0)])
+	b.draw_colored_polygon(pts, CardTokens.BUILD_LABEL_OUTLINE)
+	var pts2 := PackedVector2Array([c + Vector2(0, -h * 0.45), c + Vector2(h * 0.45, 0), c + Vector2(0, h * 0.45), c + Vector2(-h * 0.45, 0)])
+	b.draw_colored_polygon(pts2, CardTokens.BUILD_ELEMENT[el])
+
+
+func _layout_element_picker() -> void:
+	if _element == null:
+		return
+	var s := _s
+	var gap := CardTokens.BUILD_GAP * s
+	var tap := CardTokens.BUILD_TAP * s
+	var w := minf(size.x, 760.0 * s)
+	var h := minf(size.y, tap * 4.6 + CardTokens.FONT_BUILD_NAME * 1.4 * s + CardTokens.FONT_BUILD_SMALL * 3.2 * s + gap * 4.0)
+	_element.position = Vector2.ZERO
+	_element.size = size
+	var board: Control = _element.get_node("Board")
+	board.size = Vector2(w, h)
+	board.position = (size - board.size) * 0.5
+	CarvedLook.board(board, s)
+	var frame := CarvedLook.board_frame(s) + gap * 0.5
+	var inner := Rect2(Vector2(frame, frame), board.size - Vector2(frame, frame) * 2.0)
+	var title_h := CardTokens.FONT_BUILD_NAME * 1.4 * s
+	_element_title.position = inner.position
+	_element_title.size = Vector2(inner.size.x, title_h)
+	var hint_h := maxf(CardTokens.FONT_BUILD_SMALL * s, CardTokens.FONT_MIN) * 3.0
+	_element_hint.position = inner.position + Vector2(0.0, title_h)
+	_element_hint.size = Vector2(inner.size.x, hint_h)
+	var y := inner.position.y + title_h + hint_h + gap * 0.5
+	var half := (inner.size.x - gap) * 0.5
+	var i := 0
+	for el in preload("res://logic/build/vocab.gd").PICKABLE:
+		var b: Button = _element_buttons[el]
+		b.position = Vector2(inner.position.x + (i % 2) * (half + gap), y + (i / 2) * (tap + gap * 0.5))
+		b.size = Vector2(half, tap)
+		CarvedLook.plate_button(b, s)
+		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.size), CardTokens.HUB_INK, s)
+		i += 1
+	_element_close.size = Vector2(minf(320.0 * s, inner.size.x * 0.5), tap)
+	_element_close.position = Vector2(inner.position.x + (inner.size.x - _element_close.size.x) * 0.5, inner.end.y - tap)
+	CarvedLook.plate_button(_element_close, s)
+	CardTokens.hub_fit(_element_close, _element_close.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(_element_close.size), CardTokens.HUB_INK, s)
+	CardTokens.hub_text(_element_title, CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, s)
+	CardTokens.hub_text(_element_hint, CardTokens.FONT_BUILD_SMALL, CardTokens.HUB_INK, s, 0, "medium")
+
+
+## Starts the allocation of `node`: every chosen element node on its path asks its element first (nearest first), then
+## the whole path is sent at once. No element node on the path: sent at once.
+func begin_allocate(node: String) -> void:
+	element_queue = CardBuild.element_nodes_on_path(build, card, node)
+	element_picks = {}
+	if element_queue.is_empty():
+		await _send(CardBuild.with_node(build, card, level, node))
+		return
+	_show_element_picker()
+
+
+func _show_element_picker() -> void:
+	var nid := str(element_queue[0])
+	_element_title.text = CardTokens.t("build_pick_element_title") % str(CardBuild.content().data.nodes[nid].get("name", nid))
+	_element.visible = true
+	_layout_element_picker()
+	(_element_buttons["fire"] as Button).grab_focus.call_deferred()
+
+
+## Picks `el` for the element node at the head of the queue; the last pick sends the allocation.
+func pick_element(el: String) -> void:
+	if element_queue.is_empty():
+		return
+	element_picks[str(element_queue.pop_front())] = el
+	if not element_queue.is_empty():
+		_show_element_picker()
+		return
+	_element.visible = false
+	if sel_node != "" and CardBuild.allocate_problem(build, card, level, sel_node).is_empty():
+		await _send(CardBuild.with_node(build, card, level, sel_node, "", element_picks))
+	element_picks = {}
+
+
+func close_element_picker() -> void:
+	element_queue = []
+	element_picks = {}
+	if _element != null:
+		_element.visible = false
+
+
 # ================================================================== API
 ## Shows card `class_id` (the profile's saved build, its level and held weapon).
 func open_card(class_id: String) -> void:
@@ -261,7 +397,7 @@ func refresh() -> void:
 	level = CardProgress.level_of(p.card_deck, card)
 	weapon = CardBuild.weapon_of(p, card)
 	build = CardBuild.of(p.card_deck, card)
-	tree_view.show_build(CardBuild.start_of(card), build["nodes"])
+	tree_view.show_build(CardBuild.start_of(card), build["nodes"], CardBuild.elements_of(build))
 	if sel_skill >= (build["skills"] as Array).size() + 1:
 		sel_skill = -1
 	_refresh_view()
@@ -347,6 +483,7 @@ func layout_in(rect: Rect2, s: float, phone: bool) -> void:
 	_reset.size = corner
 	_layout_skills(main.size)
 	_layout_picker()
+	_layout_element_picker()
 	_layout_preview()
 	_refresh_view()
 
@@ -541,6 +678,9 @@ func _refresh_tree_detail() -> void:
 		for ax in req:
 			rq.append("%s %d" % [str(ax).capitalize(), int(req[ax])])
 		lines.append(CardTokens.t("build_needs_axes") % ", ".join(rq))
+	if CardBuild.is_element_node(sel_node):
+		var picked := str(CardBuild.elements_of(build).get(sel_node, ""))
+		lines.append(CardTokens.t("build_element_chosen") % CardTokens.t("build_element_" + picked) if picked != "" else CardTokens.t("build_element_pick_first"))
 	var taken: bool = (build["nodes"] as Array).has(sel_node)
 	var note := ""
 	var good := false
@@ -593,8 +733,10 @@ static func mod_text(m: Dictionary) -> String:
 				_:
 					t = "%s%s %s" % ["+" if v >= 0.0 else "", str(int(v)) if v == floor(v) else str(v), words]
 	var tags: Array = m.get("tags", [])
+	if stat == "element_bonus":  # Boss 2026-12-09: the ONE element stat; a chosen node's element is the player's pick
+		t = t.replace("element bonus", CardTokens.t("build_element_damage"))
 	if m.has("type"):
-		t += " (%s)" % str(m["type"])
+		t += " (%s)" % (CardTokens.t("build_element_your_pick") if str(m["type"]) == "chosen" else str(m["type"]))
 	if not tags.is_empty():
 		t += " (%s)" % ", ".join(tags)
 	if m.has("kit"):
@@ -739,7 +881,7 @@ func _draw_cell_mark(b: Button) -> void:
 func _on_main() -> void:
 	if view == "tree":
 		if sel_node != "" and CardBuild.allocate_problem(build, card, level, sel_node).is_empty():
-			await _send(CardBuild.with_node(build, card, level, sel_node))
+			await begin_allocate(sel_node)
 	elif sel_skill >= 0 and sel_skill < (build["skills"] as Array).size():
 		open_skill_picker(sel_skill)
 	else:
@@ -1102,9 +1244,11 @@ func _layout_preview() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event.is_action_pressed("ui_cancel") and (preview != null or picker_kind != ""):
+	if event.is_action_pressed("ui_cancel") and (preview != null or picker_kind != "" or (_element != null and _element.visible)):
 		if preview != null:
 			close_preview()
+		elif _element != null and _element.visible:
+			close_element_picker()
 		else:
 			close_picker()
 		get_viewport().set_input_as_handled()

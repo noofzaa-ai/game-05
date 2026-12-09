@@ -1,7 +1,7 @@
 extends SceneTree
 ## Evidence shots for the in-game build screens (build system step 3). Run windowed (not headless):
 ##   godot --path . --script res://tools/shots/build_ui_shots.gd -- <kind> <out.png> [WxH]
-## kind: equipment | tree_out | tree_in | skills | rune_picker | skill_picker | preview. In-memory profile only (never
+## kind: equipment | tree_out | tree_in | skills | rune_picker | skill_picker | preview | element_picker | element_node. In-memory profile only (never
 ## saved): the Sword & Shield card at level 30 with a sample build sent through the real card_build command.
 func _initialize() -> void:
 	call_deferred("run")
@@ -26,7 +26,7 @@ func run() -> void:
 	var b := CardBuild.empty()
 	if kind != "equipment":
 		for n in ["spirit_mending_m2", "spirit_protector_m1", "bastion_spirit_s2", "conn_spirit_slow_ink_1"]:
-			b = CardBuild.with_node(b, "sword_shield", 30, n)
+			b = CardBuild.with_node(b, "sword_shield", 30, n, "fire")
 		b["skills"] = [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}, {"id": "wide_stroke", "tier": 1}]},
 			{"id": "stroke_flurry", "runes": [{"id": "kindle", "tier": 1}]}]
 		if kind == "mismatch":  # a bow skill kept from an earlier weapon: the row is dimmed with the reason (Boss 2026-12-08)
@@ -51,6 +51,23 @@ func run() -> void:
 				tab.show_view("tree")
 				tab.tree_view.fit_all()
 				tab.select_node("spirit_mending_m3")
+			"element_picker":  # Boss 2026-12-09: allocating across a chosen element node asks its element first
+				tab.show_view("tree")
+				var target := ""
+				var ids: Array = CardBuild.content().data.nodes.keys()
+				ids.sort()
+				for id in ids:  # the first node whose path crosses one element node and fits the points
+					if CardBuild.allocate_problem(tab.build, "sword_shield", 30, id).is_empty() and CardBuild.element_nodes_on_path(tab.build, "sword_shield", id).size() == 1 and CardBuild.path_to(tab.build, "sword_shield", id).size() <= 2:
+						target = id
+						break
+				tab.tree_view.focus_on(target, 2.6)
+				tab.select_node(target)
+				tab.begin_allocate(target)
+			"element_node":  # the node shows its picked element (diamond in the element colour + letter, details line)
+				tab.show_view("tree")
+				await tab._send(CardBuild.with_node(tab.build, "sword_shield", 30, "spirit_t3", "storm"))
+				tab.tree_view.focus_on("spirit_t2", 2.6)
+				tab.select_node("spirit_t2")
 			"tree_in":
 				tab.show_view("tree")
 				tab.tree_view.focus_on("start_spirit", 2.4)
