@@ -2,6 +2,10 @@ shader_type spatial;
 // Draw-style prototype (tech-artist 2026-11-13): the ink outline (client/ink_outline.gdshader) as a brush
 // stroke: thicker, and its width swells and thins along the model (world-position noise), so the line looks
 // hand-inked instead of an even technical pen. Same inverted-hull method, same cost per draw.
+// Monsters (2026-12-09, Boss: outlines too dark, "abnormally black" when zooming): ink_tint mixes a darkened copy of
+// the monster's own texture colour (sampled at the hull's UV, the same mesh) into the ink, and a line whose metre
+// width is under min_pixels keeps the min_pixels geometry but loses strength (fades toward the surface colour), so a
+// far-away goblin is not ringed in solid black. Defaults (ink_tint 0, fade_floor 1) = the scenery pen, unchanged.
 render_mode cull_front, unshaded, shadows_disabled;
 
 uniform vec4 ink_color : source_color = vec4(0.10, 0.08, 0.07, 1.0);
@@ -10,6 +14,14 @@ uniform float min_pixels = 0.0;
 uniform float max_pixels = 3.6;
 uniform float wobble = 0.55;      // 0 = even line, 1 = width goes 0..2x
 uniform float wobble_scale = 2.2; // swellings per metre
+uniform float ink_tint = 0.0;     // 0 = pure ink_color, 1 = the surface colour darkened by ink_shade
+uniform float ink_shade = 0.22;
+uniform float fade_floor = 1.0;   // weakest strength of a line thinner than min_pixels (1 = never fades)
+uniform vec4 surface_color : source_color = vec4(1.0, 1.0, 1.0, 1.0); // the mesh material's albedo colour
+uniform bool use_surface_tex = false;
+uniform sampler2D surface_tex : filter_linear_mipmap, repeat_enable; // the mesh's albedo texture (sRGB values)
+
+varying float strength;
 
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -35,10 +47,30 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float swell = 1.0 + wobble * (value_noise(world * wobble_scale) * 2.0 - 1.0);
 	// swell inside the clamp: max_pixels is a true cap at every zoom (mirrors DrawStyle.outline_pixels)
-	float pixels = clamp(width * units_to_view / pixel_size * swell, min_pixels, max_pixels);
+	float raw = width * units_to_view / pixel_size * swell;
+	strength = clamp(raw / max(min_pixels, 0.0001), fade_floor, 1.0);
+	float pixels = clamp(raw, min_pixels, max_pixels);
 	VERTEX += direction * pixels * pixel_size / units_to_view;
 }
 
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((max(c, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec3 to_srgb(vec3 v) {
+	return mix(12.92 * v, 1.055 * pow(max(v, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), v));
+}
+
 void fragment() {
-	ALBEDO = ink_color.rgb;
+	vec3 c = ink_color.rgb;
+	if (ink_tint > 0.0) {
+		// Compatibility hands source_color values and textures over as authored (sRGB, measured 2026-12-09): the mix
+		// is done in linear like the heroes' card_ink_hull.gdshader, so ink_shade darkens the same on both.
+		vec3 authored = surface_color.rgb * (use_surface_tex ? texture(surface_tex, UV).rgb : vec3(1.0));
+		vec3 surface = OUTPUT_IS_SRGB ? to_linear(authored) : authored;
+		vec3 ink = mix(OUTPUT_IS_SRGB ? to_linear(ink_color.rgb) : ink_color.rgb, surface * ink_shade, ink_tint);
+		ink = mix(surface * 0.55, ink, strength); // a weak (far) line fades toward a shade of the monster (still darker than it)
+		c = OUTPUT_IS_SRGB ? to_srgb(ink) : ink;
+	}
+	ALBEDO = c;
 }

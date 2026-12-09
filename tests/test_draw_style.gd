@@ -78,6 +78,7 @@ func run(ctx) -> void:
 	for path in ["res://client/characters/card_ink_hull.gdshader", "res://client/draw_style/ink_world.gdshader", "res://client/draw_style/ink_outline_brush.gdshader"]:
 		var shader := load(path) as Shader
 		ctx.check("%s loads with its uniforms" % path.get_file(), shader != null and not shader.get_shader_uniform_list().is_empty())
+	_soft_ink_checks(ctx)
 
 	# The painted watercolour set (data/ui/draw_style.json): every texture it names exists and is VRAM-compressed
 	# (web size), and every mummy map points at its painted floor GLB.
@@ -113,6 +114,44 @@ func run(ctx) -> void:
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Options.PATH))
 	Options.reload_settings()  # (forget the choices set_value marked during the checks)
+
+
+## Boss 2026-12-09: the fight outlines were "too dark, abnormally black when zooming". Heroes and monsters share one
+## soft ink (warm sepia, tinted with the piece's own colour, fading when the camera is far out), on the same hulls.
+func _soft_ink_checks(ctx) -> void:
+	var ink := DrawStyle.INK_COLOR
+	ctx.check("the battle ink is a warm brown, not near-black (luma %.2f)" % ink.get_luminance(), ink.get_luminance() >= 0.12 and ink.get_luminance() <= 0.3 and ink.r > ink.g and ink.g > ink.b)
+	ctx.check("the ink takes some of the piece's colour, the line stays darker than it", DrawStyle.INK_TINT > 0.0 and DrawStyle.INK_TINT <= 0.5 and DrawStyle.INK_SHADE < 0.5)
+	ctx.check("a far line fades but never vanishes", DrawStyle.INK_FADE_FLOOR > 0.3 and DrawStyle.INK_FADE_FLOOR < 1.0)
+	var hero = preload("res://client/characters/studio05_character_model.gd").new()
+	DrawStyle.dress_hero(hero)
+	ctx.check("a battle hero gets the soft ink (same values as the monsters)", is_equal_approx(hero.ink_tint, DrawStyle.INK_TINT) and is_equal_approx(hero.ink_fade_floor, DrawStyle.INK_FADE_FLOOR) and hero.ink_color == DrawStyle.INK_COLOR and is_equal_approx(hero.ink_shade, DrawStyle.INK_SHADE))
+	hero.free()
+	var card = preload("res://client/characters/studio05_character_model.gd").new()
+	ctx.check("card portraits keep the card ink (no tint, no fade)", card.ink_tint == 0.0 and card.ink_fade_floor == 1.0)
+	card.free()
+	# The monster brush: one material per surface look, tinted with that look's colour/texture.
+	var green := MeshInstance3D.new()
+	green.mesh = BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.4, 0.8, 0.3)
+	green.mesh.surface_set_material(0, material)
+	var brush := DrawStyle.monster_brush(green)
+	ctx.check("a monster's brush line is the soft ink with its own colour", brush.shader == DrawStyle.BRUSH_SHADER
+		and is_equal_approx(float(brush.get_shader_parameter("ink_tint")), DrawStyle.INK_TINT)
+		and is_equal_approx(float(brush.get_shader_parameter("fade_floor")), DrawStyle.INK_FADE_FLOOR)
+		and (brush.get_shader_parameter("surface_color") as Color).is_equal_approx(Color(0.4, 0.8, 0.3))
+		and is_equal_approx(float(brush.get_shader_parameter("max_pixels")), DrawStyle.MONSTER_INK_MAX_PIXELS))
+	var twin := MeshInstance3D.new()
+	twin.mesh = green.mesh
+	ctx.check("monsters of the same look share one brush material", DrawStyle.monster_brush(twin) == brush)
+	ctx.check("a monster without a mesh still gets a brush", DrawStyle.monster_brush(null) is ShaderMaterial)
+	green.free()
+	twin.free()
+	# The card ink shader and the brush both keep the old look when the tint is off (cards, scenery pen).
+	for path in ["res://client/characters/card_ink_hull.gdshader", "res://client/draw_style/ink_outline_brush.gdshader"]:
+		var names := (load(path) as Shader).get_shader_uniform_list().map(func(u): return str(u["name"]))
+		ctx.check("%s has the soft-ink uniforms" % path.get_file(), names.has("ink_tint") and names.has("ink_shade") and names.has("fade_floor"))
 
 
 ## PO 2026-11-15: the slow-device verdict is made once when a battle loads, from a remembered earlier battle (or a

@@ -43,11 +43,25 @@ const MONSTER_OUTLINE_WIDTH := 0.008
 ## at the overview and capped when the camera zooms in on a fighter.
 const HERO_INK_WIDTH := 0.014
 const HERO_INK_MIN_PIXELS := 1.0
-const HERO_INK_MAX_PIXELS := 1.8  ## the brush wobble (+-22%) goes on top: never over ~2.5 px at any zoom (was 4.5: black blobs zoomed in)
+const HERO_INK_MAX_PIXELS := 1.8  ## since 2026-12-09 the brush wobble (+-22%) is inside this cap (it went on top: 2.2 px); 4.5 before 11-16 = black blobs zoomed in
 ## Monsters' brush line: a hard pixel band that includes the swell, so zooming in never thickens it (was 0..3.6 px
 ## before a swell of up to 1.55x: ~0.8 px at the overview, ~5.6 px zoomed in, the fur became a black blob).
 const MONSTER_INK_MIN_PIXELS := 1.0
 const MONSTER_INK_MAX_PIXELS := 2.0
+## Soft brush ink (Boss 2026-12-09: outlines "too dark, abnormally black when zooming"). The old line was a flat
+## near-black (#1c120c heroes, #1a1412 monsters), the darkest thing on screen, and at the overview its 1 px floor is
+## 2-5x its real metre width (hero 0.014 m = 0.6 px at 720p, a goblin's 0.008 m = 0.2-0.4 px), so tiny bodies were
+## ringed in solid dark; zooming in, the same ring turned into a thin hard wire. Now, heroes and monsters alike:
+## - INK_COLOR: a warm sepia-brown ink (sRGB) instead of near-black;
+## - INK_TINT: this share of the piece's own colour darkened by INK_SHADE goes into the line (a goblin gets a deep
+##   olive line, blonde hair a deep umber one), like a brush loaded with the wash;
+## - INK_FADE_FLOOR: under the pixel floor (zoomed out) the line keeps its 1 px geometry but only width/floor of its
+##   strength (never under this), fading toward the piece's colour: the line's weight follows the zoom smoothly.
+## Same hulls, same draws: only the hull's colour changes (one texture read on textured pieces).
+const INK_COLOR := Color(0.21, 0.14, 0.10)
+const INK_TINT := 0.30
+const INK_SHADE := 0.22
+const INK_FADE_FLOOR := 0.65
 const HERO_INK_PHONE_MIN_TRIANGLES := 400  ## phones: no line on pieces smaller than this (weapons, head, hair keep it)
 const PAINT_DATA := "res://data/ui/draw_style.json"  ## per-stage painted ground, paper tile, sky
 const ENV_SATURATION := 0.95  ## the stage keeps its greens and warm browns (0.85 read grey on the goblin camp)
@@ -187,6 +201,10 @@ static func dress_hero(model: Node) -> void:
 	model.ink_line_world = HERO_INK_WIDTH
 	model.ink_min_pixels = HERO_INK_MIN_PIXELS
 	model.ink_max_pixels = HERO_INK_MAX_PIXELS
+	model.ink_tint = INK_TINT
+	model.ink_shade = INK_SHADE
+	model.ink_fade_floor = INK_FADE_FLOOR
+	model.ink_color = INK_COLOR
 	# Every device (tech-artist 2026-11-27, goblin boss wave 50 fps on Windows Chrome): no line on small clothing pieces
 	# (buckles, straps, inner layers under a coat; weapons, head and hair keep it). A desktop hero went 71 -> fewer hulls.
 	model.ink_hull_min_triangles = HERO_INK_PHONE_MIN_TRIANGLES
@@ -462,18 +480,43 @@ static func outline_pixels(width_m: float, pixel_size_m: float, swell: float, mi
 	return clampf(width_m / maxf(pixel_size_m, 0.000001) * swell, min_pixels, max_pixels)
 
 
-static var _brush_monster: ShaderMaterial
+## Monster brush lines, one material per surface look (texture + colour), shared by every monster of that look (a
+## wave of goblins shares one): soft ink tinted with the monster's own colour (INK_TINT, see above).
+static var _brush_monsters: Dictionary = {}
 
 
 static func _rebrush(reference: WeakRef) -> void:
 	var node := reference.get_ref() as MeshInstance3D
 	if node == null:
 		return
-	if _brush_monster == null:
-		_brush_monster = _brush(MONSTER_OUTLINE_WIDTH)
-		_brush_monster.set_shader_parameter("min_pixels", MONSTER_INK_MIN_PIXELS)
-		_brush_monster.set_shader_parameter("max_pixels", MONSTER_INK_MAX_PIXELS)
-	node.material_override = _brush_monster
+	node.material_override = monster_brush(node.get_parent() as MeshInstance3D)
+
+
+## The brush line material for a monster mesh (the InkOutline's parent): its first surface's albedo colour/texture
+## tints the ink. Pure lookup + cache, so tests can check it.
+static func monster_brush(source: MeshInstance3D) -> ShaderMaterial:
+	var albedo := Color.WHITE
+	var texture: Texture2D = null
+	if source != null and source.mesh != null and source.mesh.get_surface_count() > 0:
+		var material := source.mesh.surface_get_material(0) as BaseMaterial3D  # (the file's: the live copy flashes)
+		if material != null:
+			albedo = material.albedo_color
+			texture = material.albedo_texture
+	var key := "%s|%s" % [albedo.to_html(), str(texture.get_rid().get_id()) if texture != null else ""]
+	if not _brush_monsters.has(key):
+		var brush := _brush(MONSTER_OUTLINE_WIDTH)
+		brush.set_shader_parameter("min_pixels", MONSTER_INK_MIN_PIXELS)
+		brush.set_shader_parameter("max_pixels", MONSTER_INK_MAX_PIXELS)
+		brush.set_shader_parameter("ink_color", INK_COLOR)
+		brush.set_shader_parameter("ink_tint", INK_TINT)
+		brush.set_shader_parameter("ink_shade", INK_SHADE)
+		brush.set_shader_parameter("fade_floor", INK_FADE_FLOOR)
+		brush.set_shader_parameter("surface_color", Color(albedo.r, albedo.g, albedo.b, 1.0))
+		brush.set_shader_parameter("use_surface_tex", texture != null)
+		if texture != null:
+			brush.set_shader_parameter("surface_tex", texture)
+		_brush_monsters[key] = brush
+	return _brush_monsters[key]
 
 
 ## Slightly muted colour in the environment's own adjustment (no extra pass).

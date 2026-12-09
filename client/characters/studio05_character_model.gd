@@ -119,6 +119,12 @@ var card_ink_line := 0.0042  ## card: line width as a fraction of the portrait r
 var ink_line_world := 0.0  ## battle: line width in metres (> 0 replaces card_ink_line), kept within the pixel limits below
 var ink_min_pixels := 1.8
 var ink_max_pixels := 1000.0
+## Battle (2026-12-09): how much of the piece's own darkened colour the ink line takes (0 = the card's brown ink)
+## and the weakest strength of a line that would be thinner than ink_min_pixels (1 = never fades). draw_style.dress_hero.
+var ink_tint := 0.0
+var ink_fade_floor := 1.0
+var ink_shade := 0.22  ## battle: how dark the piece colour is inside the tinted ink
+var ink_color := Color(0, 0, 0, 0)  ## battle: the ink colour (sRGB; alpha 0 = the card's #1c120c)
 ## Phones (battle): pieces with fewer triangles than this get no ink line (small plates, gloves, bracers), except the
 ## head, hair, weapons and shield; their outline is mostly covered by the body's. 0 = every piece.
 var ink_hull_min_triangles := 0
@@ -741,6 +747,19 @@ func _add_card_hull(mesh: MeshInstance3D, part: int, rest: bool, has_color: bool
 	ink.set_shader_parameter("has_rest", rest)
 	ink.set_shader_parameter("rest_in_custom", rest_custom)
 	ink.set_shader_parameter("use_vertex_color", has_color)
+	if ink_tint > 0.0:  # battle: the line takes a darkened copy of the piece's own colour (_apply_colors keeps it current)
+		ink.set_shader_parameter("ink_tint", ink_tint)
+		ink.set_shader_parameter("fade_floor", ink_fade_floor)
+		ink.set_shader_parameter("ink_shade", ink_shade)
+		if ink_color.a > 0.0:
+			var ink_lin := ink_color.srgb_to_linear()
+			ink.set_shader_parameter("ink_linear", Vector3(ink_lin.r, ink_lin.g, ink_lin.b))
+		var toon := mesh.get_surface_override_material(0) as ShaderMaterial
+		if toon != null:
+			ink.set_shader_parameter("base_color_linear", toon.get_shader_parameter("base_color_linear"))
+			if toon.get_shader_parameter("use_albedo_tex"):
+				ink.set_shader_parameter("use_albedo_tex", true)
+				ink.set_shader_parameter("albedo_tex", toon.get_shader_parameter("albedo_tex"))
 	hull.material_override = ink
 	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hull.set_meta("studio05_ink", part)
@@ -772,6 +791,13 @@ func _apply_colors() -> void:
 			material.set_shader_parameter("makeup_style", _makeup)
 			material.set_shader_parameter("blink", _blink)
 		material.set_shader_parameter("flash", Vector4(_flash.r, _flash.g, _flash.b, _flash.a))
+	if ink_tint > 0.0:  # (battle ink: each hull follows its piece's colour; the hair loop below sets the hair's)
+		for mesh in _meshes:
+			if is_instance_valid(mesh) and mesh.has_meta("card_hull") and is_instance_valid(mesh.get_meta("card_hull")):
+				var toon := (mesh as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+				var hull_ink := (mesh.get_meta("card_hull") as MeshInstance3D).material_override as ShaderMaterial
+				if toon != null and hull_ink != null:
+					hull_ink.set_shader_parameter("base_color_linear", toon.get_shader_parameter("base_color_linear"))
 	for mesh in _hair_meshes:
 		for hull in mesh.get_children():
 			if hull is MeshInstance3D and hull.material_override is ShaderMaterial:
