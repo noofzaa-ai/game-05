@@ -4,6 +4,7 @@ extends RefCounted
 ## plays replace their old keys inside the budget, every brush compiles in the prewarm, and the brush shader stays NaN-safe.
 
 const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
+const BuildVfx := preload("res://client/vfx/build_skill_vfx.gd")
 const Effects := preload("res://client/effects.gd")
 const VfxLibrary := preload("res://client/vfx/vfx_library.gd")
 const StatusVfx := preload("res://client/status_vfx.gd")
@@ -14,7 +15,7 @@ func run(ctx) -> void:
 	ctx.check("the ink recipe file is valid %s" % [ink.errors], ink.is_valid() and ink.enabled)
 	ctx.check("six element palettes, the Boss-approved main colours", ink.elements.size() == 6
 		and ink.elements["neutral"]["main"].to_html(false) == "6e665c" and ink.elements["fire"]["main"].to_html(false) == "de5626"
-		and ink.elements["frost"]["main"].to_html(false) == "78bce6" and ink.elements["storm"]["main"].to_html(false) == "e6be2a"
+		and ink.elements["frost"]["main"].to_html(false) == "78bce6" and ink.elements["storm"]["main"].to_html(false) == "6b46a8"
 		and ink.elements["blight"]["main"].to_html(false) == "a4c230" and ink.elements["heal"]["main"].to_html(false) == "e07a9e")
 	ctx.check("16 glyphs in the 4 x 4 atlas, every marker has one", ink.glyphs.size() == 16 and ink.markers.size() >= 12)
 	for state in ["burn", "chill", "freeze", "shock", "poison", "bleed", "mark", "broken", "stagger", "hexed", "taunted"]:
@@ -28,7 +29,29 @@ func run(ctx) -> void:
 	var two: Dictionary = ink.compose("frost_lance", "all", {"runes": ["kindle", "ember_ink"]})
 	ctx.check("a projectile recipe composes brush layers (%d)" % plain["layers"].size(), plain["layers"].any(func(l): return str(l.get("type")) == "brush"))
 	ctx.check("Fork makes 3 copies in a fan without new art", int(forked["count"]) == 3 and float(forked["fan"]) > 0.0)
-	ctx.check("Ember Ink re-tints frost to fire and Kindle marks burn (%s, %s)" % [two["element"], two["markers"]], two["element"] == "fire" and "burn" in two["markers"])
+	ctx.check("Ember Ink names the hit fire and Kindle marks burn (%s, %s)" % [two["element"], two["markers"]], two["element"] == "fire" and "burn" in two["markers"])
+	ctx.check("an element rune edges the stroke: frost lance stays indigo with a vermilion edge",
+		(two["body"] as Color).is_equal_approx(ink.elements["frost"]["main"]) and (two["edge"] as Color).is_equal_approx(ink.elements["fire"]["main"]))
+	var reap: Dictionary = ink.compose("wide_reap", "swing")
+	var rad := 0.0
+	for l in reap["layers"]:
+		if str(l.get("type")) == "trail":
+			rad = maxf(rad, float(l.get("radius", 0.0)))
+	ctx.check("wide_reap is one crescent several bodies across (radius %.2f m)" % rad, rad >= 3.2 and rad <= 5.0)
+	var fan: Dictionary = ink.compose("scatter_fan", "hit")
+	var spread := float(fan["fan"]) * float(maxi(int(fan["count"]) - 1, 1))
+	ctx.check("scatter_fan is five shafts across about 50 deg (%d, %.1f)" % [int(fan["count"]), spread], int(fan["count"]) == 5 and spread >= 45.0 and spread <= 60.0)
+	var lance: Dictionary = ink.flight_of("frost_lance", plain)
+	ctx.check("frost_lance is a long thin needle (%.1f x %.2f m)" % [float(lance["length"]), float(lance["width"])], float(lance["length"]) >= 8.0 and float(lance["length"]) <= 12.0 and float(lance["width"]) <= 0.5)
+	var fall: Dictionary = ink.compose("mountain_fall", "hit")
+	var tall := false
+	var stain := false
+	for l in fall["layers"]:
+		if str(l.get("brush", "")) == "pillar" and float(l.get("height", 0.0)) >= 7.0:
+			tall = true
+		if str(l.get("brush", "")) == "splash" and str(l.get("billboard", "")) == "ground" and float(l["size"][1]) >= 7.0:
+			stain = true
+	ctx.check("mountain_fall is a tall ink column plus a wide floor stain", tall and stain)
 	ctx.check("the composed summary names the runes: %s" % two["summary"], "ember_ink" in two["summary"] and "kindle" in two["summary"])
 	ctx.check("runes compose in the fixed order (Shape first)", ink.order_runes(["kindle", "fork", "echo"]) == ["fork", "echo", "kindle"])
 	ctx.check("at most 3 runes compose", ink.order_runes(["fork", "kindle", "echo", "pierce"]).size() == 3)
@@ -96,6 +119,12 @@ func _effects_checks(ctx, ink, lib) -> void:
 		effects._process(0.1)
 	ctx.check("ink effects end and go back to the pool", effects.live_count() == 0)
 	effects.free()
+	var shots := BuildVfx.new()
+	tree.root.add_child(shots)
+	var comet := shots._shot()
+	var mat := comet.material_override as ShaderMaterial
+	ctx.check("a live comet binds ink_tex (the brush shader does not read 'atlas')", mat.get_shader_parameter("ink_tex") == BuildVfx.INK_ATLAS)
+	shots.free()
 
 
 static func _biggest(composed: Dictionary) -> float:

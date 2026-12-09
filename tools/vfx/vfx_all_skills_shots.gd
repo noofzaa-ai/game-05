@@ -38,6 +38,10 @@ func run() -> void:
 	p.size_px = Vector2i(640, 360)
 	root.add_child(p)
 	await process_frame
+	# Let the window finish opening before the first skill's clock starts, or its impact frame is empty.
+	var warm := Time.get_ticks_msec()
+	while (Time.get_ticks_msec() - warm) / 1000.0 < 0.5:
+		await process_frame
 	for id in skills:
 		if not _only.is_empty() and not id in _only.split(","):
 			continue

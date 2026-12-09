@@ -88,6 +88,7 @@ func set_runes(rune_ids: Array) -> void:
 	_composed_cast = _ink.compose(recipe, "windup", {"runes": runes})
 	_composed_hit = _ink.compose(recipe, "hit", {"runes": runes})
 	summary = str(_composed_hit["summary"])
+	_layout()
 	composed.emit(summary)
 	for g in _glyphs:
 		g.visible = false
@@ -125,14 +126,37 @@ func _process(delta: float) -> void:
 			(g.material_override as ShaderMaterial).set_shader_parameter("progress", minf(1.0, _glyph_age / 0.9))
 
 
+func _body_color() -> Color:
+	if _composed_hit.get("body") is Color:
+		return _composed_hit["body"]
+	return _ink.element_color(str(_composed_hit.get("element", "neutral")))
+
+
+func _edge_color(body: Color) -> Color:
+	if _composed_hit.get("edge") is Color:
+		return _composed_hit["edge"]
+	return InkRecipe.light_of(body)
+
+
+## A piercing shot lines the dummies up along the aim. Every other skill keeps the arc of stands.
+func _layout() -> void:
+	if recipe.is_empty() or _dummies.is_empty():
+		return
+	var shape_name := str(_ink.recipes.get(recipe, {}).get("shape", ""))
+	var line := bool(_ink.shapes.get(shape_name, {}).get("line", false))
+	var spots: Array = [Vector3(3.2, 0.0, 0.0), Vector3(5.5, 0.0, 0.0), Vector3(7.6, 0.0, 0.0), Vector3(6.4, 0.0, -1.2), Vector3(6.4, 0.0, 1.2)] if line else DUMMIES
+	for i in _dummies.size():
+		_dummies[i].position = spots[i]
+		_dummies[i].visible = i < dummy_count
+
+
 func _cast() -> void:
 	_clock = 0.0
+	_layout()
 	var place := str(_composed_hit.get("place", "zone"))
 	var facing := Vector2.RIGHT
-	var color: Color = _ink.element_color(str(_composed_hit["element"]))
-	var tint = _ink.recipes[recipe].get("tint")
-	if tint != null:
-		color = Color.html(str(tint)) if str(_composed_hit["element"]) == str(_ink.recipes[recipe].get("element")) else color
+	var color := _body_color()
+	var edge := _edge_color(color)
 	_hero.position = _hero_home
 	var tgt := _dummies[0].position
 	match place:
@@ -164,7 +188,7 @@ func _cast() -> void:
 			_land_at(_hero.position, color, _hero.position + Vector3(0.0, 1.1, 0.0))
 		"shot":
 			_play_cast(color, _hero.position)
-			_shoot(color)
+			_shoot(color, edge)
 			return
 		_:
 			# a ground zone / trap: the sigil draws itself over the wind-up, then the zone lands
@@ -188,29 +212,46 @@ func _play_cast(color: Color, feet: Vector3) -> void:
 		_effects.play_layers(_composed_cast["layers"], Effects.context(tgt + Vector3.UP, tgt, Vector2.RIGHT, color, {"hitbox": tgt, "chest": feet + Vector3(0.0, 1.0, 0.0)}))
 
 
-func _shoot(color: Color) -> void:
-	var flight: Dictionary = _ink.shapes[str(_ink.recipes[recipe]["shape"])].get("flight", {})
-	var wsize := float(_ink.weights.get(str(_composed_hit["weight"]), {}).get("size", 1.0))
-	_comet_size = Vector2(float(flight.get("width", 0.55)), float(flight.get("length", 1.6))) * wsize
+func _shoot(color: Color, edge: Color) -> void:
+	var spec: Dictionary = _ink.flight_of(recipe, _composed_hit)
+	_comet_size = Vector2(float(spec["width"]), float(spec["length"]))
 	_flights.clear()
 	var count := mini(int(_composed_hit["count"]), MAX_SHOTS)
 	var fan := float(_composed_hit["fan"])
 	var from := _hero.position + Vector3(0.6, 1.1, 0.0)
+	var focus: Vector3 = _dummies[0].position + Vector3(0.0, 1.0, 0.0)
+	var base := focus - from
+	base.y = 0.0
+	if base.length() < 0.05:
+		base = Vector3.RIGHT
+	var reach := float(spec["reach"]) if float(spec["reach"]) > 0.0 else base.length()
+	var step := fan if count <= 1 or fan > 0.0 else 8.0
 	for i in count:
-		var target := i % dummy_count if count > 1 else 0
-		var to: Vector3 = _dummies[target].position + Vector3(0.0, 1.0, 0.0)
-		var aim := (to - from).normalized().rotated(Vector3.UP, deg_to_rad((float(i) - float(count - 1) * 0.5) * fan) if target == 0 else 0.0)
-		_launch(i, from, to, target, aim, color, int(_composed_hit.get("hops", 0)), bool(_composed_hit.get("back", false)))
+		var spread := deg_to_rad((float(i) - float(count - 1) * 0.5) * step)
+		var dir := base.normalized().rotated(Vector3.UP, spread)
+		var to := from + dir * reach
+		to.y = focus.y
+		var hops := int(_composed_hit.get("hops", 0)) if i == 0 else 0
+		var back := bool(_composed_hit.get("back", false)) if i == 0 else false
+		_launch(i, from, to, 0 if count == 1 else -1, Vector3.ZERO, color, edge, spec, hops, back)
 	_phase = "flying"
 
 
-func _launch(i: int, from: Vector3, to: Vector3, target: int, aim: Vector3, color: Color, hops: int, back: bool) -> void:
+func _launch(i: int, from: Vector3, to: Vector3, target: int, aim: Vector3, color: Color, edge: Color, spec: Dictionary, hops: int, back: bool) -> void:
 	var shot := _shots[i % MAX_SHOTS]
 	var mat := shot.material_override as ShaderMaterial
 	mat.set_shader_parameter("color", color)
-	mat.set_shader_parameter("accent", InkRecipe.light_of(color))
+	mat.set_shader_parameter("accent", edge)
+	mat.set_shader_parameter("ink", 0.9)
+	mat.set_shader_parameter("hold", 1.0)
+	mat.set_shader_parameter("edge_amount", 0.8)
+	mat.set_shader_parameter("progress", 0.4)
 	shot.visible = true
-	_flights.append({"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim, "hops": hops, "back": back, "color": color})
+	var linger := float(spec.get("linger", 0.0))
+	_flights.append({
+		"node": shot, "from": from, "to": to, "t": 0.0, "len": from.distance_to(to), "target": target, "aim": aim,
+		"hops": hops, "back": back, "color": color, "linger": linger, "linger_full": linger, "landed": false,
+	})
 
 
 func _later(seconds: float, f: Callable) -> void:
@@ -229,40 +270,67 @@ func _land_at(feet: Vector3, color: Color, at = null) -> void:
 func _fly(delta: float) -> void:
 	var done := true
 	for f in _flights:
-		if not f["node"].visible:
+		var node: MeshInstance3D = f["node"]
+		if not node.visible:
 			continue
 		f["t"] = float(f["t"]) + delta * FLIGHT_SPEED / maxf(0.5, float(f["len"]))
 		var t := minf(1.0, float(f["t"]))
-		var bend: Vector3 = f["aim"] * float(f["len"]) * t
-		var straight: Vector3 = (f["from"] as Vector3).lerp(f["to"], t)
-		var pos: Vector3 = ((f["from"] as Vector3) + bend).lerp(straight, t)
-		var node: MeshInstance3D = f["node"]
-		var dir := (pos - node.position)
-		node.position = pos
-		if dir.length() > 0.001:
-			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled_local(Vector3(_comet_size.x, _comet_size.y, 1.0))
-			node.position = pos - dir.normalized() * _comet_size.y * 0.4  # (the quad centre sits behind the loaded head)
+		var from: Vector3 = f["from"]
+		var to: Vector3 = f["to"]
+		var bend: Vector3 = (f["aim"] as Vector3) * float(f["len"]) * t
+		var straight: Vector3 = from.lerp(to, t)
+		var pos: Vector3 = (from + bend).lerp(straight, t)
+		var along := to - from
+		if along.length() > 0.001:
+			node.basis = Basis(Quaternion(Vector3.UP, along.normalized())).scaled_local(Vector3(_comet_size.x, _comet_size.y, 1.0))
+			node.position = pos - along.normalized() * _comet_size.y * 0.4  # (the quad centre sits behind the loaded head)
+		else:
+			node.position = pos
+		var mat := node.material_override as ShaderMaterial
+		mat.set_shader_parameter("progress", lerpf(0.4, 0.85, t))
+		mat.set_shader_parameter("hold", 1.0)
 		if t >= 1.0:
-			node.visible = false
-			var tg := int(f["target"])
-			if tg >= 0:
-				_land(tg, f["color"])
-			var next := (tg + 1) % dummy_count
-			if int(f["hops"]) > 0 and dummy_count > 1 and tg >= 0:
-				# Chain / skip: the same shot jumps on to the next dummy
-				f["hops"] = int(f["hops"]) - 1
-				_restart(f, f["to"], _dummies[next].position + Vector3(0.0, 1.0, 0.0), next)
-				done = false
-			elif bool(f["back"]):
-				# Boomerang: back to the hero, hitting nothing new
-				f["back"] = false
-				_restart(f, f["to"], _hero.position + Vector3(0.6, 1.1, 0.0), -1)
+			if not bool(f.get("landed", false)):
+				f["landed"] = true
+				_arrive(f)
+			if bool(f.get("landed", false)):
+				f["linger"] = float(f.get("linger", 0.0)) - delta
+				if float(f["linger"]) > 0.0:
+					done = false
+				else:
+					node.visible = false
+			else:
 				done = false
 		else:
 			done = false
 	if done:
 		_phase = "landed"
 		_clock = 0.0
+
+
+## The needle stays planted for `linger` seconds. A chain or a return flight leaves again instead of drying here.
+func _arrive(f: Dictionary) -> void:
+	var at: Vector3 = f["to"]
+	var feet := Vector3(at.x, 0.0, at.z)
+	var along: Vector3 = at - (f["from"] as Vector3)
+	var facing := Vector2(along.x, along.z)
+	if facing.length() < 0.01:
+		facing = Vector2.RIGHT
+	_effects.play_layers(_composed_hit["layers"], Effects.context(at, feet, facing.normalized(), f["color"], {"hitbox": feet}))
+	var tg := int(f["target"])
+	if tg >= 0:
+		_mark(tg)
+	var next := (tg + 1) % dummy_count
+	if int(f["hops"]) > 0 and dummy_count > 1 and tg >= 0:
+		f["hops"] = int(f["hops"]) - 1
+		f["landed"] = false
+		f["linger"] = float(f.get("linger_full", 0.0))
+		_restart(f, at, _dummies[next].position + Vector3(0.0, 1.0, 0.0), next)
+	elif bool(f["back"]):
+		f["back"] = false
+		f["landed"] = false
+		f["linger"] = float(f.get("linger_full", 0.0))
+		_restart(f, at, _hero.position + Vector3(0.6, 1.1, 0.0), -1)
 
 
 func _restart(f: Dictionary, from: Vector3, to: Vector3, target: int) -> void:

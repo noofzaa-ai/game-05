@@ -46,12 +46,16 @@ func _bodies() -> Dictionary:
 	return bodies_of.call() if bodies_of.is_valid() else {}
 
 
-func _color_for(composed: Dictionary, skill: String) -> Color:
-	var color: Color = ink.element_color(str(composed.get("element", "neutral")))
-	var rec: Dictionary = ink.recipes.get(skill, {})
-	if rec.get("tint") != null and str(composed.get("element", "")) == str(rec.get("element", "")):
-		color = Color.html(str(rec["tint"]))
-	return color
+func _color_for(composed: Dictionary, _skill: String) -> Color:
+	if composed.get("body") is Color:
+		return composed["body"]
+	return ink.element_color(str(composed.get("element", "neutral")))
+
+
+func _edge_for(composed: Dictionary, body: Color) -> Color:
+	if composed.get("edge") is Color:
+		return composed["edge"]
+	return InkRecipe.light_of(body)
 
 
 func _cast(e: Dictionary) -> void:
@@ -92,13 +96,19 @@ func _cast(e: Dictionary) -> void:
 			effects.play_layers(wind["layers"], Effects.context(tpos + Vector3.UP, tpos, facing, color, {"hitbox": tpos, "chest": caster + Vector3.UP}))
 			var count := mini(maxi(int(hit.get("count", 1)), int(e.get("count", 1))), MAX_SHOTS)
 			var fan := float(hit.get("fan", 0.0))
+			var spec: Dictionary = ink.flight_of(skill, hit)
 			var from := caster + Vector3(0, 1.1, 0)
+			var base := tpos - caster
+			base.y = 0.0
+			if base.length() < 0.05:
+				base = Vector3(facing.x, 0.0, facing.y)
+			var reach := float(spec["reach"]) if float(spec["reach"]) > 0.0 else base.length()
 			for i in count:
-				var spread := deg_to_rad((float(i) - float(count - 1) * 0.5) * maxf(fan, 8.0 if count > 1 else 0.0))
-				var dir := (tpos - caster)
-				dir.y = 0.0
-				var to := caster + dir.rotated(Vector3.UP, spread) + Vector3(0, 1.0, 0)
-				_launch(from, to, color, hit)
+				var step := fan if count <= 1 or fan > 0.0 else 8.0
+				var spread := deg_to_rad((float(i) - float(count - 1) * 0.5) * step)
+				var dir := base.normalized().rotated(Vector3.UP, spread)
+				var to := caster + dir * reach + Vector3(0, 1.0, 0)
+				_launch(from, to, color, _edge_for(hit, color), hit, spec)
 		_:
 			# ground zone / trap / area: the sigil at the aim point, then the zone lands after its telegraph beat
 			effects.play_layers(wind["layers"], Effects.context(aim + Vector3.UP, aim, facing, color, {"hitbox": aim, "chest": caster + Vector3.UP}))
@@ -123,15 +133,24 @@ func _later(seconds: float, f: Callable) -> void:
 		get_tree().create_timer(seconds).timeout.connect(f)
 
 
-func _launch(from: Vector3, to: Vector3, color: Color, hit: Dictionary) -> void:
+func _launch(from: Vector3, to: Vector3, color: Color, edge: Color, hit: Dictionary, spec: Dictionary) -> void:
 	var node := _shot()
 	if node == null:
 		return
 	var mat := node.material_override as ShaderMaterial
 	mat.set_shader_parameter("color", color)
-	mat.set_shader_parameter("accent", InkRecipe.light_of(color))
+	mat.set_shader_parameter("accent", edge)
+	mat.set_shader_parameter("ink", 0.9)
+	mat.set_shader_parameter("hold", 1.0)
+	mat.set_shader_parameter("edge_amount", 0.8)
+	mat.set_shader_parameter("progress", 0.4)
 	node.visible = true
-	_flights.append({"node": node, "from": from, "to": to, "t": 0.0, "len": maxf(0.5, from.distance_to(to)), "color": color, "hit": hit})
+	var linger := float(spec.get("linger", 0.0))
+	_flights.append({
+		"node": node, "from": from, "to": to, "t": 0.0, "len": maxf(0.5, from.distance_to(to)),
+		"color": color, "hit": hit, "width": float(spec["width"]), "length": float(spec["length"]),
+		"linger": linger, "linger_full": linger, "landed": false,
+	})
 
 
 func _shot() -> MeshInstance3D:
@@ -148,9 +167,12 @@ func _shot() -> MeshInstance3D:
 	mat.shader = BRUSH_SHADER
 	mat.set_shader_parameter("brush", 5.0)  # comet
 	mat.set_shader_parameter("billboard", 3.0)  # axis
-	mat.set_shader_parameter("progress", 0.5)
+	mat.set_shader_parameter("progress", 0.4)
+	mat.set_shader_parameter("hold", 1.0)
+	mat.set_shader_parameter("ink", 0.9)
+	mat.set_shader_parameter("edge_amount", 0.8)
 	if INK_ATLAS != null:
-		mat.set_shader_parameter("atlas", INK_ATLAS)
+		mat.set_shader_parameter("ink_tex", INK_ATLAS)
 	node.material_override = mat
 	node.visible = false
 	add_child(node)
@@ -161,19 +183,36 @@ func _shot() -> MeshInstance3D:
 func _process(delta: float) -> void:
 	var keep: Array = []
 	for f in _flights:
+		var node: MeshInstance3D = f["node"]
+		if not node.visible:
+			continue
 		f["t"] = float(f["t"]) + delta * FLIGHT_SPEED / float(f["len"])
 		var t := minf(1.0, float(f["t"]))
-		var node: MeshInstance3D = f["node"]
 		var pos: Vector3 = (f["from"] as Vector3).lerp(f["to"], t)
 		var dir: Vector3 = (f["to"] as Vector3) - (f["from"] as Vector3)
-		node.position = pos
+		var length := float(f["length"])
 		if dir.length() > 0.001:
-			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled_local(Vector3(0.55, 1.6, 1.0))
+			node.basis = Basis(Quaternion(Vector3.UP, dir.normalized())).scaled_local(Vector3(float(f["width"]), length, 1.0))
+			node.position = pos - dir.normalized() * length * 0.4
+		else:
+			node.position = pos
+		var mat := node.material_override as ShaderMaterial
+		mat.set_shader_parameter("progress", lerpf(0.4, 0.85, t))
+		mat.set_shader_parameter("hold", 1.0)
 		if t >= 1.0:
-			node.visible = false
-			var at: Vector3 = f["to"]
-			var feet := Vector3(at.x, 0.0, at.z)
-			effects.play_layers(f["hit"]["layers"], Effects.context(at, feet, Vector2.RIGHT, f["color"], {"hitbox": feet}))
+			if not bool(f.get("landed", false)):
+				f["landed"] = true
+				var at: Vector3 = f["to"]
+				var feet := Vector3(at.x, 0.0, at.z)
+				var facing := Vector2(dir.x, dir.z)
+				if facing.length() < 0.01:
+					facing = Vector2.RIGHT
+				effects.play_layers(f["hit"]["layers"], Effects.context(at, feet, facing.normalized(), f["color"], {"hitbox": feet}))
+			f["linger"] = float(f.get("linger", 0.0)) - delta
+			if float(f["linger"]) > 0.0:
+				keep.append(f)
+			else:
+				node.visible = false
 		else:
 			keep.append(f)
 	_flights = keep

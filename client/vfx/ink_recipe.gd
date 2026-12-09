@@ -243,7 +243,8 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 		return out
 	var rec: Dictionary = recipes[recipe_name]
 	var shape: Dictionary = shapes.get(str(rec["shape"]), {})
-	var element := str(opts.get("element", rec.get("element", "neutral")))
+	var base_element := str(rec.get("element", "neutral"))
+	var element := str(opts.get("element", base_element))
 	var weight := str(opts.get("weight", rec.get("weight", "basic")))
 	var scale := float(rec.get("scale", 1.0))
 	out["count"] = int(rec.get("count", 1))
@@ -286,8 +287,13 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	var w: Dictionary = weights.get(weight, {"size": 1.0, "ink": 0.6, "shake": 0.0, "punch": 0.0, "hold": 0, "max_layers": 6, "phone_max_layers": 4})
 	var beats: Dictionary = shape.get("beats", {})
 	var tint = rec.get("tint")
-	var colors := _tones(element, tint)
+	# The skill keeps its own pigment. An element rune only edges the stroke (accent), it does not repaint the shape.
+	var colors := _tones(base_element, tint)
+	if element != base_element and element != "ctx" and elements.has(element):
+		colors["light"] = elements[element]["main"]
 	colors["twin"] = element_color(TWIN_OF.get(element, "fire"))  # (Twin Hue: the next element round the wheel)
+	out["body"] = colors["main"]
+	out["edge"] = colors["light"]
 	# Beat start times (seconds) from the first beat; the impact holds longer on heavier tiers.
 	var starts := {}
 	var t := 0.0
@@ -324,9 +330,12 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	for layer in source:
 		var is_trail := str(layer.get("type", "")) == "trail"
 		var beat := str(layer.get("beat", "impact"))
-		if part == "swing" and not is_trail:
+		var land_line := is_trail and bool(layer.get("hit", false))
+		if part == "swing" and (not is_trail or land_line):
 			continue
-		if part == "hit" and (is_trail or not beat in ["impact", "payload", "fade"]):
+		if part == "hit" and is_trail and not land_line:
+			continue
+		if part == "hit" and not beat in ["impact", "payload", "fade"]:
 			continue
 		if part in ["windup", "release"] and beat != "anticipation":
 			continue
@@ -377,6 +386,21 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	out["layers"] = kept
 	out["summary"] = summary(recipe_name, runes, out)
 	return out
+
+
+## Visual flight of a shot: width and length in metres (weight already applied), linger seconds, reach metres (0 = fly to the target).
+func flight_of(recipe_name: String, composed: Dictionary) -> Dictionary:
+	var rec: Dictionary = recipes.get(recipe_name, {})
+	var shape: Dictionary = shapes.get(str(rec.get("shape", "")), {})
+	var flight: Dictionary = shape.get("flight", {})
+	var wsize := float(weights.get(str(composed.get("weight", rec.get("weight", "basic"))), {}).get("size", 1.0))
+	return {
+		"width": float(flight.get("width", 0.55)) * wsize,
+		"length": float(flight.get("length", 1.6)) * wsize,
+		"linger": float(flight.get("linger", 0.0)),
+		"reach": float(flight.get("reach", 0.0)),
+		"line": bool(shape.get("line", false)),
+	}
 
 
 func _tones(element: String, tint) -> Dictionary:
@@ -455,7 +479,7 @@ func summary(recipe_name: String, runes: Array, out: Dictionary) -> String:
 	for rune in runes:
 		var m: Dictionary = modifiers[rune]
 		var bits: Array[String] = []
-		if m.has("element"): bits.append("tints %s" % m["element"])
+		if m.has("element"): bits.append("edges %s" % m["element"])
 		if m.has("marker"): bits.append("marks %s" % m["marker"])
 		if m.has("add"): bits.append("+%d stroke" % (m["add"] as Array).size())
 		if m.has("ring2"): bits.append("second ring")

@@ -36,6 +36,7 @@ uniform float hold = 0.0;       // 1 = a looping marker / held zone: no end-of-l
 uniform float clock = -1.0;     // >= 0: the shader's time (the skill preview steps its own clock so a moment replays exactly,
                                 // in Godot and in the web Game Studio); < 0 = TIME (the game)
 uniform float drawn = 1.0;      // (kept for the shared pooled-material setup in client/effects.gd; the brush is always ink)
+uniform float edge_amount = 0.0; // 0 = charcoal pen rim; >0 mixes `accent` into that rim (a rune edge, still mix-blended)
 
 varying float v_len;
 
@@ -74,13 +75,14 @@ vec2 rot(vec2 p, float a) {
 // Paint a density field: cover where d > t, a dark rim along the threshold band, grain-varied wash inside.
 // Returns (rgb, alpha) in .rgb / .a.
 vec4 paint(float d, float t, float g, vec3 body, float hi) {
-	float band = 0.05;
+	float band = 0.05 + 0.14 * clamp(edge_amount, 0.0, 1.0);
 	float cover = smoothstep(t, t + 0.035, d);
 	if (cover <= 0.0) {
 		return vec4(0.0);
 	}
 	float rim = cover * (1.0 - smoothstep(t + 0.035, t + 0.035 + band * 2.2, d));
 	vec3 pen = mix(body * 0.3, ink_color.rgb, 0.6);
+	pen = mix(pen, accent.rgb, clamp(edge_amount, 0.0, 1.0));
 	vec3 col = body * (0.86 + 0.26 * g);                    // wash: pigment pools unevenly on the paper
 	col = mix(col, accent.rgb, clamp(hi, 0.0, 1.0));         // the loaded / hot part
 	col = mix(col, pen, rim * ink);
@@ -170,7 +172,7 @@ void fragment() {
 		o = paint(d, 0.2 + (1.0 - hold) * smoothstep(0.85, 1.0, pr) * 0.8, flick, color.rgb, head);
 	} else if (brush == 6) {  // pillar: a vertical stroke rising from the ground
 		float u = 1.0 - uv.y;  // 0 at the ground
-		float rise = ease_out(pr / 0.3);
+		float rise = ease_out(pr / 0.12);
 		float d = texture(ink_tex, vec2(clamp(u / max(rise, 0.05), 0.0, 1.0) * 0.95 + 0.02, p.x * 0.5 + 0.5)).g * step(u, rise);
 		float glint = smoothstep(0.7, 1.0, d) * (1.0 - smoothstep(0.0, 0.5, pr));
 		o = paint(d, threshold(1.0, 0.16, g), g, color.rgb, glint * 0.8 + smoothstep(0.85, 1.0, 1.0 - u) * 0.0);

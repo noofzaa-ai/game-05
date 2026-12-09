@@ -142,7 +142,7 @@ function compose(id, rs) {
     markers: [...(rec.markers || [])], extra: [], ring2: null, echo: null, trigger: false, place: shape.place || "zone", pulses: shape.pulses || [1, 0], lines: [] };
   for (const r of orderRunes(rs)) {
     const m = R.modifiers[r]; const bits = [];
-    if (m.element) { c.element = m.element; bits.push(`เปลี่ยนเป็นธาตุ${EL_TH[m.element]}`); }
+    if (m.element) { c.element = m.element; bits.push(`ขอบเป็นธาตุ${EL_TH[m.element]}`); }
     if (m.marker && !c.markers.includes(m.marker)) { c.markers.push(m.marker); bits.push(`ติดสถานะ ${m.marker}`); }
     if (m.scale && m.scale !== 1) { c.scale *= m.scale; bits.push(`ขนาด ×${m.scale}`); }
     if (m.count) { c.count = Math.max(c.count, m.count); c.fan = m.fan || 0; bits.push(`แตก ${m.count} ลูก`); }
@@ -155,10 +155,14 @@ function compose(id, rs) {
     if (m.weight_up) { const o = ["basic", "skill", "ult", "boss"]; c.weight = o[Math.min(o.indexOf(c.weight) + 1, 3)]; bits.push("หนักขึ้นหนึ่งขั้น"); }
     c.lines.push(`${(PLAN.runes[r] || {}).name || r}: ${bits.join(", ") || "-"}`);
   }
+  // The skill keeps its pigment. An element rune only edges the stroke.
+  const bodyEl = (c.element !== rec.element && R.elements[rec.element]) ? rec.element : c.element;
   const own = rec.tint && c.element === rec.element;
-  const main = own ? rec.tint : R.elements[c.element].main;
-  c.tones = { main, light: own ? "#" + light(main).getHexString() : R.elements[c.element].light,
-    dark: own ? "#" + dark(main).getHexString() : R.elements[c.element].dark, twin: R.elements[TWIN_OF[c.element] || "fire"].main };
+  const main = own ? rec.tint : R.elements[bodyEl].main;
+  const edge = (c.element !== bodyEl && R.elements[c.element]) ? R.elements[c.element].main
+    : (own ? "#" + light(main).getHexString() : R.elements[bodyEl].light);
+  c.tones = { main, light: edge, dark: own ? "#" + dark(main).getHexString() : R.elements[bodyEl].dark,
+    twin: R.elements[TWIN_OF[c.element] || "fire"].main };
   return c;
 }
 const colorOf = (name, c) => c.tones[name] || R.palette[name] || (R.elements[name] || {}).main || (String(name).startsWith("#") ? name : c.tones.main);
@@ -167,7 +171,7 @@ let speed = 1, playing = true, t = 0;
 const live = [];
 function clearLive() { for (const o of live) { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); } live.length = 0; }
 function spawn(brush, tone, pos, size, seconds, delay, opts = {}) {
-  const mesh = makeQuad(brush, { main: tone, light: "#" + light(tone).getHexString() }, opts);
+  const mesh = makeQuad(brush, { main: tone, light: opts.accent || ("#" + light(tone).getHexString()) }, opts);
   mesh.position.copy(pos);
   mesh.scale.setScalar(size);
   mesh.visible = false;
@@ -193,7 +197,7 @@ function hitAt(c, shape, feet, chest, delay, k = 1) {
     if (ground) at.y = 0.03 + Math.random() * 0.01; else at.z += 0.35;
     const size = (Array.isArray(L.size) ? L.size[1] : avg(L.size)) * s;
     const d = delay + Math.max(0, st[L.beat || "impact"] - st.impact) + (L.after || 0) + extra;
-    spawn(L.brush, colorOf(L.color || "main", c), at, size, L.seconds, d, { face: ground ? "ground" : "camera", ink: L.ink, opacity });
+    spawn(L.brush, colorOf(L.color || "main", c), at, size, L.seconds, d, { face: ground ? "ground" : "camera", ink: L.ink, opacity, accent: c.tones.light });
     return { L, at, size, d };
   };
   const placed = layers.map((L) => put(L, 0, L.opacity ?? 1));
@@ -217,7 +221,7 @@ function telegraph(c, shape, centre) {
 function comet(c, from, to, start) {
   const shape = R.shapes[R.recipes[skillId].shape], s = R.weights[c.weight].size;
   const flight = 0.18 + from.distanceTo(to) / 11;
-  const m = spawn("comet", c.tones.main, from, 1, flight, start);
+  const m = spawn("comet", c.tones.main, from, 1, flight, start, { accent: c.tones.light });
   m.userData = { from: from.clone(), to: to.clone(), len: ((shape.flight || {}).length || 1.6) * s, wid: ((shape.flight || {}).width || 0.55) * s };
   return start + flight;
 }
