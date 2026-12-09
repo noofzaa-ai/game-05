@@ -6,6 +6,8 @@ extends SceneTree
 ##       slash  = Gravestroke (greatsword), Wide Reap (a melee arc slash)
 ##       lance  = Inkwright (magic), Frost Lance (one needle)
 ##       fan    = Swiftquill (longbow), Scatter Fan (five shafts)
+##       ebb    = Gravestroke, Ebb Cut. tidal = Gravestroke, Tidal Sweep.
+##       spark  = Inkwright, Chain Spark. snare / orb / rally = Inkwright, those skills.
 ## In-memory profile only (never saved). Starts the Goblin Base wave journey with one card and saves a PNG every
 ## `every_frames` frames once the first cast of the case's skill has been seen (frames: how many PNGs).
 const CASES := {
@@ -14,6 +16,12 @@ const CASES := {
 	"slash": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "wide_reap", "runes": []}]}, "skill": "wide_reap"},
 	"lance": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "frost_lance", "runes": []}]}, "skill": "frost_lance"},
 	"fan": {"card": "longbow", "build": {"nodes": [], "skills": [{"id": "scatter_fan", "runes": []}]}, "skill": "scatter_fan"},
+	"ebb": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "ebb_cut", "runes": []}]}, "skill": "ebb_cut"},
+	"tidal": {"card": "greatsword", "build": {"nodes": [], "skills": [{"id": "tidal_sweep", "runes": []}]}, "skill": "tidal_sweep"},
+	"spark": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "chain_spark", "runes": []}]}, "skill": "chain_spark"},
+	"snare": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "snare_seal", "runes": []}]}, "skill": "snare_seal"},
+	"orb": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "ink_orb", "runes": []}]}, "skill": "ink_orb"},
+	"rally": {"card": "magic", "build": {"nodes": [], "skills": [{"id": "rallying_cry", "runes": []}]}, "skill": "rallying_cry"},
 }
 
 

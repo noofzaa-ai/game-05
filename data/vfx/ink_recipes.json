@@ -245,9 +245,90 @@
 			"layers": [
 				{"beat": "impact", "at": "feet", "brush": "pillar", "billboard": "y", "size": [1.7, 2.3], "height": 7.5, "seconds": 1.2, "color": "ink", "ink": 1.0, "brushy": 1},
 				{"beat": "impact", "at": "feet", "brush": "pillar", "billboard": "y", "size": [0.48, 0.72], "height": 6.6, "seconds": 1.15, "color": "main", "ink": 0.4, "brushy": 1},
-				{"beat": "impact", "at": "feet", "brush": "splash", "billboard": "ground", "size": [3.2, 6.4], "seconds": 1.15, "color": "dark", "ink": 0.85, "opacity": 0.86, "brushy": 1},
+				{"beat": "impact", "at": "feet", "brush": "splash", "billboard": "ground", "size": [1.15, 2.2], "seconds": 1.15, "color": "dark", "ink": 0.85, "opacity": 0.86, "brushy": 1},
 				{"beat": "payload", "at": "feet", "type": "burst", "style": "chunk", "count": 10, "speed": 3.4, "spread": 80, "dir": "ring", "lift": 8, "gravity": 14, "drag": 1.6, "size": 0.09, "streak": 0.02, "seconds": 0.55, "color": "ink"},
 				{"beat": "impact", "type": "shake", "strength": 0.06, "seconds": 0.16}
+			]
+		},
+		"ink_shard": {
+			"place": "shot",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.16, "fade": 0.26},
+			"flight": {"brush": "comet", "length": 2.2, "width": 0.42, "color": "main", "linger": 0.18, "brushy": 1},
+			"layers": [
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "camera", "size": [0.38, 0.82], "seconds": 0.32, "color": "main", "ink": 0.9, "pull": true, "brushy": 1},
+				{"beat": "payload", "at": "target", "type": "burst", "style": "chunk", "count": 5, "speed": 3.0, "spread": 65, "dir": "forward", "lift": 18, "gravity": 12, "drag": 1.5, "size": 0.06, "seconds": 0.32, "color": "dark"}
+			]
+		},
+		"ink_ebb": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.14, "fade": 0.22},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "arc", "radius": 1.35, "width": 0.4, "from": 72, "to": -48, "rise": [1.15, 0.72], "tilt": 8, "seconds": 0.32, "sweep": 0.4, "tail": 0.7, "color": "main", "ink": 0.95, "brushy": 1},
+				{"beat": "payload", "at": "target", "brush": "splash", "billboard": "camera", "size": [0.35, 0.78], "seconds": 0.36, "color": "frost", "ink": 0.85, "pull": true, "brushy": 1},
+				{"beat": "payload", "at": "target", "type": "burst", "style": "streak", "count": 5, "speed": 3.4, "spread": 40, "dir": "forward", "lift": 12, "gravity": 8, "drag": 2.0, "size": 0.04, "streak": 0.04, "seconds": 0.28, "color": "frost"}
+			]
+		},
+		"ink_anvil": {
+			"place": "caster",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.2, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.0, 4.8], "seconds": 0.42, "color": "main", "ink": 0.9},
+				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [1.8, 8.0], "seconds": 0.46, "color": "#3a3446", "ink": 1.0, "after": 0.1},
+				{"beat": "payload", "at": "feet", "type": "burst", "style": "streak", "count": 10, "speed": 6.5, "spread": 8, "dir": "ring", "lift": 6, "gravity": 4, "drag": 2.2, "size": 0.04, "streak": 0.06, "seconds": 0.32, "color": "storm", "after": 0.1},
+				{"beat": "impact", "type": "shake", "strength": 0.04, "seconds": 0.14}
+			]
+		},
+		"ink_peal": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.12, "fade": 0.28},
+			"layers": [
+				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [0.9, 1.25], "seconds": 0.34, "color": "main", "ink": 0.95, "pull": true},
+				{"beat": "payload", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.55, 3.2], "seconds": 0.45, "color": "#3a3446", "ink": 1.0, "after": 0.28},
+				{"beat": "payload", "at": "target", "type": "burst", "style": "streak", "count": 7, "speed": 4.2, "spread": 40, "dir": "up", "gravity": 8, "drag": 1.6, "size": 0.04, "streak": 0.05, "seconds": 0.32, "color": "storm", "after": 0.28}
+			]
+		},
+		"ink_nick": {
+			"place": "dash",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.05, "payload": 0.12, "fade": 0.2},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.26, "from": 0.3, "to": -1.7, "rise": [0.85, 0.5], "seconds": 0.28, "sweep": 0.35, "tail": 0.75, "color": "main", "ink": 0.95, "brushy": 1},
+				{"beat": "impact", "at": "target", "brush": "cut", "billboard": "camera", "size": [0.5, 0.72], "seconds": 0.28, "color": "main", "ink": 0.9, "pull": true},
+				{"beat": "payload", "at": "target", "brush": "splash", "billboard": "camera", "size": [0.26, 0.52], "seconds": 0.32, "color": "blight", "ink": 0.8, "pull": true, "brushy": 1}
+			]
+		},
+		"ink_snare": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 0.4, "impact": 0.05, "payload": 0.18, "fade": 0.24},
+			"telegraph": {"brush": "sigil", "color": "dark"},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 4.0], "seconds": 0.4, "color": "main", "ink": 0.95},
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.4, 2.5], "seconds": 0.34, "color": "frost", "ink": 0.9, "after": 0.06}
+			]
+		},
+		"ink_heavy_line": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.06, "payload": 0.18, "fade": 0.45},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.2, "from": 0.2, "to": 14.0, "rise": [0.9, 0.5], "seconds": 0.72, "sweep": 0.28, "tail": 0.85, "color": "main", "ink": 0.95, "brushy": 1, "taper": "lift"},
+				{"beat": "impact", "at": "target", "brush": "splash", "billboard": "ground", "size": [0.32, 0.65], "seconds": 0.4, "color": "dark", "ink": 0.9, "opacity": 0.9, "brushy": 1}
+			]
+		},
+		"ink_fork": {
+			"place": "melee",
+			"beats": {"anticipation": 0.0, "telegraph": 0.0, "impact": 0.04, "payload": 0.1, "fade": 0.2},
+			"layers": [
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.2, "from": 0.25, "to": 8.6, "rise": [1.15, 0.85], "yaw": 0, "seconds": 0.36, "sweep": 0.22, "tail": 0.55, "color": "dark", "ink": 1.0, "brushy": 1},
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.14, "from": 3.4, "to": 7.2, "rise": [1.05, 0.72], "yaw": 24, "seconds": 0.32, "sweep": 0.18, "tail": 0.5, "color": "dark", "ink": 1.0, "brushy": 1},
+				{"beat": "impact", "type": "trail", "shape": "thrust", "width": 0.14, "from": 3.8, "to": 7.6, "rise": [1.0, 0.7], "yaw": -20, "seconds": 0.32, "sweep": 0.18, "tail": 0.5, "color": "main", "ink": 0.95, "brushy": 1}
+			]
+		},
+		"ink_seal": {
+			"place": "zone",
+			"beats": {"anticipation": 0.0, "telegraph": 1.2, "impact": 0.06, "payload": 0.14, "fade": 0.2},
+			"telegraph": {"brush": "sigil", "color": "dark"},
+			"layers": [
+				{"beat": "impact", "at": "feet", "brush": "enso", "billboard": "ground", "size": [0.7, 4.0], "seconds": 0.32, "color": "#3a3446", "ink": 1.0},
+				{"beat": "impact", "at": "feet", "type": "burst", "style": "streak", "count": 8, "speed": 5.2, "spread": 28, "dir": "up", "gravity": 9, "drag": 1.5, "size": 0.032, "streak": 0.05, "seconds": 0.26, "color": "main"}
 			]
 		}
 	},
@@ -334,16 +415,16 @@
 		"hail_well": {"shape": "ground_zone", "element": "frost", "weight": "skill", "markers": ["chill"]},
 		"cinder_field": {"shape": "ground_zone", "element": "fire", "weight": "skill", "markers": ["burn"]},
 		"crater_drop": {"shape": "leap", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
-		"thunder_seal": {"shape": "ground_zone", "element": "storm", "weight": "skill", "markers": ["shock"]},
+		"thunder_seal": {"shape": "ink_seal", "element": "storm", "weight": "skill", "markers": ["shock"]},
 		"wide_reap": {"shape": "wide_sweep", "element": "neutral", "weight": "skill"},
 		"clean_stroke": {"shape": "slash", "element": "neutral", "weight": "skill", "markers": ["mark"]},
 		"stroke_flurry": {"shape": "slash", "element": "neutral", "weight": "skill"},
 		"rising_stroke": {"shape": "nova", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
-		"ebb_cut": {"shape": "slash", "element": "frost", "weight": "skill", "markers": ["freeze"]},
+		"ebb_cut": {"shape": "ink_ebb", "element": "neutral", "weight": "skill", "markers": ["freeze"]},
 		"drawn_line": {"shape": "thrust", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
 		"rending_cut": {"shape": "slash", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
 		"riposte": {"shape": "thrust", "element": "neutral", "weight": "skill", "markers": ["broken"]},
-		"tidal_sweep": {"shape": "nova", "element": "frost", "weight": "skill"},
+		"tidal_sweep": {"shape": "nova", "element": "neutral", "weight": "skill"},
 		"dash_cut": {"shape": "dash", "element": "neutral", "weight": "skill"},
 		"mountain_fall": {"shape": "ink_column", "element": "neutral", "weight": "ult", "markers": ["broken"]},
 		"ink_cyclone": {"shape": "channel", "element": "neutral", "weight": "skill", "markers": ["bleed"]},
@@ -352,31 +433,31 @@
 		"bulwark_charge": {"shape": "dash", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"]},
 		"holding_stance": {"shape": "warcry", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
 		"skipping_shield": {"shape": "projectile", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["stagger"], "hops": 2},
-		"venom_nick": {"shape": "thrust", "element": "blight", "weight": "skill", "markers": ["poison"]},
+		"venom_nick": {"shape": "ink_nick", "element": "neutral", "weight": "skill", "markers": ["poison"]},
 		"vein_needle": {"shape": "thrust", "element": "neutral", "weight": "skill"},
 		"long_thrust": {"shape": "thrust", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
 		"vaulting_spear": {"shape": "leap", "element": "neutral", "weight": "skill"},
-		"anvil_toll": {"shape": "nova", "element": "storm", "weight": "skill", "markers": ["shock"]},
-		"sundering_peal": {"shape": "thrust", "element": "storm", "weight": "skill", "markers": ["broken"]},
+		"anvil_toll": {"shape": "ink_anvil", "element": "neutral", "weight": "skill", "markers": ["shock"]},
+		"sundering_peal": {"shape": "ink_peal", "element": "neutral", "weight": "skill", "markers": ["broken"]},
 		"scatter_fan": {"shape": "ink_fan", "element": "neutral", "weight": "skill", "markers": ["bleed"], "count": 5, "fan": 12.5},
 		"quill_rain": {"shape": "ground_zone", "element": "neutral", "weight": "skill"},
 		"snap_shot": {"shape": "projectile", "element": "neutral", "weight": "skill"},
-		"heavy_draw": {"shape": "projectile", "element": "neutral", "weight": "skill", "markers": ["stagger"], "scale": 1.3},
-		"chain_spark": {"shape": "projectile", "element": "storm", "weight": "skill", "markers": ["shock"], "hops": 2},
+		"heavy_draw": {"shape": "ink_heavy_line", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
+		"chain_spark": {"shape": "ink_fork", "element": "storm", "weight": "skill", "markers": ["shock"], "hops": 2},
 		"rot_bloom": {"shape": "area", "element": "blight", "weight": "skill", "markers": ["poison"]},
-		"withering_word": {"shape": "area", "element": "neutral", "weight": "skill", "tint": "#8c50aa", "markers": ["hexed"]},
-		"ink_orb": {"shape": "ground_zone", "element": "neutral", "weight": "skill", "tint": "#5050b4"},
+		"withering_word": {"shape": "area", "element": "blight", "weight": "skill", "markers": ["hexed"]},
+		"ink_orb": {"shape": "ground_zone", "element": "neutral", "weight": "skill"},
 		"sumi_burst": {"shape": "nova", "element": "neutral", "weight": "skill", "markers": ["stagger"]},
-		"shatter_word": {"shape": "projectile", "element": "neutral", "weight": "skill"},
+		"shatter_word": {"shape": "ink_shard", "element": "frost", "weight": "skill"},
 		"mending_ink": {"shape": "ally_aura", "element": "heal", "weight": "skill"},
 		"ink_veil": {"shape": "ally_aura", "element": "neutral", "weight": "skill", "tint": "#b0783a"},
-		"rallying_cry": {"shape": "warcry", "element": "fire", "weight": "skill"},
+		"rallying_cry": {"shape": "warcry", "element": "heal", "weight": "skill"},
 		"lantern_ground": {"shape": "ground_zone", "element": "heal", "weight": "skill"},
 		"taunting_gong": {"shape": "warcry", "element": "neutral", "weight": "skill", "tint": "#b0783a", "markers": ["taunted"]},
 		"binding_thread": {"shape": "ally_aura", "element": "heal", "weight": "skill"},
 		"ink_step": {"shape": "dash", "element": "neutral", "weight": "skill"},
 		"brushwind_leap": {"shape": "leap", "element": "neutral", "weight": "skill"},
-		"snare_seal": {"shape": "trap", "element": "frost", "weight": "skill", "markers": ["chill"]},
+		"snare_seal": {"shape": "ink_snare", "element": "neutral", "weight": "skill", "markers": ["chill"]},
 		"spark_mine": {"shape": "trap", "element": "storm", "weight": "skill", "markers": ["shock"]}
 	},
 

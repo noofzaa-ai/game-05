@@ -62,9 +62,9 @@ func run(ctx) -> void:
 	for l in fall["layers"]:
 		if str(l.get("brush", "")) == "pillar" and float(l.get("height", 0.0)) >= 7.0:
 			tall = true
-		if str(l.get("brush", "")) == "splash" and str(l.get("billboard", "")) == "ground" and float(l["size"][1]) >= 7.0:
+		if str(l.get("brush", "")) == "splash" and str(l.get("billboard", "")) == "ground" and float(l["size"][1]) >= 1.6 and float(l["size"][1]) <= 4.0:
 			stain = true
-	ctx.check("mountain_fall is a tall ink column plus a wide floor stain", tall and stain)
+	ctx.check("mountain_fall is a tall ink column plus a body-scale floor stain", tall and stain)
 	ctx.check("the composed summary names the runes: %s" % two["summary"], "ember_ink" in two["summary"] and "kindle" in two["summary"])
 	ctx.check("runes compose in the fixed order (Shape first)", ink.order_runes(["kindle", "fork", "echo"]) == ["fork", "echo", "kindle"])
 	ctx.check("at most 3 runes compose", ink.order_runes(["fork", "kindle", "echo", "pierce"]).size() == 3)
