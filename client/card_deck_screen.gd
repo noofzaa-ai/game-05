@@ -167,6 +167,7 @@ class CardView extends Control:
 	var _front: CardFrame  ## plate, badge, number slot (above the character)
 	var _emblem: Panel
 	var _emblem_label: Label
+	var _emblem_mark: TextureRect
 	var _sticker: Panel
 	var _sticker_label: Label
 	var _ribbon: Panel
@@ -222,6 +223,11 @@ class CardView extends Control:
 		_emblem_label = CardTokens.label("", CardTokens.FONT_CARD_NAME, CardTokens.TEXT_LIGHT, 1.0)
 		_emblem_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_emblem.add_child(_emblem_label)
+		_emblem_mark = TextureRect.new()  # the card's brush mark (Boss 2026-12-09); the letters only when it is missing
+		_emblem_mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_emblem_mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_emblem_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_emblem.add_child(_emblem_mark)
 		_sticker = _new_panel()
 		_sticker_label = CardTokens.label("", CardTokens.FONT_STICKER, CardTokens.TEXT_LIGHT, 1.0)
 		_sticker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -312,6 +318,8 @@ class CardView extends Control:
 		CardTokens.panel(_emblem, CardTokens.clear_style())
 		CardTokens.panel(_sticker, CardTokens.clear_style())
 		_emblem_label.text = str(pal["emblem"])
+		_emblem_mark.texture = HubLook.class_emblem(id)  # the whole medallion: the bare dark mark is lost on the dark badge
+		_emblem_label.visible = _emblem_mark.texture == null and _emblem_label.visible
 		_ribbon_label.text = CardTokens.class_name_of(id)
 		portrait.set_class(id)
 		portrait.set_look(look)
@@ -368,7 +376,10 @@ class CardView extends Control:
 		_emblem.size = badge.size
 		_emblem_label.size = badge.size
 		_emblem_label.position = Vector2(0.0, badge.size.y * 0.04)
-		_emblem_label.visible = not compact or u >= CardTokens.CARD_EMBLEM_TEXT_MIN_UNIT
+		_emblem_label.visible = _emblem_mark.texture == null and (not compact or u >= CardTokens.CARD_EMBLEM_TEXT_MIN_UNIT)
+		var mark := badge.size * CardTokens.CARD_MARK_IN_BADGE
+		_emblem_mark.size = mark
+		_emblem_mark.position = (badge.size - mark) * 0.5
 		CardTokens.style_text(_emblem_label, CardTokens.FONT_CARD_NAME, CardTokens.TEXT_LIGHT, u)
 		var slot := CardFrame.number_rect(w, u)
 		_sticker.position = slot.position
@@ -1160,8 +1171,8 @@ class TraySlot extends Button:
 		if id.is_empty():
 			return
 		var e := d * CardTokens.HUB_TRAY_ICON
-		var icon := CardTokens.carved(CardTokens.CARVED_ICON_PREFIX + id)
-		_emblem.texture = icon if icon != null else HubLook.class_emblem(id)
+		var icon := HubLook.card_mark(id)  # the card's brush mark, never a weapon (classless, Boss 2026-12-09)
+		_emblem.texture = icon if icon != null else CardTokens.carved(CardTokens.CARVED_ICON_PREFIX + id)
 		_emblem.size = Vector2(e, e)
 		_emblem.position = Vector2((d - e) * 0.5, (d - e) * 0.5)
 

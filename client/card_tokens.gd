@@ -1754,20 +1754,22 @@ const SQUAD_HUD_STA_LOW := 0.15  ## under this share the strip warns (the old HU
 const SQUAD_HUD_STA_EMPTY := Color("F0453A")  ## warning fill (InkUi.STAMINA_BLINK family)
 const SQUAD_HUD_STA_EMPTY_BACK := Color("7A1C14")  ## warning back: the strip reads red even when the fill is a sliver
 const SQUAD_HUD_STA_BLINK_HZ := 3.0  ## warning blinks per second (steady red with reduced motion)
-## --- Per-card fight unit (Boss 2026-12-09 "UI per card, small skill frames around the card's circle"): each squad
-## card is a round class medallion with its name/HP plate on the right and one small skill frame per equipped build
-## skill on an arc around the medallion's upper-left side (client/squad_panel.gd + client/squad_skill_orbit.gd).
-const SQUAD_UNIT_MEDAL := 76.0  ## the card's circle (class emblem medallion)
-const SQUAD_UNIT_PLATE := Vector2(226.0, 66.0)  ## name + HP + stamina plate; its left end tucked under the circle
-const SQUAD_UNIT_PLATE_DROP := 8.0  ## the plate's middle sits this far below the circle's centre
-const SQUAD_UNIT_GAP := 18.0  ## between two units (desktop, centred pair)
-const SQUAD_UNIT_COMPACT_H := 560  ## windows shorter than this (real px) are phones: units go to the bottom corners
+## --- Per-card fight unit (Boss 2026-12-09 "UI per card, small skill frames around the card's circle"; v2 same day:
+## card emblems, ink HP bar, centred mirrored pair [ plate (emblem) ][ (emblem) plate ]). Each unit is the card's round
+## emblem with its name / HP / stamina plate on its outer side and one small skill frame per equipped build skill on a
+## flat arc from the circle's top outward over its own plate (client/squad_panel.gd + client/squad_skill_orbit.gd).
+const SQUAD_UNIT_MEDAL := 76.0  ## the card's circle (card emblem medallion)
+const SQUAD_UNIT_PLATE := Vector2(226.0, 74.0)  ## name + HP + stamina plate; its inner end tucked under the circle
+const SQUAD_UNIT_PLATE_DROP := 6.0  ## the plate's middle sits this far below the circle's centre (frames above it)
+const SQUAD_UNIT_GAP := 6.0  ## between the two emblems of the centred pair (and between units of a longer row)
+const SQUAD_UNIT_COMPACT_H := 560  ## windows shorter than this (real px) are phones
 const SQUAD_UNIT_K_MAX := 1.5  ## how far a unit may grow on a small screen
 const SQUAD_SKILL_MIN_PX := 26.0  ## a skill frame is never under this many real window px (phone 844x390)
 const SQUAD_SKILL_FRAME := 34.0  ## one skill frame (square, icon inside)
-const SQUAD_SKILL_ORBIT_GAP := 3.0  ## circle edge to the frames
-const SQUAD_SKILL_ARC_MID := 232.5  ## degrees (screen, 270 = up): the middle of the frame arc (upper left)
-const SQUAD_SKILL_ARC_STEP := 45.0  ## degrees between frames (4 frames: 165..300)
+const SQUAD_SKILL_ORBIT_GAP := 3.0  ## circle top to the first frame
+const SQUAD_SKILL_ARC_START := 264.0  ## degrees (screen, 270 = up): the first frame, over the circle's top, a little inward
+const SQUAD_SKILL_ARC_RX_K := 3.2  ## the arc is this many times wider than tall (it runs out over the plate)
+const SQUAD_SKILL_SPACING := 3.0  ## between two frames along the arc
 const SQUAD_SKILL_ARC_W := 3.0  ## the thin ink orbit line behind the frames
 const SQUAD_SKILL_EDGE_W := 2.0
 const SQUAD_SKILL_READY_W := 3.0  ## a ready frame has a thicker brass edge (shape, not colour only)
@@ -1785,8 +1787,18 @@ const SQUAD_SKILL_WIPE := Color(0.051, 0.035, 0.024, 0.7)  ## the cooldown clock
 const SQUAD_SKILL_USED := Color("F0E2C4")  ## the "just used" ring (cream ink, no glow)
 const SQUAD_SKILL_TRIGGER := Color("F0E2C4")  ## the trigger skill's diamond mark (shape tells it apart)
 const SQUAD_SKILL_NUMBER := Color("F0E2C4")
-## The class emblem medallion on each card frame (card_frame_<class>.png, 640x960): its region in art px.
+## The class emblem medallion on each OLD card frame (card_frame_<class>.png, 640x960): its region in art px. Not
+## shown any more (a weapon; the cards use the card emblems below).
 const CARD_FRAME_EMBLEM := Rect2(496.0, 14.0, 118.0, 118.0)
+## Card emblems (Boss 2026-12-09, Set B brush marks cut from art_source/card_emblems/emblems_sheet_b.png by
+## tools/ui/cut_card_emblems.py): <card>.png the whole medallion (192 px), <card>_mark.png the mark alone (160 px).
+const CARD_EMBLEM_DIR := "res://art/ui/card_emblems/"
+const CARD_EMBLEM_MARK_SUFFIX := "_mark"
+const CARD_EMBLEM_IDS: Array[String] = ["gravestroke", "inkwright", "vowkeeper", "swiftquill"]
+const CARD_MARK_IN_BADGE := 0.86  ## the card medallion's box, of the card badge (CardView, the card editor)
+const SQUAD_HP_INK := Color(0.09, 0.06, 0.04, 0.92)  ## the HP bar's dry-brush body (the monsters' ink bar, fighter_view)
+const SQUAD_HP_BRUSH := "bar_brush"  ## art/ui/ink_popups/bar_brush.png: body and fill of the ink HP bar
+const SQUAD_HP_BODY_GROW := Vector2(6.0, 3.0)  ## the ink body reaches this far past the fill (as the monster bar)
 ## Battle HUD trip panel and banners (client/hud.gd, auto-battle look).
 const HUD_TRIP_PAD := Vector2(14.0, 6.0)
 const HUD_TRIP_H := 38.0

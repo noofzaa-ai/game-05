@@ -1,6 +1,7 @@
 extends Control
 ## The small skill frames around one squad card's circle in a fight (Boss 2026-12-09): one frame per equipped build
-## skill, on an arc around the medallion (client/squad_panel.gd places it). Display only: every number comes from
+## skill on a flat arc that starts over the top of the card's circle and runs outward over its own name plate
+## (`flip` = the arc runs right, for the right-hand unit of the centred pair; client/squad_panel.gd places it). Display only: every number comes from
 ## Fighter.skill_view["build"] (logic/build/live_fight.gd _publish: slots [{skill, left, trigger, energy}]).
 ## States, each told by shape as well as tone (colour-blind safe, no glow):
 ##  ready    bright icon, thick brass edge
@@ -18,7 +19,8 @@ var slots: Array = []
 var alive := true
 var reduced_motion := false
 var center := Vector2.ZERO  ## the circle's centre, local
-var orbit := 0.0  ## frame centres' distance from the circle's centre
+var orbit := 0.0  ## the arc's height above the circle's centre (its width is SQUAD_SKILL_ARC_RX_K times this)
+var flip := false  ## the arc runs to the right (mirrored)
 var frame := CardTokens.SQUAD_SKILL_FRAME
 var k := 1.0  ## unit scale (phone units are bigger)
 static var _icons := {}
@@ -57,14 +59,49 @@ static func seconds_text(left: float) -> String:
 	return str(ceili(left - 0.001)) if left >= 1.0 else ""
 
 
-## Frame centres for `n` frames around `c` (radius `r`), on the arc centred at SQUAD_SKILL_ARC_MID.
-static func centers(n: int, c: Vector2, r: float) -> Array[Vector2]:
+## A point of the arc at `deg` (screen degrees, 270 = straight up), mirrored when `mirror`.
+static func arc_point(c: Vector2, ry: float, deg: float, mirror: bool) -> Vector2:
+	var a := deg_to_rad(deg)
+	var p := Vector2(cos(a) * ry * CardTokens.SQUAD_SKILL_ARC_RX_K, sin(a) * ry)
+	return c + (Vector2(-p.x, p.y) if mirror else p)
+
+
+## Frame centres for `n` frames: the first at SQUAD_SKILL_ARC_START (over the circle's top, a little inward), then
+## outward (to the right; mirrored = to the left) along the flat arc, `spacing` px apart (arc length).
+static func centers(n: int, c: Vector2, ry: float, spacing: float, mirror: bool = false) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var step := CardTokens.SQUAD_SKILL_ARC_STEP if n <= 4 else 180.0 / float(n - 1)
-	for i in n:
-		var a := deg_to_rad(CardTokens.SQUAD_SKILL_ARC_MID + (float(i) - float(n - 1) * 0.5) * step)
-		out.append(c + Vector2(cos(a), sin(a)) * r)
+	if n <= 0:
+		return out
+	var deg := CardTokens.SQUAD_SKILL_ARC_START
+	var prev := arc_point(c, ry, deg, mirror)
+	out.append(prev)
+	var run := 0.0
+	while out.size() < n and deg < 360.0:
+		deg += 0.5
+		var p := arc_point(c, ry, deg, mirror)
+		run += p.distance_to(prev)
+		prev = p
+		if run >= spacing:
+			out.append(p)
+			run = 0.0
 	return out
+
+
+## The arc angle (degrees) where frame `n - 1` sits (for the ink line behind the frames).
+static func end_angle(n: int, ry: float, spacing: float) -> float:
+	var deg := CardTokens.SQUAD_SKILL_ARC_START
+	var prev := arc_point(Vector2.ZERO, ry, deg, false)
+	var run := 0.0
+	var placed := 1
+	while placed < n and deg < 360.0:
+		deg += 0.5
+		var p := arc_point(Vector2.ZERO, ry, deg, false)
+		run += p.distance_to(prev)
+		prev = p
+		if run >= spacing:
+			placed += 1
+			run = 0.0
+	return deg
 
 
 ## Takes this tick's skill_view slots. A new skill list rebuilds the frames; otherwise the totals and the "used"
@@ -112,11 +149,16 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if slots.is_empty():
 		return
-	var points := centers(slots.size(), center, orbit)
-	var step := deg_to_rad(CardTokens.SQUAD_SKILL_ARC_STEP if slots.size() <= 4 else 180.0 / float(slots.size() - 1))
-	var mid := deg_to_rad(CardTokens.SQUAD_SKILL_ARC_MID)
-	var half := float(slots.size() - 1) * 0.5 * step + step * 0.45
-	draw_arc(center, orbit, mid - half, mid + half, 40, CardTokens.SQUAD_SKILL_ORBIT, CardTokens.SQUAD_SKILL_ARC_W * k, true)
+	var spacing := frame + CardTokens.SQUAD_SKILL_SPACING * k
+	var points := centers(slots.size(), center, orbit, spacing, flip)
+	var line := PackedVector2Array()
+	var stop := end_angle(slots.size(), orbit, spacing) + 8.0
+	var deg := CardTokens.SQUAD_SKILL_ARC_START - 6.0
+	while deg <= stop:
+		line.append(arc_point(center, orbit, deg, flip))
+		deg += 3.0
+	if line.size() >= 2:
+		draw_polyline(line, CardTokens.SQUAD_SKILL_ORBIT, CardTokens.SQUAD_SKILL_ARC_W * k, true)
 	var font := CardTokens.display_font()
 	var px := maxi(int(round(CardTokens.FONT_SQUAD_SKILL_CD * k)), 8)
 	for i in slots.size():

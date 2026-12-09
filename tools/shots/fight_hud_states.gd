@@ -51,6 +51,8 @@ func run() -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/states_down_%dx%d.png" % [out, size.x, size.y])
+	for id in [1, 2]:
+		print("UNIT ", id, " ", panel.unit_rect(id), " plate ", panel.card_rect(id))
 	print("STATES saved k=", panel.unit_scale(), " vis=", panel.get_viewport().get_visible_rect().size, " win=", root.size, " final=", root.get_final_transform())
 	quit()
 

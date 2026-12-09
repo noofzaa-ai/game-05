@@ -13,6 +13,7 @@ const Orbit := preload("res://client/squad_skill_orbit.gd")
 
 func run(ctx) -> void:
 	_rules(ctx)
+	_emblems(ctx)
 	await _panel(ctx)
 	await _layout(ctx, Vector2i(1280, 720), Vector2(1280, 720))
 	await _layout(ctx, Vector2i(844, 390), Vector2(1558, 720))
@@ -44,11 +45,30 @@ func _rules(ctx) -> void:
 		Orbit.state_of(_slot("a", 0.0, true, 0.4), true) == "charging" and Orbit.state_of(_slot("a", 0.0, true, 1.0), true) == "ready")
 	ctx.check("state: a fallen card's skills are locked", Orbit.state_of(_slot("a", 0.0), false) == "locked")
 	ctx.check("seconds: whole seconds rounded up, none under 1 s", Orbit.seconds_text(2.3) == "3" and Orbit.seconds_text(1.0) == "1" and Orbit.seconds_text(0.6) == "")
-	var c := Orbit.centers(4, Vector2(100, 100), 50.0)
-	ctx.check("4 frame centres sit on the orbit, none in the lower right (where the plate is)",
-		c.size() == 4 and c.all(func(p): return is_equal_approx(p.distance_to(Vector2(100, 100)), 50.0) and not (p.x > 101.0 and p.y > 99.0)))
+	var c := Orbit.centers(4, Vector2(100, 100), 50.0, 37.0)
+	var m := Orbit.centers(4, Vector2(100, 100), 50.0, 37.0, true)
+	var steps_ok := true
+	for i in 3:
+		steps_ok = steps_ok and c[i + 1].distance_to(c[i]) >= 34.0 and c[i + 1].x > c[i].x
+	ctx.check("4 frames run outward on a flat arc above the circle, never overlapping", c.size() == 4 and steps_ok and c.all(func(p): return p.y < 100.0 - 25.0))
+	ctx.check("the mirrored arc runs the other way", m.size() == 4 and range(4).all(func(i): return is_equal_approx(m[i].x - 100.0, 100.0 - c[i].x) and is_equal_approx(m[i].y, c[i].y)))
 	ctx.check("every build skill has an icon (art/ui/build_icons/skills)", ["wide_reap", "clean_stroke", "ember_bolt", "frost_lance", "tracer_shot", "scatter_fan", "rending_cut"].all(func(s): return Orbit.icon_of(s) != null))
 	ctx.check("frames are >= 26 real px on the 844x390 phone", CardTokens.SQUAD_SKILL_FRAME * CardTokens.SQUAD_UNIT_K_MAX * 390.0 / 720.0 >= CardTokens.SQUAD_SKILL_MIN_PX)
+
+
+## Card emblems (Boss 2026-12-09, Set B): by card id, never a weapon; class ids map to their card.
+func _emblems(ctx) -> void:
+	var HubLook = preload("res://client/hub_look.gd")
+	var pairs := {"greatsword": "gravestroke", "magic": "inkwright", "sword_shield": "vowkeeper", "longbow": "swiftquill"}
+	for cls in pairs:
+		var card: String = pairs[cls]
+		ctx.check("emblem: %s -> %s" % [cls, card], HubLook.card_of(cls) == card and HubLook.card_of(card) == card)
+		var t: Texture2D = HubLook.class_emblem(cls)
+		var m: Texture2D = HubLook.card_mark(card)
+		ctx.check("emblem: %s has its medallion and mark art" % card, t != null and m != null
+			and t.resource_path == CardTokens.CARD_EMBLEM_DIR + card + ".png" and m.resource_path == CardTokens.CARD_EMBLEM_DIR + card + "_mark.png")
+		ctx.check("emblem: %s art is small (<= 256 px, alpha)" % card, t != null and t.get_width() <= 256 and t.get_image().detect_alpha() != Image.ALPHA_NONE)
+	ctx.check("emblem: an unknown card has none", HubLook.class_emblem("nope") == null)
 
 
 func _panel(ctx) -> void:
@@ -118,21 +138,41 @@ func _layout(ctx, window: Vector2i, logical: Vector2) -> void:
 	var u2: Rect2 = panel.unit_rect(2)
 	ctx.check("%s: both units on screen" % tag, screen.encloses(u1) and screen.encloses(u2))
 	ctx.check("%s: the units do not overlap" % tag, not u1.intersects(u2))
-	ctx.check("%s: two cards sit in the two bottom corners (centre clear)" % tag, u1.end.x < logical.x * 0.35 and u2.position.x > logical.x * 0.65)
-	# Phone units are scaled up (frames >= 26 real px), so they reach a little higher, in the corners only.
+	# Boss 2026-12-09 v2: centred mirrored pair [ plate (emblem) ][ (emblem) plate ], the emblems side by side.
+	var e1: Rect2 = (panel._cards[1]["emblem"] as Control).get_global_rect()
+	var e2: Rect2 = (panel._cards[2]["emblem"] as Control).get_global_rect()
+	var p1: Rect2 = panel.card_rect(1)
+	var p2: Rect2 = panel.card_rect(2)
+	ctx.check("%s: the two emblems sit side by side at the centre" % tag, e1.end.x <= logical.x * 0.5 + 0.5 and e2.position.x >= logical.x * 0.5 - 0.5
+		and e2.position.x - e1.end.x <= CardTokens.SQUAD_UNIT_GAP + 1.0 and absf(e1.get_center().y - e2.get_center().y) < 0.5)
+	ctx.check("%s: left plate extends left, right plate extends right" % tag, p1.position.x < e1.position.x and p2.end.x > e2.end.x)
+	ctx.check("%s: the pair is centred" % tag, absf((u1.position.x + u2.end.x) * 0.5 - logical.x * 0.5) < 1.0)
+	var o2 = panel.orbit_of(2)
+	var f1: Array = Orbit.centers(4, panel.orbit_of(1).center, panel.orbit_of(1).orbit, panel.orbit_of(1).frame + CardTokens.SQUAD_SKILL_SPACING * panel.orbit_of(1).k, true)
+	var f2: Array = Orbit.centers(4, o2.center, o2.orbit, o2.frame + CardTokens.SQUAD_SKILL_SPACING * o2.k, false)
+	var gap_ok: bool = (u1.position.x + f1[0].x + panel.orbit_of(1).frame * 0.5) < (u2.position.x + f2[0].x - o2.frame * 0.5)
+	ctx.check("%s: the two units' skill frames do not collide between the emblems" % tag, gap_ok)
+	# Phone units are scaled up (frames >= 26 real px), so they reach a little higher.
 	var band := 0.8 if window.y >= CardTokens.SQUAD_UNIT_COMPACT_H else 0.74
 	ctx.check("%s: units stay in the bottom %d%% (tops %.0f / %.0f)" % [tag, roundi((1.0 - band) * 100.0), u1.position.y, u2.position.y], u1.position.y >= logical.y * band and u2.position.y >= logical.y * band)
 	var real := float(window.y) / logical.y
 	var frame: float = panel.orbit_of(1).frame * real
 	ctx.check("%s: a skill frame is >= %d real px (%.1f)" % [tag, int(CardTokens.SQUAD_SKILL_MIN_PX), frame], frame >= CardTokens.SQUAD_SKILL_MIN_PX - 0.5)
 	var o = panel.orbit_of(1)
-	var pts: Array = Orbit.centers(4, o.center, o.orbit)
+	var pts: Array = Orbit.centers(4, o.center, o.orbit, o.frame + CardTokens.SQUAD_SKILL_SPACING * o.k, o.flip)
 	var plate: Rect2 = panel.card_rect(1)
 	var clear := true
 	for p in pts:
 		var r := Rect2(u1.position + p - Vector2(o.frame, o.frame) * 0.5, Vector2(o.frame, o.frame))
 		clear = clear and u1.grow(1.0).encloses(r) and not r.intersects(plate.grow(-2.0))
 	ctx.check("%s: the 4 frames stay inside the unit and off the name/HP plate" % tag, clear)
+	var emblem_ok := true
+	for i in 2:
+		var tex = (panel._cards[i + 1]["emblem"] as TextureRect).texture
+		emblem_ok = emblem_ok and tex != null and tex.resource_path.begins_with(CardTokens.CARD_EMBLEM_DIR)
+	ctx.check("%s: the circles show the card emblems (no weapon)" % tag, emblem_ok)
+	ctx.check("%s: the HP bar is the monsters' ink brush (body + brush fill)" % tag, panel._cards[1].has("hp_body") and (panel._cards[1]["hp_fill"] is TextureRect)
+		and (panel._cards[1]["hp_fill"] as TextureRect).texture == preload("res://client/ink_popups.gd").tex(CardTokens.SQUAD_HP_BRUSH))
 	panel.queue_free()
 	holder.queue_free()
 	await ctx.process_frame

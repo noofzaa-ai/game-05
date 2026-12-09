@@ -108,15 +108,31 @@ static func parchment(s: float, radius: float = CardTokens.HUB_RADIUS * 0.5) -> 
 	return CardTokens.flat(CardTokens.HUB_PAPER, CardTokens.HUB_PAPER_EDGE, CardTokens.HUB_LINE * 0.5, radius, s)
 
 
-## The class emblem medallion cut from the class card frame art (the round badge top right), or null.
+## The card's emblem medallion (Boss 2026-12-09, Set B brush marks; the game is classless, so never a weapon):
+## art/ui/card_emblems/<card>.png = leather disc + brass ring + the mark. `class_id` may be a class card id
+## (greatsword ...) or a build card id (gravestroke ...); null when there is no art.
 static func class_emblem(class_id: String) -> Texture2D:
-	var frame := CardTokens.tex(CardTokens.HUB_CARD_FRAME_PREFIX + class_id)
-	if frame == null:
+	return _emblem_tex(card_of(class_id), "")
+
+
+## The card's ink mark alone (transparent), for a medallion the screen draws itself (the hub tray, the card badge).
+static func card_mark(class_id: String) -> Texture2D:
+	return _emblem_tex(card_of(class_id), CardTokens.CARD_EMBLEM_MARK_SUFFIX)
+
+
+## The build card id (gravestroke / inkwright / vowkeeper / swiftquill, data/build/cards.json) of a class card id; a
+## build card id is returned as is.
+static func card_of(class_id: String) -> String:
+	if CardTokens.CARD_EMBLEM_IDS.has(class_id):
+		return class_id
+	return preload("res://logic/build/card_build.gd").build_card_of(class_id)
+
+
+static func _emblem_tex(card: String, suffix: String) -> Texture2D:
+	if card.is_empty():
 		return null
-	var atlas := AtlasTexture.new()
-	atlas.atlas = frame
-	atlas.region = CardTokens.CARD_FRAME_EMBLEM
-	return atlas
+	var path: String = CardTokens.CARD_EMBLEM_DIR + card + suffix + ".png"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## The colour of an item tier on the hub (pips 1..4).
