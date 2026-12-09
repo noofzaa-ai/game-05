@@ -9,6 +9,7 @@ extends RefCounted
 ## Pure rules: no nodes, no client, no GameState.
 
 const Damage := preload("res://logic/build/damage.gd")
+const Vocab := preload("res://logic/build/vocab.gd")
 const Tables := preload("res://logic/build/stat_tables.gd")
 
 const ATTACKS: Array[String] = ["physical", "magic", "hybrid"]
@@ -34,17 +35,58 @@ static func cell_lines(items: Dictionary, attack: String, edge: String, split: D
 	return lines
 
 
-## A grid cell's attacker block at ITEM LEVEL `level`: the hero base PEN (every fighter) + gear lines + the skill-tree
-## share (1 - gear_share of the curve need, a stand-in until the tree carries it). `monsters` = the curve ({} = shipped).
-static func cell_stats(items: Dictionary, attack: String, edge: String, level: float, split: Dictionary = {}, monsters: Dictionary = {}) -> Dictionary:
+## A grid cell's attacker block at ITEM LEVEL `level`: the hero base PEN (every fighter) + gear lines + the skill tree's
+## damage points (A/B/C v3, Boss 2026-12-09): `spread` {b, c} = how many of the card's damage points (Tables.damage_points_at)
+## go to B (damage_bonus) and C (element damage, on `element`); the rest stay on A (pen for pierce, crit_damage for keen),
+## each point worth item_stats budget.tree.yield. {} = the plain build (everything on A). `monsters` = the curve ({} = shipped).
+static func cell_stats(items: Dictionary, attack: String, edge: String, level: float, split: Dictionary = {}, monsters: Dictionary = {},
+		spread: Dictionary = {}, element: String = "fire") -> Dictionary:
 	var st := Tables.gear_stats_at(items, level, cell_lines(items, attack, edge, split), monsters)
 	st["pen"] = float(st["pen"]) + Tables.hero_base_pen(monsters)
+	var y: Dictionary = items["budget"]["tree"]["yield"]
+	var n := Tables.damage_points_at(items, level)
+	var b := mini(int(spread.get("b", 0)), n)
+	var c := mini(int(spread.get("c", 0)), n - b)
+	var a := n - b - c
 	if edge == "pierce":
-		st["pen"] = float(st["pen"]) + Tables.tree_share_at(items, "pen", level, monsters)
+		st["pen"] = float(st["pen"]) + a * float(y["pen"])
 	else:
-		for k in ["crit_rate", "crit_damage"]:
-			st[k] = float(st[k]) + Tables.tree_share_at(items, k, level, monsters)
+		st["crit_damage"] = float(st["crit_damage"]) + a * float(y["crit_damage"])
+	st["damage_bonus"] = b * float(y["damage_bonus"])
+	st["element_bonus"] = {element: c * float(y["element_bonus"])}
 	return st
+
+
+## The named spreads of a card's damage points at `level` (A/B/C v3): plain (all A), balanced (a third each), the piles
+## (all B, all C) and the pairs (A+B, A+C, B+C half each). Returns {name: {b, c}}.
+static func spreads(items: Dictionary, level: float) -> Dictionary:
+	var n := Tables.damage_points_at(items, level)
+	var t := int(round(n / 3.0))
+	return {"plain": {"b": 0, "c": 0}, "balanced": {"b": t, "c": t}, "all_b": {"b": n, "c": 0}, "all_c": {"b": 0, "c": n},
+		"a_b": {"b": n / 2, "c": 0}, "a_c": {"b": 0, "c": n / 2}, "b_c": {"b": n / 2, "c": n - n / 2}}
+
+
+## The best spread of a cell's damage points on `target` (every b / c split; A takes the rest): {b, c, total}.
+static func best_spread(items: Dictionary, attack: String, edge: String, level: float, target: Dictionary, rules: Dictionary,
+		monsters: Dictionary = {}, cards: Array = [], card_db: Dictionary = {}, element: String = "fire") -> Dictionary:
+	var n := Tables.damage_points_at(items, level)
+	var best := {"b": 0, "c": 0, "total": -1.0}
+	for b in n + 1:
+		for c in n - b + 1:
+			var t := spread_total(items, attack, edge, level, {"b": b, "c": c}, target, rules, monsters, cards, card_db, element)
+			if t > float(best["total"]) + 0.000001:
+				best = {"b": b, "c": c, "total": t}
+	return best
+
+
+## Expected damage per hit / the set's attack (the A x B x C total) of a cell with `spread` on `target`, its hits in
+## element `element` (fire by default: C applies; the target's element resist on that element), optional weapon cards.
+static func spread_total(items: Dictionary, attack: String, edge: String, level: float, spread: Dictionary, target: Dictionary,
+		rules: Dictionary, monsters: Dictionary = {}, cards: Array = [], card_db: Dictionary = {}, element: String = "fire") -> float:
+	var base := cell_stats(items, attack, edge, level, {}, monsters, spread, element)
+	var st := with_cards(base, cards, card_db) if not cards.is_empty() else base
+	var hit := {"power": 1.0, "tags": ["spell" if attack == "magic" else "attack"], "split": {element: 1.0}}
+	return float(Damage.expected(hit, st, target, rules)["expected"]) * float(st.get("_mul", 1.0)) / float(base["matk" if attack == "magic" else "atk"])
 
 
 ## The attacker blocks of the 6 grid cells at band index `band` (or item level `level` when > 0):
@@ -189,9 +231,10 @@ static func report(items: Dictionary, monsters: Dictionary, rules: Dictionary) -
 	return out
 
 
-## THE CURVE CHECK (Boss 2026-12-08 v2) at item / monster level `level`: a full pierce set and a full 4 + 4 keen set
-## (90% gear + 10% tree, no cards) on the average boss, an elite (rank elite) and a normal (rank normal) of the curve.
-## Pierce lands on target_a; keen lands at keen_chance % crit (its crits hit x target_a), so a little under it.
+## THE CURVE CHECK (Boss 2026-12-08 v2, A/B/C v3 2026-12-09) at item / monster level `level`: a full pierce set and a full
+## 4 + 4 keen set (jewellery + the tree's A share, PLAIN: no B / C, no cards) on the average boss, an elite (rank elite)
+## and a normal (rank normal) of the curve. A neutral hit: pierce lands on plain_total (A = target_a_at x B x C);
+## keen lands at keen_chance % crit (its crits hit x target_a), so a little under it.
 ## Returns {level, boss: {pierce_a, keen_a, keen_chance}, elite: {...}, normal: {...}, stats: {pierce, keen}}.
 static func curve_check(items: Dictionary, monsters: Dictionary, rules: Dictionary, level: float) -> Dictionary:
 	var pierce := cell_stats(items, "physical", "pierce", level, {}, monsters)
@@ -200,9 +243,11 @@ static func curve_check(items: Dictionary, monsters: Dictionary, rules: Dictiona
 	var base := Tables.curve_at(monsters, level)
 	for rank in ["boss", "elite", "normal"]:
 		var r: Dictionary = monsters["ranks"][rank]
-		var t := {"damage_reduction": 0.0, "status_resist": {"all": 0.0}}
+		var t := {"status_resist": {"all": 0.0}, "element_resist": {}}
 		for st in Tables.CURVE_STATS:
 			t[st] = float(base[st]) * float(r.get("mul_" + st, 1.0))
+		for el in Vocab.DAMAGE_TYPES:
+			t["element_resist"][el] = float(base["element_resist"]) * float(r.get("mul_element_resist", 1.0))
 		var h := {"power": 1.0, "tags": ["attack"]}
 		var atk := float(pierce["atk"])
 		out[rank] = {"target": t, "pierce_a": float(Damage.expected(h, pierce, t, rules)["expected"]) / atk,
@@ -211,14 +256,15 @@ static func curve_check(items: Dictionary, monsters: Dictionary, rules: Dictiona
 
 
 ## WEAPON CARDS vs the pierce / keen gap (Boss 2026-12-08: "no build ever differs from the other by more than 0.5x on
-## any boss, with or without cards"). For every boss (rank boss) at its band level and both sets (physical: ATK vs DEF,
-## magic: MATK vs MDEF): the full pierce set and the full 4 + 4 keen set (curve_check sets, the shipped tree share) with
-## the BEST 0, 1 and 2 DISTINCT cards of `cards` ({id: {stat, value}}, logic/boss_cards.gd damage_cards()) for EACH
-## build. A = expected damage per hit / the set's attack. Card stats: attack_pct and attack_speed multiply, pen /
-## crit_rate / crit_damage add; the rest (HP, DEF, ...) do not change A.
+## any boss, with or without cards"; A/B/C v3 2026-12-09: B / C from the tree count too). For every boss (rank boss) at
+## its band level and both sets (physical: ATK vs DEF, magic: MATK vs MDEF): the full pierce set and the full 4 + 4 keen
+## set with the BEST 0, 1 and 2 DISTINCT cards of `cards` ({id: {stat, value}}, logic/boss_cards.gd damage_cards()) for
+## EACH build, each with its tree damage points spread as `spread` ({} = plain, "best" = that build's best spread on
+## that boss with those cards). Totals = expected damage per hit / the set's attack (A x B x C) of a fire hit. Card
+## stats: attack_pct and attack_speed multiply, pen / crit_rate / crit_damage add; the rest (HP, DEF, ...) do not change it.
 ## Returns [{boss, side, pierce: [a0, a1, a2], keen: [...], gap: [pierce - keen ...], keen_chance: [c0, c1, c2],
 ## best: {pierce: [ids], keen: [ids]}}].
-static func card_gaps(items: Dictionary, monsters: Dictionary, rules: Dictionary, cards: Dictionary) -> Array:
+static func card_gaps(items: Dictionary, monsters: Dictionary, rules: Dictionary, cards: Dictionary, spread = {}) -> Array:
 	var ids: Array = cards.keys()
 	ids.sort()
 	var combos: Array = [[[]], [], []]
@@ -234,17 +280,25 @@ static func card_gaps(items: Dictionary, monsters: Dictionary, rules: Dictionary
 			continue
 		var prof := Tables.profile(monsters, str(id))
 		var lv := float(monsters["bands"][prof["band"]]["level"])
+		var el := plain_element(prof)
 		for side in ["physical", "magic"]:
 			var row := {"boss": str(id), "side": side, "level": lv, "pierce": [], "keen": [], "gap": [], "keen_chance": [], "best": {"pierce": [], "keen": []}}
 			for edge in EDGES:
-				var base := cell_stats(items, side, edge, lv, {}, monsters)
 				for k in 3:
 					var best := -1.0
 					var best_ids: Array = []
 					var best_ch := 0.0
 					for combo in combos[k]:
+						var sp: Dictionary = {}
+						if str(spread) == "best":
+							sp = best_spread(items, side, edge, lv, prof, rules, monsters, combo, cards, el)
+						elif spread is String:
+							sp = spreads(items, lv)[spread]
+						else:
+							sp = spread
+						var base := cell_stats(items, side, edge, lv, {}, monsters, sp, el)
 						var st := with_cards(base, combo, cards)
-						var hit := {"power": 1.0, "tags": ["spell" if side == "magic" else "attack"]}
+						var hit := {"power": 1.0, "tags": ["spell" if side == "magic" else "attack"], "split": {el: 1.0}}
 						var ex: Dictionary = Damage.expected(hit, st, prof, rules)
 						var a := float(ex["expected"]) * float(st.get("_mul", 1.0)) / float(base["matk" if side == "magic" else "atk"])
 						if a > best + 0.000001:
@@ -259,6 +313,20 @@ static func card_gaps(items: Dictionary, monsters: Dictionary, rules: Dictionary
 				row["gap"].append(float(row["pierce"][k]) - float(row["keen"][k]))
 			out.append(row)
 	return out
+
+
+## The element a balance row hits a profile with: the first element (rules order) with the LOWEST resist that is not a
+## family weakness (resist >= the profile's neutral resist), i.e. the plain curve resist; weaknesses are a family bonus
+## measured separately. "fire" when none qualifies.
+static func plain_element(prof: Dictionary) -> String:
+	var res: Dictionary = prof.get("element_resist", {})
+	var base := float(res.get("neutral", 0.0))
+	var best := ""
+	for el in ["fire", "frost", "storm", "blight"]:
+		var v := float(res.get(el, base))
+		if v >= base and (best == "" or v < float(res.get(best, base))):
+			best = el
+	return best if best != "" else "fire"
 
 
 ## Attacker block `st` with the weapon cards `ids` of `cards` applied (see card_gaps). `_mul` = the speed multiplier.

@@ -2,14 +2,18 @@
 	"_comment": "Monster defensive profiles for damage model v2 (Boss 2026-12-01; item slots v2, Boss 2026-12-08: docs/design/skill_system/item_slots_v1.md section v2). LIVE: logic/build/live_fight.gd builds every monster's target block from this file (logic/build/stat_tables.gd profile()). A monster's profile = the boss CURVE at its band's level x family x rank x the monster's own override: def / mdef / crit_resist / crit_guard multiply (mul_*); crit_resist, crit_guard, damage_reduction, status_resist may also ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). ONE pierce stat (Boss 2026-12-08): `pen` works against DEF on a physical hit and MDEF on a magic hit (no MPEN). favours = which pure build should win against that boss (tests/test_build_balance.gd). attack = the band BOSS's attacking stats against players (same formula). All numbers placeholders until the Boss plays.",
 	"version": 2,
 	"curve": {
-		"_comment": "THE BOSS CURVE v2 (Boss 2026-12-08). DEF = MDEF = def_lv1 + def_per_level x (L - 1) (unchanged). crit_guard = crit_resist = +15 per zone: guard_points [level, value] (Goblin Base Lv1 15, Pyramid Lv15 30, Orc Camp Lv20 45, Elder Grove Lv30 60), linear between points, guard_per_level_after past the last point (Lv50 = 90); crit_resist = crit_guard x resist_mul. Gear targets (data/build/item_stats.json budget, logic/build/stat_tables.gd need_at): a full pierce set (8 PEN pieces 90% + tree 10%) has PEN = DEF + pen_margin -> x target_a on the average boss; a full 4 crit_rate + 4 crit_damage keen set lands at keen_chance % crit on the average boss (just short of 100: a Pharaoh card fills it) with crit_damage = target_a x 100 + crit_resist. base_crit_rate / base_crit_damage = data/build/rules.json damage (checked by tests). Ranks scale ALL FOUR (normal 0.8, elite 0.9, boss 1.0). hero_base_pen = the PEN every player fighter has with no jewellery (data/build/live_bridge.json hero.pen_base; 60 keeps a normal goblin at PEN - DEF = -20 as before); the gear + tree PEN need is DEF + pen_margin - hero_base_pen.",
+		"_comment": "THE BOSS CURVE v3 (Boss 2026-12-09: damage = A x B x C). A = pierce or crit (PEN vs DEF / crit_damage vs crit_resist), B = damage_bonus vs damage_reduction, C = element damage vs element_resist. DEF = MDEF = def_lv1 + def_per_level x (L - 1). crit_guard = crit_resist = +15 per zone: guard_points [level, value] (15 / 30 / 45 / 60 at Lv 1 / 15 / 20 / 30), linear between, guard_per_level_after past the last point; crit_resist = crit_guard x resist_mul. damage_reduction (vs B) = reduction_points, element_resist (vs C, the SAME % on every portion incl. neutral; family / monster element flavour adds on top) = element_resist_points, both linear between points and + *_per_level_after past the last. plain_total = what a geared hero who puts no tree points into B or C deals per hit on the average boss (A x (1 - DR) x (1 - ER), Boss: ~x2.7); target_a_at(L) = plain_total / ((1 - DR)(1 - ER)) is the A the full jewellery set + the tree's A share reaches (stat_tables.gd need_at). Spending far-tree points on B and chosen element nodes on C instead of the last A share lifts the total to ~x3.1 (balance_check.gd spread). keen_chance = the 4 + 4 keen set's crit % on the average boss (the Pharaoh card fills it to 100). Ranks scale ALL SIX defences (normal 0.8, elite 0.9, boss 1.0). hero_base_pen = the PEN every player fighter has with no jewellery (data/build/live_bridge.json hero.pen_base); the gear + tree PEN need is DEF + margin(target_a) - hero_base_pen. All numbers placeholders until the Boss plays.",
 		"def_lv1": 100,
 		"def_per_level": 14.5,
 		"pen_margin": 180,
 		"guard_points": [[1, 15], [15, 30], [20, 45], [30, 60]],
 		"guard_per_level_after": 1.5,
 		"resist_mul": 1.0,
-		"target_a": 3.1,
+		"plain_total": 2.7,
+		"reduction_points": [[1, 3], [15, 28], [20, 31], [30, 34]],
+		"reduction_per_level_after": 0.2,
+		"element_resist_points": [[1, 3], [15, 28], [20, 31], [30, 34]],
+		"element_resist_per_level_after": 0.2,
 		"keen_chance": 89,
 		"base_crit_rate": 5,
 		"base_crit_damage": 150,
@@ -17,16 +21,16 @@
 		"levels": {"min": 1, "max": 50}
 	},
 	"bands": {
-		"_comment": "Each zone's monster level (its gear level) + the non-curve stats of its average boss (damage_reduction, status_resist) and its boss's attack against players.",
-		"band1": {"level": 1, "damage_reduction": 5, "status_resist": 10, "attack": {"pen": 20, "crit_rate": 10, "crit_damage": 20}},
-		"band2": {"level": 15, "damage_reduction": 10, "status_resist": 15, "attack": {"pen": 30, "crit_rate": 15, "crit_damage": 30}},
-		"band3": {"level": 20, "damage_reduction": 10, "status_resist": 20, "attack": {"pen": 40, "crit_rate": 20, "crit_damage": 40}},
-		"band4": {"level": 30, "damage_reduction": 15, "status_resist": 25, "attack": {"pen": 50, "crit_rate": 25, "crit_damage": 50}}
+		"_comment": "Each zone's monster level (its gear level) + the non-curve stats of its average boss (status_resist) and its boss's attack against players. damage_reduction / element_resist come from the curve (v3).",
+		"band1": {"level": 1, "status_resist": 10, "attack": {"pen": 20, "crit_rate": 10, "crit_damage": 20}},
+		"band2": {"level": 15, "status_resist": 15, "attack": {"pen": 30, "crit_rate": 15, "crit_damage": 30}},
+		"band3": {"level": 20, "status_resist": 20, "attack": {"pen": 40, "crit_rate": 20, "crit_damage": 40}},
+		"band4": {"level": 30, "status_resist": 25, "attack": {"pen": 50, "crit_rate": 25, "crit_damage": 50}}
 	},
 	"ranks": {
-		"normal": {"mul_def": 0.8, "mul_mdef": 0.8, "mul_crit_resist": 0.8, "mul_crit_guard": 0.8, "add_damage_reduction": -5, "add_status_resist": -10, "add_attack_crit_rate": -10, "add_attack_crit_damage": -20},
-		"elite": {"mul_def": 0.9, "mul_mdef": 0.9, "mul_crit_resist": 0.9, "mul_crit_guard": 0.9, "add_damage_reduction": 0, "add_status_resist": 0, "add_attack_crit_rate": -5, "add_attack_crit_damage": -10},
-		"boss": {"mul_def": 1.0, "mul_mdef": 1.0, "mul_crit_resist": 1.0, "mul_crit_guard": 1.0, "add_damage_reduction": 0, "add_status_resist": 10, "add_attack_crit_rate": 0, "add_attack_crit_damage": 0}
+		"normal": {"mul_def": 0.8, "mul_mdef": 0.8, "mul_crit_resist": 0.8, "mul_crit_guard": 0.8, "mul_damage_reduction": 0.8, "mul_element_resist": 0.8, "add_status_resist": -10, "add_attack_crit_rate": -10, "add_attack_crit_damage": -20},
+		"elite": {"mul_def": 0.9, "mul_mdef": 0.9, "mul_crit_resist": 0.9, "mul_crit_guard": 0.9, "mul_damage_reduction": 0.9, "mul_element_resist": 0.9, "add_status_resist": 0, "add_attack_crit_rate": -5, "add_attack_crit_damage": -10},
+		"boss": {"mul_def": 1.0, "mul_mdef": 1.0, "mul_crit_resist": 1.0, "mul_crit_guard": 1.0, "mul_damage_reduction": 1.0, "mul_element_resist": 1.0, "add_status_resist": 10, "add_attack_crit_rate": 0, "add_attack_crit_damage": 0}
 	},
 	"families": {
 		"goblin": {"band": "band1", "zone": "goblin_base", "note": "Scrappy and even: no wall, no weakness. The tutorial family.", "element_resist": {}},
@@ -44,8 +48,8 @@
 		"mummy_archer": {"family": "mummy", "rank": "normal"},
 		"mummy_mage": {"family": "mummy", "rank": "normal", "mul_def": 0.8, "mul_mdef": 1.3},
 		"mummy_knight": {"family": "mummy", "rank": "elite", "mul_def": 1.5, "mul_mdef": 0.7},
-		"mummy_boss": {"family": "mummy", "rank": "boss", "mul_def": 1.08, "mul_mdef": 0.98, "favours": "magic", "note": "Mummy Pharaoh (Boss 2026-12-08: DEF x1.08; MDEF the mirror, 0.98 not 0.92 so magic pierce stays within 0.5x of keen): a physical wall."},
-		"mummy_high_wizard": {"family": "mummy", "rank": "boss", "mul_def": 0.98, "mul_mdef": 1.08, "favours": "pen", "note": "High Wizard (Boss 2026-12-08: DEF x0.92 -> 0.98 to keep physical pierce within 0.5x of keen; MDEF x1.08): a magic wall. Fought WITH the Pharaoh."},
+		"mummy_boss": {"family": "mummy", "rank": "boss", "mul_def": 1.08, "mul_mdef": 0.98, "favours": "magic", "note": "Mummy Pharaoh (Boss 2026-12-08: DEF x1.08 / MDEF 0.98; A/B/C v3 2026-12-09: 1.12 / 0.94 so the hybrid still wins the pyramid pair once B / C carry part of the damage, gap 0.47 <= 0.5): a physical wall."},
+		"mummy_high_wizard": {"family": "mummy", "rank": "boss", "mul_def": 0.98, "mul_mdef": 1.08, "favours": "pen", "note": "High Wizard (the Pharaoh mirror: DEF x0.94, MDEF x1.12, A/B/C v3 2026-12-09): a magic wall. Fought WITH the Pharaoh."},
 		"orc_grunt": {"family": "orc", "rank": "normal"},
 		"orc_archer": {"family": "orc", "rank": "normal", "mul_def": 0.85},
 		"orc_mage": {"family": "orc", "rank": "normal", "mul_def": 0.85, "mul_mdef": 1.2},

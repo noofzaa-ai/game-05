@@ -146,18 +146,18 @@ func _items(ctx) -> void:
 		"PEN main + crit sub": [{"slot": "necklace", "edge": "pierce", "main": "pen", "subs": ["crit_rate"]}, false],
 		"crit_rate main + crit_damage sub (never together)": [{"slot": "bracelet", "edge": "keen", "main": "crit_rate", "subs": ["crit_damage"]}, false],
 		"crit main + PEN sub": [{"slot": "earring", "edge": "keen", "main": "crit_rate", "subs": ["pen"]}, false],
-		"two PEN-type lines (PEN main + element_pen sub)": [{"slot": "ring", "edge": "pierce", "main": "pen", "subs": ["element_pen"]}, false],
+		"a ring rolling element pen (gone, Boss 2026-12-09)": [{"slot": "ring", "edge": "pierce", "main": "element_pen", "subs": []}, false],
 		"earring rolling crit_damage (v2: any jewellery rolls any of the three)": [{"slot": "earring", "edge": "keen", "main": "crit_damage", "subs": []}, true],
 		"necklace rolling crit_rate (v2)": [{"slot": "necklace", "edge": "keen", "main": "crit_rate", "subs": []}, true],
-		"necklace rolling element_pen (ring only)": [{"slot": "necklace", "edge": "pierce", "main": "element_pen", "subs": []}, false],
+		"weapon with a damage_bonus sub (B is tree-only, Boss 2026-12-09)": [{"slot": "weapon", "main": "matk", "subs": ["damage_bonus"]}, false],
 		"weapon with an edge": [{"slot": "weapon", "edge": "pierce", "main": "atk", "subs": []}, false],
 		"weapon with a PEN sub": [{"slot": "weapon", "main": "atk", "subs": ["pen"]}, false],
 		"armour with a crit_rate main": [{"slot": "shirt", "main": "crit_rate", "subs": []}, false],
 		"shield with a PEN sub": [{"slot": "offhand", "main": "def", "implicit": "damage_reduction", "subs": ["pen"]}, false],
 		"jewellery without an edge": [{"slot": "necklace", "main": "pen", "subs": []}, false],
 		"keen bracelet: crit_rate + ATK/MATK hybrid line + HP": [{"slot": "bracelet", "edge": "keen", "main": "crit_rate", "implicit": "attack_speed", "subs": [["atk", "matk"], "max_hp"]}, true],
-		"pierce ring: element_pen + element bonus implicit": [{"slot": "ring", "edge": "pierce", "main": "element_pen", "implicit": "element_bonus", "subs": ["atk"]}, true],
-		"weapon: MATK + damage bonus": [{"slot": "weapon", "main": "matk", "subs": ["damage_bonus", "max_hp"]}, true],
+		"pierce ring: PEN + element damage implicit": [{"slot": "ring", "edge": "pierce", "main": "pen", "implicit": "element_bonus", "subs": ["atk"]}, true],
+		"weapon: MATK + flat damage": [{"slot": "weapon", "main": "matk", "subs": ["flat_damage", "max_hp"]}, true],
 		"shield: DEF + DR implicit + HP": [{"slot": "offhand", "main": "def", "implicit": "damage_reduction", "subs": ["max_hp"]}, true],
 	}
 	for what in cases:
@@ -173,7 +173,7 @@ func _profiles(ctx) -> void:
 	var ph := Tables.profile(monsters, "mummy_boss")
 	var wiz := Tables.profile(monsters, "mummy_high_wizard")
 	ctx.check("profile: the pyramid pair are opposite walls within the 0.5x gap (Pharaoh DEF > MDEF, Wizard MDEF > DEF; Boss 2026-12-08)", ph["def"] > ph["mdef"] and wiz["mdef"] > wiz["def"])
-	ctx.check("profile: mummies are weak to fire (family resist < 0)", float(ph["element_resist"].get("fire", 0)) < 0)
+	ctx.check("profile: mummies are weak to fire (fire resist below the curve's resist on every other portion)", float(ph["element_resist"]["fire"]) < float(ph["element_resist"]["neutral"]) - 20.0)
 	var orc := Tables.profile(monsters, "orc_warlock")
 	var orc_avg := Tables.band_average(monsters, "band3")
 	ctx.check("profile: the orc warlock is armoured (DEF/MDEF x1.05) but thin on crit protection (x0.85; Boss 2026-12-08) (%s)" % [orc], is_equal_approx(orc["def"], orc_avg["def"] * 1.05) and is_equal_approx(orc["mdef"], orc_avg["mdef"] * 1.05) and is_equal_approx(orc["crit_resist"], orc_avg["crit_resist"] * 0.85) and is_equal_approx(orc["crit_guard"], orc_avg["crit_guard"] * 0.85))

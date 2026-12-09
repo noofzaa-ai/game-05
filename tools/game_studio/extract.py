@@ -630,25 +630,39 @@ def build_weapons(grammar, skills, tree, kits):
 
 
 # ---------------------------------------------------------------- stats / monsters
+def _points(pts, after, level):
+    if level <= pts[0][0]:
+        return pts[0][1]
+    for (a, va), (b, vb) in zip(pts, pts[1:]):
+        if level <= b:
+            return va + (vb - va) * (level - a) / (b - a)
+    return pts[-1][1] + after * (level - pts[-1][0])
+
+
 def monster_profile(d, mid):
+    """Mirror of logic/build/stat_tables.gd profile() (curve v3, Boss 2026-12-09)."""
     mon = d["monsters"][mid]
     fam = d["families"][mon["family"]]
     rank = d["ranks"][mon["rank"]]
     band = d["bands"][fam["band"]]
+    c = d["curve"]
+    lv = band["level"]
+    df = c["def_lv1"] + c["def_per_level"] * (lv - 1)
+    guard = _points(c["guard_points"], c["guard_per_level_after"], lv)
+    base = {"def": df, "mdef": df, "crit_guard": guard, "crit_resist": guard * c["resist_mul"],
+            "damage_reduction": _points(c["reduction_points"], c["reduction_per_level_after"], lv),
+            "status_resist": band["status_resist"]}
     out = {"id": mid, "family": mon["family"], "rank": mon["rank"], "band": fam["band"], "favours": mon.get("favours", ""),
            "note": mon.get("note", "")}
-    for st in ("def", "mdef"):
+    for st, v in base.items():
         k = "mul_" + st
-        out[st] = round(band[st] * fam.get(k, 1.0) * rank.get(k, 1.0) * mon.get(k, 1.0), 2)
-    for st in ("crit_resist", "crit_guard", "damage_reduction", "status_resist"):
-        k = "add_" + st
-        out[st] = max(0, band[st] + fam.get(k, 0) + rank.get(k, 0) + mon.get(k, 0))
-    res = {}
-    for el in ("fire", "frost", "storm", "blight"):
-        v = fam.get("element_resist", {}).get(el, 0) + mon.get("element_resist", {}).get(el, 0)
-        if v:
-            res[el] = v
-    out["element_resist"] = res
+        a = "add_" + st
+        out[st] = round(max(0, v * fam.get(k, 1.0) * rank.get(k, 1.0) * mon.get(k, 1.0)
+                            + fam.get(a, 0) + rank.get(a, 0) + mon.get(a, 0)), 2)
+    er = _points(c["element_resist_points"], c["element_resist_per_level_after"], lv)
+    er *= fam.get("mul_element_resist", 1.0) * rank.get("mul_element_resist", 1.0) * mon.get("mul_element_resist", 1.0)
+    out["element_resist"] = {el: round(er + fam.get("element_resist", {}).get(el, 0) + mon.get("element_resist", {}).get(el, 0), 2)
+                             for el in ("neutral", "fire", "frost", "storm", "blight")}
     return out
 
 

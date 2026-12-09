@@ -1456,7 +1456,7 @@
      "hit",
      "grit"
     ],
-    "ai": "+8% per enemy hit (cap 48%); 1 grit per 3 enemies hit",
+    "ai": "+8% per enemy hit (cap 48%); 1 grit per 2 enemies hit, at least 1 when the target is gathered (2026-12-02)",
     "delivery_family": "area / nova",
     "phase1": true,
     "status": "design",
@@ -6128,7 +6128,7 @@
      "grit"
     ],
     "grip": "Heavy",
-    "effect": "heavy hits that hit >= 3 enemies give 1 grit",
+    "effect": "heavy hits that hit >= 2 enemies give 1 grit (2026-12-02, was 3: packs died before the grit was spent)",
     "status": "data"
    },
    {
@@ -6197,7 +6197,7 @@
      "gathered"
     ],
     "grip": "-",
-    "effect": "consuming stagger releases a shockwave r2 that pulls 1 m",
+    "effect": "consuming stagger releases a shockwave r3 that pulls 2 m and gathers them (2026-12-02, was r2 / 1 m)",
     "status": "data"
    },
    {
@@ -6278,7 +6278,7 @@
      "grit"
     ],
     "grip": "-",
-    "effect": "max grit +2; a hit for > 8% max HP gives 1 grit",
+    "effect": "max grit +2; a hit for > 8% max HP gives 1 grit; up to 2 grit carries over to the next wave (2026-12-02)",
     "status": "data"
    },
    {
@@ -7288,7 +7288,7 @@
      "shielded"
     ],
     "grip": "-",
-    "effect": "crits shield the nearest ally 3% (ICD 1 s)",
+    "effect": "crits shield you and the nearest ally 3% (ICD 1 s)",
     "status": "data"
    },
    {
@@ -7376,7 +7376,7 @@
      "stagger"
     ],
     "grip": "-",
-    "effect": "every 3rd hit on the same single target staggers it",
+    "effect": "every 3rd single-target hit you land staggers its target",
     "status": "data"
    },
    {
@@ -8101,14 +8101,17 @@
    {
     "id": "heart_of_the_wall",
     "name": "Heart of the Wall",
-    "text": "heals/shields scale from max HP; **Weight counts as Heart** for requirements; ATK-based damage 30% less.",
-    "loop": "Weight (HP) -> heal power -> `mend` -> grit (Penitent Blow).",
+    "text": "heals/shields scale from max HP; **Weight counts as Heart** for requirements; **your hits heal the most-hurt ally 1% of your max HP (ICD 1 s)** (`hit` -> `mend`, 2026-12-02); ATK-based damage 30% less.",
+    "loop": "hit -> `mend` -> grit (Penitent Blow) -> Ink Cyclone.",
     "region": "bastion",
     "price": "",
     "hooks": [
-     "mend"
+     "mend",
+     "hit"
     ],
-    "consumes": [],
+    "consumes": [
+     "hit"
+    ],
     "produces": [
      "mend",
      "grit"
@@ -8118,21 +8121,21 @@
    {
     "id": "hoarfrost_ground",
     "name": "Hoarfrost Ground",
-    "text": "zones and traps chill; frozen enemies shatter on death for 10% of their max HP in r2; non-zone/trap skills 20% less.",
-    "loop": "`kill` -> `chill` -> `freeze` -> `kill` (pack chain).",
+    "text": "zones and traps chill; a frozen enemy that dies **or has its freeze consumed** shatters for 10% of its max HP in r2, freezing the chilled enemies it hits (2026-12-02: the payoff no longer needs the kill); non-zone/trap skills 20% less.",
+    "loop": "`consume` / `kill` -> shatter -> `freeze` -> `consume`.",
     "region": "prism",
     "price": "",
     "hooks": [
+     "consume",
      "kill",
-     "chill",
      "freeze"
     ],
     "consumes": [
      "kill"
     ],
     "produces": [
-     "chill",
-     "freeze"
+     "freeze",
+     "consume"
     ],
     "status": "data"
    }
@@ -8436,7 +8439,7 @@
      },
      "ax": "might",
      "m": [
-      "+5% damage"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8469,7 +8472,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with attack)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8486,7 +8489,7 @@
      },
      "ax": "might",
      "m": [
-      "+4 PEN (with attack)"
+      "+12 PEN (with attack)"
      ]
     },
     {
@@ -8503,7 +8506,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with attack)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8520,7 +8523,7 @@
      },
      "ax": "might",
      "m": [
-      "+4 PEN (with attack)"
+      "+12 PEN (with attack)"
      ]
     },
     {
@@ -8537,7 +8540,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with attack)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8554,7 +8557,7 @@
      },
      "ax": "might",
      "m": [
-      "+8% damage (with heavy)"
+      "+14 PEN (with heavy)"
      ]
     },
     {
@@ -8588,7 +8591,7 @@
      },
      "ax": "might",
      "m": [
-      "+8% damage (with heavy)"
+      "+14 PEN (with heavy)"
      ]
     },
     {
@@ -8622,7 +8625,7 @@
      },
      "ax": "might",
      "m": [
-      "+8% damage (with heavy)"
+      "+14 PEN (with heavy)"
      ]
     },
     {
@@ -8639,7 +8642,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with melee)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8673,7 +8676,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with melee)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8707,7 +8710,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with melee)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -8741,7 +8744,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with counter)"
+      "+12 max HP"
      ]
     },
     {
@@ -8775,7 +8778,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with counter)"
+      "+12 max HP"
      ]
     },
     {
@@ -8809,7 +8812,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN (with heavy)"
+      "+16 PEN (with heavy)"
      ]
     },
     {
@@ -8826,7 +8829,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with melee)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -8843,7 +8846,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN (with heavy)"
+      "+16 PEN (with heavy)"
      ]
     },
     {
@@ -8860,7 +8863,7 @@
      },
      "ax": "might",
      "m": [
-      "+6% damage (with melee)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -8877,7 +8880,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN (with heavy)"
+      "+16 PEN (with heavy)"
      ]
     },
     {
@@ -8958,7 +8961,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN"
+      "+16 PEN"
      ]
     },
     {
@@ -9054,7 +9057,7 @@
      "at": {
       "weight": 6
      },
-     "tx": "Heavy hits that hit 3 or more enemies give 1 grit.",
+     "tx": "Heavy hits that hit 2 or more enemies give 1 grit.",
      "c": [
       "gathered"
      ],
@@ -9069,7 +9072,7 @@
      "g": "heavy",
      "ax": "might",
      "m": [
-      "+10% damage (with heavy)"
+      "+16 PEN (with heavy)"
      ]
     },
     {
@@ -9090,7 +9093,7 @@
      "g": "heavy",
      "ax": "might",
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+12 PEN (wielding two_hand)"
      ]
     },
     {
@@ -9112,7 +9115,7 @@
      "g": "heavy",
      "ax": "might",
      "m": [
-      "+6% damage (wielding reach)"
+      "+12 PEN (wielding reach)"
      ]
     },
     {
@@ -9134,7 +9137,7 @@
      "g": "heavy",
      "ax": "might",
      "m": [
-      "+6% damage (wielding blunt)"
+      "+12 PEN (wielding blunt)"
      ]
     },
     {
@@ -9164,7 +9167,7 @@
      "g": "close",
      "ax": "might",
      "m": [
-      "+8% damage (with melee)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -9186,7 +9189,7 @@
      "g": "close",
      "ax": "might",
      "m": [
-      "+6% damage (wielding shield)"
+      "+12 PEN (wielding shield)"
      ]
     },
     {
@@ -9208,7 +9211,7 @@
      "g": "close",
      "ax": "might",
      "m": [
-      "+6% damage (wielding light)"
+      "+12 PEN (wielding light)"
      ]
     },
     {
@@ -9238,7 +9241,7 @@
      "g": "far",
      "ax": "might",
      "m": [
-      "+10% damage (with projectile, while still)"
+      "+8 PEN (with projectile, while still)"
      ]
     },
     {
@@ -9260,7 +9263,7 @@
      "g": "far",
      "ax": "might",
      "m": [
-      "+6% damage (wielding bow)"
+      "+12 PEN (wielding bow)"
      ]
     },
     {
@@ -9282,7 +9285,7 @@
      "g": "far",
      "ax": "might",
      "m": [
-      "+6% damage (wielding focus)"
+      "+12 PEN (wielding focus)"
      ]
     },
     {
@@ -9304,7 +9307,7 @@
      "g": "far",
      "ax": "might",
      "m": [
-      "+6% damage (wielding focus)"
+      "+12 PEN (wielding focus)"
      ]
     },
     {
@@ -9343,7 +9346,7 @@
      "at": {
       "weight": 6
      },
-     "tx": "Consuming stagger releases a shockwave (r2) that pulls enemies 1 m.",
+     "tx": "Consuming stagger releases a shockwave (r3) that pulls enemies 2 m and gathers them.",
      "c": [
       "consume"
      ],
@@ -9352,7 +9355,7 @@
      ],
      "ax": "might",
      "m": [
-      "+8% damage (with area)"
+      "+8% area (with area)"
      ]
     },
     {
@@ -9373,7 +9376,7 @@
      ],
      "ax": "might",
      "m": [
-      "15% more damage (with heavy, vs stagger)"
+      "+20 PEN (with heavy, vs stagger)"
      ]
     },
     {
@@ -9388,7 +9391,7 @@
      "at": {
       "weight": 6
      },
-     "tx": "Max grit +2; a hit for more than 8% of max HP gives 1 grit.",
+     "tx": "Max grit +2; a hit for more than 8% of max HP gives 1 grit; up to 2 grit carries over to the next wave.",
      "c": [
       "hurt"
      ],
@@ -9421,7 +9424,7 @@
      ],
      "ax": "might",
      "m": [
-      "+10% damage (with melee + area)"
+      "+22 damage bonus (with melee + area)"
      ]
     },
     {
@@ -9445,7 +9448,7 @@
      ],
      "ax": "might",
      "m": [
-      "+15% damage (while low_hp)"
+      "+20 damage bonus (while low_hp)"
      ]
     },
     {
@@ -9469,7 +9472,7 @@
      ],
      "ax": "might",
      "m": [
-      "+10% damage (with melee, while shielded)"
+      "+15 damage bonus (with melee, while shielded)"
      ]
     },
     {
@@ -9517,7 +9520,7 @@
      ],
      "ax": "might",
      "m": [
-      "+10 PEN (with heavy)"
+      "+20 PEN (with heavy)"
      ]
     },
     {
@@ -9562,7 +9565,7 @@
      ],
      "ax": "might",
      "m": [
-      "+10 MPEN (vs broken)"
+      "+10 PEN (vs broken)"
      ]
     },
     {
@@ -9578,7 +9581,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN"
+      "+16 PEN"
      ]
     },
     {
@@ -9720,7 +9723,7 @@
      },
      "ax": "might",
      "m": [
-      "+6 PEN"
+      "+16 PEN"
      ]
     },
     {
@@ -9843,7 +9846,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+5% damage"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -9876,7 +9879,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+7% damage (with triggered)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -9910,7 +9913,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+7% damage (with triggered)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -9944,7 +9947,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+7% damage (with triggered)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -9961,7 +9964,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with frost)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -9978,7 +9981,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 frost element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -9995,7 +9998,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with frost)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10012,7 +10015,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 frost element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10029,7 +10032,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with frost)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10046,7 +10049,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with fire)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10063,7 +10066,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 fire element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10080,7 +10083,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with fire)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10097,7 +10100,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 fire element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10114,7 +10117,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with fire)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10131,7 +10134,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6% damage (with spell)"
+      "+14 damage bonus (with spell)"
      ]
     },
     {
@@ -10148,7 +10151,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 MPEN (with spell)"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10165,7 +10168,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6% damage (with spell)"
+      "+14 damage bonus (with spell)"
      ]
     },
     {
@@ -10182,7 +10185,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 MPEN (with spell)"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10199,7 +10202,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6% damage (with spell)"
+      "+14 damage bonus (with spell)"
      ]
     },
     {
@@ -10216,7 +10219,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with storm)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10233,7 +10236,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 storm element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10250,7 +10253,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with storm)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10267,7 +10270,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+4 storm element pen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -10284,7 +10287,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+8% damage (with storm)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -10365,7 +10368,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6 MPEN"
+      "+16 PEN"
      ]
     },
     {
@@ -10536,7 +10539,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+10 frost element bonus"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -10560,7 +10563,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+12% damage (with frost)"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -10575,13 +10578,13 @@
      "at": {
       "wit": 6
      },
-     "tx": "Spells gain MPEN +25 against chilled enemies.",
+     "tx": "Spells gain PEN +25 against chilled enemies.",
      "c": [
       "chill"
      ],
      "ax": "arcana",
      "m": [
-      "+25 MPEN (with spell, vs chill)"
+      "+25 PEN (with spell, vs chill)"
      ]
     },
     {
@@ -10605,7 +10608,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+10 fire element bonus"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -10629,7 +10632,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+15% damage (with fire, vs burn)"
+      "+15 damage bonus (vs burn)"
      ]
     },
     {
@@ -10653,7 +10656,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+12% damage (with blight)"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -10705,7 +10708,7 @@
      "g": "heavy",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+12 PEN (wielding two_hand)"
      ]
     },
     {
@@ -10727,7 +10730,7 @@
      "g": "heavy",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding reach)"
+      "+12 PEN (wielding reach)"
      ]
     },
     {
@@ -10749,7 +10752,7 @@
      "g": "heavy",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding blunt)"
+      "+12 PEN (wielding blunt)"
      ]
     },
     {
@@ -10800,7 +10803,7 @@
      "g": "close",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding shield)"
+      "+12 PEN (wielding shield)"
      ]
     },
     {
@@ -10822,7 +10825,7 @@
      "g": "close",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding light)"
+      "+12 PEN (wielding light)"
      ]
     },
     {
@@ -10852,7 +10855,7 @@
      "g": "far",
      "ax": "arcana",
      "m": [
-      "+12% damage (with projectile, vs mark)"
+      "+12 damage bonus (with projectile, vs mark)"
      ]
     },
     {
@@ -10874,7 +10877,7 @@
      "g": "far",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding bow)"
+      "+12 PEN (wielding bow)"
      ]
     },
     {
@@ -10895,7 +10898,7 @@
      "g": "far",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding focus)"
+      "+12 PEN (wielding focus)"
      ]
     },
     {
@@ -10917,7 +10920,7 @@
      "g": "far",
      "ax": "arcana",
      "m": [
-      "+6% damage (wielding focus)"
+      "+12 PEN (wielding focus)"
      ]
     },
     {
@@ -10941,7 +10944,7 @@
      ],
      "ax": "arcana",
      "m": [
-      "+10 storm element pen"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -10981,7 +10984,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6 MPEN"
+      "+16 PEN"
      ]
     },
     {
@@ -11123,7 +11126,7 @@
      },
      "ax": "arcana",
      "m": [
-      "+6 MPEN"
+      "+16 PEN"
      ]
     },
     {
@@ -11243,7 +11246,7 @@
      },
      "ax": "spirit",
      "m": [
-      "+5% damage"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -12162,7 +12165,7 @@
      "g": "heavy",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+6 chosen element bonus (wielding two_hand)"
      ]
     },
     {
@@ -12184,7 +12187,7 @@
      "g": "heavy",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding reach)"
+      "+6 chosen element bonus (wielding reach)"
      ]
     },
     {
@@ -12206,7 +12209,7 @@
      "g": "heavy",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding blunt)"
+      "+6 chosen element bonus (wielding blunt)"
      ]
     },
     {
@@ -12257,7 +12260,7 @@
      "g": "close",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding shield)"
+      "+6 chosen element bonus (wielding shield)"
      ]
     },
     {
@@ -12279,7 +12282,7 @@
      "g": "close",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding light)"
+      "+6 chosen element bonus (wielding light)"
      ]
     },
     {
@@ -12331,7 +12334,7 @@
      "g": "far",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding bow)"
+      "+6 chosen element bonus (wielding bow)"
      ]
     },
     {
@@ -12353,7 +12356,7 @@
      "g": "far",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -12375,7 +12378,7 @@
      "g": "far",
      "ax": "spirit",
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -12653,7 +12656,7 @@
      },
      "ax": "grace",
      "m": [
-      "+5% damage"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -12703,7 +12706,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8 crit damage"
+      "+24 crit damage"
      ]
     },
     {
@@ -12737,7 +12740,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8 crit damage"
+      "+24 crit damage"
      ]
     },
     {
@@ -12788,7 +12791,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with movement)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -12822,7 +12825,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with movement)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -12856,7 +12859,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -12873,7 +12876,7 @@
      },
      "ax": "grace",
      "m": [
-      "+6% damage (with projectile)"
+      "+24 crit damage (with projectile)"
      ]
     },
     {
@@ -12890,7 +12893,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -12907,7 +12910,7 @@
      },
      "ax": "grace",
      "m": [
-      "+6% damage (with projectile)"
+      "+24 crit damage (with projectile)"
      ]
     },
     {
@@ -12924,7 +12927,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -12941,7 +12944,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with ailment)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -12958,7 +12961,7 @@
      },
      "ax": "grace",
      "m": [
-      "+4 blight element pen"
+      "+4 status chance"
      ]
     },
     {
@@ -12975,7 +12978,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with ailment)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -12992,7 +12995,7 @@
      },
      "ax": "grace",
      "m": [
-      "+4 blight element pen"
+      "+4 status chance"
      ]
     },
     {
@@ -13009,7 +13012,7 @@
      },
      "ax": "grace",
      "m": [
-      "+8% damage (with ailment)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -13175,7 +13178,7 @@
      },
      "ax": "grace",
      "m": [
-      "+6 crit damage"
+      "+24 crit damage"
      ]
     },
     {
@@ -13325,7 +13328,7 @@
      ],
      "ax": "grace",
      "m": [
-      "+10 crit damage"
+      "+20 crit damage"
      ]
     },
     {
@@ -13421,7 +13424,7 @@
      ],
      "ax": "grace",
      "m": [
-      "+8% damage (with single)"
+      "+18 damage bonus (with single)"
      ]
     },
     {
@@ -13469,7 +13472,7 @@
      ],
      "ax": "grace",
      "m": [
-      "+12% damage (vs mark)"
+      "+15 damage bonus (vs mark)"
      ]
     },
     {
@@ -13493,7 +13496,7 @@
      ],
      "ax": "grace",
      "m": [
-      "+15% damage (vs bleed)"
+      "+15 crit damage (vs bleed)"
      ]
     },
     {
@@ -13569,7 +13572,7 @@
      "g": "heavy",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+2 crit rate (wielding two_hand)"
      ]
     },
     {
@@ -13591,7 +13594,7 @@
      "g": "heavy",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding reach)"
+      "+2 crit rate (wielding reach)"
      ]
     },
     {
@@ -13613,7 +13616,7 @@
      "g": "heavy",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding blunt)"
+      "+2 crit rate (wielding blunt)"
      ]
     },
     {
@@ -13642,7 +13645,7 @@
      "g": "close",
      "ax": "grace",
      "m": [
-      "+15 crit damage"
+      "+30 crit damage"
      ]
     },
     {
@@ -13664,7 +13667,7 @@
      "g": "close",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding shield)"
+      "+2 crit rate (wielding shield)"
      ]
     },
     {
@@ -13686,7 +13689,7 @@
      "g": "close",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding light)"
+      "+2 crit rate (wielding light)"
      ]
     },
     {
@@ -13716,7 +13719,7 @@
      "g": "far",
      "ax": "grace",
      "m": [
-      "+10% damage (with projectile)"
+      "+22 damage bonus (with projectile)"
      ]
     },
     {
@@ -13737,7 +13740,7 @@
      "g": "far",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding bow)"
+      "+2 crit rate (wielding bow)"
      ]
     },
     {
@@ -13759,7 +13762,7 @@
      "g": "far",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding focus)"
+      "+2 crit rate (wielding focus)"
      ]
     },
     {
@@ -13781,7 +13784,7 @@
      "g": "far",
      "ax": "grace",
      "m": [
-      "+6% damage (wielding focus)"
+      "+2 crit rate (wielding focus)"
      ]
     },
     {
@@ -13797,7 +13800,7 @@
      },
      "ax": "grace",
      "m": [
-      "+6 crit damage"
+      "+24 crit damage"
      ]
     },
     {
@@ -13939,7 +13942,7 @@
      },
      "ax": "grace",
      "m": [
-      "+6 crit damage"
+      "+24 crit damage"
      ]
     },
     {
@@ -13965,7 +13968,7 @@
      "r": "grace",
      "x": -882.9,
      "y": -74.4,
-     "tx": "Every 1 crit rate converts to 1.5 PEN/MPEN; flow is gained from hits on broken enemies instead of crits.",
+     "tx": "Every 1 crit rate converts to 1.5 PEN; flow is gained from hits on broken enemies instead of crits.",
      "c": [
       "broken"
      ],
@@ -14036,7 +14039,7 @@
       "arcana"
      ],
      "m": [
-      "+8% damage (with attack + spell)"
+      "+14 damage bonus (with attack + spell)"
      ]
     },
     {
@@ -14057,7 +14060,7 @@
       "arcana"
      ],
      "m": [
-      "+4 MPEN (with melee)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -14078,7 +14081,7 @@
       "arcana"
      ],
      "m": [
-      "+8% damage (with attack + spell)"
+      "+14 damage bonus (with attack + spell)"
      ]
     },
     {
@@ -14099,7 +14102,7 @@
       "arcana"
      ],
      "m": [
-      "+4 MPEN (with melee)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -14120,7 +14123,7 @@
       "arcana"
      ],
      "m": [
-      "+8% damage (with attack + spell)"
+      "+14 damage bonus (with attack + spell)"
      ]
     },
     {
@@ -14141,7 +14144,7 @@
       "arcana"
      ],
      "m": [
-      "+4 storm element bonus"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -14162,7 +14165,7 @@
       "arcana"
      ],
      "m": [
-      "+7% damage (with melee + fire)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -14183,7 +14186,7 @@
       "arcana"
      ],
      "m": [
-      "+4 storm element bonus"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -14204,7 +14207,7 @@
       "arcana"
      ],
      "m": [
-      "+7% damage (with melee + fire)"
+      "+12 PEN (with melee)"
      ]
     },
     {
@@ -14225,7 +14228,7 @@
       "arcana"
      ],
      "m": [
-      "+4 storm element bonus"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -14279,7 +14282,7 @@
       "arcana"
      ],
      "m": [
-      "+3% damage (with melee)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14333,7 +14336,7 @@
       "arcana"
      ],
      "m": [
-      "+3% damage (with melee)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14414,7 +14417,7 @@
       "arcana"
      ],
      "m": [
-      "+3% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14468,7 +14471,7 @@
       "arcana"
      ],
      "m": [
-      "+3% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14523,7 +14526,7 @@
       "arcana"
      ],
      "m": [
-      "+10 MPEN (with spell, vs broken)"
+      "+10 PEN (with spell, vs broken)"
      ]
     },
     {
@@ -14551,7 +14554,7 @@
       "arcana"
      ],
      "m": [
-      "+8 storm element bonus"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -14567,14 +14570,13 @@
       "weight": 3,
       "wit": 3
      },
-     "tx": "35% of ATK counts as MATK and 35% of PEN as MPEN.",
+     "tx": "ATK counts as MATK (100%): your spell parts scale from your weapon (PEN is one stat for both, Boss 2026-12-08).",
      "axs": [
       "might",
       "arcana"
      ],
      "m": [
-      "35% of atk counts as matk",
-      "35% of pen counts as mpen"
+      "100% of atk counts as matk"
      ]
     },
     {
@@ -14622,7 +14624,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with melee)"
+      "+9 damage bonus (with melee)"
      ]
     },
     {
@@ -14675,7 +14677,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14695,7 +14697,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with melee)"
+      "+9 damage bonus (with melee)"
      ]
     },
     {
@@ -14718,7 +14720,7 @@
       "arcana"
      ],
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+6 chosen element bonus (wielding two_hand)"
      ]
     },
     {
@@ -14741,7 +14743,7 @@
       "arcana"
      ],
      "m": [
-      "+6% damage (wielding blunt)"
+      "+6 chosen element bonus (wielding blunt)"
      ]
     },
     {
@@ -14764,7 +14766,7 @@
       "arcana"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -14787,7 +14789,7 @@
       "arcana"
      ],
      "m": [
-      "+6% damage (wielding reach)"
+      "+6 chosen element bonus (wielding reach)"
      ]
     },
     {
@@ -14807,7 +14809,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14847,7 +14849,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with melee)"
+      "+9 damage bonus (with melee)"
      ]
     },
     {
@@ -14888,7 +14890,7 @@
       "arcana"
      ],
      "m": [
-      "10% of pen counts as mpen"
+      "+12 PEN (with spell)"
      ]
     },
     {
@@ -14908,7 +14910,7 @@
       "arcana"
      ],
      "m": [
-      "+4% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -14974,7 +14976,7 @@
       "spirit"
      ],
      "m": [
-      "+8% damage (with zone)"
+      "+14 damage bonus (with zone)"
      ]
     },
     {
@@ -15016,7 +15018,7 @@
       "spirit"
      ],
      "m": [
-      "+8% damage (with zone)"
+      "+14 damage bonus (with zone)"
      ]
     },
     {
@@ -15058,7 +15060,7 @@
       "spirit"
      ],
      "m": [
-      "+8% damage (with zone)"
+      "+14 damage bonus (with zone)"
      ]
     },
     {
@@ -15217,7 +15219,7 @@
       "spirit"
      ],
      "m": [
-      "+3% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15271,7 +15273,7 @@
       "spirit"
      ],
      "m": [
-      "+3% damage (with spell)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15352,7 +15354,7 @@
       "spirit"
      ],
      "m": [
-      "+3% damage (with counter)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15406,7 +15408,7 @@
       "spirit"
      ],
      "m": [
-      "+3% damage (with counter)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15618,7 +15620,7 @@
       "spirit"
      ],
      "m": [
-      "+4% damage (with ground)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15661,7 +15663,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -15684,7 +15686,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -15707,7 +15709,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding blunt)"
+      "+6 chosen element bonus (wielding blunt)"
      ]
     },
     {
@@ -15730,7 +15732,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding shield)"
+      "+6 chosen element bonus (wielding shield)"
      ]
     },
     {
@@ -15750,7 +15752,7 @@
       "spirit"
      ],
      "m": [
-      "+4% damage (with ground)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -15856,7 +15858,7 @@
       "spirit"
      ],
      "m": [
-      "+4% damage (with ground)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -16164,7 +16166,7 @@
       "grace"
      ],
      "m": [
-      "+3% damage (with counter)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -16218,7 +16220,7 @@
       "grace"
      ],
      "m": [
-      "+3% damage (with counter)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -16299,7 +16301,7 @@
       "grace"
      ],
      "m": [
-      "+3% damage (with projectile)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -16353,7 +16355,7 @@
       "grace"
      ],
      "m": [
-      "+3% damage (with projectile)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -16453,7 +16455,7 @@
       "flick": 3,
       "heart": 3
      },
-     "tx": "Crits shield the nearest ally for 3% (ICD 1 s).",
+     "tx": "Crits shield you and the nearest ally for 3% (ICD 1 s).",
      "c": [
       "crit"
      ],
@@ -16609,7 +16611,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding bow)"
+      "+24 crit damage (wielding bow)"
      ]
     },
     {
@@ -16632,7 +16634,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+24 crit damage (wielding focus)"
      ]
     },
     {
@@ -16655,7 +16657,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding light)"
+      "+24 crit damage (wielding light)"
      ]
     },
     {
@@ -16678,7 +16680,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding shield)"
+      "+24 crit damage (wielding shield)"
      ]
     },
     {
@@ -16718,7 +16720,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (with dash)"
+      "+14 damage bonus (with dash)"
      ]
     },
     {
@@ -16822,7 +16824,7 @@
       "grace"
      ],
      "m": [
-      "+6 crit damage (with projectile)"
+      "+24 crit damage (with projectile)"
      ]
     },
     {
@@ -16867,7 +16869,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with movement)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -16888,7 +16890,7 @@
       "might"
      ],
      "m": [
-      "+4 PEN (with dash)"
+      "+12 PEN (with dash)"
      ]
     },
     {
@@ -16909,7 +16911,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with movement)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -16930,7 +16932,7 @@
       "might"
      ],
      "m": [
-      "+4 PEN (with dash)"
+      "+12 PEN (with dash)"
      ]
     },
     {
@@ -16951,7 +16953,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with movement)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -16972,7 +16974,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -17014,7 +17016,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -17056,7 +17058,7 @@
       "might"
      ],
      "m": [
-      "+8% damage (with single)"
+      "+14 damage bonus (with single)"
      ]
     },
     {
@@ -17110,7 +17112,7 @@
       "might"
      ],
      "m": [
-      "+3% damage (with projectile)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -17164,7 +17166,7 @@
       "might"
      ],
      "m": [
-      "+3% damage (with projectile)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -17245,7 +17247,7 @@
       "might"
      ],
      "m": [
-      "+3% damage (with melee)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -17299,7 +17301,7 @@
       "might"
      ],
      "m": [
-      "+3% damage (with melee)"
+      "+5 chosen element bonus"
      ]
     },
     {
@@ -17354,7 +17356,7 @@
       "might"
      ],
      "m": [
-      "+10 PEN (with movement)"
+      "+20 PEN (with movement)"
      ]
     },
     {
@@ -17383,7 +17385,7 @@
       "might"
      ],
      "m": [
-      "+10% damage (vs elite)"
+      "+12 damage bonus (vs elite)"
      ]
     },
     {
@@ -17399,7 +17401,7 @@
       "flick": 3,
       "weight": 3
      },
-     "tx": "Every 3rd hit on the same single target staggers it.",
+     "tx": "Every 3rd single-target hit you land staggers its target.",
      "c": [
       "hit"
      ],
@@ -17411,7 +17413,7 @@
       "might"
      ],
      "m": [
-      "+10% damage (with single)"
+      "+18 damage bonus (with single)"
      ]
     },
     {
@@ -17493,7 +17495,7 @@
       "might"
      ],
      "m": [
-      "+15% damage (with movement + melee)"
+      "+27 damage bonus (with movement + melee)"
      ]
     },
     {
@@ -17556,7 +17558,7 @@
       "might"
      ],
      "m": [
-      "+6% damage (wielding two_hand)"
+      "+24 crit damage (wielding two_hand)"
      ]
     },
     {
@@ -17579,7 +17581,7 @@
       "might"
      ],
      "m": [
-      "+6% damage (wielding light)"
+      "+24 crit damage (wielding light)"
      ]
     },
     {
@@ -17602,7 +17604,7 @@
       "might"
      ],
      "m": [
-      "+6% damage (wielding reach)"
+      "+24 crit damage (wielding reach)"
      ]
     },
     {
@@ -17625,7 +17627,7 @@
       "might"
      ],
      "m": [
-      "+6% damage (wielding bow)"
+      "+24 crit damage (wielding bow)"
      ]
     },
     {
@@ -17665,7 +17667,7 @@
       "might"
      ],
      "m": [
-      "+6% damage (with leap)"
+      "+14 damage bonus (with leap)"
      ]
     },
     {
@@ -17729,7 +17731,7 @@
       "might"
      ],
      "m": [
-      "+5 PEN (with single)"
+      "+14 PEN (with single)"
      ]
     },
     {
@@ -17769,7 +17771,7 @@
       "might"
      ],
      "m": [
-      "+6 crit damage (with melee)"
+      "+24 crit damage (with melee)"
      ]
     },
     {
@@ -17837,7 +17839,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding shield)"
+      "+3% max HP (wielding shield)"
      ]
     },
     {
@@ -17880,7 +17882,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding reach)"
+      "+3% max HP (wielding reach)"
      ]
     },
     {
@@ -18076,7 +18078,7 @@
       "spirit"
      ],
      "m": [
-      "+10% damage (with melee)"
+      "+16 PEN (with melee)"
      ]
     },
     {
@@ -18114,7 +18116,7 @@
      "r": "bastion",
      "x": 237.7,
      "y": -282.1,
-     "tx": "Heals and shields scale from max HP; Weight counts as Heart for requirements.",
+     "tx": "Heals and shields scale from max HP; Weight counts as Heart for requirements; your hits heal the most-hurt ally for 1% of your max HP (once per second).",
      "c": [
       "hit"
      ],
@@ -18194,7 +18196,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding blunt)"
+      "+3% max HP (wielding blunt)"
      ]
     },
     {
@@ -18237,7 +18239,7 @@
       "spirit"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+3% max HP (wielding focus)"
      ]
     },
     {
@@ -18514,7 +18516,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding bow)"
+      "+6 chosen element bonus (wielding bow)"
      ]
     },
     {
@@ -18557,7 +18559,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -18619,7 +18621,7 @@
       "grace"
      ],
      "m": [
-      "+8% damage (with trap)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -18661,7 +18663,7 @@
       "grace"
      ],
      "m": [
-      "+8% damage (with trap)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -18703,7 +18705,7 @@
       "grace"
      ],
      "m": [
-      "+8% damage (with trap)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -18731,7 +18733,7 @@
       "grace"
      ],
      "m": [
-      "+8 storm element bonus"
+      "+12 chosen element bonus"
      ]
     },
     {
@@ -18759,7 +18761,8 @@
       "grace"
      ],
      "m": [
-      "+15% damage (with trap)"
+      "+12 chosen element bonus",
+      "+10% duration (with trap)"
      ]
     },
     {
@@ -18797,16 +18800,17 @@
      "r": "prism",
      "x": 282.1,
      "y": 237.7,
-     "tx": "Zones and traps chill; frozen enemies shatter on death for 10% of their max HP in r2.",
+     "tx": "Zones and traps chill; a frozen enemy that dies or has its freeze consumed shatters for 10% of its max HP in r2, freezing the chilled enemies it hits.",
      "c": [
-      "kill"
+      "kill",
+      "consume"
      ],
      "p": [
       "chill",
       "freeze"
      ],
      "pr": "Skills that are not zones or traps deal 20% less.",
-     "lp": "kill -> chill -> freeze -> kill (pack chain)",
+     "lp": "consume / kill -> shatter -> freeze -> consume (pack chain)",
      "axs": [
       "arcana",
       "grace"
@@ -18855,7 +18859,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding light)"
+      "+6 chosen element bonus (wielding light)"
      ]
     },
     {
@@ -18898,7 +18902,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (wielding focus)"
+      "+6 chosen element bonus (wielding focus)"
      ]
     },
     {
@@ -18960,7 +18964,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (with projectile)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19002,7 +19006,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (with projectile)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19044,7 +19048,7 @@
       "grace"
      ],
      "m": [
-      "+6% damage (with projectile)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19104,7 +19108,7 @@
       "grace"
      ],
      "m": [
-      "+12% damage (with projectile, vs shock)"
+      "+15 crit damage (with projectile, vs shock)"
      ]
     },
     {
@@ -19173,7 +19177,7 @@
       "wit": 1
      },
      "m": [
-      "+6% damage (with spell)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19199,7 +19203,7 @@
       "ailment"
      ],
      "m": [
-      "+12% damage (with spell + projectile)"
+      "+22 damage bonus (with spell + projectile)"
      ]
     },
     {
@@ -19217,7 +19221,8 @@
       "wit": 1
      },
      "m": [
-      "+5% energy gain"
+      "+5% energy gain",
+      "+9 damage bonus"
      ]
     },
     {
@@ -19301,7 +19306,8 @@
       "wit": 1
      },
      "m": [
-      "+5% energy gain"
+      "+5% energy gain",
+      "+9 damage bonus"
      ]
     },
     {
@@ -19346,7 +19352,7 @@
       "wit": 1
      },
      "m": [
-      "+6% damage (with projectile)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19372,7 +19378,7 @@
       "hit"
      ],
      "m": [
-      "+12% damage (with projectile + attack)"
+      "+22 damage bonus (with projectile + attack)"
      ]
     },
     {
@@ -19390,7 +19396,8 @@
       "wit": 1
      },
      "m": [
-      "+5% energy gain"
+      "+5% energy gain",
+      "+9 damage bonus"
      ]
     },
     {
@@ -19416,7 +19423,7 @@
       "ally_cast"
      ],
      "m": [
-      "+8% damage (with triggered)"
+      "+18 damage bonus (with triggered)"
      ]
     },
     {
@@ -19435,7 +19442,7 @@
       "wit": 1
      },
      "m": [
-      "+6% damage (with melee)"
+      "+6 chosen element bonus"
      ]
     },
     {
@@ -19461,7 +19468,7 @@
       "stagger"
      ],
      "m": [
-      "+12% damage (with melee + attack)"
+      "+22 damage bonus (with melee + attack)"
      ]
     },
     {
@@ -19479,7 +19486,8 @@
       "wit": 1
      },
      "m": [
-      "+5% energy gain"
+      "+5% energy gain",
+      "+9 damage bonus"
      ]
     },
     {
@@ -19625,7 +19633,10 @@
       "heart": 2,
       "weight": 2,
       "wit": 2
-     }
+     },
+     "m": [
+      "+11 damage bonus"
+     ]
     },
     {
      "id": "pool_guard_lone_lantern_2",
@@ -19640,7 +19651,10 @@
       "heart": 2,
       "weight": 2,
       "wit": 2
-     }
+     },
+     "m": [
+      "+11 damage bonus"
+     ]
     },
     {
      "id": "lone_lantern",
@@ -22730,7 +22744,7 @@
      "Ink Veil"
     ],
     "runes": [
-     "Frostbite on Frost Lance",
+     "Frostbite on Hail Well",
      "Spark on Consume (new) on Frost Lance"
     ],
     "nodes": [
@@ -22740,7 +22754,7 @@
     ],
     "loop": [
      {
-      "piece": "Frost Lance",
+      "piece": "Hail Well",
       "in": "cast",
       "out": "hit"
      },
@@ -22760,7 +22774,7 @@
       "out": "cast"
      }
     ],
-    "loop_raw": "Frost Lance (`cast` -> `hit`) -> Frostbite (`hit` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> Spark on Consume (new) (`consume` -> `cast`) -> back to the start",
+    "loop_raw": "Hail Well (`cast` -> `hit`) -> Frostbite (`hit` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> Spark on Consume (new) (`consume` -> `cast`) -> back to the start",
     "cost50": [
      21,
      11,
@@ -22773,7 +22787,8 @@
      21,
      31
     ],
-    "note": "Manual Shatter Word consumes the freeze, which fires the triggered Frost Lance; pure Arcana reference engine.",
+    "judged_in": "orc_wave (bosses freeze 0.4 s only: the loop is a pack engine)",
+    "note": "Hail Well with Frostbite freezes, Shatter Word cashes the freeze, the consume fires the triggered Frost Lance whose chill starts the next freeze; pure Arcana reference engine. (2026-12-02: Frostbite moved from the triggered-only Frost Lance, which could never build 3 chills, to the pulsing Hail Well.)",
     "hooks": [
      "cast",
      "hit",
@@ -22833,6 +22848,7 @@
      48,
      40
     ],
+    "judged_in": "",
     "note": "Crits chill, chilled targets are crit: crit_rate climbs past 100 and Fine Line turns the overflow into damage vs crit_guard. Arcana-Grace (opposite) via the Prism Bridge.",
     "hooks": [
      "chill",
@@ -22901,6 +22917,7 @@
      28,
      38
     ],
+    "judged_in": "",
     "note": "Spell-sword on a shield: two-part hits build grit, leaps stagger, staggers spread shock, shock adds a storm part.",
     "hooks": [
      "hit",
@@ -22971,6 +22988,7 @@
      31,
      31
     ],
+    "judged_in": "",
     "note": "Every consumed shock shaves all cooldowns; Edge Conduit makes the blade-range spells count as melee attacks.",
     "hooks": [
      "cast",
@@ -23031,6 +23049,7 @@
      33,
      38
     ],
+    "judged_in": "",
     "note": "Hammer-only two-skill loop: broken rings into shock, shock rings into broken; both parts (phys + magic) beat mixed-defence bosses.",
     "hooks": [
      "broken",
@@ -23089,6 +23108,7 @@
      20,
      38
     ],
+    "judged_in": "",
     "note": "Blocks shield the squad, shields power the stance; Wall of Mercy turns every block into a heal (Might-Spirit opposite pair).",
     "hooks": [
      "shielded",
@@ -23162,6 +23182,7 @@
      40,
      48
     ],
+    "judged_in": "",
     "note": "Taunted enemies feed grit; grit leaps stagger; Provoke keeps the guard up so the gong re-taunts.",
     "hooks": [
      "guarding",
@@ -23227,6 +23248,7 @@
      35,
      45
     ],
+    "judged_in": "",
     "note": "Takes the squad's pain as blocks, blocks pay ward, ward re-links the thread; Riposte cashes the blocks.",
     "hooks": [
      "ward",
@@ -23296,6 +23318,7 @@
      28,
      18
     ],
+    "judged_in": "",
     "note": "Hit-and-run poison, cashed as crits, crits bleed, bleeding kills haste you again (Grace-Might via Hunt).",
     "hooks": [
      "hasted",
@@ -23361,6 +23384,7 @@
      48,
      40
     ],
+    "judged_in": "",
     "note": "Marks ignite, burning packs catch the fan, every new hit marks: an Arcana fire payoff fed by Grace marks (opposite).",
     "hooks": [
      "mark",
@@ -23420,6 +23444,7 @@
      39,
      40
     ],
+    "judged_in": "",
     "note": "Inkwright with a bow: glyphs shock, shocked targets make arrows chain; spells fly as arrows (Fletched Spell).",
     "hooks": [
      "hit",
@@ -23481,6 +23506,7 @@
      34,
      32
     ],
+    "judged_in": "",
     "note": "Pure Arcana on a bow: fire staggers, stagger opens a marked follow-up, the mark homes the next bolt.",
     "hooks": [
      "mark",
@@ -23545,6 +23571,7 @@
      33,
      33
     ],
+    "judged_in": "",
     "note": "Swiftquill holding a staff: manual Frost Lance crits on chilled targets fire the triggered Hail Well, which chills more (opposite axis).",
     "hooks": [
      "chill",
@@ -23603,6 +23630,7 @@
      41,
      31
     ],
+    "judged_in": "",
     "note": "An Inkwright knife: Vein Needle drinks the poison, Rot Reading spills it back on everything nearby (Arcana with Grace's Flick).",
     "hooks": [
      "poison",
@@ -23671,6 +23699,7 @@
      18,
      28
     ],
+    "judged_in": "",
     "note": "Heals poison the zone, poison hexes, consumed hexes heal again: a support that damages (Arcana-Spirit rim).",
     "hooks": [
      "mend",
@@ -23741,6 +23770,7 @@
      26,
      36
     ],
+    "judged_in": "",
     "note": "Frozen enemies heal allies, heals charge the triggered Hail Well, which freezes again; Spirit fuelling an Arcana trigger.",
     "hooks": [
      "freeze",
@@ -23810,6 +23840,7 @@
      33,
      23
     ],
+    "judged_in": "",
     "note": "Pure Might reference: packs give grit, grit leaps stagger, the stagger is cashed and pulls the pack back in.",
     "hooks": [
      "gathered",
@@ -23831,8 +23862,8 @@
     "skills": [
      "Ink Cyclone",
      "Long Thrust",
-     "Rising Stroke",
-     "Taunting Gong"
+     "Mountain Fall",
+     "Wide Reap"
     ],
     "runes": [
      "Wide Stroke on Ink Cyclone",
@@ -23879,7 +23910,8 @@
      34,
      24
     ],
-    "note": "Heavy Brush makes every heavy hit a consume; the tremors gather, the grip turns crowds into grit for longer spins.",
+    "judged_in": "",
+    "note": "Heavy Brush makes every heavy hit a consume; the tremors gather, the grip turns crowds into grit for longer spins. (2026-12-02: the build had no `heavy` skill, so Heavy Brush never fired; Mountain Fall and Wide Reap replace Rising Stroke and Taunting Gong.)",
     "hooks": [
      "hit",
      "consume",
@@ -23949,6 +23981,7 @@
      31,
      21
     ],
+    "judged_in": "",
     "note": "A Swiftquill greatsword: rhythm staggers, staggers bleed, bleeding feeds Might's grit into longer spins (Hunt).",
     "hooks": [
      "hit",
@@ -24014,6 +24047,7 @@
      29,
      19
     ],
+    "judged_in": "",
     "note": "Vault off staggered enemies, land with PEN and crit, every third hit staggers again (Might into Hunt).",
     "hooks": [
      "dash_end",
@@ -24076,6 +24110,7 @@
      31,
      21
     ],
+    "judged_in": "",
     "note": "Dagger brawler: feints give grit, grit leaps, every landing sets up the next feint.",
     "hooks": [
      "dash_end",
@@ -24135,6 +24170,7 @@
      23,
      18
     ],
+    "judged_in": "",
     "note": "Mobile support archer: dashes beside allies haste both, haste refunds dashes, every 5th dash heals.",
     "hooks": [
      "hasted",
@@ -24198,6 +24234,7 @@
      23,
      23
     ],
+    "judged_in": "",
     "note": "Crits shield, the shield counts as stillness, stillness guarantees the next crit: a sniper who protects the squad.",
     "hooks": [
      "crit",
@@ -24235,16 +24272,16 @@
     "loop": [
      {
       "piece": "Hoarfrost Ground",
-      "in": "kill",
+      "in": "consume",
       "out": "freeze"
      },
      {
       "piece": "Shatter Word",
       "in": "freeze",
-      "out": "kill"
+      "out": "consume"
      }
     ],
-    "loop_raw": "Hoarfrost Ground (`kill` -> `freeze`) -> Shatter Word (`freeze` -> `kill`) -> back to the start",
+    "loop_raw": "Hoarfrost Ground (`consume` -> `freeze`) -> Shatter Word (`freeze` -> `consume`) -> back to the start",
     "cost50": [
      39,
      31,
@@ -24257,9 +24294,10 @@
      39,
      41
     ],
-    "note": "Zones and traps chill, shattered kills freeze the next: a pack-clearing chain on the Prism Bridge.",
+    "judged_in": "",
+    "note": "Zones and traps chill; Shatter Word consumes a freeze, the shatter freezes the chilled neighbours for the next Word: a pack-clearing chain on the Prism Bridge. (2026-12-02: the payoff moved from the kill to the consume; kills rarely landed on the Word.)",
     "hooks": [
-     "kill",
+     "consume",
      "freeze"
     ]
    },
@@ -24314,6 +24352,7 @@
      33,
      33
     ],
+    "judged_in": "",
     "note": "Pure Spirit tank: ward pays the charge, the charge guards, the gong taunts for more ward.",
     "hooks": [
      "ward",
@@ -24334,7 +24373,7 @@
      "Stroke Flurry",
      "Rallying Cry",
      "Ink Veil",
-     "Mending Ink"
+     "Binding Thread"
     ],
     "runes": [
      "Relay on Stroke Flurry",
@@ -24382,7 +24421,8 @@
      24,
      34
     ],
-    "note": "Squad engine: casts relay to allies, ally casts build ward that every hero can spend as haste.",
+    "judged_in": "",
+    "note": "Squad engine: casts relay to allies, ally casts build ward that every hero can spend as haste. Binding Thread is the build's own ward spender (2026-12-02: the loop had no spender before).",
     "hooks": [
      "cast",
      "ally_cast",
@@ -24447,6 +24487,7 @@
      16,
      24
     ],
+    "judged_in": "",
     "note": "Gravestroke as a healer-brawler: hits heal from max HP, heals give grit, grit spins longer (Bastion Bridge, opposite pair).",
     "hooks": [
      "hit",
@@ -24511,6 +24552,7 @@
      34,
      34
     ],
+    "judged_in": "",
     "note": "Vowkeeper berserker (v3 build D): casts cost HP, HP lost becomes grit, grit spins; Living Ink heals it back.",
     "hooks": [
      "cast",
@@ -24570,6 +24612,7 @@
      28,
      18
     ],
+    "judged_in": "",
     "note": "Spear duelist: pins stagger, staggered targets are marked by the follow-up, and staggered marked targets are crit.",
     "hooks": [
      "mark",
@@ -24627,6 +24670,7 @@
      31,
      41
     ],
+    "judged_in": "",
     "note": "Shocked enemies that strike the tank are staggered, staggered enemies can't leave the seal (Spirit-Arcana).",
     "hooks": [
      "shock",
@@ -24695,6 +24739,7 @@
      39,
      40
     ],
+    "judged_in": "",
     "note": "Marked targets take the element's ailment on crit, ailments fire the triggered fan (Prism Bridge).",
     "hooks": [
      "hit",
@@ -24758,6 +24803,7 @@
      41,
      31
     ],
+    "judged_in": "",
     "note": "Inkwright knife-dancer: shocks feed flow, flow crit-cuts, every cut shocks; pure Arcana on a dagger.",
     "hooks": [
      "hit",
@@ -24827,6 +24873,7 @@
      34,
      44
     ],
+    "judged_in": "",
     "note": "Gravestroke with a staff as a big-HP healer (v3 build E): heals charge a triggered burst whose hits heal again.",
     "hooks": [
      "hit",
@@ -24897,6 +24944,7 @@
      33,
      33
     ],
+    "judged_in": "",
     "note": "Greatsword tank: taunted enemies are pulled further, the reap cashes the pack, Provoke keeps the guard up (Spirit into Might).",
     "hooks": [
      "guarding",
@@ -24967,6 +25015,7 @@
      34,
      34
     ],
+    "judged_in": "",
     "note": "One Hue makes every burn count as chill and shock, so frost and storm consumers cash a pure fire build; Trained Eye (Grace) keeps marking.",
     "hooks": [
      "mark",
@@ -24994,7 +25043,7 @@
     ],
     "runes": [
      "Venom on Venom Nick",
-     "Twin Charge on Feint Step"
+     "Gathered Breath on Vein Needle"
     ],
     "nodes": [
      "Quicksilver (keystone)",
@@ -25027,7 +25076,8 @@
      34,
      29
     ],
-    "note": "Each evade refreshes the shortest cooldown; each refreshed Venom Nick evades again (ICD 3 s). Grace into Wayfarer.",
+    "judged_in": "",
+    "note": "Each evade refreshes the shortest cooldown; each refreshed Venom Nick evades again (ICD 3 s). Grace into Wayfarer. (2026-12-02: Twin Charge needs base cooldown >= 10 s and no dagger skill here has one; Gathered Breath on Vein Needle replaces it.)",
     "hooks": [
      "evade",
      "cast"
@@ -25090,6 +25140,7 @@
      29,
      29
     ],
+    "judged_in": "",
     "note": "Below 40% HP Last Light counts as haste; hasted flurries build flow, flow cuts bleed, bleeding kills haste again. The shield keeps blocks available.",
     "hooks": [
      "hasted",
@@ -25149,6 +25200,7 @@
      34,
      34
     ],
+    "judged_in": "",
     "note": "Long shots mark, the line pierces every marked enemy first; Quill Rain chills packs for Cold Eye. Pure Grace plus one Arcana node.",
     "hooks": [
      "hit",
@@ -25207,6 +25259,7 @@
      34,
      34
     ],
+    "judged_in": "",
     "note": "Crit gear becomes PEN (Unwavering Brush, cannot crit); staggered targets break, broken targets ring twice under the anvil and stagger again. Grace card, hammer, Might nodes.",
     "hooks": [
      "stagger",
@@ -25265,6 +25318,7 @@
      19,
      29
     ],
+    "judged_in": "",
     "note": "Healing ground in chilled packs heals more; heals apply the last element (frost) to everything in the zone. Patient Brush makes the caster count as still inside it for Gathered Breath.",
     "hooks": [
      "chill",
@@ -25883,8 +25937,12 @@
    }
   },
   "item_stats": {
-   "_comment": "DRAFT item stat tables for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game: logic/build/stat_tables.gd validates it and tests/test_build_balance.gd measures PEN / crit / magic / hybrid builds against data/build/monster_defense.json with it. bands = gear bands by zone (gear_level = catalog req_level of the zone's gear). Every per-band list has one value per band = the MID roll of an epic item; a roll lands in mid x (1 +- roll_spread) x the rarity roll_mul. main = the item's main stat, sub = one substat line, implicit = the weapon's second fixed line. group: offense / defense / utility; set: which stat set a line feeds (physical / magic / both). hybrid: rare+ items may roll a hybrid line that gives BOTH stats of a pair at factor x the single value. Percent stats in % points. All numbers placeholders until the Boss plays.",
-   "version": 1,
+   "_comment": "Item slot layout v2 for damage model v2 (Boss 2026-12-08, FINAL; docs/design/skill_system/item_slots_v1.md section v2). logic/build/stat_tables.gd validates it; the LIVE game reads the beat lines through logic/beat_lines.gd (data/items/rules.json beat_stats). VALUES BY ITEM LEVEL 1..50: edge-free lines = the Lv1 value x (1 + per_level x (L - 1)). BEAT LINES (pen, crit_rate, crit_damage) have NO number here: `curve: true` = their per-piece value is DERIVED from the boss curve (data/build/monster_defense.json curve; stat_tables.gd need_at / value_at): need(L) x budget.gear_share / pieces, FIXED by item level (Boss: no random range, no rarity, no enhancement). PIERCE IS ONE STAT (Boss 2026-12-08): pen works against DEF on a physical hit and MDEF on a magic hit. Beat lines live ONLY on jewellery (necklace, earring x2, bracelet x2, ring x2, back = 8 pieces); each jewellery piece rolls EXACTLY ONE beat line among pen / crit_rate / crit_damage (any slot any of the three). Weapon = ATK / MATK, armour = defence / HP / utility. Percent stats in % points. All numbers placeholders until the Boss plays.",
+   "version": 2,
+   "levels": {
+    "min": 1,
+    "max": 50
+   },
    "bands": [
     {
      "id": "band1",
@@ -25931,385 +25989,159 @@
    ],
    "roll_spread": 0.15,
    "stats": {
+    "_comment": "Lv1 values of edge-free lines (an epic mid roll): main / sub / implicit, per_level = growth per item level as a fraction of the Lv1 value. Beat stats pen / crit_rate / crit_damage: curve: true (value derived from the boss curve, see the file comment). No element pen (Boss 2026-12-09: ONE element stat, element_bonus = element damage). damage_bonus (pair B) is on NO slot (Boss 2026-12-09: B comes only from far tree nodes for now); the stat stays defined for later.",
     "atk": {
      "group": "offense",
      "set": "physical",
-     "main": [
-      20,
-      34,
-      50,
-      68
-     ],
-     "sub": [
-      4,
-      6.5,
-      9.5,
-      13
-     ]
+     "main": 20,
+     "sub": 4,
+     "per_level": 0.0828
     },
     "matk": {
      "group": "offense",
      "set": "magic",
-     "main": [
-      20,
-      34,
-      50,
-      68
-     ],
-     "sub": [
-      4,
-      6.5,
-      9.5,
-      13
-     ]
+     "main": 20,
+     "sub": 4,
+     "per_level": 0.0828
     },
     "pen": {
      "group": "offense",
-     "set": "physical",
-     "main": [
-      26,
-      35,
-      45,
-      56
-     ],
-     "sub": [
-      6.5,
-      8.5,
-      11,
-      14
-     ],
-     "implicit": [
-      35,
-      75,
-      125,
-      180
-     ]
-    },
-    "mpen": {
-     "group": "offense",
-     "set": "magic",
-     "main": [
-      26,
-      35,
-      45,
-      56
-     ],
-     "sub": [
-      6.5,
-      8.5,
-      11,
-      14
-     ],
-     "implicit": [
-      35,
-      75,
-      125,
-      180
-     ]
+     "set": "both",
+     "curve": true
     },
     "crit_rate": {
      "group": "offense",
      "set": "both",
-     "main": [
-      22,
-      24,
-      27,
-      30
-     ],
-     "sub": [
-      6,
-      7,
-      7.5,
-      8.5
-     ]
+     "curve": true
     },
     "crit_damage": {
      "group": "offense",
      "set": "both",
-     "main": [
-      38,
-      41,
-      45,
-      48
-     ],
-     "sub": [
-      9.5,
-      10.3,
-      11.3,
-      12
-     ]
+     "curve": true
     },
     "damage_bonus": {
      "group": "offense",
      "set": "both",
-     "main": [
-      6,
-      8,
-      10,
-      12
-     ],
-     "sub": [
-      1.5,
-      2,
-      2.5,
-      3
-     ]
+     "main": 6,
+     "sub": 1.5,
+     "implicit": 3,
+     "per_level": 0.0345
     },
     "flat_damage": {
      "group": "offense",
      "set": "both",
-     "main": [
-      8,
-      14,
-      22,
-      32
-     ],
-     "sub": [
-      2,
-      3.5,
-      5.5,
-      8
-     ]
+     "main": 8,
+     "sub": 2,
+     "implicit": 4,
+     "per_level": 0.1034
     },
     "element_bonus": {
      "group": "offense",
      "set": "both",
      "typed": true,
-     "main": [
-      12,
-      16,
-      20,
-      24
-     ],
-     "sub": [
-      3,
-      4,
-      5,
-      6
-     ]
-    },
-    "element_pen": {
-     "group": "offense",
-     "set": "both",
-     "typed": true,
-     "main": [
-      10,
-      14,
-      18,
-      22
-     ],
-     "sub": [
-      2.5,
-      3.5,
-      4.5,
-      5.5
-     ]
+     "main": 12,
+     "sub": 3,
+     "implicit": 6,
+     "per_level": 0.0345
     },
     "status_chance": {
      "group": "offense",
      "set": "both",
-     "main": [
-      8,
-      10,
-      12,
-      14
-     ],
-     "sub": [
-      2,
-      2.5,
-      3,
-      3.5
-     ]
+     "main": 8,
+     "sub": 2,
+     "implicit": 4,
+     "per_level": 0.025
     },
     "max_hp": {
      "group": "defense",
      "set": "both",
-     "main": [
-      40,
-      70,
-      110,
-      160
-     ],
-     "sub": [
-      8,
-      14,
-      22,
-      32
-     ]
+     "main": 40,
+     "sub": 8,
+     "implicit": 20,
+     "per_level": 0.1034
     },
     "def": {
      "group": "defense",
      "set": "physical",
-     "main": [
-      10,
-      14,
-      18,
-      22
-     ],
-     "sub": [
-      2.5,
-      3.5,
-      4.5,
-      5.5
-     ]
+     "main": 10,
+     "sub": 2.5,
+     "per_level": 0.0414
     },
     "mdef": {
      "group": "defense",
      "set": "magic",
-     "main": [
-      10,
-      14,
-      18,
-      22
-     ],
-     "sub": [
-      2.5,
-      3.5,
-      4.5,
-      5.5
-     ]
+     "main": 10,
+     "sub": 2.5,
+     "per_level": 0.0414
     },
     "crit_resist": {
      "group": "defense",
      "set": "both",
-     "main": [
-      20,
-      25,
-      30,
-      35
-     ],
-     "sub": [
-      5,
-      6,
-      7,
-      8
-     ]
+     "main": 20,
+     "sub": 5,
+     "per_level": 0.0259
     },
     "crit_guard": {
      "group": "defense",
      "set": "both",
-     "main": [
-      6,
-      7,
-      8,
-      9
-     ],
-     "sub": [
-      2,
-      2,
-      2.5,
-      2.5
-     ]
+     "main": 6,
+     "sub": 2,
+     "per_level": 0.0172
     },
     "damage_reduction": {
      "group": "defense",
      "set": "both",
-     "main": [
-      5,
-      6,
-      7,
-      8
-     ],
-     "sub": [
-      1.2,
-      1.5,
-      1.8,
-      2
-     ]
+     "main": 5,
+     "sub": 1.2,
+     "implicit": 2.5,
+     "per_level": 0.0207
     },
     "flat_reduction": {
      "group": "defense",
      "set": "both",
-     "main": [
-      6,
-      10,
-      16,
-      24
-     ],
-     "sub": [
-      1.5,
-      2.5,
-      4,
-      6
-     ]
+     "main": 6,
+     "sub": 1.5,
+     "per_level": 0.1034
     },
     "element_resist": {
      "group": "defense",
      "set": "both",
      "typed": true,
-     "main": [
-      12,
-      16,
-      20,
-      24
-     ],
-     "sub": [
-      3,
-      4,
-      5,
-      6
-     ]
+     "main": 12,
+     "sub": 3,
+     "per_level": 0.0345
     },
     "status_resist": {
      "group": "defense",
      "set": "both",
-     "main": [
-      10,
-      12,
-      14,
-      16
-     ],
-     "sub": [
-      2.5,
-      3,
-      3.5,
-      4
-     ]
+     "main": 10,
+     "sub": 2.5,
+     "implicit": 5,
+     "per_level": 0.0207
     },
     "attack_speed": {
      "group": "utility",
      "set": "both",
-     "main": [
-      6,
-      8,
-      10,
-      12
-     ],
-     "sub": [
-      1.5,
-      2,
-      2.5,
-      3
-     ]
+     "main": 6,
+     "sub": 1.5,
+     "implicit": 3,
+     "per_level": 0.0345
     },
     "move_speed": {
      "group": "utility",
      "set": "both",
-     "main": [
-      6,
-      8,
-      10,
-      12
-     ],
-     "sub": [
-      1.5,
-      2,
-      2.5,
-      3
-     ]
+     "main": 6,
+     "sub": 1.5,
+     "per_level": 0.0345
     }
    },
    "hybrid": {
-    "_comment": "A hybrid line gives both stats of a pair at factor x the single-stat value (main or sub). Rare and better only. The balance check builds the hybrid hero from these lines.",
+    "_comment": "A hybrid substat line gives both stats of a pair at factor x the single substat value. Rare and better only. The attack pair only (ATK+MATK): a pair holding a beat stat is a load error (one beat line per piece, never a substat). The hybrid HERO does not use these lines (Tempered Ink converts plain gear).",
     "factor": 0.65,
     "pairs": [
      [
       "atk",
       "matk"
-     ],
-     [
-      "pen",
-      "mpen"
      ]
     ],
     "rarities": [
@@ -26318,131 +26150,272 @@
      "legendary"
     ]
    },
+   "edges": {
+    "_comment": "EDGE (Boss 2026-12-03, narrowed 2026-12-08 v2): only JEWELLERY carries a beat line. pierce = pen, keen = crit_rate / crit_damage (no element pen, Boss 2026-12-09). A jewellery drop picks its ONE line uniformly among the slot's `beat` list (edges.weights only weight the two families for the lab generator). ATK / MATK and every defence / utility stat are edge-free.",
+    "families": {
+     "pierce": [
+      "pen"
+     ],
+     "keen": [
+      "crit_rate",
+      "crit_damage"
+     ]
+    },
+    "weights": {
+     "pierce": 1,
+     "keen": 1
+    }
+   },
    "slots": {
-    "_comment": "main = what the slot's main stat may be (one per item). Weapons: a physical weapon family rolls atk + pen implicit, a focus rolls matk + mpen implicit (hybrid weapons: rare+). Every slot rolls substats from every stat of groups offense/defense/utility except its own main. offense_slots = the 6 slots a damage build fills with offense mains (the balance check budget).",
+    "_comment": "kind: weapon / jewellery / armour. count = pieces worn (data/items/rules.json). Weapon / armour: main = the main line choices. Jewellery (Boss 2026-12-08 v2): beat = the ONE beat line it may carry per edge; EVERY jewellery slot can roll pen, crit_rate or crit_damage. implicit = the slot's fixed edge-free identity line. subs = the slot's substat pool (edge-free only; rarity = how many). classes = the only cards that wear the slot.",
     "weapon": {
+     "kind": "weapon",
+     "count": 1,
      "main": [
       "atk",
       "matk"
      ],
-     "implicit": [
-      "pen",
-      "mpen"
-     ]
+     "subs": [
+      "flat_damage",
+      "attack_speed",
+      "status_chance",
+      "element_bonus",
+      "max_hp"
+     ],
+     "identity": "Your attack: ATK (weapons) or MATK (staff). The zone weapon tiers. No edge: every build wields every drop."
     },
     "necklace": {
-     "main": [
-      "pen",
-      "mpen",
-      "crit_rate",
-      "crit_damage",
-      "damage_bonus"
-     ]
+     "kind": "jewellery",
+     "count": 1,
+     "beat": {
+      "pierce": [
+       "pen"
+      ],
+      "keen": [
+       "crit_rate",
+       "crit_damage"
+      ]
+     },
+     "implicit": "flat_damage",
+     "subs": [
+      "atk",
+      "matk",
+      "max_hp",
+      "status_chance",
+      "status_resist"
+     ],
+     "identity": "The heavy charm: flat damage; its one beat line: PEN, crit rate or crit damage."
     },
     "earring": {
-     "main": [
-      "pen",
-      "mpen",
-      "crit_rate",
-      "crit_damage",
-      "status_chance"
-     ]
+     "kind": "jewellery",
+     "count": 2,
+     "beat": {
+      "pierce": [
+       "pen"
+      ],
+      "keen": [
+       "crit_rate",
+       "crit_damage"
+      ]
+     },
+     "implicit": "status_chance",
+     "subs": [
+      "atk",
+      "matk",
+      "element_bonus",
+      "flat_damage",
+      "status_resist"
+     ],
+     "identity": "The keen eye: ailment chance; its one beat line: PEN, crit rate or crit damage."
     },
     "bracelet": {
-     "main": [
-      "pen",
-      "mpen",
-      "crit_rate",
-      "crit_damage",
-      "attack_speed"
-     ]
-    },
-    "back": {
-     "main": [
-      "pen",
-      "mpen",
-      "crit_rate",
-      "crit_damage",
-      "element_bonus"
-     ]
+     "kind": "jewellery",
+     "count": 2,
+     "beat": {
+      "pierce": [
+       "pen"
+      ],
+      "keen": [
+       "crit_rate",
+       "crit_damage"
+      ]
+     },
+     "implicit": "attack_speed",
+     "subs": [
+      "atk",
+      "matk",
+      "flat_damage",
+      "status_chance",
+      "max_hp"
+     ],
+     "identity": "The swing: attack speed; its one beat line: PEN, crit rate or crit damage."
     },
     "ring": {
-     "main": [
-      "element_pen",
-      "flat_damage",
+     "kind": "jewellery",
+     "count": 2,
+     "beat": {
+      "pierce": [
+       "pen"
+      ],
+      "keen": [
+       "crit_rate",
+       "crit_damage"
+      ]
+     },
+     "implicit": "element_bonus",
+     "subs": [
+      "atk",
+      "matk",
+      "status_chance",
       "element_resist",
-      "status_resist"
-     ]
+      "flat_damage"
+     ],
+     "identity": "The element band: element damage; its one beat line: PEN, crit rate or crit damage."
+    },
+    "back": {
+     "kind": "jewellery",
+     "count": 1,
+     "beat": {
+      "pierce": [
+       "pen"
+      ],
+      "keen": [
+       "crit_rate",
+       "crit_damage"
+      ]
+     },
+     "implicit": "status_resist",
+     "subs": [
+      "atk",
+      "matk",
+      "flat_damage",
+      "max_hp",
+      "element_resist"
+     ],
+     "identity": "The cloak (an accessory, like the boss accessory sets): status resist; its one beat line: PEN, crit rate or crit damage."
     },
     "shirt": {
+     "kind": "armour",
+     "count": 1,
      "main": [
-      "def",
-      "mdef",
-      "max_hp"
-     ]
-    },
-    "pants": {
-     "main": [
-      "max_hp",
       "def",
       "mdef"
-     ]
+     ],
+     "subs": [
+      "max_hp",
+      "crit_resist",
+      "damage_reduction",
+      "element_resist",
+      "status_resist",
+      "flat_reduction"
+     ],
+     "identity": "Body armour: DEF or MDEF."
+    },
+    "pants": {
+     "kind": "armour",
+     "count": 1,
+     "main": [
+      "max_hp"
+     ],
+     "subs": [
+      "def",
+      "mdef",
+      "crit_guard",
+      "element_resist",
+      "status_resist",
+      "flat_reduction"
+     ],
+     "identity": "Legs: HP."
     },
     "armband": {
+     "kind": "armour",
+     "count": 1,
      "main": [
+      "crit_resist",
+      "crit_guard"
+     ],
+     "subs": [
       "def",
       "mdef",
-      "crit_resist"
-     ]
+      "max_hp",
+      "damage_reduction",
+      "status_resist"
+     ],
+     "identity": "The bracer: blunts monster crits (crit resist or crit guard)."
     },
     "shoes": {
+     "kind": "armour",
+     "count": 1,
      "main": [
-      "move_speed",
-      "crit_guard",
-      "damage_reduction"
-     ]
-    },
-    "offhand": {
-     "main": [
+      "move_speed"
+     ],
+     "subs": [
       "def",
       "mdef",
+      "max_hp",
+      "crit_guard",
       "damage_reduction",
-      "flat_reduction"
-     ]
+      "status_resist"
+     ],
+     "identity": "Footwork: move speed."
+    },
+    "offhand": {
+     "kind": "armour",
+     "count": 1,
+     "classes": [
+      "sword_shield"
+     ],
+     "main": [
+      "def",
+      "mdef"
+     ],
+     "implicit": "damage_reduction",
+     "subs": [
+      "max_hp",
+      "crit_resist",
+      "flat_reduction",
+      "element_resist",
+      "status_resist"
+     ],
+     "identity": "The shield (Sword & Shield only): DEF or MDEF + damage reduction. Armour, so the 13-piece cards lose nothing on the beat budget."
     }
    },
    "budget": {
-    "_comment": "The focused damage build the balance check assumes per band: the weapon (main + implicit), offense_mains offense main stats and offense_subs offense substat lines (epic, mid roll) + path_points. Defence slots are not part of it. tank_lines / light_lines = the defence lines of a tank hero and a damage hero (monsters hitting players, incl. monster crits).",
-    "offense_mains": 6,
-    "offense_subs": 12,
-    "crit_mains": {
-     "crit_rate": 3,
-     "crit_damage": 3
+    "_comment": "THE CURVE SHARE (Boss 2026-12-08 v2, A/B/C v3 2026-12-09). need(L) = what a full PLAIN build needs at item level L on the average boss (stat_tables.gd need_at, from data/build/monster_defense.json curve v3): PEN = DEF(L) + margin(target_a(L)); crit_rate = keen_chance - base_crit_rate + crit_guard(L) (the 4 + 4 keen set lands at keen_chance %, a Pharaoh card fills the rest); crit_damage = target_a x 100 + crit_resist(L) - base_crit_damage. need minus the tree's A share (tree block) is split EVENLY over the pieces of the intended set: PEN over beat_pieces (8), crit_rate / crit_damage over keen_split (4 + 4). tank_lines / light_lines = the defence lines of a tank hero and a damage hero. hybrid_share / hybrid_detour_more: the hybrid hero (balance_check.gd).",
+    "beat_pieces": 8,
+    "tree": {
+     "_comment": "Boss 2026-12-09 A/B/C v3 (stat_tables.gd tree_share_at / damage_points_at): damage_share of a card's tree points (points_by_level = data/build/sim_rules.json level, tested equal) goes to DAMAGE; yield = what ONE such point buys on the real tree (tests/test_build_tree.gd measures greedy walks from every start and checks these are reachable): pen (pierce A), crit_damage (keen A), damage_bonus (B: far nodes only), element_bonus (C: chosen element nodes). A plain build spends all its damage points on A; a spread moves some to B and C (balance_check.gd spread). The jewellery beat lines carry the rest of the A target. crit_rate takes no tree share (89% from jewellery alone).",
+     "damage_share": 0.45,
+     "yield": {
+      "pen": 9.0,
+      "crit_damage": 18.0,
+      "damage_bonus": 4.0,
+      "element_bonus": 4.0
+     },
+     "points_by_level": {
+      "per_level": 1,
+      "bonus_levels": [
+       10,
+       15,
+       20,
+       25,
+       30,
+       35,
+       40,
+       45
+      ],
+      "cap": 57
+     }
     },
-    "crit_subs": {
-     "crit_rate": 6,
-     "crit_damage": 6
-    },
-    "path_points": {
-     "_comment": "What the tree points + one Power rune add along a committed path, per band (Phase 1 tree nodes like Keen Eye, the Keen Edge rune). The SAME points buy PEN on the PEN path (MPEN on the magic path) or crit_rate on the crit path; a mixed build gets half of each. Crit rate is UNCAPPED as a stat (only the final chance clamps 0..100) so it can beat boss crit_guard.",
-     "pen": [
-      12,
-      16,
-      20,
-      24
-     ],
-     "crit_rate": [
-      10,
-      12,
-      15,
-      18
-     ]
+    "keen_split": {
+     "crit_rate": 4,
+     "crit_damage": 4
     },
     "hybrid_share": 1.0,
-    "hybrid_detour_more": -0.1,
+    "hybrid_detour_more": -0.055,
     "tank_lines": {
      "def": {
-      "main": 3,
+      "main": 2,
       "sub": 6
      },
      "crit_resist": {
@@ -26450,8 +26423,7 @@
       "sub": 2
      },
      "crit_guard": {
-      "main": 1,
-      "sub": 2
+      "sub": 3
      }
     },
     "light_lines": {
@@ -26459,66 +26431,119 @@
       "main": 1,
       "sub": 2
      }
-    },
-    "_hybrid": "The hybrid hero = the physical PEN build + the tree's hybrid keystone (stat_as atk->matk and pen->mpen at hybrid_share) + hybrid_detour_more = the damage the detour points would have bought (design v3 2.3 path cost). It casts half attacks, half spells."
+    }
    }
   },
   "monster_data": {
-   "_comment": "DRAFT monster defensive profiles for damage model v2 (Boss 2026-12-01; docs/design/skill_system/stats_items_monsters.md). NOT wired into the live game (live monsters still use data/combat/combat.json stats). A monster's profile = band reference x family x rank x the monster's own override: def / mdef multiply (mul_def, mul_mdef); crit_resist, crit_guard, damage_reduction, status_resist ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). bands.<id> = the AVERAGE boss of that gear band (what a balanced build is measured on). favours = which pure build should win against that boss (pen / crit / magic / hybrid / none); tests/test_build_balance.gd checks it. attack = the band BOSS's attacking stats against players (same formula: monster PEN vs player DEF, monster crit_rate - player crit_guard = crit chance, monster crit_damage (on top of the 150 base) - player crit_resist); ranks lower it with add_attack_crit_rate / add_attack_crit_damage (normals and elites crit less). Boss crit_guard rises band to band (10 / 20 / 30 / 40): a crit build needs more crit_rate in later bands to stay at 100%. All numbers placeholders until the Boss plays.",
-   "version": 1,
+   "_comment": "Monster defensive profiles for damage model v2 (Boss 2026-12-01; item slots v2, Boss 2026-12-08: docs/design/skill_system/item_slots_v1.md section v2). LIVE: logic/build/live_fight.gd builds every monster's target block from this file (logic/build/stat_tables.gd profile()). A monster's profile = the boss CURVE at its band's level x family x rank x the monster's own override: def / mdef / crit_resist / crit_guard multiply (mul_*); crit_resist, crit_guard, damage_reduction, status_resist may also ADD (add_*), never below 0; element_resist adds per element (negative = a weakness). ONE pierce stat (Boss 2026-12-08): `pen` works against DEF on a physical hit and MDEF on a magic hit (no MPEN). favours = which pure build should win against that boss (tests/test_build_balance.gd). attack = the band BOSS's attacking stats against players (same formula). All numbers placeholders until the Boss plays.",
+   "version": 2,
+   "curve": {
+    "_comment": "THE BOSS CURVE v3 (Boss 2026-12-09: damage = A x B x C). A = pierce or crit (PEN vs DEF / crit_damage vs crit_resist), B = damage_bonus vs damage_reduction, C = element damage vs element_resist. DEF = MDEF = def_lv1 + def_per_level x (L - 1). crit_guard = crit_resist = +15 per zone: guard_points [level, value] (15 / 30 / 45 / 60 at Lv 1 / 15 / 20 / 30), linear between, guard_per_level_after past the last point; crit_resist = crit_guard x resist_mul. damage_reduction (vs B) = reduction_points, element_resist (vs C, the SAME % on every portion incl. neutral; family / monster element flavour adds on top) = element_resist_points, both linear between points and + *_per_level_after past the last. plain_total = what a geared hero who puts no tree points into B or C deals per hit on the average boss (A x (1 - DR) x (1 - ER), Boss: ~x2.7); target_a_at(L) = plain_total / ((1 - DR)(1 - ER)) is the A the full jewellery set + the tree's A share reaches (stat_tables.gd need_at). Spending far-tree points on B and chosen element nodes on C instead of the last A share lifts the total to ~x3.1 (balance_check.gd spread). keen_chance = the 4 + 4 keen set's crit % on the average boss (the Pharaoh card fills it to 100). Ranks scale ALL SIX defences (normal 0.8, elite 0.9, boss 1.0). hero_base_pen = the PEN every player fighter has with no jewellery (data/build/live_bridge.json hero.pen_base); the gear + tree PEN need is DEF + margin(target_a) - hero_base_pen. All numbers placeholders until the Boss plays.",
+    "def_lv1": 100,
+    "def_per_level": 14.5,
+    "pen_margin": 180,
+    "guard_points": [
+     [
+      1,
+      15
+     ],
+     [
+      15,
+      30
+     ],
+     [
+      20,
+      45
+     ],
+     [
+      30,
+      60
+     ]
+    ],
+    "guard_per_level_after": 1.5,
+    "resist_mul": 1.0,
+    "plain_total": 2.7,
+    "reduction_points": [
+     [
+      1,
+      3
+     ],
+     [
+      15,
+      28
+     ],
+     [
+      20,
+      31
+     ],
+     [
+      30,
+      34
+     ]
+    ],
+    "reduction_per_level_after": 0.2,
+    "element_resist_points": [
+     [
+      1,
+      3
+     ],
+     [
+      15,
+      28
+     ],
+     [
+      20,
+      31
+     ],
+     [
+      30,
+      34
+     ]
+    ],
+    "element_resist_per_level_after": 0.2,
+    "keen_chance": 89,
+    "base_crit_rate": 5,
+    "base_crit_damage": 150,
+    "hero_base_pen": 60,
+    "levels": {
+     "min": 1,
+     "max": 50
+    }
+   },
    "bands": {
+    "_comment": "Each zone's monster level (its gear level) + the non-curve stats of its average boss (status_resist) and its boss's attack against players. damage_reduction / element_resist come from the curve (v3).",
     "band1": {
-     "def": 100,
-     "mdef": 100,
-     "crit_resist": 10,
-     "crit_guard": 10,
-     "damage_reduction": 5,
+     "level": 1,
      "status_resist": 10,
      "attack": {
       "pen": 20,
-      "mpen": 20,
       "crit_rate": 10,
       "crit_damage": 20
      }
     },
     "band2": {
-     "def": 220,
-     "mdef": 220,
-     "crit_resist": 20,
-     "crit_guard": 20,
-     "damage_reduction": 10,
+     "level": 15,
      "status_resist": 15,
      "attack": {
       "pen": 30,
-      "mpen": 30,
       "crit_rate": 15,
       "crit_damage": 30
      }
     },
     "band3": {
-     "def": 360,
-     "mdef": 360,
-     "crit_resist": 30,
-     "crit_guard": 30,
-     "damage_reduction": 10,
+     "level": 20,
      "status_resist": 20,
      "attack": {
       "pen": 40,
-      "mpen": 40,
       "crit_rate": 20,
       "crit_damage": 40
      }
     },
     "band4": {
-     "def": 520,
-     "mdef": 520,
-     "crit_resist": 40,
-     "crit_guard": 40,
-     "damage_reduction": 15,
+     "level": 30,
      "status_resist": 25,
      "attack": {
       "pen": 50,
-      "mpen": 50,
       "crit_rate": 25,
       "crit_damage": 50
      }
@@ -26526,21 +26551,23 @@
    },
    "ranks": {
     "normal": {
-     "mul_def": 0.6,
-     "mul_mdef": 0.6,
-     "add_crit_resist": -10,
-     "add_crit_guard": -10,
-     "add_damage_reduction": -5,
+     "mul_def": 0.8,
+     "mul_mdef": 0.8,
+     "mul_crit_resist": 0.8,
+     "mul_crit_guard": 0.8,
+     "mul_damage_reduction": 0.8,
+     "mul_element_resist": 0.8,
      "add_status_resist": -10,
      "add_attack_crit_rate": -10,
      "add_attack_crit_damage": -20
     },
     "elite": {
-     "mul_def": 0.85,
-     "mul_mdef": 0.85,
-     "add_crit_resist": 0,
-     "add_crit_guard": -5,
-     "add_damage_reduction": 0,
+     "mul_def": 0.9,
+     "mul_mdef": 0.9,
+     "mul_crit_resist": 0.9,
+     "mul_crit_guard": 0.9,
+     "mul_damage_reduction": 0.9,
+     "mul_element_resist": 0.9,
      "add_status_resist": 0,
      "add_attack_crit_rate": -5,
      "add_attack_crit_damage": -10
@@ -26548,9 +26575,10 @@
     "boss": {
      "mul_def": 1.0,
      "mul_mdef": 1.0,
-     "add_crit_resist": 0,
-     "add_crit_guard": 0,
-     "add_damage_reduction": 0,
+     "mul_crit_resist": 1.0,
+     "mul_crit_guard": 1.0,
+     "mul_damage_reduction": 1.0,
+     "mul_element_resist": 1.0,
      "add_status_resist": 10,
      "add_attack_crit_rate": 0,
      "add_attack_crit_damage": 0
@@ -26561,16 +26589,12 @@
      "band": "band1",
      "zone": "goblin_base",
      "note": "Scrappy and even: no wall, no weakness. The tutorial family.",
-     "mul_def": 1.0,
-     "mul_mdef": 1.0,
      "element_resist": {}
     },
     "mummy": {
      "band": "band2",
      "zone": "pyramid",
      "note": "Wrapped dead: dry linen burns (fire weakness), cold does little; the two bosses are opposite walls (pair fight).",
-     "mul_def": 1.0,
-     "mul_mdef": 1.0,
      "element_resist": {
       "fire": -25,
       "frost": 20,
@@ -26580,10 +26604,7 @@
     "orc": {
      "band": "band3",
      "zone": "orc_camp",
-     "note": "Plate and hide: high DEF AND MDEF, but no crit protection at all (crits find the gaps).",
-     "mul_def": 1.0,
-     "mul_mdef": 1.0,
-     "add_crit_resist": -10,
+     "note": "Plate and hide; the Warlock's own numbers carry the boss flavour (curve v2).",
      "element_resist": {
       "blight": 20,
       "storm": -15
@@ -26592,11 +26613,7 @@
     "grove": {
      "band": "band4",
      "zone": "elder_tree",
-     "note": "Living bark: lower DEF/MDEF but very crit-proof (no weak points); fire weakness, blight-proof.",
-     "mul_def": 0.9,
-     "mul_mdef": 0.9,
-     "add_crit_resist": 20,
-     "add_crit_guard": 10,
+     "note": "Living bark: fire weakness, blight-proof; the Warden's own numbers carry the boss flavour (curve v2).",
      "element_resist": {
       "fire": -20,
       "blight": 40,
@@ -26630,7 +26647,7 @@
      "family": "goblin",
      "rank": "boss",
      "favours": "none",
-     "note": "The AVERAGE boss: every build lands within 10%."
+     "note": "The AVERAGE boss (x1.0 on all four): pierce x3.10, keen x2.78 without cards / x3.10 with the Pharaoh card."
     },
     "mummy": {
      "family": "mummy",
@@ -26657,18 +26674,18 @@
     "mummy_boss": {
      "family": "mummy",
      "rank": "boss",
-     "mul_def": 1.35,
-     "mul_mdef": 0.65,
+     "mul_def": 1.08,
+     "mul_mdef": 0.98,
      "favours": "magic",
-     "note": "Mummy Pharaoh: a physical wall (spells and hybrids win)."
+     "note": "Mummy Pharaoh (Boss 2026-12-08: DEF x1.08 / MDEF 0.98; A/B/C v3 2026-12-09: 1.12 / 0.94 so the hybrid still wins the pyramid pair once B / C carry part of the damage, gap 0.47 <= 0.5): a physical wall."
     },
     "mummy_high_wizard": {
      "family": "mummy",
      "rank": "boss",
-     "mul_def": 0.65,
-     "mul_mdef": 1.35,
+     "mul_def": 0.98,
+     "mul_mdef": 1.08,
      "favours": "pen",
-     "note": "High Wizard: a magic wall (physical PEN wins). Fought WITH the Pharaoh: the pair favours hybrids."
+     "note": "High Wizard (the Pharaoh mirror: DEF x0.94, MDEF x1.12, A/B/C v3 2026-12-09): a magic wall. Fought WITH the Pharaoh."
     },
     "orc_grunt": {
      "family": "orc",
@@ -26688,12 +26705,12 @@
     "orc_warlock": {
      "family": "orc",
      "rank": "boss",
-     "mul_def": 1.3,
-     "mul_mdef": 1.3,
-     "add_crit_resist": -20,
-     "add_crit_guard": -30,
+     "mul_def": 1.05,
+     "mul_mdef": 1.05,
+     "mul_crit_resist": 0.85,
+     "mul_crit_guard": 0.85,
      "favours": "crit",
-     "note": "Armoured warlord: PEN and MPEN both struggle, crits ignore the plate."
+     "note": "Armoured warlord (Boss 2026-12-08): DEF/MDEF x1.05, crit_guard/crit_resist x0.85: keen wins."
     },
     "grove_sapling": {
      "family": "grove",
@@ -26707,8 +26724,12 @@
     "grove_warden": {
      "family": "grove",
      "rank": "boss",
+     "mul_def": 1.0,
+     "mul_mdef": 1.0,
+     "mul_crit_resist": 1.06,
+     "mul_crit_guard": 1.06,
      "favours": "pen",
-     "note": "Crit-proof bark (crit_resist / crit_guard high): PEN (or MPEN) builds win."
+     "note": "Crit-proof bark (Boss 2026-12-08: crit_guard/crit_resist x1.06; DEF/MDEF x0.97 -> 1.0 so pierce stays within 0.5x of keen without cards): pierce wins."
     }
    },
    "pairs": {
@@ -26730,13 +26751,19 @@
     "band": "band1",
     "favours": "",
     "note": "",
-    "def": 60.0,
-    "mdef": 60.0,
-    "crit_resist": 0,
-    "crit_guard": 0,
-    "damage_reduction": 0,
+    "def": 80.0,
+    "mdef": 80.0,
+    "crit_guard": 12.0,
+    "crit_resist": 12.0,
+    "damage_reduction": 2.4,
     "status_resist": 0,
-    "element_resist": {}
+    "element_resist": {
+     "neutral": 2.4,
+     "fire": 2.4,
+     "frost": 2.4,
+     "storm": 2.4,
+     "blight": 2.4
+    }
    },
    {
     "id": "goblin_archer",
@@ -26745,13 +26772,19 @@
     "band": "band1",
     "favours": "",
     "note": "",
-    "def": 48.0,
-    "mdef": 60.0,
-    "crit_resist": 0,
-    "crit_guard": 0,
-    "damage_reduction": 0,
+    "def": 64.0,
+    "mdef": 80.0,
+    "crit_guard": 12.0,
+    "crit_resist": 12.0,
+    "damage_reduction": 2.4,
     "status_resist": 0,
-    "element_resist": {}
+    "element_resist": {
+     "neutral": 2.4,
+     "fire": 2.4,
+     "frost": 2.4,
+     "storm": 2.4,
+     "blight": 2.4
+    }
    },
    {
     "id": "goblin_mage",
@@ -26760,13 +26793,19 @@
     "band": "band1",
     "favours": "",
     "note": "",
-    "def": 48.0,
-    "mdef": 78.0,
-    "crit_resist": 0,
-    "crit_guard": 0,
-    "damage_reduction": 0,
+    "def": 64.0,
+    "mdef": 104.0,
+    "crit_guard": 12.0,
+    "crit_resist": 12.0,
+    "damage_reduction": 2.4,
     "status_resist": 0,
-    "element_resist": {}
+    "element_resist": {
+     "neutral": 2.4,
+     "fire": 2.4,
+     "frost": 2.4,
+     "storm": 2.4,
+     "blight": 2.4
+    }
    },
    {
     "id": "goblin_knight",
@@ -26775,13 +26814,19 @@
     "band": "band1",
     "favours": "",
     "note": "",
-    "def": 119.0,
-    "mdef": 68.0,
-    "crit_resist": 10,
-    "crit_guard": 5,
-    "damage_reduction": 5,
-    "status_resist": 10,
-    "element_resist": {}
+    "def": 126.0,
+    "mdef": 72.0,
+    "crit_guard": 13.5,
+    "crit_resist": 13.5,
+    "damage_reduction": 2.7,
+    "status_resist": 10.0,
+    "element_resist": {
+     "neutral": 2.7,
+     "fire": 2.7,
+     "frost": 2.7,
+     "storm": 2.7,
+     "blight": 2.7
+    }
    },
    {
     "id": "goblin_chief",
@@ -26789,14 +26834,20 @@
     "rank": "boss",
     "band": "band1",
     "favours": "none",
-    "note": "The AVERAGE boss: every build lands within 10%.",
+    "note": "The AVERAGE boss (x1.0 on all four): pierce x3.10, keen x2.78 without cards / x3.10 with the Pharaoh card.",
     "def": 100.0,
     "mdef": 100.0,
-    "crit_resist": 10,
-    "crit_guard": 10,
-    "damage_reduction": 5,
-    "status_resist": 20,
-    "element_resist": {}
+    "crit_guard": 15.0,
+    "crit_resist": 15.0,
+    "damage_reduction": 3.0,
+    "status_resist": 20.0,
+    "element_resist": {
+     "neutral": 3.0,
+     "fire": 3.0,
+     "frost": 3.0,
+     "storm": 3.0,
+     "blight": 3.0
+    }
    },
    {
     "id": "mummy",
@@ -26805,16 +26856,18 @@
     "band": "band2",
     "favours": "",
     "note": "",
-    "def": 158.4,
-    "mdef": 105.6,
-    "crit_resist": 10,
-    "crit_guard": 10,
-    "damage_reduction": 5,
-    "status_resist": 5,
+    "def": 290.88,
+    "mdef": 193.92,
+    "crit_guard": 24.0,
+    "crit_resist": 24.0,
+    "damage_reduction": 22.4,
+    "status_resist": 5.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 22.4,
+     "fire": -2.6,
+     "frost": 42.4,
+     "storm": 22.4,
+     "blight": 52.4
     }
    },
    {
@@ -26824,16 +26877,18 @@
     "band": "band2",
     "favours": "",
     "note": "",
-    "def": 132.0,
-    "mdef": 132.0,
-    "crit_resist": 10,
-    "crit_guard": 10,
-    "damage_reduction": 5,
-    "status_resist": 5,
+    "def": 242.4,
+    "mdef": 242.4,
+    "crit_guard": 24.0,
+    "crit_resist": 24.0,
+    "damage_reduction": 22.4,
+    "status_resist": 5.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 22.4,
+     "fire": -2.6,
+     "frost": 42.4,
+     "storm": 22.4,
+     "blight": 52.4
     }
    },
    {
@@ -26843,16 +26898,18 @@
     "band": "band2",
     "favours": "",
     "note": "",
-    "def": 105.6,
-    "mdef": 171.6,
-    "crit_resist": 10,
-    "crit_guard": 10,
-    "damage_reduction": 5,
-    "status_resist": 5,
+    "def": 193.92,
+    "mdef": 315.12,
+    "crit_guard": 24.0,
+    "crit_resist": 24.0,
+    "damage_reduction": 22.4,
+    "status_resist": 5.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 22.4,
+     "fire": -2.6,
+     "frost": 42.4,
+     "storm": 22.4,
+     "blight": 52.4
     }
    },
    {
@@ -26862,16 +26919,18 @@
     "band": "band2",
     "favours": "",
     "note": "",
-    "def": 280.5,
-    "mdef": 130.9,
-    "crit_resist": 20,
-    "crit_guard": 15,
-    "damage_reduction": 10,
-    "status_resist": 15,
+    "def": 409.05,
+    "mdef": 190.89,
+    "crit_guard": 27.0,
+    "crit_resist": 27.0,
+    "damage_reduction": 25.2,
+    "status_resist": 15.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 25.2,
+     "fire": 0.2,
+     "frost": 45.2,
+     "storm": 25.2,
+     "blight": 55.2
     }
    },
    {
@@ -26880,17 +26939,19 @@
     "rank": "boss",
     "band": "band2",
     "favours": "magic",
-    "note": "Mummy Pharaoh: a physical wall (spells and hybrids win).",
-    "def": 297.0,
-    "mdef": 143.0,
-    "crit_resist": 20,
-    "crit_guard": 20,
-    "damage_reduction": 10,
-    "status_resist": 25,
+    "note": "Mummy Pharaoh (Boss 2026-12-08: DEF x1.08 / MDEF 0.98; A/B/C v3 2026-12-09: 1.12 / 0.94 so the hybrid still wins the pyramid pair once B / C carry part of the damage, gap 0.47 <= 0.5): a physical wall.",
+    "def": 327.24,
+    "mdef": 296.94,
+    "crit_guard": 30.0,
+    "crit_resist": 30.0,
+    "damage_reduction": 28.0,
+    "status_resist": 25.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 28.0,
+     "fire": 3.0,
+     "frost": 48.0,
+     "storm": 28.0,
+     "blight": 58.0
     }
    },
    {
@@ -26899,17 +26960,19 @@
     "rank": "boss",
     "band": "band2",
     "favours": "pen",
-    "note": "High Wizard: a magic wall (physical PEN wins). Fought WITH the Pharaoh: the pair favours hybrids.",
-    "def": 143.0,
-    "mdef": 297.0,
-    "crit_resist": 20,
-    "crit_guard": 20,
-    "damage_reduction": 10,
-    "status_resist": 25,
+    "note": "High Wizard (the Pharaoh mirror: DEF x0.94, MDEF x1.12, A/B/C v3 2026-12-09): a magic wall. Fought WITH the Pharaoh.",
+    "def": 296.94,
+    "mdef": 327.24,
+    "crit_guard": 30.0,
+    "crit_resist": 30.0,
+    "damage_reduction": 28.0,
+    "status_resist": 25.0,
     "element_resist": {
-     "fire": -25,
-     "frost": 20,
-     "blight": 30
+     "neutral": 28.0,
+     "fire": 3.0,
+     "frost": 48.0,
+     "storm": 28.0,
+     "blight": 58.0
     }
    },
    {
@@ -26919,15 +26982,18 @@
     "band": "band3",
     "favours": "",
     "note": "",
-    "def": 216.0,
-    "mdef": 216.0,
-    "crit_resist": 10,
-    "crit_guard": 20,
-    "damage_reduction": 5,
-    "status_resist": 10,
+    "def": 300.4,
+    "mdef": 300.4,
+    "crit_guard": 36.0,
+    "crit_resist": 36.0,
+    "damage_reduction": 24.8,
+    "status_resist": 10.0,
     "element_resist": {
-     "storm": -15,
-     "blight": 20
+     "neutral": 24.8,
+     "fire": 24.8,
+     "frost": 24.8,
+     "storm": 9.8,
+     "blight": 44.8
     }
    },
    {
@@ -26937,15 +27003,18 @@
     "band": "band3",
     "favours": "",
     "note": "",
-    "def": 183.6,
-    "mdef": 216.0,
-    "crit_resist": 10,
-    "crit_guard": 20,
-    "damage_reduction": 5,
-    "status_resist": 10,
+    "def": 255.34,
+    "mdef": 300.4,
+    "crit_guard": 36.0,
+    "crit_resist": 36.0,
+    "damage_reduction": 24.8,
+    "status_resist": 10.0,
     "element_resist": {
-     "storm": -15,
-     "blight": 20
+     "neutral": 24.8,
+     "fire": 24.8,
+     "frost": 24.8,
+     "storm": 9.8,
+     "blight": 44.8
     }
    },
    {
@@ -26955,15 +27024,18 @@
     "band": "band3",
     "favours": "",
     "note": "",
-    "def": 183.6,
-    "mdef": 259.2,
-    "crit_resist": 10,
-    "crit_guard": 20,
-    "damage_reduction": 5,
-    "status_resist": 10,
+    "def": 255.34,
+    "mdef": 360.48,
+    "crit_guard": 36.0,
+    "crit_resist": 36.0,
+    "damage_reduction": 24.8,
+    "status_resist": 10.0,
     "element_resist": {
-     "storm": -15,
-     "blight": 20
+     "neutral": 24.8,
+     "fire": 24.8,
+     "frost": 24.8,
+     "storm": 9.8,
+     "blight": 44.8
     }
    },
    {
@@ -26972,16 +27044,19 @@
     "rank": "boss",
     "band": "band3",
     "favours": "crit",
-    "note": "Armoured warlord: PEN and MPEN both struggle, crits ignore the plate.",
-    "def": 468.0,
-    "mdef": 468.0,
-    "crit_resist": 0,
-    "crit_guard": 0,
-    "damage_reduction": 10,
-    "status_resist": 30,
+    "note": "Armoured warlord (Boss 2026-12-08): DEF/MDEF x1.05, crit_guard/crit_resist x0.85: keen wins.",
+    "def": 394.28,
+    "mdef": 394.28,
+    "crit_guard": 38.25,
+    "crit_resist": 38.25,
+    "damage_reduction": 31.0,
+    "status_resist": 30.0,
     "element_resist": {
-     "storm": -15,
-     "blight": 20
+     "neutral": 31.0,
+     "fire": 31.0,
+     "frost": 31.0,
+     "storm": 16.0,
+     "blight": 51.0
     }
    },
    {
@@ -26991,16 +27066,18 @@
     "band": "band4",
     "favours": "",
     "note": "",
-    "def": 280.8,
-    "mdef": 280.8,
-    "crit_resist": 50,
-    "crit_guard": 40,
-    "damage_reduction": 10,
-    "status_resist": 15,
+    "def": 416.4,
+    "mdef": 416.4,
+    "crit_guard": 48.0,
+    "crit_resist": 48.0,
+    "damage_reduction": 27.2,
+    "status_resist": 15.0,
     "element_resist": {
-     "fire": -20,
-     "frost": 15,
-     "blight": 40
+     "neutral": 27.2,
+     "fire": 7.2,
+     "frost": 42.2,
+     "storm": 27.2,
+     "blight": 67.2
     }
    },
    {
@@ -27010,16 +27087,18 @@
     "band": "band4",
     "favours": "",
     "note": "",
-    "def": 477.36,
-    "mdef": 397.8,
-    "crit_resist": 60,
-    "crit_guard": 45,
-    "damage_reduction": 15,
-    "status_resist": 25,
+    "def": 562.14,
+    "mdef": 468.45,
+    "crit_guard": 54.0,
+    "crit_resist": 54.0,
+    "damage_reduction": 30.6,
+    "status_resist": 25.0,
     "element_resist": {
-     "fire": -20,
-     "frost": 15,
-     "blight": 40
+     "neutral": 30.6,
+     "fire": 10.6,
+     "frost": 45.6,
+     "storm": 30.6,
+     "blight": 70.6
     }
    },
    {
@@ -27028,90 +27107,85 @@
     "rank": "boss",
     "band": "band4",
     "favours": "pen",
-    "note": "Crit-proof bark (crit_resist / crit_guard high): PEN (or MPEN) builds win.",
-    "def": 468.0,
-    "mdef": 468.0,
-    "crit_resist": 60,
-    "crit_guard": 50,
-    "damage_reduction": 15,
-    "status_resist": 35,
+    "note": "Crit-proof bark (Boss 2026-12-08: crit_guard/crit_resist x1.06; DEF/MDEF x0.97 -> 1.0 so pierce stays within 0.5x of keen without cards): pierce wins.",
+    "def": 520.5,
+    "mdef": 520.5,
+    "crit_guard": 63.6,
+    "crit_resist": 63.6,
+    "damage_reduction": 34.0,
+    "status_resist": 35.0,
     "element_resist": {
-     "fire": -20,
-     "frost": 15,
-     "blight": 40
+     "neutral": 34.0,
+     "fire": 14.0,
+     "frost": 49.0,
+     "storm": 34.0,
+     "blight": 74.0
     }
    }
   ],
   "balance": [
    {
-    "Target": "band1 average",
-    "crit (chance)": "1.00 (100%)",
-    "mixed": "0.59",
-    "magic": "1.00",
-    "hybrid": "0.90"
-   },
-   {
-    "Target": "band2 average",
-    "crit (chance)": "1.00 (100%)",
-    "mixed": "0.53",
-    "magic": "1.00",
-    "hybrid": "0.90"
-   },
-   {
-    "Target": "band3 average",
-    "crit (chance)": "1.00 (100%)",
-    "mixed": "0.46",
-    "magic": "1.00",
-    "hybrid": "0.90"
-   },
-   {
-    "Target": "band4 average",
-    "crit (chance)": "1.00 (100%)",
-    "mixed": "0.40",
-    "magic": "1.00",
-    "hybrid": "0.90"
+    "Target": "band1-4 average (each)",
+    "physical pierce": "1.00",
+    "physical keen": "1.00 (100%)",
+    "magic pierce": "1.00",
+    "magic keen": "1.00 (100%)",
+    "hybrid pierce": "0.90",
+    "hybrid keen": "0.90 (100%)"
    },
    {
     "Target": "Goblin Chief",
-    "crit (chance)": "1.00 (100%)",
-    "mixed": "0.59",
-    "magic": "1.00",
-    "hybrid": "0.90 (PEN / crit / magic within 10%)"
+    "physical pierce": "1.00",
+    "physical keen": "1.00",
+    "magic pierce": "1.00",
+    "magic keen": "1.00",
+    "hybrid pierce": "0.90",
+    "hybrid keen": "0.90 (no favourite: 4 single-set cells equal)"
    },
    {
-    "Target": "Mummy Pharaoh",
-    "crit (chance)": "1.53 (100%)",
-    "mixed": "0.69",
-    "magic": "**2.28**",
-    "hybrid": "1.48"
+    "Target": "Mummy Pharaoh (physical wall)",
+    "physical pierce": "1.00",
+    "physical keen": "1.53",
+    "magic pierce": "**2.28**",
+    "magic keen": "1.53",
+    "hybrid pierce": "1.48",
+    "hybrid keen": "1.38"
    },
    {
-    "Target": "Mummy High Wizard",
-    "crit (chance)": "0.67 (100%)",
-    "mixed": "0.41",
-    "magic": "0.44",
-    "hybrid": "0.65 (PEN wins)"
+    "Target": "Mummy High Wizard (magic wall)",
+    "physical pierce": "**1.00**",
+    "physical keen": "0.67",
+    "magic pierce": "0.44",
+    "magic keen": "0.67",
+    "hybrid pierce": "0.65",
+    "hybrid keen": "0.60"
    },
    {
     "Target": "Pyramid pair (kill both)",
-    "crit (chance)": "1.10",
-    "mixed": "0.57",
-    "magic": "1.00",
-    "hybrid": "**1.48**"
+    "physical pierce": "1.00",
+    "physical keen": "1.10",
+    "magic pierce": "1.00",
+    "magic keen": "1.10",
+    "hybrid pierce": "**1.48**",
+    "hybrid keen": "0.99"
    },
    {
-    "Target": "Orc Warlock",
-    "crit (chance)": "**1.99** (100%)",
-    "mixed": "1.19",
-    "magic": "1.00",
-    "hybrid": "0.90"
+    "Target": "Orc Warlock (no crit cover)",
+    "physical pierce": "1.00",
+    "physical keen": "**1.99**",
+    "magic pierce": "1.00",
+    "magic keen": "**1.99**",
+    "hybrid pierce": "0.90",
+    "hybrid keen": "1.79"
    },
    {
-    "Target": "Grove Warden",
-    "crit (chance)": "0.71 (100%, crit_resist 60)",
-    "mixed": "0.29",
-    "magic": "1.00",
-    "hybrid": "0.90 (PEN/MPEN win)"
+    "Target": "Grove Warden (crit-proof)",
+    "physical pierce": "**1.00**",
+    "physical keen": "0.71",
+    "magic pierce": "**1.00**",
+    "magic keen": "0.71",
+    "hybrid pierce": "0.90",
+    "hybrid keen": "0.64"
    }
   ],
   "boss_doc": [
@@ -27273,8 +27347,8 @@
     "Band": "band1",
     "Mains 3 x": "66",
     "Subs 6 x": "36",
-    "Path": "10",
-    "Total crit_rate": "**117**",
+    "Path": "10 (+8 implicit)",
+    "Total crit_rate": "**125**",
     "Avg boss guard": "10",
     "Band boss guard": "10 (Goblin Chief)",
     "Chance on every boss": "100%"
@@ -27283,8 +27357,8 @@
     "Band": "band2",
     "Mains 3 x": "72",
     "Subs 6 x": "42",
-    "Path": "12",
-    "Total crit_rate": "**131**",
+    "Path": "12 (+9 implicit)",
+    "Total crit_rate": "**140**",
     "Avg boss guard": "20",
     "Band boss guard": "20 (Pharaoh / Wizard)",
     "Chance on every boss": "100%"
@@ -27293,8 +27367,8 @@
     "Band": "band3",
     "Mains 3 x": "81",
     "Subs 6 x": "45",
-    "Path": "15",
-    "Total crit_rate": "**146**",
+    "Path": "15 (+10 implicit)",
+    "Total crit_rate": "**156**",
     "Avg boss guard": "30",
     "Band boss guard": "0 (Orc Warlock)",
     "Chance on every boss": "100%"
@@ -27303,8 +27377,8 @@
     "Band": "band4",
     "Mains 3 x": "90",
     "Subs 6 x": "51",
-    "Path": "18",
-    "Total crit_rate": "**164**",
+    "Path": "18 (+11 implicit)",
+    "Total crit_rate": "**175**",
     "Avg boss guard": "40",
     "Band boss guard": "50 (Grove Warden)",
     "Chance on every boss": "100%"
@@ -27343,19 +27417,19 @@
   "md": {
    "formula": "## 1. The formula\n\nTwo separate axes on every hit (player or monster, the same formula both ways):\n\n| Axis | Values | Decides |\n|---|---|---|\n| **Set** | physical (ATK, PEN vs DEF) / magic (MATK, MPEN vs MDEF) | base damage and pair A |\n| **Element** | neutral (none), fire, frost, storm, blight (data list `rules.damage.types`) | pair C, ailments, tags |\n\nSet: **one set per hit, never \"the better one\"** (Boss 2026-12-01). The hit's explicit part set if it has one, else\n`spell` -> magic (a spell stays magic even when a node makes it also count as `attack` for modifiers), else `attack`\n-> physical, else `default_set` (physical). A **spellblade skill is several hits**: a weapon-delivery rune (op\n`weapon_part`) gives the spell a weapon part, and each strike resolves its parts in a fixed order:\n\n| Part | Set | Element | Crit | Ailments |\n|---|---|---|---|---|\n| 1 weapon (blade swing / arrow) | physical: ATK x part power, PEN vs DEF | neutral | own roll | none |\n| 2 main (the released spell) | magic: MATK x skill power, MPEN vs MDEF | the spell's split | own roll | the spell's |\n\nRNG draw order per strike: weapon crit, spell crit, then the spell's ailment draws (each part draws its crit even when\nit cannot crit). Rune mods (more/less) apply to both parts. A spellblade scales the spell part from ATK only through\nhybrid `stat_as` nodes (\"ATK counts as MATK X%\"). Runes: **Edge Cast** (shape, needs spell + projectile/hitscan, melee\nkit, weapon part 0.6 x ATK, +melee tag, 25% more), **Fletched Spell** (shape, needs spell + projectile, bow kit, arrow\npart 0.5 x ATK, 15% less). Tested: an Edge Cast Ember Bolt (ATK = MATK = 100, no PEN) on DEF 300 / MDEF 0 deals\nblade 15 + spell 225; on DEF 0 / MDEF 300 blade 75 + spell 45.\nA fire sword hit is physical fire; a fireball is magic fire; a neutral attack is a plain physical hit and a neutral\nspell is pure magic (replaces the \"ink element\" idea).\n\nOrder (fixed):\n1. Base per element portion: set ATK x power x split; conversion (forward only: neutral -> fire -> frost -> storm ->\n   blight), gain-as-extra, increased/more by tags (unchanged from Phase 0).\n2. **Crit roll** (one `randf()`, always drawn): chance = 5 + crit_rate - target crit_guard; only the RESULT is clamped\n   0..100. crit_rate itself is uncapped, so a crit build can carry 117-164 crit_rate and still crit 100% of the time\n   against a boss with 10-50 crit_guard.\n3. **Pairs** - attacker stat minus target stat FIRST, then a multiplier; every pair floored at `pair_floor` 0.2\n   (at most 80% reduction):\n   - **A (penetrate)**, whole hit. Non-crit: d = (PEN - DEF)/100; d < 1.5 -> d + 1, else 2d - 0.5 (continuous at the\n     knee; knee/slope/offset are data). Crit: (crit_damage - crit_resist)/100 and **ignores DEF/MDEF**. Both paths\n     share the cap `a_cap` x8. Spells use MPEN vs MDEF the same way.\n   - **B (bonus)**: 1 + (damage_bonus - damage_reduction)/100.\n   - **C (element)**, per portion: 1 + (element_bonus[el] - eff_resist[el])/100, eff_resist = resist - element_pen,\n     pen stops at 0 (cannot create a weakness; an authored negative resist stays). Neutral: C = 1. Immune element: 0.\n   - A applies to the whole hit whatever its elements: toughness is DEF/MDEF only, elements never touch A. This keeps\n     \"PEN vs DEF\" readable and makes the element axis a pure bonus/resist layer.\n4. Multiply: portion x A x B x C, summed.\n5. **Flat**: + max(0, flat_damage - flat_reduction) x B x C (amount-weighted C of the hit), **not x A**.\n6. Round, min 1 (0 when everything was immune). No final bonus% / final reduction% (removed).\n\nAilments (separate from damage): chance + status_chance - status_resist (all + that ailment); immune = 0; one\n`randf()` per ailment entry, always drawn (unchanged determinism rule).\n\nSheet check (tested): PEN 1000 vs DEF 371, cap off -> A = 12.08; crit damage 671 vs crit resist 0 -> A = 6.71.",
    "vocab": "## 2. Stat vocabulary (`logic/build/vocab.gd`)\n\n| Side | Stats |\n|---|---|\n| Attacker (gear, tree, runes, buffs, monsters) | `atk`, `matk`, `pen`, `mpen`, `crit_rate`, `crit_damage`, `damage_bonus`, `flat_damage`, `element_bonus.<el>`, `element_pen.<el>`, `status_chance`; also `damage` (increased/more), `cooldown`, `area`, `duration`, `max_hp` |\n| Defender (monsters AND players) | `def`, `mdef`, `crit_resist`, `crit_guard`, `damage_reduction`, `flat_reduction`, `element_resist.<el>`, `status_resist` (all or one `ailment`), `immune` list |\n| Hybrid | `stat_as` {from, to, value}: \"gain X% of ATK as MATK\", \"PEN also counts as MPEN at 50%\". From/to in atk/matk/pen/mpen; shares are computed from the pre-share values (no chains, no loops) |\n| Data hooks only (not used yet) | size, per-delivery reduction (later stats; a new word is a reviewed `vocab.gd` change) |\n\nRemoved v1 words: `crit_chance` (-> `crit_rate`), `defense` (-> `def`/`mdef`), `resist`/`penetration` (-> `element_resist`/`element_pen`), `damage_taken` (-> `damage_reduction`), physical as a damage type (-> `neutral`).\n\nMonsters attack players with the same formula: monster PEN/MPEN vs player DEF/MDEF, **monster crit_rate - player\ncrit_guard = monster crit chance, monster crit_damage (+150 base) - player crit_resist = crit A**, B vs player\ndamage_reduction. Player defence stats are therefore the same list.",
-   "items": "## 3. Items (`data/build/item_stats.json`)\n\nGear bands follow the zones (gear level = catalog `req_level`): band1 goblin_base (1), band2 pyramid (15), band3\norc_camp (20), band4 elder_tree (30, not built). Values = epic mid roll; a roll is mid x (1 +- 15%) x rarity roll_mul\n(normal 0.85 / rare 0.95 / epic 1.0 / legendary 1.1); substats per rarity 1/2/3/4.\n\n| Stat | Main b1 / b2 / b3 / b4 | Sub b1 / b2 / b3 / b4 | Note |\n|---|---|---|---|\n| ATK / MATK | 20 / 34 / 50 / 68 | 4 / 6.5 / 9.5 / 13 | weapon main (physical family -> ATK, focus -> MATK) |\n| PEN / MPEN | 26 / 35 / 45 / 56 | 6.5 / 8.5 / 11 / 14 | weapon implicit 35 / 75 / 125 / 180 |\n| crit_rate % | 22 / 24 / 27 / 30 | 6 / 7 / 7.5 / 8.5 | grows with bands: boss crit_guard grows too |\n| crit_damage % | 38 / 41 / 45 / 48 | 9.5 / 10.3 / 11.3 / 12 | grows with bands like PEN |\n| damage_bonus % | 6 / 8 / 10 / 12 | 1.5 / 2 / 2.5 / 3 | |\n| flat_damage | 8 / 14 / 22 / 32 | 2 / 3.5 / 5.5 / 8 | not x A: best for many small hits |\n| element_bonus / element_pen % | 12-24 / 10-22 | 3-6 / 2.5-5.5 | per element |\n| status_chance % | 8-14 | 2-3.5 | |\n| DEF / MDEF | 10 / 14 / 18 / 22 | 2.5 / 3.5 / 4.5 / 5.5 | small numbers: monster PEN is small too |\n| max_hp | 40 / 70 / 110 / 160 | 8 / 14 / 22 / 32 | |\n| crit_resist % / crit_guard | 20-35 / 6-9 | 5-8 / 2-2.5 | |\n| damage_reduction % / flat_reduction | 5-8 / 6-24 | 1.2-2 / 1.5-6 | |\n| element_resist % / status_resist % | 12-24 / 10-16 | 3-6 / 2.5-4 | |\n| attack_speed % / move_speed % | 6-12 | 1.5-3 | |\n\nSlots (main stat choices; every slot rolls substats from the whole list minus its main):\n- **weapon**: ATK or MATK main + PEN or MPEN implicit (hybrid weapons rare+).\n- **necklace, earring, bracelet, back** (offence jewellery): PEN / MPEN / crit_rate / crit_damage (+ damage_bonus,\n  status_chance, attack_speed, element_bonus by slot).\n- **ring**: element_pen / flat_damage / element_resist / status_resist.\n- **shirt, pants, armband, offhand**: DEF / MDEF / max_hp (+ crit_resist, damage_reduction, flat_reduction).\n- **shoes**: move_speed / crit_guard / damage_reduction.\n- **Hybrid lines** (rare+): one line gives both stats of a pair (ATK+MATK or PEN+MPEN) at x0.65 each.\n\nSo gear choice matters: a jewellery slot is PEN *or* MPEN *or* crit, never all; a weapon commits to a set.\n\n**Path points** (tree nodes + one Power rune along a committed path, per band; `budget.path_points`): the same points\nbuy PEN +12 / 16 / 20 / 24 (MPEN on the magic path) or crit_rate +10 / 12 / 15 / 18; a half-and-half build gets half\nof each. The Phase 0 tree has one source (Keen Eye +3 crit_rate); Phase 1 tree/runes must provide the rest.\n\n**Crit sources per band vs boss crit_guard** (focused crit build = 3 crit_rate mains + 6 subs + path points + base 5):\n\n| Band | Mains 3 x | Subs 6 x | Path | Total crit_rate | Avg boss guard | Band boss guard | Chance on every boss |\n|---|---|---|---|---|---|---|---|\n| band1 | 66 | 36 | 10 | **117** | 10 | 10 (Goblin Chief) | 100% |\n| band2 | 72 | 42 | 12 | **131** | 20 | 20 (Pharaoh / Wizard) | 100% |\n| band3 | 81 | 45 | 15 | **146** | 30 | 0 (Orc Warlock) | 100% |\n| band4 | 90 | 51 | 18 | **164** | 40 | 50 (Grove Warden) | 100% |\n\nMargin over 100 + guard on the average boss: 7 / 11 / 16 / 24 (Grove Warden: 14). A crit player may swap about one\ncrit_rate sub for crit_damage and keep 100%, not more. A PEN build sits at the base 5% (0% after guard).\n\n**Crit is all-or-nothing (Boss 2026-12-01, intended):** crit_damage only pays on crits, and a crit build only matches a\nPEN build when it crits on (nearly) every hit, because its non-crit hits have almost no PEN (weapon implicit only) and\nDEF crushes them. Measured on the average boss: every crit line in crit_damage, no crit_rate (0% after guard) =\n**x0.06-0.11** of pure PEN (dead); half the crit_rate lines moved to crit_damage (~67% chance) = **x0.83-0.88**; the\nfull crit build (100%) = x1.00. So crit_damage items are worthless without crit_rate, and half-and-half PEN/crit\n(66-68% chance, half PEN) lands at x0.40-0.59.\n\n**Refine / enhance / sets mapped to the new stats:** enhancement +8%/level keeps scaling the main stat (now ATK/MATK,\nPEN/MPEN, DEF/MDEF, crit...); refine keeps its +1.3%/level but applies to the item's DEF/MDEF and ATK/MATK lines only\n(so refine is a toughness/base knob, not a PEN knob). Boss sets: 2-piece ATK% becomes \"ATK and MATK +5-7%\"; 4-piece HP%\nstays; 6-piece ATK% becomes the set's identity line (Goblin: damage_bonus +6; Mummy: MPEN +X and fire element_bonus;\nOrc: PEN +X and crit_damage). Exact numbers in Phase 1.\n\n**Migration of existing items (apply when the system goes live; one-time, idempotent, with the save migration):**\n\n| Old stat | New stat |\n|---|---|\n| ATK | ATK (physical weapons) or MATK (magic weapons); jewellery ATK -> PEN at x(band PEN main / old ATK main) |\n| DEF | DEF on shirt/armband/offhand; pants HP stays; half of armour DEF lines -> MDEF (alternating by slot) |\n| CRIRATE | crit_rate (same %) |\n| CRIDMG | crit_damage (old CRIDMG is a total %, the new one is added to the 150 base: new = old - 100, floored at 0) |\n| EFFECT_ACC | status_chance |\n| EFFECT_RES | status_resist (all) |\n| ATKSPD / MOVESPD | attack_speed / move_speed |\n| HP | max_hp |\n| STAMINA, STAREGEN, ULTREGEN, HPREGEN | dropped (no ultimates; stamina outside the build system) -> refunded as gold by tier |\nValues are re-rolled to the band's mid roll of the new stat at the item's tier/level (keeps rarity, enhancement and\nrefine levels); no item becomes useless (each maps to a real line).",
-   "monsters": "## 4. Monster defences (`data/build/monster_defense.json`)\n\nProfile = band average x family x rank x monster override (def/mdef multiply; crit_resist, crit_guard,\ndamage_reduction, status_resist add). Ranks: normal (x0.6 DEF/MDEF, -10 crit_resist, -5 guard, -5 DR, -10 status),\nelite (x0.85), boss (x1.0, +10 status_resist).\n\nBand average boss: DEF=MDEF 100 / 220 / 360 / 520, crit_resist 10 / 20 / 30 / 40, **crit_guard 10 / 20 / 30 / 40**\n(rises band to band, so later bands need more crit_rate), damage_reduction 5 / 10 / 10 / 15. Ranks: normal -10 guard,\nelite -5, boss 0.\n\n**Monster attack** (band boss; `bands.<id>.attack`; ranks lower crit with `add_attack_crit_rate/_crit_damage`):\n\n| Band | PEN / MPEN | Boss crit_rate / crit_damage (+150) | Elite | Normal |\n|---|---|---|---|---|\n| band1 | 20 | 10 / +20 | 5 / +10 | 0 / +0 |\n| band2 | 30 | 15 / +30 | 10 / +20 | 5 / +10 |\n| band3 | 40 | 20 / +40 | 15 / +30 | 10 / +20 |\n| band4 | 50 | 25 / +50 | 20 / +40 | 15 / +30 |\n\n| Boss | DEF | MDEF | crit_resist | crit_guard | DR % | status_resist | Elements | Favours |\n|---|---|---|---|---|---|---|---|---|\n| Goblin Chief (band1) | 100 | 100 | 10 | 10 | 5 | 20 | - | none (the average boss) |\n| Mummy Pharaoh (band2) | 297 | 143 | 20 | 20 | 10 | 25 | fire -25, frost +20, blight +30 | magic (physical wall) |\n| Mummy High Wizard (band2) | 143 | 297 | 20 | 20 | 10 | 25 | same | PEN (magic wall) |\n| Pyramid pair (fought together) | | | | | | | | hybrid |\n| Orc Warlock (band3) | 468 | 468 | 0 | 0 | 10 | 30 | blight +20, storm -15 | crit (armour, no weak-point cover) |\n| Grove Warden (band4) | 468 | 468 | 60 | 50 | 15 | 35 | fire -20, frost +15, blight +40 | PEN / MPEN (crit-proof bark) |\n\nFamilies: goblin even; mummy fire-weak with opposite-wall bosses; orc high DEF and MDEF but no crit cover; grove\nlower DEF/MDEF but very crit-proof. Normals and elites vary by role (mages high MDEF, knights high DEF).",
-   "balance": "## 5. Balance check (`tools/balance/build_balance.gd`, locked by `tests/test_build_balance.gd`)\n\nSame slot budget for every build: weapon (main + implicit) + 6 offence mains + 12 offence subs, epic mid rolls, +\npath points. pen = 6 PEN mains + 12 PEN subs + PEN points; crit = 3+3 crit_rate/crit_damage mains, 6+6 subs + crit\npoints; mixed = half and half (half of each path's points); magic = the pen build on a focus (MATK/MPEN); hybrid = the\npen build + the tree's hybrid keystone (ATK and PEN also count 100% as MATK/MPEN) paying the detour as 10% less damage,\nhalf attacks, half spells (each hit its own set, as in the per-part model). Expected damage per hit (no RNG), ratio\nto pure PEN (re-run 2026-12-01 after the crit rework):\n\n| Target | crit (chance) | mixed | magic | hybrid |\n|---|---|---|---|---|\n| band1 average | 1.00 (100%) | 0.59 | 1.00 | 0.90 |\n| band2 average | 1.00 (100%) | 0.53 | 1.00 | 0.90 |\n| band3 average | 1.00 (100%) | 0.46 | 1.00 | 0.90 |\n| band4 average | 1.00 (100%) | 0.40 | 1.00 | 0.90 |\n| Goblin Chief | 1.00 (100%) | 0.59 | 1.00 | 0.90 (PEN / crit / magic within 10%) |\n| Mummy Pharaoh | 1.53 (100%) | 0.69 | **2.28** | 1.48 |\n| Mummy High Wizard | 0.67 (100%) | 0.41 | 0.44 | 0.65 (PEN wins) |\n| Pyramid pair (kill both) | 1.10 | 0.57 | 1.00 | **1.48** |\n| Orc Warlock | **1.99** (100%) | 1.19 | 1.00 | 0.90 |\n| Grove Warden | 0.71 (100%, crit_resist 60) | 0.29 | 1.00 | 0.90 (PEN/MPEN win) |\n\nThe Grove Warden still beats crit builds although crits land 100%: crit_resist 60 cuts crit A. Now that guard can\nalways be beaten by a focused build, crit_resist is what makes a boss crit-proof.\n\nMonsters vs players (expected A of a physical monster hit incl. crits; tank = 3 DEF mains + 6 subs + 1 crit_resist\nmain + 2 subs + 1 crit_guard main + 2 subs; damage hero = 1 DEF main + 2 subs, no crit defence):\n\n| Band | Boss vs tank (crit %) | Boss vs damage hero (crit %) | Normal vs tank | Normal vs damage hero |\n|---|---|---|---|---|\n| band1 | x0.78 (5%) | x1.15 (15%) | x0.75 (0%) | x1.07 (5%) |\n| band2 | x0.74 (9%) | x1.23 (20%) | x0.67 (0%) | x1.14 (10%) |\n| band3 | x0.69 (12%) | x1.32 (25%) | x0.60 (2%) | x1.22 (15%) |\n| band4 | x0.67 (16%) | x1.42 (30%) | x0.56 (6%) | x1.30 (20%) |\n\nWithout monster crits a damage hero took x1.05-1.17 from a boss; boss crits add +0.10-0.25 to that, while a tank's\ncrit_guard/crit_resist hold its increase to +0.03-0.16. The tank takes 0.47-0.68x what the damage hero takes.\n\nObservations: half-and-half PEN/crit is clearly worse than focusing (the knee makes PEN superlinear, crit is\nall-or-nothing), the intended \"commit\" pressure; hybrid sits at 90% on even bosses and wins mixed-defence fights.",
-   "open": "## 6. Open questions for the Boss\n1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).\n   The Phase 0 test tree has a small 25% connector; the real keystone value is Phase 1 content.\n2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1).\n3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss.\n4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders).\n5. Ink as a 6th element: not added (neutral spell = pure magic covers it); a data-only change if wanted.\n6. Migration numbers (jewellery ATK -> PEN rate, DEF -> MDEF split) need the Boss's OK before the live switch.\n7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree\n   only has Keen Eye (+3).\n8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders."
+   "items": "## 3. Items (`data/build/item_stats.json`)\n\n> **Superseded 2026-12-08 by `item_slots_v1.md`** (slot layout v1: beat lines only on the 8 jewellery pieces, one per\n> piece, values by item level 1-50 on the boss curve; no weapon edge implicit; no path points). The band tables below are\n> history.\n\nGear bands follow the zones (gear level = catalog `req_level`): band1 goblin_base (1), band2 pyramid (15), band3\norc_camp (20), band4 elder_tree (30, not built). Values = epic mid roll; a roll is mid x (1 +- 15%) x rarity roll_mul\n(normal 0.85 / rare 0.95 / epic 1.0 / legendary 1.1); substats per rarity 1/2/3/4.\n\n| Stat | Main b1 / b2 / b3 / b4 | Sub b1 / b2 / b3 / b4 | Note |\n|---|---|---|---|\n| ATK / MATK | 20 / 34 / 50 / 68 | 4 / 6.5 / 9.5 / 13 | weapon main (physical family -> ATK, focus -> MATK) |\n| PEN / MPEN | 26 / 35 / 45 / 56 | 6.5 / 8.5 / 11 / 14 | weapon implicit 35 / 75 / 125 / 180 |\n| crit_rate % | 22 / 24 / 27 / 30 | 6 / 7 / 7.5 / 8.5 | grows with bands: boss crit_guard grows too |\n| crit_damage % | 38 / 41 / 45 / 48 | 9.5 / 10.3 / 11.3 / 12 | grows with bands like PEN |\n| damage_bonus % | 6 / 8 / 10 / 12 | 1.5 / 2 / 2.5 / 3 | |\n| flat_damage | 8 / 14 / 22 / 32 | 2 / 3.5 / 5.5 / 8 | not x A: best for many small hits |\n| element_bonus / element_pen % | 12-24 / 10-22 | 3-6 / 2.5-5.5 | per element |\n| status_chance % | 8-14 | 2-3.5 | |\n| DEF / MDEF | 10 / 14 / 18 / 22 | 2.5 / 3.5 / 4.5 / 5.5 | small numbers: monster PEN is small too |\n| max_hp | 40 / 70 / 110 / 160 | 8 / 14 / 22 / 32 | |\n| crit_resist % / crit_guard | 20-35 / 6-9 | 5-8 / 2-2.5 | |\n| damage_reduction % / flat_reduction | 5-8 / 6-24 | 1.2-2 / 1.5-6 | |\n| element_resist % / status_resist % | 12-24 / 10-16 | 3-6 / 2.5-4 | |\n| attack_speed % / move_speed % | 6-12 | 1.5-3 | |\n\n### Item edge: pierce XOR keen (Boss 2026-12-03, `item_stats.json edges`, enforced by `stat_tables.gd check_item` /\n`roll_item` and tested in `tests/test_build_balance.gd`)\n\nEvery item rolls **one edge when it drops** (weights pierce 1 : keen 1, every slot and rarity):\n\n| Edge | Its defence-beating family (the ONLY one that can appear on the item) | Weapon implicit |\n|---|---|---|\n| **pierce** | `pen`, `mpen`, `element_pen` | PEN (physical weapon) / MPEN (focus) |\n| **keen** | `crit_rate`, `crit_damage` | crit_rate (8 / 9 / 10 / 11 per band) |\n\n- The main, the weapon implicit, every substat and every hybrid line of the item come from its edge's family or from\n  edge-free stats. A PEN-type line and a crit-type line **never share an item** (a load/roll error, tested over every\n  slot x rarity x band).\n- **Attack lines are edge-free**: ATK / MATK and the ATK+MATK hybrid line roll on both edges, so the physical / magic /\n  hybrid choice stays independent of pierce / keen. The PEN+MPEN hybrid line is pierce-only; a PEN+crit pair is a load\n  error.\n- Defence and utility stats (DEF, MDEF, HP, crit_resist, crit_guard, ...) are edge-free: a keen item can still roll DEF.\n- Every slot offers at least one main per edge (necklace / earring / bracelet / back: PEN, MPEN *or* crit; ring:\n  element_pen on pierce, flat_damage / resists on either).\n- Why the gear forces the choice: a hero fills 6 offence mains + 12 subs; the keen path only pays at ~100% crit chance\n  (below), so splitting the slots between edges lands under both caps. Edge is shown on the item (UI: tag colour).\n\nSlots (main stat choices; every slot rolls substats from the whole list minus its main and the other edge's family):\n- **weapon**: ATK or MATK main + the edge's implicit (pierce: PEN/MPEN, keen: crit_rate) (ATK+MATK hybrid weapons rare+).\n- **necklace, earring, bracelet, back** (offence jewellery): PEN / MPEN / crit_rate / crit_damage (+ damage_bonus,\n  status_chance, attack_speed, element_bonus by slot).\n- **ring**: element_pen / flat_damage / element_resist / status_resist.\n- **shirt, pants, armband, offhand**: DEF / MDEF / max_hp (+ crit_resist, damage_reduction, flat_reduction).\n- **shoes**: move_speed / crit_guard / damage_reduction.\n- **Hybrid lines** (rare+): one line gives both stats of a pair (ATK+MATK, or PEN+MPEN on pierce items) at x0.65\n  each. Never PEN+crit.\n\nSo gear choice matters: an item is pierce *or* keen, a jewellery slot is PEN *or* MPEN *or* crit, a weapon commits to a\nset and an edge.\n\n**Path points** (tree nodes + one Power rune along a committed path, per band; `budget.path_points`): the same points\nbuy PEN +12 / 16 / 20 / 24 (MPEN on the magic path) on the pierce path or crit_rate +10 / 12 / 15 / 18 on the keen path. The Phase 0 tree has one source (Keen Eye +3 crit_rate); Phase 1 tree/runes must provide the rest.\n\n**Crit sources per band vs boss crit_guard** (keen build = 3 crit_rate mains + 6 subs + the keen weapon implicit + path\npoints + base 5):\n\n| Band | Mains 3 x | Subs 6 x | Path | Total crit_rate | Avg boss guard | Band boss guard | Chance on every boss |\n|---|---|---|---|---|---|---|---|\n| band1 | 66 | 36 | 10 (+8 implicit) | **125** | 10 | 10 (Goblin Chief) | 100% |\n| band2 | 72 | 42 | 12 (+9 implicit) | **140** | 20 | 20 (Pharaoh / Wizard) | 100% |\n| band3 | 81 | 45 | 15 (+10 implicit) | **156** | 30 | 0 (Orc Warlock) | 100% |\n| band4 | 90 | 51 | 18 (+11 implicit) | **175** | 40 | 50 (Grove Warden) | 100% |\n\nMargin over 100 + guard on the average boss: 15 / 20 / 26 / 35 (Grove Warden: 25). A crit player may swap about one\ncrit_rate sub for crit_damage and keep 100%, not more. A PEN build sits at the base 5% (0% after guard).\n\n**Crit is all-or-nothing (Boss 2026-12-01, intended):** crit_damage only pays on crits, and a crit build only matches a\nPEN build when it crits on (nearly) every hit, because its non-crit hits have almost no PEN (weapon implicit only) and\nDEF crushes them. Measured on the average boss: every crit line in crit_damage, no crit_rate (0% after guard) =\n**x0.06-0.11** of pure PEN (dead); half the crit_rate lines moved to crit_damage (~67% chance) = **x0.83-0.88**; the\nfull crit build (100%) = x1.00. So crit_damage items are worthless without crit_rate. Half-and-half PEN/crit is no\nlonger possible at all (every item is one edge).\n\n**Refine / enhance / sets mapped to the new stats:** enhancement +8%/level keeps scaling the main stat (now ATK/MATK,\nPEN/MPEN, DEF/MDEF, crit...); refine keeps its +1.3%/level but applies to the item's DEF/MDEF and ATK/MATK lines only\n(so refine is a toughness/base knob, not a PEN knob). Boss sets: 2-piece ATK% becomes \"ATK and MATK +5-7%\"; 4-piece HP%\nstays; 6-piece ATK% becomes the set's identity line (Goblin: damage_bonus +6; Mummy: MPEN +X and fire element_bonus;\nOrc: PEN +X and crit_damage). Exact numbers in Phase 1.\n\n**Migration of existing items (apply when the system goes live; one-time, idempotent, with the save migration):**\n\n| Old stat | New stat |\n|---|---|\n| ATK | ATK (physical weapons) or MATK (magic weapons); jewellery ATK -> PEN at x(band PEN main / old ATK main) |\n| DEF | DEF on shirt/armband/offhand; pants HP stays; half of armour DEF lines -> MDEF (alternating by slot) |\n| CRIRATE | crit_rate (same %) |\n| CRIDMG | crit_damage (old CRIDMG is a total %, the new one is added to the 150 base: new = old - 100, floored at 0) |\n| EFFECT_ACC | status_chance |\n| EFFECT_RES | status_resist (all) |\n| ATKSPD / MOVESPD | attack_speed / move_speed |\n| HP | max_hp |\n| STAMINA, STAREGEN, ULTREGEN, HPREGEN | dropped (no ultimates; stamina outside the build system) -> refunded as gold by tier |\nValues are re-rolled to the band's mid roll of the new stat at the item's tier/level (keeps rarity, enhancement and\nrefine levels); no item becomes useless (each maps to a real line).",
+   "monsters": "## 4. Monster defences (`data/build/monster_defense.json`)\n\n> **Superseded 2026-12-08 by the boss CURVE** (`monster_defense.json curve`, `item_slots_v1.md` 1 and 4): DEF 100 + 14.5\n> (L - 1), crit_guard / crit_resist by the gear factor, ranks x0.8 / x0.9 on all four. Section 5 tables below predate it;\n> current numbers: `tools/balance/build_balance.gd`.\n\nProfile = band average x family x rank x monster override (def/mdef multiply; crit_resist, crit_guard,\ndamage_reduction, status_resist add). Ranks: normal (x0.6 DEF/MDEF, -10 crit_resist, -5 guard, -5 DR, -10 status),\nelite (x0.85), boss (x1.0, +10 status_resist).\n\nBand average boss: DEF=MDEF 100 / 220 / 360 / 520, crit_resist 10 / 20 / 30 / 40, **crit_guard 10 / 20 / 30 / 40**\n(rises band to band, so later bands need more crit_rate), damage_reduction 5 / 10 / 10 / 15. Ranks: normal -10 guard,\nelite -5, boss 0.\n\n**Monster attack** (band boss; `bands.<id>.attack`; ranks lower crit with `add_attack_crit_rate/_crit_damage`):\n\n| Band | PEN / MPEN | Boss crit_rate / crit_damage (+150) | Elite | Normal |\n|---|---|---|---|---|\n| band1 | 20 | 10 / +20 | 5 / +10 | 0 / +0 |\n| band2 | 30 | 15 / +30 | 10 / +20 | 5 / +10 |\n| band3 | 40 | 20 / +40 | 15 / +30 | 10 / +20 |\n| band4 | 50 | 25 / +50 | 20 / +40 | 15 / +30 |\n\n| Boss | DEF | MDEF | crit_resist | crit_guard | DR % | status_resist | Elements | Favours |\n|---|---|---|---|---|---|---|---|---|\n| Goblin Chief (band1) | 100 | 100 | 10 | 10 | 5 | 20 | - | none (the average boss) |\n| Mummy Pharaoh (band2) | 297 | 143 | 20 | 20 | 10 | 25 | fire -25, frost +20, blight +30 | magic (physical wall) |\n| Mummy High Wizard (band2) | 143 | 297 | 20 | 20 | 10 | 25 | same | PEN (magic wall) |\n| Pyramid pair (fought together) | | | | | | | | hybrid |\n| Orc Warlock (band3) | 468 | 468 | 0 | 0 | 10 | 30 | blight +20, storm -15 | crit (armour, no weak-point cover) |\n| Grove Warden (band4) | 468 | 468 | 60 | 50 | 15 | 35 | fire -20, frost +15, blight +40 | PEN / MPEN (crit-proof bark) |\n\nFamilies: goblin even; mummy fire-weak with opposite-wall bosses; orc high DEF and MDEF but no crit cover; grove\nlower DEF/MDEF but very crit-proof. Normals and elites vary by role (mages high MDEF, knights high DEF).",
+   "balance": "## 5. Balance check (`tools/balance/build_balance.gd`, locked by `tests/test_build_balance.gd`)\n\n**The 3 x 2 build grid (Boss 2026-12-03):** ATTACK {physical, magic, hybrid} x EDGE {pierce, keen}. Same slot budget\nfor every cell: weapon (main + its edge's implicit) + 6 offence mains + 12 offence subs, epic mid rolls, + path points.\npierce = 6 PEN mains + 12 PEN subs + PEN points (MPEN on a focus); keen = 3+3 crit_rate/crit_damage mains, 6+6 subs, the\ncrit_rate weapon implicit + crit points; magic = a focus (MATK + MPEN or crit lines); hybrid = the physical gear of its\nedge + the tree's hybrid keystone (ATK and PEN also count 100% as MATK/MPEN) paying the detour as 10% less damage, half\nattacks, half spells (each hit its own set, per-part model). No PEN+crit cell exists (items are one edge). Expected\ndamage per hit (no RNG), ratio to physical_pierce (2026-12-03):\n\n| Target | physical pierce | physical keen | magic pierce | magic keen | hybrid pierce | hybrid keen |\n|---|---|---|---|---|---|---|\n| band1-4 average (each) | 1.00 | 1.00 (100%) | 1.00 | 1.00 (100%) | 0.90 | 0.90 (100%) |\n| Goblin Chief | 1.00 | 1.00 | 1.00 | 1.00 | 0.90 | 0.90 (no favourite: 4 single-set cells equal) |\n| Mummy Pharaoh (physical wall) | 1.00 | 1.53 | **2.28** | 1.53 | 1.48 | 1.38 |\n| Mummy High Wizard (magic wall) | **1.00** | 0.67 | 0.44 | 0.67 | 0.65 | 0.60 |\n| Pyramid pair (kill both) | 1.00 | 1.10 | 1.00 | 1.10 | **1.48** | 0.99 |\n| Orc Warlock (no crit cover) | 1.00 | **1.99** | 1.00 | **1.99** | 0.90 | 1.79 |\n| Grove Warden (crit-proof) | **1.00** | 0.71 | **1.00** | 0.71 | 0.90 | 0.64 |\n\nKeen chance on every boss = 100% (guard beaten at every band); pierce cells sit at 0% after guard. Under-capped keen\n(half the crit_rate lines on crit_damage, 49-53% chance): **x0.71-0.74**; crit_damage only: x0.06-0.11. Keen collapses\nwithout the cap, so a keen hero must spend most offence lines on crit_rate: the gear edge forces the commitment.\n\nFinding (formula, Boss decision): a crit ignores DEF/MDEF, so in the expected model **magic keen = physical keen** on\nevery target and **hybrid keen never gains from mixed defences** (pair 0.99 < physical keen 1.10): the attack axis only\nmatters on the pierce side. The sim grid below differs because skills, partial crits and non-crit parts differ.\n\nThe Grove Warden still beats crit builds although crits land 100%: crit_resist 60 cuts crit A. Now that guard can\nalways be beaten by a focused build, crit_resist is what makes a boss crit-proof.\n\nMonsters vs players (expected A of a physical monster hit incl. crits; tank = 3 DEF mains + 6 subs + 1 crit_resist\nmain + 2 subs + 1 crit_guard main + 2 subs; damage hero = 1 DEF main + 2 subs, no crit defence):\n\n| Band | Boss vs tank (crit %) | Boss vs damage hero (crit %) | Normal vs tank | Normal vs damage hero |\n|---|---|---|---|---|\n| band1 | x0.78 (5%) | x1.15 (15%) | x0.75 (0%) | x1.07 (5%) |\n| band2 | x0.74 (9%) | x1.23 (20%) | x0.67 (0%) | x1.14 (10%) |\n| band3 | x0.69 (12%) | x1.32 (25%) | x0.60 (2%) | x1.22 (15%) |\n| band4 | x0.67 (16%) | x1.42 (30%) | x0.56 (6%) | x1.30 (20%) |\n\nWithout monster crits a damage hero took x1.05-1.17 from a boss; boss crits add +0.10-0.25 to that, while a tank's\ncrit_guard/crit_resist hold its increase to +0.03-0.16. The tank takes 0.47-0.68x what the damage hero takes.\n\nObservations: the edge forces pierce XOR keen at the item level; on even bosses all four single-set cells tie and\nhybrid pays 10%; each wall boss favours its intended cells and the mixed-defence pair favours hybrid pierce.\n\n### Build Lab grid (fight sim, `tools/balance/build_lab.gd`, 24 reference builds + 4 under-capped keen probes)\n\n2026-12-03, 6 seeds per reference per scenario (`--ref_seeds`), mean DPS of the 4 cards / physical_pierce mean DPS,\n(win rate). Refreshed into `tools/game_studio/build_lab.json` (`grid`).\n\n| Scenario | physical_pierce | physical_keen | magic_pierce | magic_keen | hybrid_pierce | hybrid_keen | under-capped keen |\n|---|---|---|---|---|---|---|---|\n| avg_boss | 1.00 (94%) | 1.40 (100%) | 1.24 (100%) | 1.54 (100%) | 1.02 (97%) | 1.32 (97%) | 1.09 (94%) |\n| avg_wave | 1.00 (100%) | 0.73 (100%) | 0.96 (100%) | 0.72 (100%) | 1.07 (100%) | 0.79 (100%) | 0.56 (100%) |\n| goblin_boss | 1.00 (100%) | 1.06 (100%) | 0.94 (100%) | 1.04 (100%) | 1.02 (100%) | 1.01 (100%) | 0.82 (100%) |\n| goblin_wave | 1.00 (100%) | 0.90 (100%) | 0.90 (100%) | 0.91 (100%) | 1.05 (100%) | 1.03 (100%) | 0.81 (100%) |\n| grove_boss | 1.00 (100%) | 0.67 (100%) | 0.84 (100%) | 0.69 (100%) | 0.73 (92%) | 0.52 (92%) | 0.38 (96%) |\n| grove_wave | 1.00 (100%) | 0.56 (100%) | 1.02 (100%) | 0.56 (100%) | 1.02 (100%) | 0.59 (100%) | 0.36 (100%) |\n| orc_boss | 1.00 (97%) | 2.06 (100%) | 0.89 (100%) | 2.00 (100%) | 0.90 (97%) | 1.88 (97%) | 1.93 (100%) |\n| orc_wave | 1.00 (100%) | 0.52 (100%) | 0.72 (100%) | 0.49 (100%) | 1.13 (100%) | 0.58 (100%) | 0.41 (100%) |\n| pyramid_boss | 1.00 (79%) | 1.81 (100%) | 2.28 (100%) | 2.42 (100%) | 1.43 (100%) | 1.86 (100%) | 1.22 (79%) |\n| pyramid_wave | 1.00 (100%) | 0.93 (100%) | 1.19 (100%) | 0.91 (100%) | 1.09 (100%) | 0.95 (100%) | 0.67 (100%) |\n\nRead: goblin_boss (the average boss) keeps all 6 cells within 0.94-1.06; Pharaoh+Wizard pair: magic and hybrid win,\nphysical pierce weakest; Orc Warlock: every keen cell ~2x; Grove Warden: physical pierce wins, keen 0.67-0.69. Off target\n(open): keen is weak on WAVES (0.49-0.93: crits overkill normals and leave AoE no faster); hybrid is ~1.0 not 0.85-0.95 on\nthe even boss (Twofold Edge +20% more pays the detour back); the under-capped keen probe only collapses where the boss has\ncrit_guard (orc_boss guard 0: 1.93 vs keen 2.06).",
+   "open": "## 6. Open questions for the Boss\n1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).\n   The Phase 0 test tree has a small 25% connector; the real keystone value is Phase 1 content.\n2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1).\n3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss.\n4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders).\n5. Ink as a 6th element: not added (neutral spell = pure magic covers it); a data-only change if wanted.\n6. Migration numbers (jewellery ATK -> PEN rate, DEF -> MDEF split) need the Boss's OK before the live switch.\n7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree\n   only has Keen Eye (+3).\n8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders.\n9. Edge (2026-12-03): edge weights 1 : 1 at every slot and rarity, keen weapon implicit crit_rate 8-11, and whether\n   crits should keep ignoring DEF/MDEF completely (today keen makes the attack axis irrelevant: magic keen = physical\n   keen in expected damage, hybrid keen never benefits from mixed defences)."
   }
  },
  "decisions": {
-  "log": "## Boss decision log (PO, 2026-11-30)\n- Insight points (16, account-wide) are KEPT. Source: quests, in a future quest system (not designed yet). Until quests exist, Insight stays 0 and only level + every-5th-level points apply (57 at cap 50).\n- Boss answers on §Decisions (2026-11-30): D1 ADR / new logic/build module = YES, go. D2 squad = 3 equal cards (as today). D3 ultimates = REMOVED (no ultimate slot/pool/gauge; open: what happens to the 16 ult effects). D4 race heads = free cosmetic styles, yes. D6 default outfit follows the CARD. D7 card names = Boss asked what they mean (pending). D9 detour price bands = recommended values.\n- Boss 2026-11-30: old skills and the 16 ultimate effects need not be preserved — new skills may be made from scratch (\"just make new ones, why care\"). Reuse old assets only where convenient. Start Phase 0 now.",
+  "log": "## Boss decision log (PO, 2026-11-30)\n- Insight points (16, account-wide) are KEPT. Source: quests, in a future quest system (not designed yet). Until quests exist, Insight stays 0 and only level + every-5th-level points apply (57 at cap 50).\n- Boss answers on §Decisions (2026-11-30): D1 ADR / new logic/build module = YES, go. D2 squad = 3 equal cards (as today). D3 ultimates = REMOVED (no ultimate slot/pool/gauge; open: what happens to the 16 ult effects). D4 race heads = free cosmetic styles, yes. D6 default outfit follows the CARD. D7 card names = Boss asked what they mean (pending). D9 detour price bands = recommended values.\n- Boss 2026-11-30: old skills and the 16 ultimate effects need not be preserved — new skills may be made from scratch (\"just make new ones, why care\"). Reuse old assets only where convenient. Start Phase 0 now.\n- starts on inner ring; cost from route design, not distance (Boss 2026-12-02). The 4 card starts sit on a small ring around the Still Pool facing out to their axes; path-cost bands unchanged, enforced by one door per start, no links between start areas, gated bridge spines to the centre, few doorways and long connector chains (`phase1_tree_full.md` §2.0).",
   "v31": "## v3.1 changes (Boss decisions 2026-11-30, authoritative over the sections above)\nPhase 0 is built on these; ADR: `docs/adr/0002-build-system.md` (the ADR number 0002 was free; §11's `0002-build-module.md` is that file).\n1. **No ultimates at all.** No ultimate slot, pool, gauge, ultimate rune socket, kit wind-ups or ultimate tests. §4 is\n   void; §2.1/§2.2 rows about ultimates, §3.5 Open Gate's gain (gauge), §3.6 \"ultimate rune socket at L18\", §8.2\n   \"Ultimate\" row, §9 \"ultimate kit spread / parity\" and §10.2 step 3 are dropped. Spirit's Rally cluster needs a new\n   theme (ally-cast effects, no gauge); Open Gate gets a new gain in Phase 1. `data/combat/ultimates.json`,\n   `logic/race_ultimates.gd` and the gauge are deleted in Phase 3 with nothing to migrate.\n2. **Skills are designed fresh.** The 16 class skills, the v1/v2 skill lists and the 16 ultimate effects need not be\n   preserved; Phase 1 designs a new pool on the new tags/deliveries/runes. Old code/assets are reused only where\n   convenient (clips, VFX). Re-homed race passives (§5.3) are optional ideas, not obligations.\n3. **Squad = 3 equal cards** (as today). §8.2 D2 closed: 3 equal; single-hero/main+support columns are not built.\n4. **Cards:** 4 hero cards, one per axis start (Might/Arcana/Spirit/Grace); weapons free; default outfit follows the\n   card (D6); race heads become free cosmetic face styles (D4). Names Gravestroke/Inkwright/Vowkeeper/Swiftquill are\n   provisional (D7 pending).\n5. **Cap 50, tree ~543 nodes, cross-axis = long way round with the recommended path-cost bands (D9).** Insight points\n   kept but 0 until a quest system exists, so points at cap = 57 (49 + 8), not 73; §2.3 budgets are re-measured in Phase 1.\n6. **Build alongside, prove in the practice yard, switch per journey later**; the live game keeps working throughout.",
   "damage_v2": "## Damage model v2 (Boss 2026-12-01, authoritative over every earlier damage/defence text)\n- PEN/CRIT model from the players' damage calculator sheet. Every hit (player or monster) = set ATK x power x\n  increased/more, then pairs that subtract first and floor at 0.2: **A** PEN vs DEF (or MPEN vs MDEF), knee at\n  d = 1.5, or on a crit crit_damage vs crit_resist ignoring DEF/MDEF, one cap x8 for both paths; **B** damage_bonus vs\n  damage_reduction; **C** element_bonus vs element_resist (after element_pen) per element; + flat (not x A).\n- **Physical vs magic sets:** attacks use ATK/PEN vs DEF, spells MATK/MPEN vs MDEF; crit works for both. One set per hit:\n  a spellblade skill (Edge Cast, Fletched Spell) is two parts, the weapon impact physical and the released spell magic,\n  each mitigated and crit-rolled on its own (Boss 2026-12-01; never \"the better set\"). Monsters have DEF and MDEF; some bosses wall one set.\n- **Elements:** neutral (no element), fire, frost, storm, blight. Physical is not an element; a neutral attack is a\n  plain physical hit, a neutral spell pure magic. Element runes convert neutral into an element.\n- **Hybrid** (sword/dagger holders who want magic, spellblades): tree/rune `stat_as` mods (\"ATK also counts as MATK\",\n  \"PEN as MPEN\") sit in the Might-Arcana hybrid regions and cost the detour; measured: ~90% of a pure build on even\n  bosses, best on mixed-defence fights (pyramid pair).\n- Final bonus% / final reduction% do not exist. Tables, item tiers, monster profiles, balance results and the item\n  migration map: `stats_items_monsters.md`. All numbers are placeholders until the Boss plays.",
   "v3_open": "## 12. Decisions for Boss (open only)\nSettled by the Boss on 2026-11-30 and no longer asked: no class, no races, 4 axes, 4 cards locked to the 4 axis starts,\nweapons free per card, cross-axis mixing as the core but paid by the long way round, level cap 50 with a ~542-node tree\n(543 here, 73 points). v2's D5-D8, D12, D13 and D15 are carried\nwith the v2 recommendation unless the Boss objects.\n\n| # | Question | Recommendation |\n|---|---|---|\n| D1 | Approve ADR 0002: new `logic/build/` module beside the old engine, ultimate pool, removal of `logic/race_*` | Yes; old game keeps working until each journey switches |\n| D2 | Squad mode | Still open; design supports all three. Decide before Phase 2 |\n| D3 | Ultimates: 1 slot per card from a shared pool of 16, no duplicates in a squad, 1 rune socket | Yes as written |\n| D4 | Keep the 4 race heads as free cosmetic face styles (Plain/Warpaint/Sylvan/Glyphmarked) | Yes, art exists and cost is tiny |\n| D5 | Squad synergy without races | No automatic composition bonus; fold Alliance +8% into base stats |\n| D6 | Default outfit rule | Follows the card (1:1 with old classes, stable on weapon swap); alternative: follows held weapon |\n| D7 | Card names and flavours (Gravestroke, Inkwright, Vowkeeper, Swiftquill) | Approve or rename (data only) |\n| D8 | Inkwright stays locked until the Goblin Chief (today's Magic/Runeborn gate) | Keep; it is the tutorial's existing beat |\n| D9 | Detour price bands (vs best pure build): adjacent hybrid 95-105%, bridge/opposite 88-95%, far hybrid 82-90%; path costs own core 5 / adjacent hybrid 9 / centre 11 / opposite core 18 | Yes; it makes mixing a real choice without making far builds unplayable. Boss may ask for a steeper or gentler price (one data change) |\n| D10 | Ultimate acquisition: 4 known at start, 12 via boss first kills/Tomes | Yes; practice yard can try all |\n\n---",
   "plan_open": "## 8. Open questions for the Boss (short; recommendation first)\n| # | Question | Recommendation |\n|---|---|---|\n| Q1 | Attribute names: Weight (Might), Wit (Arcana), Flick (Grace), Heart (Spirit)? | Yes (ink theme: press, reading, flick, steady hand). Data-only rename. |\n| Q2 | Attribute conversion strength: ~+23% main stat for a pure build (keys first, power second)? | Yes; keeps \"connections over power\". |\n| Q3 | Requirements below threshold: weapon cannot be equipped / gated skill cannot be slotted / rune drops to the tier met | Yes; band 1 gear and 38 of 50 skills need nothing, so any card can try any weapon at once. |\n| Q4 | Armour weight requirements (heavy = Weight, cloth = Wit)? | Not now; only weapons, shields, 12 skills and rune tiers. |\n| Q5 | Two-part skills resolve each part with its own stat set (needs a damage-code change, O1) | Yes, as the Boss said; `dual_set: higher` stays only for counts-as hits. |\n| Q6 | The 4 later weapons' kit words (`one_hand`, `light`, `reach`, `blunt`) and two-attribute weapons (dagger Flick+Weight, spear Weight+Flick, hammer Weight+Heart, tome Wit+Heart, sword&shield Weight+Heart) | Yes as listed. |",
-  "stats_open": "## 6. Open questions for the Boss\n1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).\n   The Phase 0 test tree has a small 25% connector; the real keystone value is Phase 1 content.\n2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1).\n3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss.\n4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders).\n5. Ink as a 6th element: not added (neutral spell = pure magic covers it); a data-only change if wanted.\n6. Migration numbers (jewellery ATK -> PEN rate, DEF -> MDEF split) need the Boss's OK before the live switch.\n7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree\n   only has Keen Eye (+3).\n8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders.",
+  "stats_open": "## 6. Open questions for the Boss\n1. Hybrid keystone strength: the check assumes ATK/PEN count 100% as MATK/MPEN for a 10% damage detour (lands 90%).\n   The Phase 0 test tree has a small 25% connector; the real keystone value is Phase 1 content.\n2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1).\n3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss.\n4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders).\n5. Ink as a 6th element: not added (neutral spell = pure magic covers it); a data-only change if wanted.\n6. Migration numbers (jewellery ATK -> PEN rate, DEF -> MDEF split) need the Boss's OK before the live switch.\n7. Path points (10-18 crit_rate / 12-24 PEN per band) must exist as Phase 1 tree nodes and runes; the Phase 0 tree\n   only has Keen Eye (+3).\n8. Edge Cast / Fletched Spell weapon-part power (0.6 / 0.5 x ATK) are placeholders.\n9. Edge (2026-12-03): edge weights 1 : 1 at every slot and rarity, keen weapon implicit crit_rate 8-11, and whether\n   crits should keep ignoring DEF/MDEF completely (today keen makes the attack axis irrelevant: magic keen = physical\n   keen in expected damage, hybrid keen never benefits from mixed defences).",
   "attributes": "### 6.1 The four attributes\n| Axis | Attribute (id) | Ink-theme meaning | Converts to (per point) | Example at 100 points |\n|---|---|---|---|---|\n| Might | **Weight** `weight` | the press of the brush | +0.1% ATK (increased), +0.5 max_hp | +10% ATK, +50 HP |\n| Arcana | **Wit** `wit` | reading wet ink | +0.1% MATK (increased), +0.2 MDEF | +10% MATK, +20 MDEF |\n| Grace | **Flick** `flick` | the dry flick of the tip | +0.04 crit_rate, +0.05% attack and cast speed | +4 crit_rate, +5% speed |\n| Spirit | **Heart** `heart` | the hand that steadies the page | +0.1% heal and shield power, +0.2 DEF, +0.05 status_resist | +10% heal/shield, +20 DEF, +5 status_resist |\n- **Source: tree nodes only** (no separate allocation, no gear/rune/item attribute lines). Per-node values in\n  `phase1_tree.md` §0. Estimated at cap 57: pure ~230 own; adjacent hybrid ~150 + ~45; far cross ~110 + ~60.\n- Conversions are deliberately modest (a pure build gets ~+23% of its main stat): attributes are mostly **keys**, the\n  power stays in gear, notables and runes (Boss: connections over raw power).\n- New stat words needed in `vocab.gd` (reviewed change): `weight`, `wit`, `flick`, `heart` (attribute stats, `add` only),\n  `attack_speed`, `cast_speed`, `heal_power`, `shield_power` (item tables already list attack_speed).",
   "plan_scope": "## 1. Prototype scope\n| Layer | Phase 1 subset | Full v1 (Phase 2) |\n|---|---|---|\n| Weapons | sword & shield, greatsword, longbow, staff (clips exist) | + dagger, spear, hammer, tome/orb |\n| Hooks | all 35 + 12 counts-as rules (cheap: they are words) | same |\n| Attributes | all 4, from tree nodes; weapon band requirements; 3 gated skills | all gated skills, rune tiers II/III |\n| Skills | 16: `clean_stroke`, `ebb_cut`, `crater_drop`, `riposte`, `mountain_fall`, `wide_reap`, `bulwark_charge`, `holding_stance`, `tracer_shot`, `heavy_draw`, `scatter_fan`, `frost_lance`, `chain_spark`, `shatter_word`, `ink_veil`, `taunting_gong` | 50 |\n| Runes | 20 (Tier I only + Tier II gate test): `fork`, `pierce`, `volley`, `wide_stroke`, `aftershock`, `edge_cast`, `fletched_spell`, `ember_ink`, `frost_ink`, `storm_ink`, `steady_hand`, `keen_eye`, `exploit`, `echo`, `frostbite`, `crack_armour`, `hunters_ink`, `brush_shield`, `on_crit`, `on_consume` | 61 |\n| Tree | ~120-node slice (§2) | 543 |\n| Inkstones | sockets in data, Inkstones off | Phase 3 |\n| Engines playable | 9 of the 40: Shatterline, Cold Eye Archer, Storm Bulwark, Restless Storm, Mirror Wall, Kindled Quarry, Quake Reaper, Moonlit Stillness, Gong and Charge (checked by script against the subset) | 40 + diversity test |\nCoverage of the 9: home cards Gravestroke 3, Swiftquill 3, Vowkeeper 2, Inkwright 1 (every card can still build all 9\nwithin the slice); 1-axis 3, adjacent 3, opposite 3; all 4 current weapons. Gap: add one Inkwright-home cross engine to\nthe yard (Glyph Bow needs `glyph_shot`/`elemental_arrows` + `spark_mine`: +3 pieces) if the PO wants an even spread.",
   "plan_changes": "## 3. Code/data changes this needs (for the PO to schedule; I touched none)\n| # | Change | Kind | Notes |\n|---|---|---|---|\n| O1 | **Per-part stat sets**: a skill with an attack part and a spell part resolves each with its own set (Boss 2026-12-01). Today `dual_set: higher` treats a dual-tag hit as one hit. Proposal: `payload.parts[]` with `set` per part; `dual_set` stays for counts-as hits (Edge Conduit). | `damage.gd`/`skill_build.gd` + data shape | coordinate with the agent editing `damage.gd` now; may need Boss OK as a damage-order change (ADR says it is the expensive part) |\n| O2 | `consumes` / `produces` fields on skills, runes, nodes; hook vocabulary in `vocab.gd`; validator rules (grammar §10) | vocab + validator | the core of Phase 1 |\n| O3 | Kit requirement words `one_hand`, `light`, `reach`, `blunt` and a mod field `kit` (\"while wielding\") | vocab | grip notables need it |\n| O4 | Attributes `weight`, `wit`, `flick`, `heart` + conversions; requirement checks on weapons, skills, rune tiers | vocab + loadout | new stat words |\n| O5 | Resources (`grit`, `flow`, `ward`) and states (`mark`, `broken`, `stagger`, `gathered`, `hexed`, `taunted`, `freeze`) as data-driven statuses | `logic/build/` on `logic/effects.gd` | `energy` exists as the trigger meter |\n| O6 | New trigger events: `consume`, `block`, `ally_cast` already, `mend` (for nodes) | vocab `TRIGGER_EVENTS` | Spark on Consume |\n| O7 | `stat_as` exists; `counts-as` rules (12) as a closed op list | `skill_build.gd` | |\n| O8 | Diversity test (`phase1_engines.md` §5) + engines catalogue fixture | tests | static, < 2 s |",
@@ -27404,17 +27478,22 @@
    },
    {
     "doc": "design_v3.md",
-    "line": 532,
+    "line": 531,
+    "text": "- starts on inner ring; cost from route design, not distance (Boss 2026-12-02). The 4 card starts sit on a small ring around the Still Pool facing out to their axes; path-cost bands unchanged, enforced by one door per start, no links between start areas, gated bridge spines to the centre, few doorways and long connector chains (`phase1_tree_full.md` §2.0)."
+   },
+   {
+    "doc": "design_v3.md",
+    "line": 533,
     "text": "## v3.1 changes (Boss decisions 2026-11-30, authoritative over the sections above)"
    },
    {
     "doc": "design_v3.md",
-    "line": 550,
+    "line": 551,
     "text": "## Damage model v2 (Boss 2026-12-01, authoritative over every earlier damage/defence text)"
    },
    {
     "doc": "design_v3.md",
-    "line": 557,
+    "line": 558,
     "text": "each mitigated and crit-rolled on its own (Boss 2026-12-01; never \"the better set\"). Monsters have DEF and MDEF; some bosses wall one set."
    },
    {
@@ -27459,27 +27538,42 @@
    },
    {
     "doc": "stats_items_monsters.md",
-    "line": 20,
+    "line": 4,
+    "text": "same-day additions: **physical vs magic stat sets** and **physical is not an element**. **Build axes (Boss 2026-12-03):**"
+   },
+   {
+    "doc": "stats_items_monsters.md",
+    "line": 22,
     "text": "Set: **one set per hit, never \"the better one\"** (Boss 2026-12-01). The hit's explicit part set if it has one, else"
    },
    {
     "doc": "stats_items_monsters.md",
-    "line": 129,
+    "line": 108,
+    "text": "### Item edge: pierce XOR keen (Boss 2026-12-03, `item_stats.json edges`, enforced by `stat_tables.gd check_item` /"
+   },
+   {
+    "doc": "stats_items_monsters.md",
+    "line": 159,
     "text": "**Crit is all-or-nothing (Boss 2026-12-01, intended):** crit_damage only pays on crits, and a crit build only matches a"
    },
    {
     "doc": "stats_items_monsters.md",
-    "line": 233,
+    "line": 225,
+    "text": "**The 3 x 2 build grid (Boss 2026-12-03):** ATTACK {physical, magic, hybrid} x EDGE {pierce, keen}. Same slot budget"
+   },
+   {
+    "doc": "stats_items_monsters.md",
+    "line": 297,
     "text": "2. ~~`dual_set` for attack+spell hits~~ decided 2026-12-01: each part uses its own set (section 1)."
    },
    {
     "doc": "stats_items_monsters.md",
-    "line": 234,
+    "line": 298,
     "text": "3. ~~Flat crit rate per band~~ decided 2026-12-01: crit_rate grows per band and is uncapped; 100% on every boss."
    },
    {
     "doc": "stats_items_monsters.md",
-    "line": 235,
+    "line": 299,
     "text": "4. ~~Monster crits~~ decided 2026-12-01: monsters crit (section 4 numbers are placeholders)."
    }
   ]
@@ -27739,6 +27833,13 @@
      "name": "Heavy Brush",
      "axis": "might",
      "region": "might"
+    },
+    {
+     "layer": "keystone",
+     "id": "heart_of_the_wall",
+     "name": "Heart of the Wall",
+     "axis": "might/spirit",
+     "region": "bastion"
     }
    ],
    "engines": [
@@ -27949,9 +28050,7 @@
      "region": "prism"
     }
    ],
-   "engines": [
-    "E24"
-   ]
+   "engines": []
   },
   "cast": {
    "producers": [
@@ -28503,6 +28602,13 @@
      "name": "Single Stroke",
      "axis": "centre",
      "region": "still_pool"
+    },
+    {
+     "layer": "keystone",
+     "id": "hoarfrost_ground",
+     "name": "Hoarfrost Ground",
+     "axis": "arcana/grace",
+     "region": "prism"
     }
    ],
    "consumers": [
@@ -28554,7 +28660,8 @@
     "E14",
     "E15",
     "E17",
-    "E18"
+    "E18",
+    "E24"
    ]
   },
   "ally_cast": {
@@ -28989,13 +29096,6 @@
      "name": "Deep Rime",
      "axis": "arcana",
      "region": "arcana"
-    },
-    {
-     "layer": "keystone",
-     "id": "hoarfrost_ground",
-     "name": "Hoarfrost Ground",
-     "axis": "arcana/grace",
-     "region": "prism"
     }
    ],
    "consumers": [
@@ -31143,31 +31243,47 @@
  },
  "implemented": {
   "cards": {
-   "_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id.",
+   "_comment": "The 4 hero cards (Boss 2026-11-30): one per axis start, no class, no race. Names are PROVISIONAL. start = tree start node; default_weapon = starter weapon family only (weapons are free); default_outfit follows the card (Boss D6). Nothing else may read a card id. starter_skills (build-system step 2, Boss 2026-12-08): the skills (no runes) a card with an EMPTY saved build fights with (logic/build/card_build.gd starter / fight_build); they fit the default weapon.",
    "cards": {
     "gravestroke": {
      "name": "Gravestroke",
      "start": "start_might",
      "default_weapon": "greatsword",
-     "default_outfit": "greatsword"
+     "default_outfit": "greatsword",
+     "starter_skills": [
+      "wide_reap",
+      "clean_stroke"
+     ]
     },
     "inkwright": {
      "name": "Inkwright",
      "start": "start_arcana",
      "default_weapon": "magic",
-     "default_outfit": "magic"
+     "default_outfit": "magic",
+     "starter_skills": [
+      "ember_bolt",
+      "frost_lance"
+     ]
     },
     "vowkeeper": {
      "name": "Vowkeeper",
      "start": "start_spirit",
      "default_weapon": "blade",
-     "default_outfit": "sword_shield"
+     "default_outfit": "sword_shield",
+     "starter_skills": [
+      "clean_stroke",
+      "rending_cut"
+     ]
     },
     "swiftquill": {
      "name": "Swiftquill",
      "start": "start_grace",
      "default_weapon": "longbow",
-     "default_outfit": "longbow"
+     "default_outfit": "longbow",
+     "starter_skills": [
+      "tracer_shot",
+      "scatter_fan"
+     ]
     }
    }
   },
@@ -31508,7 +31624,7 @@
       "projectile",
       "hitscan"
      ],
-     "_comment": "Spell-sword (design v2 5, Boss 2026-12-01 per-part sets): the spell is released by a weapon swing. Two hits per strike: the WEAPON part (0.6 x ATK, physical: ATK/PEN vs DEF, neutral) then the spell part (MATK/MPEN vs MDEF, its own element), each with its own crit roll. Needs a melee kit. Reach 2.5 m is delivery geometry (Phase 1).",
+     "_comment": "Spell-sword (design v2 5, Boss 2026-12-01 per-part sets): the spell is released by a weapon swing. Two hits per strike: the WEAPON part (0.6 x ATK, physical: ATK/PEN vs DEF, neutral) then the spell part (MATK/PEN vs MDEF, its own element), each with its own crit roll. Needs a melee kit. Reach 2.5 m is delivery geometry (Phase 1).",
      "ops": [
       {
        "op": "weapon_part",
@@ -31538,7 +31654,7 @@
       "spell",
       "projectile"
      ],
-     "_comment": "Spell-archer: the spell is shot as an arrow. The ARROW is the weapon part (0.5 x ATK, physical: ATK/PEN vs DEF), the payload stays a spell (MATK/MPEN vs MDEF). Needs a bow kit. Price: 15% less damage (both parts).",
+     "_comment": "Spell-archer: the spell is shot as an arrow. The ARROW is the weapon part (0.5 x ATK, physical: ATK/PEN vs DEF), the payload stays a spell (MATK/PEN vs MDEF). Needs a bow kit. Price: 15% less damage (both parts).",
      "ops": [
       {
        "op": "weapon_part",
@@ -31649,7 +31765,7 @@
    }
   },
   "tree": {
-   "_comment": "Phase 0 TEST tree (20 nodes), not the 543-node content tree. 4 card starts (no stats), a 3-node path each, a Might and an Arcana notable, a 1-node Might-Arcana HYBRID connector (stat_as: ATK/PEN also count as MATK/MPEN at 25%, damage model v2) and a centre keystone. Node mods use the modifier language (tags, never skill ids). Edges are undirected; nothing may add an edge at runtime.",
+   "_comment": "Phase 0 TEST tree (20 nodes), not the 543-node content tree. 4 card starts (no stats), a 3-node path each, a Might and an Arcana notable, a 1-node Might-Arcana HYBRID connector (stat_as: ATK also counts as MATK at 25%; PEN is one stat for both sets, Boss 2026-12-08) and a centre keystone. Node mods use the modifier language (tags, never skill ids). Edges are undirected; nothing may add an edge at runtime.",
    "nodes": {
     "start_might": {
      "kind": "start",
@@ -31861,7 +31977,7 @@
        ]
       },
       {
-       "stat": "element_pen",
+       "stat": "element_bonus",
        "kind": "add",
        "value": 10,
        "type": "fire"
@@ -31876,12 +31992,6 @@
        "stat": "stat_as",
        "from": "atk",
        "to": "matk",
-       "value": 0.25
-      },
-      {
-       "stat": "stat_as",
-       "from": "pen",
-       "to": "mpen",
        "value": 0.25
       }
      ]
@@ -32256,7 +32366,7 @@
     "no_drop": true,
     "drop_level": 20,
     "req_level": 20,
-    "main_stat_mul": 1.695,
+    "main_stat_mul": 2.4397,
     "asset_path": "res://art/weapons/race_boss/mummy_crook.glb",
     "icon_path": "res://art/items/boss/mummy_boss/crook.png"
    },
@@ -32272,7 +32382,7 @@
     "no_drop": true,
     "drop_level": 20,
     "req_level": 20,
-    "main_stat_mul": 1.695,
+    "main_stat_mul": 2.4397,
     "asset_path": "res://art/weapons/race_boss/mummy_staff.glb",
     "icon_path": "res://art/items/boss/mummy_high_wizard/staff.png"
    },
@@ -32358,7 +32468,7 @@
     "no_drop": true,
     "drop_level": 20,
     "req_level": 20,
-    "main_stat_mul": 1.695,
+    "main_stat_mul": 2.4397,
     "asset_path": "res://art/weapons/race_boss/orc_warlock_sword.glb",
     "icon_path": "res://art/items/boss/orc_warlock/sword.png"
    },
@@ -32376,6 +32486,108 @@
     "main_stat_mul": 1.695,
     "asset_path": "res://art/weapons/race_boss/orc_warlock_shield.glb",
     "icon_path": "res://art/items/boss/orc_warlock/shield.png"
+   },
+   {
+    "id": "boss_grove_warden_necklace",
+    "asset_id": "",
+    "name": "Warden's Heartwood Amulet",
+    "name_th": "เครื่องรางแก่นไม้ผู้พิทักษ์พฤกษา",
+    "slot": "necklace",
+    "set": "boss_grove_warden",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "asset_path": "",
+    "icon_path": "res://art/items/boss/grove_warden/necklace.png"
+   },
+   {
+    "id": "boss_grove_warden_earring",
+    "asset_id": "",
+    "name": "Warden's Acorn Earring",
+    "name_th": "ต่างหูลูกโอ๊กผู้พิทักษ์พฤกษา",
+    "slot": "earring",
+    "set": "boss_grove_warden",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "asset_path": "",
+    "icon_path": "res://art/items/boss/grove_warden/earring.png"
+   },
+   {
+    "id": "boss_grove_warden_bracelet",
+    "asset_id": "",
+    "name": "Warden's Rootbound Bracer",
+    "name_th": "กำไลรากไม้ผู้พิทักษ์พฤกษา",
+    "slot": "bracelet",
+    "set": "boss_grove_warden",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "asset_path": "",
+    "icon_path": "res://art/items/boss/grove_warden/bracelet.png"
+   },
+   {
+    "id": "boss_grove_warden_ring",
+    "asset_id": "",
+    "name": "Warden's Mossheart Ring",
+    "name_th": "แหวนหัวใจมอสผู้พิทักษ์พฤกษา",
+    "slot": "ring",
+    "set": "boss_grove_warden",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "asset_path": "",
+    "icon_path": "res://art/items/boss/grove_warden/ring.png"
+   },
+   {
+    "id": "boss_grove_warden_back",
+    "asset_id": "",
+    "name": "Warden's Canopy Mantle",
+    "name_th": "ผ้าคลุมเรือนยอดผู้พิทักษ์พฤกษา",
+    "slot": "back",
+    "set": "boss_grove_warden",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "asset_path": "",
+    "icon_path": "res://art/items/boss/grove_warden/back.png"
+   },
+   {
+    "id": "boss_grove_warden_bow",
+    "asset_id": "",
+    "name": "Warden's Heartwood Longbow",
+    "name_th": "ธนูยาวแก่นไม้ผู้พิทักษ์พฤกษา",
+    "slot": "weapon",
+    "weapon_type": "longbow",
+    "class": "longbow",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "main_stat_mul": 2.4397,
+    "asset_path": "res://art/weapons/race_elf/longbow_lv15.glb",
+    "icon_path": "res://art/items/boss/grove_warden/longbow.png"
+   },
+   {
+    "id": "boss_grove_warden_staff",
+    "asset_id": "",
+    "name": "Warden's Seedheart Staff",
+    "name_th": "คทาเมล็ดหัวใจผู้พิทักษ์พฤกษา",
+    "slot": "weapon",
+    "weapon_type": "magic",
+    "class": "magic",
+    "boss": "elder_tree",
+    "no_drop": true,
+    "drop_level": 25,
+    "req_level": 25,
+    "main_stat_mul": 2.4397,
+    "asset_path": "res://art/weapons/race_elf/magic_lv15.glb",
+    "icon_path": "res://art/items/boss/grove_warden/staff.png"
    },
    {
     "id": "armour_sword_shield_shirt",
@@ -32634,308 +32846,631 @@
     "fallback_icon_path": "res://art/armor/race_shared/icon-{race}_shoes.png"
    },
    {
+    "id": "race_human_dagger_weapon",
+    "asset_id": "weapon_blade_01",
+    "name": "Teal Dagger",
+    "name_th": "ดาบสั้นคราม",
+    "slot": "weapon",
+    "weapon_type": "dagger",
+    "art": "human",
+    "drop_level": 1,
+    "req_level": 1,
+    "asset_path": "res://art/weapons/race_human/dagger.glb",
+    "icon_path": "res://art/weapons/race_human/icon-dagger.png"
+   },
+   {
+    "id": "race_human_hammer_weapon",
+    "asset_id": "procedural_class_greatsword",
+    "name": "Teal War Hammer",
+    "name_th": "ค้อนศึกคราม",
+    "slot": "weapon",
+    "weapon_type": "hammer",
+    "art": "human",
+    "drop_level": 1,
+    "req_level": 1,
+    "asset_path": "res://art/weapons/race_human/hammer.glb",
+    "icon_path": "res://art/weapons/race_human/icon-hammer.png",
+    "procedural": true
+   },
+   {
     "id": "race_human_sword_shield_weapon",
     "asset_id": "weapon_blade_01",
-    "name": "Human Sword",
-    "name_th": "ดาบมนุษย์",
+    "name": "Teal Sword",
+    "name_th": "ดาบคราม",
     "slot": "weapon",
     "weapon_type": "blade",
-    "set": "race_human",
-    "race": "human",
+    "art": "human",
     "class": "sword_shield",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_human/sword_shield.glb",
     "icon_path": "res://art/weapons/race_human/icon-sword_shield.png"
    },
    {
+    "id": "race_human_sword_shield_weapon_lv15",
+    "asset_id": "weapon_blade_01",
+    "name": "Teal Sword II",
+    "name_th": "ดาบคราม II",
+    "slot": "weapon",
+    "weapon_type": "blade",
+    "art": "human",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_human/sword_shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_human/icon-sword_shield_lv15.png",
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_human_greatsword_weapon",
     "asset_id": "procedural_class_greatsword",
-    "name": "Human Greatsword",
-    "name_th": "ดาบใหญ่มนุษย์",
+    "name": "Teal Greatsword",
+    "name_th": "ดาบใหญ่คราม",
     "slot": "weapon",
     "weapon_type": "greatsword",
-    "set": "race_human",
-    "race": "human",
+    "art": "human",
     "class": "greatsword",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_human/greatsword.glb",
     "icon_path": "res://art/weapons/race_human/icon-greatsword.png",
     "procedural": true
    },
    {
+    "id": "race_human_greatsword_weapon_lv15",
+    "asset_id": "procedural_class_greatsword",
+    "name": "Teal Greatsword II",
+    "name_th": "ดาบใหญ่คราม II",
+    "slot": "weapon",
+    "weapon_type": "greatsword",
+    "art": "human",
+    "class": "greatsword",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_human/greatsword_lv15.glb",
+    "icon_path": "res://art/weapons/race_human/icon-greatsword_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_human_longbow_weapon",
     "asset_id": "procedural_class_longbow",
-    "name": "Human Longbow",
-    "name_th": "ธนูยาวมนุษย์",
+    "name": "Teal Longbow",
+    "name_th": "ธนูยาวคราม",
     "slot": "weapon",
     "weapon_type": "longbow",
-    "set": "race_human",
-    "race": "human",
+    "art": "human",
     "class": "longbow",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_human/longbow.glb",
     "icon_path": "res://art/weapons/race_human/icon-longbow.png",
     "procedural": true
    },
    {
+    "id": "race_human_longbow_weapon_lv15",
+    "asset_id": "procedural_class_longbow",
+    "name": "Teal Longbow II",
+    "name_th": "ธนูยาวคราม II",
+    "slot": "weapon",
+    "weapon_type": "longbow",
+    "art": "human",
+    "class": "longbow",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_human/longbow_lv15.glb",
+    "icon_path": "res://art/weapons/race_human/icon-longbow_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_human_magic_weapon",
     "asset_id": "procedural_class_staff",
-    "name": "Human Staff",
-    "name_th": "คทามนุษย์",
+    "name": "Teal Staff",
+    "name_th": "คทาคราม",
     "slot": "weapon",
     "weapon_type": "magic",
-    "set": "race_human",
-    "race": "human",
+    "art": "human",
     "class": "magic",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_human/magic.glb",
     "icon_path": "res://art/weapons/race_human/icon-magic.png",
     "procedural": true
    },
    {
+    "id": "race_human_magic_weapon_lv15",
+    "asset_id": "procedural_class_staff",
+    "name": "Teal Staff II",
+    "name_th": "คทาคราม II",
+    "slot": "weapon",
+    "weapon_type": "magic",
+    "art": "human",
+    "class": "magic",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_human/magic_lv15.glb",
+    "icon_path": "res://art/weapons/race_human/icon-magic_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_viking_sword_shield_weapon",
     "asset_id": "weapon_blade_01",
-    "name": "Viking Sword",
-    "name_th": "ดาบไวกิ้ง",
+    "name": "Iron Sword",
+    "name_th": "ดาบเหล็ก",
     "slot": "weapon",
     "weapon_type": "blade",
-    "set": "race_viking",
-    "race": "viking",
+    "art": "viking",
     "class": "sword_shield",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_viking/sword_shield.glb",
     "icon_path": "res://art/weapons/race_viking/icon-sword_shield.png"
    },
    {
+    "id": "race_viking_sword_shield_weapon_lv15",
+    "asset_id": "weapon_blade_01",
+    "name": "Iron Sword II",
+    "name_th": "ดาบเหล็ก II",
+    "slot": "weapon",
+    "weapon_type": "blade",
+    "art": "viking",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_viking/sword_shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_viking/icon-sword_shield_lv15.png",
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_viking_greatsword_weapon",
     "asset_id": "procedural_class_greatsword",
-    "name": "Viking Greatsword",
-    "name_th": "ดาบใหญ่ไวกิ้ง",
+    "name": "Iron Greatsword",
+    "name_th": "ดาบใหญ่เหล็ก",
     "slot": "weapon",
     "weapon_type": "greatsword",
-    "set": "race_viking",
-    "race": "viking",
+    "art": "viking",
     "class": "greatsword",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_viking/greatsword.glb",
     "icon_path": "res://art/weapons/race_viking/icon-greatsword.png",
     "procedural": true
    },
    {
+    "id": "race_viking_greatsword_weapon_lv15",
+    "asset_id": "procedural_class_greatsword",
+    "name": "Iron Greatsword II",
+    "name_th": "ดาบใหญ่เหล็ก II",
+    "slot": "weapon",
+    "weapon_type": "greatsword",
+    "art": "viking",
+    "class": "greatsword",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_viking/greatsword_lv15.glb",
+    "icon_path": "res://art/weapons/race_viking/icon-greatsword_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_viking_longbow_weapon",
     "asset_id": "procedural_class_longbow",
-    "name": "Viking Longbow",
-    "name_th": "ธนูยาวไวกิ้ง",
+    "name": "Iron Longbow",
+    "name_th": "ธนูยาวเหล็ก",
     "slot": "weapon",
     "weapon_type": "longbow",
-    "set": "race_viking",
-    "race": "viking",
+    "art": "viking",
     "class": "longbow",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_viking/longbow.glb",
     "icon_path": "res://art/weapons/race_viking/icon-longbow.png",
     "procedural": true
    },
    {
+    "id": "race_viking_longbow_weapon_lv15",
+    "asset_id": "procedural_class_longbow",
+    "name": "Iron Longbow II",
+    "name_th": "ธนูยาวเหล็ก II",
+    "slot": "weapon",
+    "weapon_type": "longbow",
+    "art": "viking",
+    "class": "longbow",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_viking/longbow_lv15.glb",
+    "icon_path": "res://art/weapons/race_viking/icon-longbow_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_viking_magic_weapon",
     "asset_id": "procedural_class_staff",
-    "name": "Viking Staff",
-    "name_th": "คทาไวกิ้ง",
+    "name": "Iron Staff",
+    "name_th": "คทาเหล็ก",
     "slot": "weapon",
     "weapon_type": "magic",
-    "set": "race_viking",
-    "race": "viking",
+    "art": "viking",
     "class": "magic",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_viking/magic.glb",
     "icon_path": "res://art/weapons/race_viking/icon-magic.png",
     "procedural": true
    },
    {
+    "id": "race_viking_magic_weapon_lv15",
+    "asset_id": "procedural_class_staff",
+    "name": "Iron Staff II",
+    "name_th": "คทาเหล็ก II",
+    "slot": "weapon",
+    "weapon_type": "magic",
+    "art": "viking",
+    "class": "magic",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_viking/magic_lv15.glb",
+    "icon_path": "res://art/weapons/race_viking/icon-magic_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_elf_sword_shield_weapon",
     "asset_id": "weapon_blade_01",
-    "name": "Elf Sword",
-    "name_th": "ดาบเอลฟ์",
+    "name": "Leaf Sword",
+    "name_th": "ดาบใบไม้",
     "slot": "weapon",
     "weapon_type": "blade",
-    "set": "race_elf",
-    "race": "elf",
+    "art": "elf",
     "class": "sword_shield",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_elf/sword_shield.glb",
     "icon_path": "res://art/weapons/race_elf/icon-sword_shield.png"
    },
    {
+    "id": "race_elf_sword_shield_weapon_lv15",
+    "asset_id": "weapon_blade_01",
+    "name": "Leaf Sword II",
+    "name_th": "ดาบใบไม้ II",
+    "slot": "weapon",
+    "weapon_type": "blade",
+    "art": "elf",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_elf/sword_shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_elf/icon-sword_shield_lv15.png",
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_elf_greatsword_weapon",
     "asset_id": "procedural_class_greatsword",
-    "name": "Elf Greatsword",
-    "name_th": "ดาบใหญ่เอลฟ์",
+    "name": "Leaf Greatsword",
+    "name_th": "ดาบใหญ่ใบไม้",
     "slot": "weapon",
     "weapon_type": "greatsword",
-    "set": "race_elf",
-    "race": "elf",
+    "art": "elf",
     "class": "greatsword",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_elf/greatsword.glb",
     "icon_path": "res://art/weapons/race_elf/icon-greatsword.png",
     "procedural": true
    },
    {
+    "id": "race_elf_greatsword_weapon_lv15",
+    "asset_id": "procedural_class_greatsword",
+    "name": "Leaf Greatsword II",
+    "name_th": "ดาบใหญ่ใบไม้ II",
+    "slot": "weapon",
+    "weapon_type": "greatsword",
+    "art": "elf",
+    "class": "greatsword",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_elf/greatsword_lv15.glb",
+    "icon_path": "res://art/weapons/race_elf/icon-greatsword_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_elf_longbow_weapon",
     "asset_id": "procedural_class_longbow",
-    "name": "Elf Longbow",
-    "name_th": "ธนูยาวเอลฟ์",
+    "name": "Leaf Longbow",
+    "name_th": "ธนูยาวใบไม้",
     "slot": "weapon",
     "weapon_type": "longbow",
-    "set": "race_elf",
-    "race": "elf",
+    "art": "elf",
     "class": "longbow",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_elf/longbow.glb",
     "icon_path": "res://art/weapons/race_elf/icon-longbow.png",
     "procedural": true
    },
    {
+    "id": "race_elf_longbow_weapon_lv15",
+    "asset_id": "procedural_class_longbow",
+    "name": "Leaf Longbow II",
+    "name_th": "ธนูยาวใบไม้ II",
+    "slot": "weapon",
+    "weapon_type": "longbow",
+    "art": "elf",
+    "class": "longbow",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_elf/longbow_lv15.glb",
+    "icon_path": "res://art/weapons/race_elf/icon-longbow_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_elf_magic_weapon",
     "asset_id": "procedural_class_staff",
-    "name": "Elf Staff",
-    "name_th": "คทาเอลฟ์",
+    "name": "Leaf Staff",
+    "name_th": "คทาใบไม้",
     "slot": "weapon",
     "weapon_type": "magic",
-    "set": "race_elf",
-    "race": "elf",
+    "art": "elf",
     "class": "magic",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_elf/magic.glb",
     "icon_path": "res://art/weapons/race_elf/icon-magic.png",
     "procedural": true
    },
    {
+    "id": "race_elf_magic_weapon_lv15",
+    "asset_id": "procedural_class_staff",
+    "name": "Leaf Staff II",
+    "name_th": "คทาใบไม้ II",
+    "slot": "weapon",
+    "weapon_type": "magic",
+    "art": "elf",
+    "class": "magic",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_elf/magic_lv15.glb",
+    "icon_path": "res://art/weapons/race_elf/icon-magic_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_runeborn_sword_shield_weapon",
     "asset_id": "weapon_blade_01",
-    "name": "Runeborn Sword",
-    "name_th": "ดาบรูนบอร์น",
+    "name": "Rune Sword",
+    "name_th": "ดาบอักขระ",
     "slot": "weapon",
     "weapon_type": "blade",
-    "set": "race_runeborn",
-    "race": "runeborn",
+    "art": "runeborn",
     "class": "sword_shield",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_runeborn/sword_shield.glb",
     "icon_path": "res://art/weapons/race_runeborn/icon-sword_shield.png"
    },
    {
+    "id": "race_runeborn_sword_shield_weapon_lv15",
+    "asset_id": "weapon_blade_01",
+    "name": "Rune Sword II",
+    "name_th": "ดาบอักขระ II",
+    "slot": "weapon",
+    "weapon_type": "blade",
+    "art": "runeborn",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_runeborn/sword_shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_runeborn/icon-sword_shield_lv15.png",
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_runeborn_greatsword_weapon",
     "asset_id": "procedural_class_greatsword",
-    "name": "Runeborn Greatsword",
-    "name_th": "ดาบใหญ่รูนบอร์น",
+    "name": "Rune Greatsword",
+    "name_th": "ดาบใหญ่อักขระ",
     "slot": "weapon",
     "weapon_type": "greatsword",
-    "set": "race_runeborn",
-    "race": "runeborn",
+    "art": "runeborn",
     "class": "greatsword",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_runeborn/greatsword.glb",
     "icon_path": "res://art/weapons/race_runeborn/icon-greatsword.png",
     "procedural": true
    },
    {
+    "id": "race_runeborn_greatsword_weapon_lv15",
+    "asset_id": "procedural_class_greatsword",
+    "name": "Rune Greatsword II",
+    "name_th": "ดาบใหญ่อักขระ II",
+    "slot": "weapon",
+    "weapon_type": "greatsword",
+    "art": "runeborn",
+    "class": "greatsword",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_runeborn/greatsword_lv15.glb",
+    "icon_path": "res://art/weapons/race_runeborn/icon-greatsword_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_runeborn_longbow_weapon",
     "asset_id": "procedural_class_longbow",
-    "name": "Runeborn Longbow",
-    "name_th": "ธนูยาวรูนบอร์น",
+    "name": "Rune Longbow",
+    "name_th": "ธนูยาวอักขระ",
     "slot": "weapon",
     "weapon_type": "longbow",
-    "set": "race_runeborn",
-    "race": "runeborn",
+    "art": "runeborn",
     "class": "longbow",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_runeborn/longbow.glb",
     "icon_path": "res://art/weapons/race_runeborn/icon-longbow.png",
     "procedural": true
    },
    {
+    "id": "race_runeborn_longbow_weapon_lv15",
+    "asset_id": "procedural_class_longbow",
+    "name": "Rune Longbow II",
+    "name_th": "ธนูยาวอักขระ II",
+    "slot": "weapon",
+    "weapon_type": "longbow",
+    "art": "runeborn",
+    "class": "longbow",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_runeborn/longbow_lv15.glb",
+    "icon_path": "res://art/weapons/race_runeborn/icon-longbow_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_runeborn_magic_weapon",
     "asset_id": "procedural_class_staff",
-    "name": "Runeborn Staff",
-    "name_th": "คทารูนบอร์น",
+    "name": "Rune Staff",
+    "name_th": "คทาอักขระ",
     "slot": "weapon",
     "weapon_type": "magic",
-    "set": "race_runeborn",
-    "race": "runeborn",
+    "art": "runeborn",
     "class": "magic",
     "drop_level": 1,
-    "req_level": 15,
+    "req_level": 1,
     "asset_path": "res://art/weapons/race_runeborn/magic.glb",
     "icon_path": "res://art/weapons/race_runeborn/icon-magic.png",
     "procedural": true
    },
    {
+    "id": "race_runeborn_magic_weapon_lv15",
+    "asset_id": "procedural_class_staff",
+    "name": "Rune Staff II",
+    "name_th": "คทาอักขระ II",
+    "slot": "weapon",
+    "weapon_type": "magic",
+    "art": "runeborn",
+    "class": "magic",
+    "drop_level": 15,
+    "req_level": 15,
+    "asset_path": "res://art/weapons/race_runeborn/magic_lv15.glb",
+    "icon_path": "res://art/weapons/race_runeborn/icon-magic_lv15.png",
+    "procedural": true,
+    "main_stat_mul": 2.159
+   },
+   {
     "id": "race_human_shield",
     "asset_id": "procedural_round_shield",
-    "name": "Human Shield",
-    "name_th": "โล่มนุษย์",
+    "name": "Teal Shield",
+    "name_th": "โล่คราม",
     "slot": "offhand",
-    "race": "human",
+    "art": "human",
     "class": "sword_shield",
     "drop_level": 1,
     "procedural": true,
     "asset_path": "res://art/weapons/race_human/shield.glb",
-    "icon_path": "res://art/weapons/race_human/icon-shield.png"
+    "icon_path": "res://art/weapons/race_human/icon-shield.png",
+    "req_level": 1
+   },
+   {
+    "id": "race_human_shield_lv15",
+    "asset_id": "procedural_round_shield",
+    "name": "Teal Shield II",
+    "name_th": "โล่คราม II",
+    "slot": "offhand",
+    "art": "human",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "procedural": true,
+    "asset_path": "res://art/weapons/race_human/shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_human/icon-shield_lv15.png",
+    "req_level": 15
    },
    {
     "id": "race_viking_shield",
     "asset_id": "procedural_round_shield",
-    "name": "Viking Shield",
-    "name_th": "โล่ไวกิ้ง",
+    "name": "Iron Shield",
+    "name_th": "โล่เหล็ก",
     "slot": "offhand",
-    "race": "viking",
+    "art": "viking",
     "class": "sword_shield",
     "drop_level": 1,
     "procedural": true,
     "asset_path": "res://art/weapons/race_viking/shield.glb",
-    "icon_path": "res://art/weapons/race_viking/icon-shield.png"
+    "icon_path": "res://art/weapons/race_viking/icon-shield.png",
+    "req_level": 1
+   },
+   {
+    "id": "race_viking_shield_lv15",
+    "asset_id": "procedural_round_shield",
+    "name": "Iron Shield II",
+    "name_th": "โล่เหล็ก II",
+    "slot": "offhand",
+    "art": "viking",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "procedural": true,
+    "asset_path": "res://art/weapons/race_viking/shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_viking/icon-shield_lv15.png",
+    "req_level": 15
    },
    {
     "id": "race_elf_shield",
     "asset_id": "procedural_round_shield",
-    "name": "Elf Shield",
-    "name_th": "โล่เอลฟ์",
+    "name": "Leaf Shield",
+    "name_th": "โล่ใบไม้",
     "slot": "offhand",
-    "race": "elf",
+    "art": "elf",
     "class": "sword_shield",
     "drop_level": 1,
     "procedural": true,
     "asset_path": "res://art/weapons/race_elf/shield.glb",
-    "icon_path": "res://art/weapons/race_elf/icon-shield.png"
+    "icon_path": "res://art/weapons/race_elf/icon-shield.png",
+    "req_level": 1
+   },
+   {
+    "id": "race_elf_shield_lv15",
+    "asset_id": "procedural_round_shield",
+    "name": "Leaf Shield II",
+    "name_th": "โล่ใบไม้ II",
+    "slot": "offhand",
+    "art": "elf",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "procedural": true,
+    "asset_path": "res://art/weapons/race_elf/shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_elf/icon-shield_lv15.png",
+    "req_level": 15
    },
    {
     "id": "race_runeborn_shield",
     "asset_id": "procedural_round_shield",
-    "name": "Runeborn Shield",
-    "name_th": "โล่รูนบอร์น",
+    "name": "Rune Shield",
+    "name_th": "โล่อักขระ",
     "slot": "offhand",
-    "race": "runeborn",
+    "art": "runeborn",
     "class": "sword_shield",
     "drop_level": 1,
     "procedural": true,
     "asset_path": "res://art/weapons/race_runeborn/shield.glb",
-    "icon_path": "res://art/weapons/race_runeborn/icon-shield.png"
+    "icon_path": "res://art/weapons/race_runeborn/icon-shield.png",
+    "req_level": 1
+   },
+   {
+    "id": "race_runeborn_shield_lv15",
+    "asset_id": "procedural_round_shield",
+    "name": "Rune Shield II",
+    "name_th": "โล่อักขระ II",
+    "slot": "offhand",
+    "art": "runeborn",
+    "class": "sword_shield",
+    "drop_level": 15,
+    "procedural": true,
+    "asset_path": "res://art/weapons/race_runeborn/shield_lv15.glb",
+    "icon_path": "res://art/weapons/race_runeborn/icon-shield_lv15.png",
+    "req_level": 15
    }
   ],
   "monsters": [
@@ -33142,6 +33677,79 @@
     "model_height": 3.2,
     "body_height": 2.8,
     "poise": 140
+   },
+   {
+    "id": "grove_sapling",
+    "role": "Sapling: the Elder Grove's basic melee ent with a wooden club. It walks straight in and bonks; it winds up ('!') a lunging two-step swing whose roots can SLOW you. It never flees.",
+    "style": "grove_sapling",
+    "color": "0.45, 0.36, 0.22",
+    "model": "res://art/monsters/sapling/sapling.glb",
+    "animations": "res://art/animations/monster_clips_grove_sapling.glb",
+    "run_clip_speed": 1.909,
+    "model_height": 1.6,
+    "body_height": 1.5,
+    "poise": 0
+   },
+   {
+    "id": "grove_thorn_guard",
+    "role": "Thorn Guard: a bark-armoured ent with a thorn spear and a round thorn shield (the grove's knight). Slow and armoured, poise 140: light hits do not stagger it. Each blow is wound up ('!'): a long spear thrust that can make you BLEED, and a shield bash that steps in and can stun. Dodge, then punish the recovery.",
+    "style": "grove_thorn_guard",
+    "color": "0.42, 0.34, 0.2",
+    "model": "res://art/monsters/thorn_guard/thorn_guard.glb",
+    "animations": "res://art/animations/monster_clips_grove_guard.glb",
+    "run_clip_speed": 1.334,
+    "model_height": 1.75,
+    "body_height": 1.65,
+    "poise": 140
+   },
+   {
+    "id": "grove_spore_archer",
+    "role": "Spore Archer: a mushroom-capped ent with a longbow. It keeps its distance and shoots; a rarer slow draw fires a 3-arrow spore volley that warns ('!') and can POISON. Close in: it backs away but is weak up close.",
+    "style": "grove_spore_archer",
+    "color": "0.55, 0.42, 0.3",
+    "model": "res://art/monsters/spore_archer/spore_archer.glb",
+    "animations": "res://art/animations/monster_clips_grove_archer.glb",
+    "nock_mesh": "arrow",
+    "run_clip_speed": 2.042,
+    "model_height": 1.55,
+    "body_height": 1.45,
+    "poise": 0
+   },
+   {
+    "id": "grove_moss_druid",
+    "role": "Moss Druid: a leaf-robed ent with a seed staff. It keeps away, throws slow homing moss bolts and marks the ground where you stand: the circle fills, then roots burst out that SLOW and may POISON. When you reach it, it blinks away.",
+    "style": "grove_moss_druid",
+    "color": "0.36, 0.5, 0.26",
+    "model": "res://art/monsters/moss_druid/moss_druid.glb",
+    "animations": "res://art/animations/monster_clips_grove_druid.glb",
+    "run_clip_speed": 1.894,
+    "model_height": 1.6,
+    "body_height": 1.5,
+    "poise": 0
+   },
+   {
+    "id": "grove_bramble_knight",
+    "role": "Bramble Knight: the Elder Grove's MINI-BOSS, a 2 m bark knight with a thorn-vine whip and a kite bark shield (one of it, mid-journey). Poise 180: it does not stagger easily. A long whip LASH that makes you BLEED, a stepping SHIELD BASH that can stun and sunder, and the BARK WALL: it plants its shield (it cannot be hurt for a moment, its defence rises) and the push exhausts whoever stands in front. Hit it between its walls.",
+    "style": "grove_bramble_knight",
+    "color": "0.4, 0.3, 0.16",
+    "model": "res://art/monsters/bramble_knight/bramble_knight.glb",
+    "animations": "res://art/animations/monster_clips_bramble_knight.glb",
+    "run_clip_speed": 0.771,
+    "model_height": 2.0,
+    "body_height": 1.9,
+    "poise": 180
+   },
+   {
+    "id": "grove_warden",
+    "role": "Grove Warden: the BOSS of the Elder Grove, a 3.6 m ancient ent with a canopy crown and root fists. Slow and heavy, its thick BARK shrugs off much of every blow. It hammers with both fists; every big move is marked first: the QUAKE STOMP (it leaps and lands: sunder, may stun), the ROOT SWEEP (a full turn of its root arms all around it: slows, bleeds) and the GROVE'S CALL (a roar: its bark hardens, the squad near it is exhausted and weakened). Step out of the marks, burst it before its bark hardens again. It cannot be stunned, shocked, put to sleep, staggered or knocked away (boss rule); debuffs and DoTs still work on it.",
+    "style": "grove_warden",
+    "color": "0.38, 0.3, 0.16",
+    "model": "res://art/monsters/grove_warden/grove_warden.glb",
+    "animations": "res://art/animations/monster_clips_grove_warden.glb",
+    "run_clip_speed": 0.767,
+    "model_height": 3.6,
+    "body_height": 3.0,
+    "poise": 160
    }
   ],
   "zones": [
@@ -33187,7 +33795,7 @@
    {
     "id": "elder_tree",
     "order": 4,
-    "journey": "",
+    "journey": "elder_waves",
     "name_th": "ป่าต้นไม้ยักษ์",
     "name_en": "Elder Grove",
     "boss_th": "ผู้พิทักษ์พฤกษา",
