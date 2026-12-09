@@ -1,5 +1,6 @@
 extends RefCounted
 ## Authority-owned refinement with server RNG and protected failure brackets for the existing main stat.
+## failure_floors is indexed by the current level: a failure drops one level, never below that floor (Boss 2026-12-09: +6 and +9 now drop).
 const SLOTS := ["weapon", "shirt", "armband", "pants", "shoes", "offhand"]  ## offhand: shields refine (Boss 2026-11-11)
 static func quote(item, rules, camp) -> Dictionary:
 	if item == null or item.destroyed or not item.slot in SLOTS: return {"ok": false, "reason": "invalid_item"}

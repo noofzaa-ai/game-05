@@ -56,6 +56,18 @@ func run(ctx) -> void:
 
 	# Refine and drops.
 	ctx.check("offhand: shields can be refined", Refine.quote(spare, rules, camp).get("ok", false))
+	# Refine failure ladder (Boss 2026-12-09): a failure drops one level, floors +4 / +7 / +10; +6 and +9 now drop.
+	var expect := {3: 3, 4: 4, 5: 4, 6: 5, 7: 7, 8: 7, 9: 8, 10: 10, 11: 10}
+	var saved_refine: int = spare.refine_level
+	var ladder_ok := true
+	for lvl in expect:
+		spare.refine_level = lvl
+		var q: Dictionary = Refine.quote(spare, rules, camp)
+		if int(q.get("failure_level", -1)) != int(expect[lvl]):
+			ladder_ok = false
+			ctx.check("refine ladder: +%d fails to +%d (got %s)" % [lvl, expect[lvl], q.get("failure_level")], false)
+	spare.refine_level = saved_refine
+	ctx.check("refine ladder: +6 -> +5, +9 -> +8 on failure; +4 / +7 / +10 floors hold", ladder_ok)
 	var dropped := false
 	var drop_rng := RandomNumberGenerator.new()
 	drop_rng.seed = 3

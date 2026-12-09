@@ -24,3 +24,10 @@ User requested local changes only: not built or deployed; no test suite run.
 ## Equipped appearance (2026-10-20 correction)
 
 Refine aura belongs to actual worn weapon/hat/shirt/armband/pants/shoes meshes; inventory icons stay neutral. +4–6 greens; +7 yellow,+8 amber,+9 orange,+10 red-orange,+11 red,+12 deep red with greatest spread. Client ItemAssets.looks derives slot levels from authoritative loadout data, including other players' run loadouts; appearance comparison triggers mesh update on level/equipment changes. Both daggers share the weapon's level. Unequipping/destroying a piece removes its effect; no effect on basic clothing or bare skin. Shared shader materials, no new lights/particles/network messages or per-frame CPU updates. Existing hit flash temporarily overlays sheen and restores it when finished. GPU cost not profiled. Native landscape UI and equipped-model review performed; live two-client visibility not exercised.
+
+## Failure ladder v2 (Boss 2026-12-09)
+
+`failure_floors` is now indexed by the CURRENT level: a failed attempt drops one level, never below the floor.
+Before, +3 / +6 / +9 could never drop (the floor of the target bracket was above them), so +9 was a safe camp.
+Now: +4 fail stays +4, +5 -> +4, +6 -> +5, +7 stays +7, +8 -> +7, +9 -> +8, +10 stays +10, +11 -> +10.
++1..+3 always succeed. Cost is 250 gold (the table above said 100; the data is 250).

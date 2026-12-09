@@ -27,16 +27,17 @@
       0,
       0,
       0,
+      3,
       4,
       4,
       4,
       7,
       7,
       7,
-      10,
       10,
       10
-    ]
+    ],
+    "_failure_comment": "Indexed by the CURRENT level (Boss 2026-12-09): a failed attempt drops one level but never below this floor. +3 stays (safe), +6 -> +5, +9 -> +8; floors +4 / +7 / +10 hold."
   },
   "upgrade": {
     "enabled": false,
