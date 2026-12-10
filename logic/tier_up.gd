@@ -61,12 +61,17 @@ static func quote(p, rules, item, card_hint: String = "") -> Dictionary:
 	# Boss 2026-12-10 classless builds: any card wears any piece, so the piece's OWN class line decides the target (a
 	# greatsword on a magic card becomes the level-15 greatsword, never a staff); a piece with no class line uses the card's.
 	var line := str(rules.catalog.entry(item.item_id).get("class", ""))
-	if line.is_empty():
-		line = card
-	var art := str(rules.catalog.entry(item.item_id).get("art", ""))  # a weapon keeps its own art: tier-up changes its level only
-	if art.is_empty():
-		art = CardDeck.gear_art(line)
-	var target := str(cfg["paths"][item.slot]).format({"art": art, "class": line})
+	var target := ""
+	# A classless weapon family (dagger / hammer / spear, Boss 2026-12-10) has its own level-15 piece: <item_id>_lv15.
+	if line.is_empty() and item.slot == "weapon" and not str(item.item_id).ends_with("_lv15") and not rules.catalog.entry(str(item.item_id) + "_lv15").is_empty():
+		target = str(item.item_id) + "_lv15"
+	if target.is_empty():
+		if line.is_empty():
+			line = card
+		var art := str(rules.catalog.entry(item.item_id).get("art", ""))  # a weapon keeps its own art: tier-up changes its level only
+		if art.is_empty():
+			art = CardDeck.gear_art(line)
+		target = str(cfg["paths"][item.slot]).format({"art": art, "class": line})
 	if rules.catalog.entry(target).is_empty() or str(rules.catalog.entry(target).get("slot", "")) != item.slot:
 		return out
 	if item.slot == "weapon" and str(rules.catalog.entry(target).get("weapon_type", "")) != str(item.weapon_type):

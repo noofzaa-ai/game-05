@@ -30,6 +30,26 @@ func run(ctx) -> void:
 	_ineligible(ctx, rules, camp, cosmetics, rng)
 	_old_upgrade_gone(ctx, rules, camp, cosmetics, rng)
 	_runner(ctx, rules, camp, rng)
+	_classless_families(ctx, rules, camp, cosmetics, rng)
+
+
+## Boss 2026-12-10: dagger / hammer / spear have no class line; each tiers up into its own <item_id>_lv15 on any card.
+func _classless_families(ctx, rules, camp, cosmetics, rng) -> void:
+	for fam in ["dagger", "hammer", "spear"]:
+		var base_id := "race_human_%s_weapon" % fam
+		if rules.catalog.entry(base_id).is_empty() or rules.catalog.entry(base_id + "_lv15").is_empty():
+			ctx.check("tier-up %s: catalog has both tiers" % fam, false)
+			continue
+		for card in ["magic", "greatsword"]:
+			var p = _prep(rules, camp, rng)
+			var item = ItemSystem.create_item(rules, "cl-%s-%s" % [fam, card], "weapon", 1, RandomNumberGenerator.new(), "", base_id)
+			p.stash.items.append(item)
+			var q: Dictionary = TierUp.quote(p, rules, item, card)
+			ctx.check("tier-up %s on %s: target is its own _lv15 (%s)" % [fam, card, q], bool(q.get("ok", false)) and str(q.get("target", "")) == base_id + "_lv15")
+			var res: Dictionary = Commands.apply(_state(p, rules, camp, cosmetics), {"type": "tier_up", "item": item.id, "card": card}, rng)
+			ctx.check("tier-up %s on %s: applies and keeps the family" % [fam, card], res.get("ok", false) and item.item_id == base_id + "_lv15" and str(item.weapon_type) == fam)
+			var again: Dictionary = TierUp.quote(p, rules, item, card)
+			ctx.check("tier-up %s: the _lv15 piece is not tiered again" % fam, not bool(again.get("ok", false)))
 
 
 func _state(p, rules, camp, cosmetics) -> Dictionary:
