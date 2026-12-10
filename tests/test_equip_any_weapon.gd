@@ -19,8 +19,12 @@ const ItemAssets := preload("res://client/item_assets.gd")
 const StudioModel := preload("res://client/characters/studio05_character_model.gd")
 const F := preload("res://tests/online_fixture.gd")
 const CLASSES := ["sword_shield", "greatsword", "longbow", "magic"]
-## Boss brief 2026-12-10: weapon family -> the existing clip set it plays.
+## Boss brief 2026-12-10: weapon family -> the class whose motion_families hold it (logic: CardDeck.motion_class, the class
+## pilot and the old class skills).
 const MOTION := {"blade": "sword_shield", "dagger": "sword_shield", "greatsword": "greatsword", "hammer": "greatsword", "spear": "greatsword", "longbow": "longbow", "magic": "magic"}
+## ... and the clip set the Studio model plays (ItemAssets.motion_for; Boss 2026-12-10 animator: dual daggers and the spear
+## have their own sets in data/motions, the hammer keeps the greatsword clips).
+const SHOWN := {"blade": "sword_shield", "dagger": "dual_dagger", "greatsword": "greatsword", "hammer": "greatsword", "spear": "spear", "longbow": "longbow", "magic": "magic"}
 
 
 func run(ctx) -> void:
@@ -65,6 +69,10 @@ func _motion_map(ctx) -> void:
 			unique = unique and not seen.has(family)
 			seen[family] = true
 	ctx.check("any weapon: each family belongs to one class clip set", unique)
+	var shown_ok := true
+	for family in SHOWN:
+		shown_ok = shown_ok and ItemAssets.motion_for(family) == SHOWN[family]
+	ctx.check("any weapon: the model plays dagger -> dual_dagger, spear -> spear, hammer -> greatsword clips", shown_ok)
 
 
 static func _one_weapon_per_family(rules) -> Dictionary:
@@ -143,9 +151,9 @@ func _logic_equals_visual(ctx, rules, weapons: Dictionary) -> void:
 					shown_class_weapons += 1
 			var l_ok: bool = logic_family == family
 			var s_ok: bool = style == family
-			var k_ok: bool = str(drawn["family"]) == logic_family and str(drawn["style"]) == logic_family and str(drawn["motion"]) == MOTION[family] and str(drawn["path"]) == own_file
-			var m_ok: bool = model.class_id == card and model.motion() == MOTION[family] and model._library != null and model._library.has_clip(str(CardDeck.class_data(MOTION[family])["states"]["idle"])) \
-				and (MOTION[family] == card or shown_class_weapons == 0) and (model._race_weapon_meshes.size() > 0 or model._weapon_node != null)
+			var k_ok: bool = str(drawn["family"]) == logic_family and str(drawn["style"]) == logic_family and str(drawn["motion"]) == SHOWN[family] and str(drawn["path"]) == own_file
+			var m_ok: bool = model.class_id == card and model.motion() == SHOWN[family] and model._library != null and model._library.has_clip(str(StudioModel.class_data(SHOWN[family])["states"]["idle"])) \
+				and (SHOWN[family] == card or shown_class_weapons == 0) and (model._race_weapon_meshes.size() > 0 or model._weapon_node != null)
 			logic_ok = logic_ok and l_ok
 			style_ok = style_ok and s_ok
 			look_ok = look_ok and k_ok

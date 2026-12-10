@@ -1,0 +1,36 @@
+{
+ "_comment": "Spear clip set (animator 2026-12-10). See data/motions/dual_dagger.json _comment. Thrusts, never held upright as an idle: the spear is levelled forward in idle/run, both hands on the shaft.",
+ "id": "spear",
+ "families": ["spear"],
+ "animations": "res://art/animations/player_clips_spear.glb",
+ "clip_marks": "res://art/animations/player_clips_spear.json",
+ "moves": {
+  "light_1": "sp_thrust",
+  "light_2": "sp_step_thrust",
+  "light_3": "sp_rise_thrust",
+  "light_4": "sp_sweep",
+  "heavy": "sp_lunge",
+  "run_light": "sp_charge",
+  "run_heavy": "sp_long_thrust",
+  "air_light": "sp_plunge",
+  "air_heavy": "sp_plunge",
+  "kick": "sp_kick",
+  "flying_kick": "sp_kick",
+  "ultimate": "sp_whirl",
+  "special": "sp_sweep",
+  "charge": "sp_charge"
+ },
+ "states": {
+  "idle": "sp_idle",
+  "run": "sp_run",
+  "guard": "sp_guard",
+  "slide": "sp_dodge",
+  "hurt": "sp_hurt",
+  "launched": "sp_launched",
+  "air": "sp_jump"
+ },
+ "idle_variants": ["sp_idle"],
+ "off_hand": "none",
+ "weapon_visible": true,
+ "weapon_scale": 1.6
+}

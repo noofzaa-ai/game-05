@@ -1,0 +1,36 @@
+{
+ "_comment": "A clip set of its own for a weapon family (animator 2026-12-10, Boss: dual daggers and the spear get their own move sets). Same fields as a data/classes file's clip part (animations, clip_marks, moves, states, idle_variants, off_hand, weapon_visible, weapon_scale) but NOT a class card. 'families': the weapon families (catalog weapon_type) whose holder plays these clips on any card (client/item_assets.gd motion_for, which wins over data/classes motion_families for the clips only; the class pilot, class skills and logic keep CardDeck.motion_class). Clips: art/animations/player_clips_<id>.glb on the original Studio 102-joint rig, built by tools/anims/build_weapon_sets.gd (marks in the .json next to it).",
+ "id": "dual_dagger",
+ "families": ["dagger"],
+ "animations": "res://art/animations/player_clips_dual_dagger.glb",
+ "clip_marks": "res://art/animations/player_clips_dual_dagger.json",
+ "moves": {
+  "light_1": "dd_stab_r",
+  "light_2": "dd_stab_l",
+  "light_3": "dd_lunge_r",
+  "light_4": "dd_cross",
+  "heavy": "dd_x_cut",
+  "run_light": "dd_dash_stab",
+  "run_heavy": "dd_spin_thrust",
+  "air_light": "dd_spin_slash",
+  "air_heavy": "dd_drop_stab",
+  "kick": "dd_kick",
+  "flying_kick": "dd_kick",
+  "ultimate": "dd_flurry",
+  "special": "dd_twin_thrust",
+  "charge": "dd_spin_thrust"
+ },
+ "states": {
+  "idle": "dd_idle",
+  "run": "dd_run",
+  "guard": "dd_guard",
+  "slide": "dd_dodge",
+  "hurt": "dd_hurt",
+  "launched": "dd_launched",
+  "air": "dd_jump"
+ },
+ "idle_variants": ["dd_idle"],
+ "off_hand": "none",
+ "weapon_visible": true,
+ "weapon_scale": 1.0
+}

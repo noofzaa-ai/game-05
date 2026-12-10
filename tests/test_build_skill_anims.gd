@@ -14,7 +14,7 @@ const FighterView := preload("res://client/fighter_view.gd")
 const Fighter := preload("res://logic/fighter.gd")
 const SimBody := preload("res://logic/sim_body.gd")
 const BuildFight := preload("res://tests/test_build_fight.gd")
-const SETS := ["magic", "greatsword", "longbow", "sword_shield"]
+const SETS := ["magic", "greatsword", "longbow", "sword_shield", "dual_dagger", "spear"]
 const STARTERS := {"magic": ["ember_bolt", "frost_lance"], "greatsword": ["wide_reap", "clean_stroke"],
 	"longbow": ["tracer_shot", "scatter_fan"], "sword_shield": ["clean_stroke", "rending_cut"]}
 
@@ -29,13 +29,15 @@ func run(ctx) -> void:
 
 func _library(set_id: String) -> RefCounted:
 	var spec := Studio.class_data(set_id)
+	if not Studio.CLASS_FILES.has(set_id):  # a weapon family's own set (data/motions): its clips are in its own file
+		return AnimationSet.load_file(str(spec.get("animations", "")), str(spec.get("clip_marks", "")))
 	return AnimationSet.load_file(Studio.body_path(set_id), str(spec.get("clip_marks", "")))
 
 
 func _mapping(ctx) -> void:
 	var skills: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/build/skills_full.json"))["skills"]
 	var d := Motion.data()
-	ctx.check("skill_anims.json loads with four sets", (d.get("sets", {}) as Dictionary).size() == 4)
+	ctx.check("skill_anims.json loads with the four class sets + dual_dagger + spear", (d.get("sets", {}) as Dictionary).size() == 6)
 	var unmapped: Array = []
 	for id in skills:
 		if not (d.get("skills", {}) as Dictionary).has(id):
@@ -85,7 +87,11 @@ func _weapon_sets(ctx) -> void:
 	# the clip set follows the HELD weapon family (Boss 2026-12-10: a greatsword-look hero cast a bow skill standing still)
 	ctx.check("a bow held on the greatsword card -> bow clips", Motion.set_for("longbow", "greatsword") == "longbow")
 	ctx.check("a staff on the bow card -> magic clips", Motion.set_for("magic", "longbow") == "magic")
-	ctx.check("blade / dagger -> sword & shield clips", Motion.set_for("blade", "magic") == "sword_shield" and Motion.set_for("dagger", "magic") == "sword_shield")
+	ctx.check("blade -> sword & shield clips, dagger -> dual dagger clips", Motion.set_for("blade", "magic") == "sword_shield" and Motion.set_for("dagger", "magic") == "dual_dagger")
+	ctx.check("spear -> spear clips", Motion.set_for("spear", "magic") == "spear")
+	for pair in [["twin_flick", "thrust"], ["feint_step", "back"], ["venom_nick", "back"], ["long_thrust", "lance"], ["vaulting_spear", "back"]]:
+		var set_id := "spear" if pair[0] in ["long_thrust", "vaulting_spear"] else "dual_dagger"
+		ctx.check("%s plays the %s motion of %s" % [pair[0], pair[1], set_id], str(Motion.motion(pair[0], set_id)["family"]) == pair[1])
 	ctx.check("hammer -> greatsword clips", Motion.set_for("hammer", "longbow") == "greatsword")
 	ctx.check("no weapon (fists) -> the card's own set", Motion.set_for("fists", "magic") == "magic")
 	ctx.check("a bow skill on a magic set (requires none / edge case) is still a motion",

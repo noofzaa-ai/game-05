@@ -202,7 +202,7 @@ func set_idle_variants(on: bool) -> void:
 
 ## The idle clips this class cycles besides its main idle (data/classes/<id>.json "idle_variants").
 func idle_variant_clips() -> Array:
-	var spec := CardDeck.class_data(_motion_class())
+	var spec: Dictionary = CharacterModel.class_data(_motion_class())  # (also the weapon families' own sets, data/motions)
 	var main := str(spec.get("states", {}).get("idle", ""))
 	var out := []
 	for clip in spec.get("idle_variants", []):

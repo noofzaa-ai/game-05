@@ -13,6 +13,10 @@ const BODY_SLOTS: Array[String] = ["shirt", "armband", "pants", "shoes"]  ## no 
 const CosmeticOptions := preload("res://logic/cosmetic_options.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
 const Profile := preload("res://logic/profile.gd")
+## Weapon families with a clip set of their own (animator 2026-12-10: dual daggers, spear): data/motions/<set>.json
+## "families". Display only: the clips the Studio model plays. Logic (class pilot, class skills) keeps CardDeck.motion_class.
+const MOTION_FOLDER := "res://data/motions/"
+static var _motion_sets := {}
 
 static var _by_id: Dictionary = {}
 static var _cosmetics: RefCounted
@@ -209,14 +213,39 @@ static func appearance(chosen: Dictionary) -> Dictionary:
 	return result
 
 
+## The clip set the Studio model plays for weapon family `family`: its own set (data/motions "families": dagger ->
+## dual_dagger, spear -> spear) else the class whose motion_families hold it (CardDeck.motion_class), "" if none.
+static func motion_for(family: String) -> String:
+	if _motion_sets.is_empty():
+		_motion_sets["_"] = true
+		for file in DirAccess.get_files_at(MOTION_FOLDER):
+			if file.ends_with(".json"):
+				var parsed = JSON.parse_string(FileAccess.get_file_as_string(MOTION_FOLDER + file))
+				if parsed is Dictionary:
+					for f in parsed.get("families", []):
+						_motion_sets[str(f)] = file.get_basename()
+	if _motion_sets.has(family) and family != "_":
+		return str(_motion_sets[family])
+	return CardDeck.motion_class(family)
+
+
+## The weapon families' own clip sets (data/motions ids).
+static func motion_sets() -> Array:
+	var out := []
+	for file in DirAccess.get_files_at(MOTION_FOLDER):
+		if file.ends_with(".json"):
+			out.append(file.get_basename())
+	return out
+
+
 ## What a character wearing `loadout` looks like:
 ## {"weapon": {"path", "family", "style", "motion"}, "hat"/"shirt"/...: path or "", "hide_hair": bool}.
 ## `catalog` is the ItemCatalog; `style` the combat style used when no weapon is worn (its stand-in model's name).
 ## Boss 2026-12-10 classless builds: the WORN weapon is drawn whatever the card, and its family (= the build kit's,
 ## CardBuild.weapon_of) is weapon.family/style; weapon.motion is the class file whose clips that family plays
-## (CardDeck.motion_class: blade/dagger -> sword_shield, greatsword/hammer -> greatsword, longbow, magic).
+## (motion_for: blade -> sword_shield, greatsword/hammer -> greatsword, longbow, magic; dagger -> dual_dagger, spear -> spear).
 static func looks(loadout, catalog, style: String, race: String = "") -> Dictionary:
-	var result := {"weapon": {"path": "", "family": style, "style": style, "motion": CardDeck.motion_class(style)}, "hide_hair": false, "refine": {}, "armor_styles": {}}
+	var result := {"weapon": {"path": "", "family": style, "style": style, "motion": motion_for(style)}, "hide_hair": false, "refine": {}, "armor_styles": {}}
 	for slot_id in BODY_SLOTS:
 		result[slot_id] = path(EMPTY_LOOKS.get(slot_id, ""))
 	if loadout == null:
@@ -224,7 +253,7 @@ static func looks(loadout, catalog, style: String, race: String = "") -> Diction
 	var weapon = loadout.item_at("weapon", 0)
 	if weapon != null and not weapon.destroyed and not str(weapon.weapon_type).is_empty():
 		var family := str(weapon.weapon_type)
-		result["weapon"] = {"path": "", "family": family, "style": family, "motion": CardDeck.motion_class(family)}
+		result["weapon"] = {"path": "", "family": family, "style": family, "motion": motion_for(family)}
 		if Profile.dual_wield(family):
 			result["weapon"]["dual"] = true  # a pair, one in each hand (the dagger file holds both): no shield is drawn
 		var asset_id: String = catalog.entry(weapon.item_id).get("asset_id", "")

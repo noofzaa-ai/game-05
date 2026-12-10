@@ -64,11 +64,16 @@ static var _weapon_regex: RegEx
 static var _split: Dictionary = {}
 
 
-## The class file (data/classes/<id>.json): its animation clips, how our moves and states map onto them.
+## The class file (data/classes/<id>.json): its animation clips, how our moves and states map onto them. A weapon family's
+## own clip set (data/motions/<id>.json: dual daggers, spear; animator 2026-12-10) is read the same way: it is a clip set,
+## not a class card (its clips live in its own "animations" file on the same rig, not in a class body).
 static func class_data(id: String) -> Dictionary:
 	if not _classes.has(id):
 		var path := CLASS_FOLDER + id + ".json"
-		_classes[id] = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
+		if not FileAccess.file_exists(path):
+			path = ItemAssets.MOTION_FOLDER + id + ".json"
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		_classes[id] = parsed if parsed is Dictionary else {}
 	return _classes[id]
 
 
@@ -363,7 +368,8 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 func _load_library() -> bool:
 	var motion := motion()
 	var spec := class_data(motion)
-	_library = AnimationSet.load_file(body_path(motion), str(spec.get("clip_marks", "")))
+	# a class's clips are in its body file; a weapon family's own set (data/motions) has only its "animations" file
+	_library = AnimationSet.load_file(body_path(motion), str(spec.get("clip_marks", ""))) if CLASS_FILES.has(motion) else null
 	if _library == null:
 		_library = AnimationSet.load_file(str(spec.get("animations", "")), str(spec.get("clip_marks", "")))
 	return _library != null

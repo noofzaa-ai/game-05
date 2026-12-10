@@ -22,10 +22,10 @@ static func data() -> Dictionary:
 
 ## The clip set a hero plays a build skill with: the set of the weapon family actually held (`weapon`: Fighter.style /
 ## catalog weapon_type -> logic/card_deck.gd motion_class, the set the Studio model plays its basics with), else the
-## card's class `card_class`. Always one of the four sets.
+## card's class `card_class`. Always one of the sets (the four classes + the weapon families' own: dual_dagger, spear).
 static func set_for(weapon: String, card_class: String) -> String:
 	var sets: Dictionary = data().get("sets", {})
-	var held := CardDeck.motion_class(weapon)
+	var held := preload("res://client/item_assets.gd").motion_for(weapon)
 	if sets.has(held):
 		return held
 	return card_class if sets.has(card_class) else "sword_shield"

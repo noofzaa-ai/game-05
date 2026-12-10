@@ -1,0 +1,147 @@
+{
+ "dd_backstep": {
+  "begin": 0.0,
+  "finish": 0.64,
+  "length": 0.6429,
+  "loop": false,
+  "strike_end": 0.3,
+  "travel": 0.004,
+  "windup_end": 0.12
+ },
+ "dd_cross": {
+  "begin": 0.083,
+  "finish": 1.303,
+  "length": 1.4,
+  "loop": false,
+  "strike_end": 0.783,
+  "travel": -0.042,
+  "windup_end": 0.483
+ },
+ "dd_dash_stab": {
+  "begin": 0.05,
+  "finish": 1.27,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.67,
+  "travel": 0.021,
+  "windup_end": 0.45
+ },
+ "dd_dodge": {
+  "length": 1.25,
+  "loop": false
+ },
+ "dd_drop_stab": {
+  "begin": 0.1,
+  "finish": 1.32,
+  "length": 1.4,
+  "loop": false,
+  "strike_end": 0.72,
+  "travel": 0.041,
+  "windup_end": 0.5
+ },
+ "dd_flurry": {
+  "begin": 0.0,
+  "finish": 2.13,
+  "length": 2.25,
+  "loop": false,
+  "strike_end": 1.42,
+  "travel": 0.143,
+  "windup_end": 0.12
+ },
+ "dd_guard": {
+  "length": 3.5,
+  "loop": true
+ },
+ "dd_hurt": {
+  "length": 1.9583,
+  "loop": false
+ },
+ "dd_idle": {
+  "length": 9.2083,
+  "loop": true
+ },
+ "dd_jump": {
+  "length": 2.125,
+  "loop": false
+ },
+ "dd_kick": {
+  "begin": 0.092,
+  "finish": 1.312,
+  "length": 1.4,
+  "loop": false,
+  "strike_end": 0.712,
+  "travel": -0.04,
+  "windup_end": 0.492
+ },
+ "dd_launched": {
+  "length": 2.4166,
+  "loop": false
+ },
+ "dd_lunge_r": {
+  "begin": 0.058,
+  "finish": 1.278,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.678,
+  "travel": 0.044,
+  "windup_end": 0.458
+ },
+ "dd_run": {
+  "length": 1.7916,
+  "loop": true
+ },
+ "dd_spin_slash": {
+  "begin": 0.025,
+  "finish": 1.3,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.745,
+  "travel": 0.276,
+  "windup_end": 0.425
+ },
+ "dd_spin_thrust": {
+  "begin": 0.017,
+  "finish": 2.2,
+  "length": 2.2,
+  "loop": false,
+  "strike_end": 0.637,
+  "travel": 0.35,
+  "windup_end": 0.417
+ },
+ "dd_stab_l": {
+  "begin": 0.042,
+  "finish": 1.262,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.662,
+  "travel": 0.033,
+  "windup_end": 0.442
+ },
+ "dd_stab_r": {
+  "begin": 0.042,
+  "finish": 1.262,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.662,
+  "travel": 0.033,
+  "windup_end": 0.442
+ },
+ "dd_twin_thrust": {
+  "begin": 0.05,
+  "finish": 1.27,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.67,
+  "travel": 0.021,
+  "windup_end": 0.45
+ },
+ "dd_x_cut": {
+  "begin": 0.042,
+  "finish": 1.262,
+  "length": 1.3,
+  "loop": false,
+  "strike_end": 0.662,
+  "travel": 0.033,
+  "windup_end": 0.442
+ }
+}
