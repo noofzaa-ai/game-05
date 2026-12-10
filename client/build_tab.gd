@@ -19,6 +19,7 @@ const CardBuild := preload("res://logic/build/card_build.gd")
 const CardProgress := preload("res://logic/card_progress.gd")
 const BuildTreeView := preload("res://client/build_tree_view.gd")
 const VfxPreview := preload("res://client/vfx/vfx_preview.gd")
+const HubLook := preload("res://client/hub_look.gd")
 const TEXT_PATH := "res://data/build/build_text.json"
 const ICONS := "res://art/ui/build_icons/%s/%s_128.png"
 
@@ -41,10 +42,14 @@ var picker_socket := -1
 var picker_choice := ""  ## the highlighted entry of the open picker
 var preview: Control  ## the open preview popup (null when closed)
 var preview_view  ## its VfxPreview
+var preview_list: Array = []  ## [{id, runes: [rune ids], slot}] the skills the open preview switches between (slot -1 = a picker entry)
+var preview_index := -1  ## the one shown now
 var _s := 1.0
 var _phone := false
 var _text := {}
 var _reset_armed := false
+var _detail_raw := ["", "", ""]  ## title, kind, note before fitting (fit_text adds line breaks)
+var _detail_note_good := false
 
 var _side: Control
 var _view_tabs := {}
@@ -75,6 +80,11 @@ var _picker_info_scroll: ScrollContainer
 var _picker_note: Label
 var _picker_choose: Button
 var _picker_close: Button
+var _picker_preview: Button
+var _picker_title_raw := ""
+var _picker_note_good := false
+var _picker_note_raw := ""
+var _picker_info_rect := Rect2()
 var _element: Control  ## the element picker (shown while picking the element of a chosen node on an allocation path)
 var _element_title: Label
 var _element_hint: Label
@@ -91,10 +101,11 @@ func _ready() -> void:
 	tree_view = BuildTreeView.new()
 	tree_view.node_tapped.connect(select_node)
 	add_child(tree_view)
+	theme = CardTokens.tooltip_theme(CardTokens.FONT_BUILD_TOOLTIP_FLOOR)  # (sized per screen in layout_in)
 	_skills_page = Control.new()
 	_skills_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_skills_page)
-	_skills_hint = CardTokens.label(CardTokens.t("build_skills_hint"), CardTokens.FONT_BUILD_SMALL, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_skills_hint = CardTokens.label(CardTokens.t("build_skills_hint"), CardTokens.FONT_BUILD_READ_HEAD, CardTokens.HUB_INK, 1.0, 0, "medium")
 	_skills_page.add_child(_skills_hint)
 	for i in CardBuild.MAX_SKILLS:
 		var row := {}
@@ -106,9 +117,8 @@ func _ready() -> void:
 		sb.name = "SkillSlot%d" % i
 		_skills_page.add_child(sb)
 		row["skill"] = sb
-		var nm := CardTokens.label("", CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, 1.0, 0, "medium")
+		var nm := CardTokens.label("", CardTokens.FONT_BUILD_READ, CardTokens.HUB_INK, 1.0, 0, "medium")
 		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nm.max_lines_visible = 2  # (name + the wrong-weapon reason under it)
 		_skills_page.add_child(nm)
@@ -240,6 +250,12 @@ func _build_picker() -> void:
 	_picker_close.text = CardTokens.t("build_close")
 	_picker_close.pressed.connect(close_picker)
 	board.add_child(_picker_close)
+	_picker_preview = Button.new()
+	_picker_preview.name = "PickerPreview"
+	_picker_preview.focus_mode = Control.FOCUS_ALL
+	_picker_preview.text = CardTokens.t("build_preview")
+	_picker_preview.pressed.connect(preview_picked)
+	board.add_child(_picker_preview)
 
 
 ## The element picker: a board over the tab with one plate per element (colour swatch + name: shape + text, not hue
@@ -456,19 +472,8 @@ func layout_in(rect: Rect2, s: float, phone: bool) -> void:
 	_detail_box.position = Vector2(0.0, y)
 	_detail_box.size = Vector2(side_w, maxf(size.y - y - actions_h - gap * 0.6, tap))
 	CarvedLook.inset(_detail_box, s)
-	var pad := 12.0 * s
-	var line := maxf(CardTokens.FONT_BUILD_SMALL * s, CardTokens.FONT_MIN) * 1.3
-	var name_h := maxf(CardTokens.FONT_BUILD_NAME * s, CardTokens.FONT_MIN) * 1.3
-	_detail_title.position = Vector2(pad, pad * 0.4)
-	_detail_title.size = Vector2(side_w - pad * 2.0, name_h)
-	_detail_kind.position = Vector2(pad, pad * 0.4 + name_h)
-	_detail_kind.size = Vector2(side_w - pad * 2.0, line)
-	_detail_note.position = Vector2(pad, pad * 0.4 + name_h + line)
-	_detail_note.size = Vector2(side_w - pad * 2.0, line)
-	var body_y := pad * 0.4 + name_h + line * 2.0 + 2.0 * s
-	_detail_scroll.position = Vector2(pad, body_y)
-	_detail_scroll.size = Vector2(side_w - pad * 2.0, maxf(_detail_box.size.y - body_y - pad * 0.5, 10.0))
-	_detail_body.custom_minimum_size = Vector2(_detail_scroll.size.x - 8.0 * s, 0.0)
+	theme = CardTokens.tooltip_theme(_px(CardTokens.FONT_BUILD_TOOLTIP, CardTokens.FONT_BUILD_TOOLTIP_FLOOR))
+	_layout_detail()
 	var ay := size.y - actions_h
 	var third := (side_w - gap * 2.0) / 3.0
 	_act_main.position = Vector2(0.0, ay)
@@ -491,7 +496,7 @@ func layout_in(rect: Rect2, s: float, phone: bool) -> void:
 func _layout_skills(area: Vector2) -> void:
 	var s := _s
 	var gap := CardTokens.BUILD_GAP * s
-	var hint_h := maxf(CardTokens.FONT_BUILD_SMALL * s, CardTokens.FONT_MIN) * 1.6
+	var hint_h := _fit_into(_skills_hint, CardTokens.t("build_skills_hint"), _px(CardTokens.FONT_BUILD_READ_HEAD, CardTokens.FONT_BUILD_READ_HEAD_FLOOR), area.x, 2, "medium", CardTokens.HUB_INK) + gap * 0.4
 	_skills_hint.position = Vector2(0.0, 0.0)
 	_skills_hint.size = Vector2(area.x, hint_h)
 	var rows_h := area.y - hint_h - gap
@@ -532,8 +537,8 @@ func _layout_picker() -> void:
 	CarvedLook.board(board, s)
 	var frame := CarvedLook.board_frame(s) + gap * 0.5
 	var inner := Rect2(Vector2(frame, frame), size - Vector2(frame, frame) * 2.0)
-	var title_h := CardTokens.FONT_BUILD_NAME * 1.4 * s
 	var info_w := minf(inner.size.x * 0.42, (CardTokens.BUILD_SIDE_W_PHONE if _phone else CardTokens.BUILD_SIDE_W) * s)
+	var title_h := _fit_into(_picker_title, _picker_title_raw, _px(CardTokens.FONT_BUILD_READ_TITLE, CardTokens.FONT_BUILD_READ_TITLE_FLOOR), inner.size.x - info_w - gap, 1, "display", CardTokens.HUB_INK) + gap * 0.2
 	_picker_title.position = inner.position
 	_picker_title.size = Vector2(inner.size.x - info_w - gap, title_h)
 	_picker_scroll.position = inner.position + Vector2(0.0, title_h + gap * 0.4)
@@ -543,22 +548,16 @@ func _layout_picker() -> void:
 	CardTokens.flow_gap(_picker_grid, CardTokens.BUILD_GAP * 0.5, s)
 	for c in _picker_cells:
 		(c as Control).custom_minimum_size = Vector2(cell, cell)
-	var ix := inner.end.x - info_w
-	var note_h := maxf(CardTokens.FONT_BUILD_SMALL * s, CardTokens.FONT_MIN) * 4.0
-	_picker_note.position = Vector2(ix, inner.position.y)
-	_picker_note.size = Vector2(info_w, note_h)
-	_picker_info_scroll.position = Vector2(ix, inner.position.y + note_h)
-	_picker_info_scroll.size = Vector2(info_w, inner.size.y - tap - gap * 0.6 - note_h)
-	_picker_info.custom_minimum_size = Vector2(info_w - 10.0 * s, 0.0)
-	_picker_choose.position = Vector2(ix, inner.end.y - tap)
-	_picker_choose.size = Vector2((info_w - gap) * 0.5, tap)
-	_picker_close.position = Vector2(ix + (info_w + gap) * 0.5, inner.end.y - tap)
-	_picker_close.size = Vector2((info_w - gap) * 0.5, tap)
-	for b in [_picker_choose, _picker_close]:
+	_picker_info_rect = Rect2(inner.end.x - info_w, inner.position.y, info_w, inner.size.y - tap - gap * 0.6)
+	var third := (info_w - gap) / 3.0
+	var bx := inner.end.x - info_w
+	for b in [_picker_choose, _picker_preview, _picker_close]:
+		b.position = Vector2(bx, inner.end.y - tap)
+		b.size = Vector2(third, tap)
+		bx += third + gap * 0.5
 		CarvedLook.plate_button(b, s)
 		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.size), CardTokens.HUB_INK, s)
-	CardTokens.hub_text(_picker_title, CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, s)
-	CardTokens.hub_text(_picker_info, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, s, 0, "medium")
+	_layout_pick_info()
 	if screen.x <= 0.0:
 		return
 
@@ -609,10 +608,6 @@ func _refresh_view() -> void:
 		CarvedLook.plate_button(b, s)
 		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.size), CardTokens.HUB_INK, s)
 		CardTokens.readable_disabled(b, CardTokens.HUB_TAB_IDLE)
-	for l in [_detail_title]:
-		CardTokens.hub_text(l, CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, s)
-	CardTokens.hub_text(_detail_kind, CardTokens.FONT_BUILD_SMALL, CardTokens.HUB_SUBTEXT, s, 0, "medium")
-	CardTokens.hub_text(_detail_body, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, s, 0, "medium")
 	_detail_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_detail_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_detail_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -634,11 +629,68 @@ func _draw_ink() -> void:
 
 
 func _set_detail(title: String, kind: String, body: String, note: String, note_good: bool = false) -> void:
-	_detail_title.text = title
-	_detail_kind.text = kind
+	_detail_raw = [title, kind, note]
+	_detail_note_good = note_good
 	_detail_body.text = body
-	_detail_note.text = note
-	CardTokens.hub_text(_detail_note, CardTokens.FONT_BUILD_SMALL, CardTokens.BUILD_GOOD if note_good else CardTokens.BUILD_BAD, _s, 0, "medium")
+	_layout_detail()
+
+
+## Screen px of a Build reading size: the token scaled, never under its own floor (nor FONT_MIN).
+func _px(size: int, floor_px: int) -> int:
+	return maxi(maxi(int(round(size * _s)), floor_px), CardTokens.FONT_MIN)
+
+
+## Puts `text` in `l` at `px`: each paragraph shrinks (never under FONT_MIN) then wraps to `max_lines`
+## (client/hub_look.gd fit_text, all paragraphs at one size). Returns the height the label needs.
+func _fit_into(l: Label, text: String, px: int, width: float, max_lines: int, face: String, color: Color) -> float:
+	CardTokens.hub_text(l, CardTokens.FONT_MIN, color, 1.0, 0, face)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if text.is_empty() or width <= 1.0:
+		l.text = text
+		return 0.0
+	var pars := text.split("\n")
+	var low := px
+	for par in pars:
+		low = mini(low, int(HubLook.fit_text(par, px, width, 1.0, max_lines, face)["px"]))
+	var out: Array = []
+	var lines := 0
+	for par in pars:
+		var f: Dictionary = HubLook.fit_text(par, low, width, 1.0, max_lines, face)
+		out.append(f["text"])
+		lines += int(f["lines"])
+	l.text = "\n".join(out)
+	CardTokens.set_font_px(l, low)
+	var font := HubLook.font_of(face)
+	return float(lines) * (font.get_height(low) if font != null else low * CardTokens.FIT_LINE_HEIGHT)
+
+
+## The details box: name, kind / tags and the note at their fitted heights, the description scrolls under them.
+func _layout_detail() -> void:
+	if _detail_box == null or _detail_box.size.x <= 1.0:
+		return
+	var pad := 12.0 * _s
+	var w := _detail_box.size.x - pad * 2.0
+	var head_px := _px(CardTokens.FONT_BUILD_READ_HEAD, CardTokens.FONT_BUILD_READ_HEAD_FLOOR)
+	var y := pad * 0.4
+	var h := _fit_into(_detail_title, str(_detail_raw[0]), _px(CardTokens.FONT_BUILD_READ_TITLE, CardTokens.FONT_BUILD_READ_TITLE_FLOOR), w, 2, "display", CardTokens.HUB_INK)
+	_detail_title.position = Vector2(pad, y)
+	_detail_title.size = Vector2(w, h)
+	y += h
+	h = _fit_into(_detail_kind, str(_detail_raw[1]), head_px, w, 2, "medium", CardTokens.HUB_SUBTEXT)
+	_detail_kind.position = Vector2(pad, y)
+	_detail_kind.size = Vector2(w, h)
+	y += h
+	h = _fit_into(_detail_note, str(_detail_raw[2]), head_px, w, CardTokens.BUILD_DETAIL_NOTE_LINES, "medium", CardTokens.BUILD_GOOD if _detail_note_good else CardTokens.BUILD_BAD)
+	_detail_note.visible = h > 0.0  # (an empty label still keeps one line of height)
+	_detail_note.position = Vector2(pad, y)
+	_detail_note.size = Vector2(w, h)
+	y += h + 6.0 * _s
+	_detail_scroll.position = Vector2(pad, y)
+	_detail_scroll.size = Vector2(w, maxf(_detail_box.size.y - y - pad * 0.5, 10.0))
+	_detail_body.custom_minimum_size = Vector2(w - 10.0 * _s, 0.0)
+	CardTokens.hub_text(_detail_body, CardTokens.FONT_MIN, CardTokens.HUB_INK, 1.0, 0, "medium")
+	CardTokens.set_font_px(_detail_body, _px(CardTokens.FONT_BUILD_READ, CardTokens.FONT_BUILD_READ_FLOOR))
+	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _action(b: Button, text: String, on: bool, show: bool = true) -> void:
@@ -754,7 +806,6 @@ func _refresh_skills() -> void:
 	var extra := 1 if CardBuild.flags_of(build["nodes"]).has("extra_rune") else 0
 	var sockets := mini(3, int(lr["sockets"])) + extra
 	var max_s := int(CardBuild.flags_of(build["nodes"]).get("max_skills", CardBuild.MAX_SKILLS))
-	CardTokens.hub_text(_skills_hint, CardTokens.FONT_BUILD_SMALL, CardTokens.HUB_INK, _s, 0, "medium")
 	_skills_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for i in _skill_rows.size():
 		var row: Dictionary = _skill_rows[i]
@@ -777,8 +828,8 @@ func _refresh_skills() -> void:
 			line = CardTokens.t("build_choose_skill")
 		else:
 			line = CardTokens.t("build_slot_empty")
-		nm.text = line
-		CardTokens.hub_text(nm, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK if has and not off_weapon else CardTokens.HUB_TAB_IDLE, _s, 0, "medium")
+		_fit_into(nm, line, _px(CardTokens.FONT_BUILD_READ, CardTokens.FONT_BUILD_READ_FLOOR), nm.size.x, 1 if line.contains("\n") else 2, "medium",
+			CardTokens.HUB_INK if has and not off_weapon else CardTokens.HUB_TAB_IDLE)
 		for part in [row["back"], row["skill"], row["name"]] + (row["sockets"] as Array):
 			(part as CanvasItem).modulate.a = 0.55 if off_weapon else 1.0  # (the whole row dims, runes too)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -955,7 +1006,7 @@ func open_skill_picker(slot: int) -> void:
 	picker_socket = -1
 	var skills: Array = build["skills"]
 	picker_choice = str(skills[slot]["id"]) if slot < skills.size() else ""
-	_picker_title.text = CardTokens.t("build_pick_skill_title") % (slot + 1)
+	_picker_title_raw = CardTokens.t("build_pick_skill_title") % (slot + 1)
 	var ids: Array = CardBuild.content().skills.keys()
 	ids.sort_custom(func(a, b2) -> bool:
 		var la := not _skill_lock(a).is_empty()
@@ -974,7 +1025,7 @@ func open_rune_picker(slot: int, socket: int) -> void:
 	var runes: Array = build["skills"][slot]["runes"]
 	picker_choice = str(runes[socket]["id"]) if socket < runes.size() else ""
 	var sname := str(CardBuild.content().skills[str(build["skills"][slot]["id"])]["name"])
-	_picker_title.text = CardTokens.t("build_pick_rune_title") % [sname, socket + 1]
+	_picker_title_raw = CardTokens.t("build_pick_rune_title") % [sname, socket + 1]
 	var cats: Array = preload("res://logic/build/vocab.gd").RUNE_CATEGORIES
 	var ids: Array = CardBuild.content().runes.keys()
 	ids.sort_custom(func(a, b2) -> bool:
@@ -1053,9 +1104,11 @@ func _highlight(id: String) -> void:
 func _show_pick_info() -> void:
 	var c = CardBuild.content()
 	if picker_choice == "":
-		_picker_note.text = ""
+		_picker_note_raw = ""
 		_picker_info.text = CardTokens.t("build_skills_hint")
 		_picker_choose.disabled = true
+		_picker_preview.disabled = true
+		_layout_pick_info()
 		return
 	var lines: Array = []
 	var why := {}
@@ -1085,11 +1138,33 @@ func _show_pick_info() -> void:
 			lines.append(CardTokens.t("build_rune_tier_need") % [attr, attr])
 		why = _rune_lock(picker_choice)
 	var head: String = lines.pop_front()
-	_picker_note.text = head + ("\n" + _lock_text(why) if not why.is_empty() else "")
-	CardTokens.hub_text(_picker_note, CardTokens.FONT_BUILD_SMALL, CardTokens.BUILD_BAD if not why.is_empty() else CardTokens.BUILD_GOOD, _s, 0, "medium")
+	_picker_note_raw = head + ("\n" + _lock_text(why) if not why.is_empty() else "")
+	_picker_note_good = why.is_empty()
 	_picker_info.text = "\n".join(lines)
 	_picker_choose.disabled = not why.is_empty()
-	CardTokens.readable_disabled(_picker_choose, CardTokens.HUB_TAB_IDLE)
+	_picker_preview.disabled = false  # (a locked entry can still be watched)
+	_layout_pick_info()
+
+
+## The picker's info column: the entry name + lock reason (fitted, coloured and worded), the description scrolls under it.
+func _layout_pick_info() -> void:
+	if _picker_info_rect.size.x <= 1.0:
+		return
+	var r := _picker_info_rect
+	var h := _fit_into(_picker_note, _picker_note_raw, _px(CardTokens.FONT_BUILD_READ_HEAD, CardTokens.FONT_BUILD_READ_HEAD_FLOOR), r.size.x, CardTokens.BUILD_DETAIL_NOTE_LINES,
+		"medium", CardTokens.BUILD_GOOD if _picker_note_good else CardTokens.BUILD_BAD)
+	_picker_note.visible = h > 0.0
+	_picker_note.position = r.position
+	_picker_note.size = Vector2(r.size.x, h)
+	var y := h + 6.0 * _s
+	_picker_info_scroll.position = r.position + Vector2(0.0, y)
+	_picker_info_scroll.size = Vector2(r.size.x, maxf(r.size.y - y, 10.0))
+	_picker_info.custom_minimum_size = Vector2(r.size.x - 10.0 * _s, 0.0)
+	CardTokens.hub_text(_picker_info, CardTokens.FONT_MIN, CardTokens.HUB_INK, 1.0, 0, "medium")
+	CardTokens.set_font_px(_picker_info, _px(CardTokens.FONT_BUILD_READ, CardTokens.FONT_BUILD_READ_FLOOR))
+	_picker_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for b in [_picker_choose, _picker_preview]:
+		CardTokens.readable_disabled(b, CardTokens.HUB_TAB_IDLE)
 
 
 func _lock_text(why: Dictionary) -> String:
@@ -1151,45 +1226,127 @@ func remove_rune(slot: int, socket: int) -> void:
 
 
 # ================================================================== preview
-## Opens the skill+rune VFX preview of skill row `slot` over the screen (summary under it, Close).
+## The skill+rune VFX preview over the screen: the 16:9 stage, the summary under it, a row of skill chips (every equipped
+## skill, plus the picker's entry when opened from a picker) that switch the stage in place, and Close. Left / Right
+## (keys, gamepad) step through the chips.
+## Opens on skill row `slot`.
 func open_preview(slot: int) -> void:
 	if slot < 0 or slot >= (build["skills"] as Array).size():
 		return
-	close_preview()
-	var sk: Dictionary = build["skills"][slot]
+	_open_preview_list(_equipped_previews(), slot)
+
+
+## Opens / switches to skill `id` with `runes` (picker entries: a skill not equipped yet, or a slot's skill + a new rune).
+func preview_skill(id: String, runes: Array, slot: int = -1) -> void:
+	var list := _equipped_previews()
+	var entry := {"id": id, "runes": runes.duplicate(), "slot": slot}
+	var at := -1
+	for i in list.size():
+		if int(list[i]["slot"]) == slot and slot >= 0:
+			list[i] = entry  # (the slot's skill with the rune being tried)
+			at = i
+		elif slot < 0 and str(list[i]["id"]) == id:
+			at = i
+	if at < 0:
+		list.append(entry)
+		at = list.size() - 1
+	_open_preview_list(list, at)
+
+
+## The picker's Preview: the highlighted skill (bare), or the slot's skill with the highlighted rune in the socket.
+func preview_picked() -> void:
+	if picker_choice == "" or picker_kind == "":
+		return
+	if picker_kind == "skill":
+		preview_skill(picker_choice, [])
+		return
+	var runes: Array = (build["skills"][picker_slot]["runes"] as Array).map(func(r): return str(r["id"]))
+	if picker_socket < runes.size():
+		runes[picker_socket] = picker_choice
+	elif not runes.has(picker_choice):
+		runes.append(picker_choice)
+	preview_skill(str(build["skills"][picker_slot]["id"]), runes, picker_slot)
+
+
+func _equipped_previews() -> Array:
+	var out: Array = []
+	var skills: Array = build.get("skills", [])
+	for i in skills.size():
+		out.append({"id": str(skills[i]["id"]), "runes": (skills[i]["runes"] as Array).map(func(r): return str(r["id"])), "slot": i})
+	return out
+
+
+func _open_preview_list(list: Array, index: int) -> void:
+	if preview == null:
+		_build_preview()
+	preview_list = list
+	var bar: Control = preview.get_node("Board/Chips")
+	for c in bar.get_children():
+		bar.remove_child(c)
+		c.queue_free()
+	for i in list.size():
+		var chip := _icon_button(show_preview_index.bind(i))
+		chip.name = "PreviewChip%d" % i
+		chip.tooltip_text = _skill_name(str(list[i]["id"]))
+		bar.add_child(chip)
+	preview_index = -1
+	show_preview_index(index)
+	_layout_preview()
+	(bar.get_child(clampi(index, 0, bar.get_child_count() - 1)) as Control).grab_focus.call_deferred()
+
+
+## Shows entry `i` of the preview list on the open stage (the stage drops the previous skill's effects at once).
+func show_preview_index(i: int) -> void:
+	if preview == null or preview_list.is_empty():
+		return
+	i = posmod(i, preview_list.size())
+	var e: Dictionary = preview_list[i]
+	preview_index = i
+	preview_view.show_skill(str(e["id"]), e["runes"])
+	var bar: Control = preview.get_node("Board/Chips")
+	for k in bar.get_child_count():
+		var chip: Button = bar.get_child(k)
+		_cell_look(chip, icon("skills", str(preview_list[k]["id"])), k == i, false)
+	_layout_preview()
+
+
+func _skill_name(id: String) -> String:
+	return str(CardBuild.content().skills.get(id, {}).get("name", id))
+
+
+func _build_preview() -> void:
 	preview = Control.new()
 	preview.name = "PreviewPopup"
 	preview.top_level = true  # over the whole screen (a phone needs every pixel for the 16:9 window)
 	preview.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview.draw.connect(func() -> void: preview.draw_rect(Rect2(Vector2.ZERO, preview.size), CardTokens.BUILD_SHADE))
+	var pop := preview
+	pop.draw.connect(func() -> void: pop.draw_rect(Rect2(Vector2.ZERO, pop.size), CardTokens.BUILD_SHADE))
 	add_child(preview)
 	var board := Control.new()
 	board.name = "Board"
 	board.mouse_filter = Control.MOUSE_FILTER_STOP
 	preview.add_child(board)
-	var title := CardTokens.label(str(CardBuild.content().skills[str(sk["id"])]["name"]), CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, _s, 0, "display")
+	var title := CardTokens.label("", CardTokens.FONT_BUILD_READ_TITLE, CardTokens.HUB_INK, _s, 0, "display")
 	title.name = "Title"
 	board.add_child(title)
 	preview_view = VfxPreview.new()
 	preview_view.name = "Vfx"
 	board.add_child(preview_view)
-	var summary := CardTokens.label("", CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, _s, 0, "medium")
+	var summary := CardTokens.label("", CardTokens.FONT_BUILD_READ, CardTokens.HUB_INK, _s, 0, "medium")
 	summary.name = "Summary"
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	board.add_child(summary)
+	var chips := Control.new()
+	chips.name = "Chips"
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.add_child(chips)
 	var close := Button.new()
 	close.name = "PreviewClose"
 	close.text = CardTokens.t("build_close")
 	close.focus_mode = Control.FOCUS_ALL
 	close.pressed.connect(close_preview)
 	board.add_child(close)
-	preview_view.composed.connect(func(text: String) -> void: summary.text = text)
-	var ids: Array = (sk["runes"] as Array).map(func(r): return str(r["id"]))
-	preview_view.show_skill(str(sk["id"]), ids)
-	summary.text = preview_view.summary
-	_layout_preview()
-	close.grab_focus.call_deferred()
+	preview_view.composed.connect(func(_text: String) -> void: _layout_preview.call_deferred())
 
 
 func close_preview() -> void:
@@ -1197,6 +1354,8 @@ func close_preview() -> void:
 		preview.queue_free()
 		preview = null
 		preview_view = null
+		preview_list = []
+		preview_index = -1
 
 
 func _layout_preview() -> void:
@@ -1210,39 +1369,63 @@ func _layout_preview() -> void:
 	preview.size = screen
 	var board: Control = preview.get_node("Board")
 	var frame := CarvedLook.board_frame(s) + gap * 0.5
-	var title_h := CardTokens.FONT_BUILD_NAME * 1.4 * s
-	var summary_h := maxf(CardTokens.FONT_BUILD_BODY * s, CardTokens.FONT_MIN) * 2.8
-	# the 16:9 window as big as fits under the title and over the summary + Close
+	var title_px := _px(CardTokens.FONT_BUILD_READ_TITLE, CardTokens.FONT_BUILD_READ_TITLE_FLOOR)
+	var read_px := _px(CardTokens.FONT_BUILD_READ, CardTokens.FONT_BUILD_READ_FLOOR)
+	var title_h := title_px * CardTokens.FIT_LINE_HEIGHT * 1.15
+	var summary_h := read_px * CardTokens.FIT_LINE_HEIGHT * CardTokens.FIT_MAX_LINES + gap * 0.3
+	# the 16:9 window as big as fits under the title and over the summary + the chips / Close row
 	var room := screen - Vector2(frame * 2.0 + 32.0 * s, frame * 2.0 + title_h + summary_h + tap + gap * 2.0)
 	var view_w := minf(room.x, room.y * 16.0 / 9.0)
 	view_w = minf(view_w, CardTokens.BUILD_PREVIEW.x * s * 1.4)
 	var view_h := view_w * 9.0 / 16.0
-	var bw := maxf(view_w + frame * 2.0, minf(screen.x, 600.0 * s))
+	var chips: Control = board.get_node("Chips")
+	var n := chips.get_child_count()
+	var close: Button = board.get_node("PreviewClose")
+	var close_w := minf(300.0 * s, 260.0)
+	var row_w := n * tap + maxi(n - 1, 0) * gap * 0.5 + gap * 1.5 + close_w
+	var bw := maxf(maxf(view_w + frame * 2.0, row_w + frame * 2.8), minf(screen.x, 600.0 * s))
+	bw = minf(bw, screen.x)
 	var bh := view_h + frame * 2.0 + title_h + summary_h + tap + gap * 2.0
 	board.size = Vector2(bw, bh)
 	board.position = (screen - board.size) * 0.5
 	CarvedLook.board(board, s)
+	var inner_w := bw - frame * 2.8
 	var title: Label = board.get_node("Title")
+	var e: Dictionary = preview_list[preview_index] if preview_index >= 0 and preview_index < preview_list.size() else {}
+	var head := _skill_name(str(e.get("id", preview_view.recipe)))
+	if preview_list.size() > 1:
+		head = "%s   %d / %d" % [head, preview_index + 1, preview_list.size()]
 	title.position = Vector2(frame * 1.4, frame * 0.7)
-	title.size = Vector2(bw - frame * 2.8, title_h)
-	CardTokens.hub_text(title, CardTokens.FONT_BUILD_NAME, CardTokens.HUB_INK, s)
+	title.size = Vector2(inner_w, title_h)
+	_fit_into(title, head, title_px, inner_w, 1, "display", CardTokens.HUB_INK)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var vfx: Control = board.get_node("Vfx")
 	vfx.custom_minimum_size = Vector2.ZERO
 	vfx.position = Vector2((bw - view_w) * 0.5, frame * 0.7 + title_h)
 	vfx.size = Vector2(view_w, view_h)
 	var summary: Label = board.get_node("Summary")
-	summary.position = Vector2(frame * 1.4, vfx.position.y + view_h + gap * 0.5)
-	summary.size = Vector2(bw - frame * 2.8, summary_h)
-	CardTokens.hub_text(summary, CardTokens.FONT_BUILD_BODY, CardTokens.HUB_INK, s, 0, "medium")
-	var close: Button = board.get_node("PreviewClose")
-	close.size = Vector2(minf(360.0 * s, bw * 0.5), tap)
-	close.position = Vector2((bw - close.size.x) * 0.5, bh - frame * 0.7 - tap)
+	summary.position = Vector2(frame * 1.4, vfx.position.y + view_h + gap * 0.3)
+	summary.size = Vector2(inner_w, summary_h)
+	_fit_into(summary, str(preview_view.summary), read_px, inner_w, CardTokens.FIT_MAX_LINES, "medium", CardTokens.HUB_INK)
+	var row_y := bh - frame * 0.7 - tap
+	var x := (bw - row_w) * 0.5
+	for k in n:
+		var chip: Button = chips.get_child(k)
+		chip.position = Vector2(x, row_y)
+		chip.size = Vector2(tap, tap)
+		x += tap + gap * 0.5
+	close.size = Vector2(close_w, tap)
+	close.position = Vector2((bw + row_w) * 0.5 - close_w, row_y)
 	CarvedLook.plate_button(close, s)
 	CardTokens.hub_fit(close, close.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(close.size), CardTokens.HUB_INK, s)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	if preview != null and preview_list.size() > 1 and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		show_preview_index(preview_index + (1 if event.is_action_pressed("ui_right") else -1))
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and (preview != null or picker_kind != "" or (_element != null and _element.visible)):
 		if preview != null:

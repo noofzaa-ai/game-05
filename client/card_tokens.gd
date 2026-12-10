@@ -691,6 +691,18 @@ const FONT_BUILD_BODY := 22
 const FONT_BUILD_SMALL := 18
 const FONT_BUILD_LABEL := 18  ## names on the tree (drawn, never under FONT_MIN)
 const FONT_BUILD_COUNT := 24  ## points / Ink counters
+## Reading text of the Build tab (Boss 2026-12-11: skill / rune text was too small). The plain FONT_BUILD_ sizes landed
+## on FONT_MIN at 1280x720 and on a phone, so these are larger AND have their own on-screen floor (px) for small screens.
+## Long lines shrink (never under FONT_MIN) then wrap (client/hub_look.gd fit_text).
+const FONT_BUILD_READ_TITLE := 36  ## the name over the details / picker info / preview
+const FONT_BUILD_READ := 30  ## description lines: details body, picker info, preview summary, skill row names
+const FONT_BUILD_READ_HEAD := 28  ## the kind / tags line, the cost / lock note, the skills hint
+const FONT_BUILD_READ_TITLE_FLOOR := 21  ## screen px floors of the three above
+const FONT_BUILD_READ_FLOOR := 18
+const FONT_BUILD_READ_HEAD_FLOOR := 17
+const FONT_BUILD_TOOLTIP := 26  ## hover tooltips on the Build tab (locked sockets, picker icons)
+const FONT_BUILD_TOOLTIP_FLOOR := 18
+const BUILD_DETAIL_NOTE_LINES := 3  ## the cost / lock note wraps to at most this many lines (then shrinks, then "…")
 
 # ------------------------------------------------------------------ 3D portrait (card_portrait.gd)
 const PORTRAIT_MAX_PIXELS := Vector2(440.0, 620.0)
@@ -1654,6 +1666,16 @@ static func panel(control: Control, style: StyleBox) -> void:
 
 static func gap(container: Control, px: float, s: float) -> void:
 	container.add_theme_constant_override("separation", int(round(px * s)))
+
+
+## A theme that only sets the hover tooltip text (size in screen px, the medium face) for the controls under its owner.
+static func tooltip_theme(px: int) -> Theme:
+	var th := Theme.new()
+	th.set_font_size("font_size", "TooltipLabel", maxi(px, FONT_MIN))
+	var f := medium_font()
+	if f != null:
+		th.set_font("font", "TooltipLabel", f)
+	return th
 
 
 static func flow_gap(container: Control, px: float, s: float) -> void:

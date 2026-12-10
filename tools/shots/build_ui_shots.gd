@@ -1,8 +1,10 @@
 extends SceneTree
 ## Evidence shots for the in-game build screens (build system step 3). Run windowed (not headless):
-##   godot --path . --script res://tools/shots/build_ui_shots.gd -- <kind> <out.png> [WxH]
-## kind: equipment | tree_out | tree_in | skills | rune_picker | skill_picker | preview | element_picker | element_node. In-memory profile only (never
-## saved): the Sword & Shield card at level 30 with a sample build sent through the real card_build command.
+##   godot --path . --script res://tools/shots/build_ui_shots.gd -- <kind> <out.png> [WxH] [th]
+## kind: equipment | tree_out | tree_in | skills | rune_picker | skill_picker | preview | preview_1 | preview_2 (the open
+## preview switched to the 2nd / 3rd equipped skill) | picker_preview (a picker entry's Preview) | element_picker |
+## element_node. `th` = Thai descriptions (in memory, the setting is not saved). In-memory profile only (never saved):
+## the Sword & Shield card at level 30 with a sample build sent through the real card_build command.
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -14,6 +16,10 @@ func run() -> void:
 	var size := Vector2i(1280, 720)
 	if args.size() > 2 and str(args[2]).contains("x"):
 		size = Vector2i(int(args[2].split("x")[0]), int(args[2].split("x")[1]))
+	if args.has("th"):
+		var lo = preload("res://client/language_options.gd")
+		lo._loaded = true
+		lo._value = "th"
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	DisplayServer.window_set_size(size)
 	root.size = size
@@ -29,6 +35,8 @@ func run() -> void:
 			b = CardBuild.with_node(b, "sword_shield", 30, n, "fire")
 		b["skills"] = [{"id": "clean_stroke", "runes": [{"id": "deep_cut", "tier": 1}, {"id": "wide_stroke", "tier": 1}]},
 			{"id": "stroke_flurry", "runes": [{"id": "kindle", "tier": 1}]}]
+		if kind.begins_with("preview"):  # a third skill of another delivery (a shot) to switch to
+			b["skills"].append({"id": "frost_lance", "runes": []})
 		if kind == "mismatch":  # a bow skill kept from an earlier weapon: the row is dimmed with the reason (Boss 2026-12-08)
 			b["skills"].append({"id": "heavy_draw", "runes": []})
 			preload("res://logic/card_deck.gd").set_build(gs.profile.card_deck, "sword_shield", b)
@@ -88,16 +96,24 @@ func run() -> void:
 				tab._highlight("heavy_draw")  # a bow skill on a blade: locked with the reason
 				await process_frame
 				tab._picker_scroll.ensure_control_visible(tab._picker_grid.get_node("Pick_heavy_draw"))
-			"preview":
+			"preview", "preview_1", "preview_2", "picker_preview":
 				tab.show_view("skills")
 				tab.select_skill(0)
-				tab.open_preview(0)
+				if kind == "picker_preview":
+					tab.open_skill_picker(3)
+					tab._highlight("wide_reap")
+					tab.preview_picked()
+				else:
+					tab.open_preview(0)
+					if kind != "preview":  # switch in place, as a tap on the chip does
+						await create_timer(0.7).timeout
+						tab.show_preview_index(int(kind.right(1)))
 				var vfx = tab.preview_view
-				for i in 90:  # catch the strike: wait until the preview has just cast (phase "landed")
+				for i in 120:  # catch the strike: the preview has just cast (landed) or a shot is mid-flight
 					await process_frame
-					if vfx._phase == "landed" and vfx._clock > 0.04:
+					if (vfx._phase == "landed" and vfx._clock > 0.04) or (vfx._phase == "flying" and i > 30):
 						break
-	if kind != "preview":
+	if not kind.contains("preview"):
 		await create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

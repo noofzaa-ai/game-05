@@ -42,6 +42,7 @@ var _flights: Array = []  ## [{node, from, to, t, target}]
 var _glyph_age := 0.0
 var _comet_size := Vector2(0.55, 1.6)  ## width, length (recipe flight x weight size)
 var _hero_home := Vector3.ZERO
+var _gen := 0  ## bumped by a skill switch: a landing scheduled for the previous skill never fires
 
 
 func _ready() -> void:
@@ -76,8 +77,15 @@ func _ready() -> void:
 		_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if is_visible_in_tree() else SubViewport.UPDATE_DISABLED)
 
 
-## Shows `recipe_name` with `rune_ids` (max 3, fixed order) on a loop.
+## Shows `recipe_name` with `rune_ids` (max 3, fixed order) on a loop. Switching to another skill starts clean: the
+## previous skill's effects still playing and its pending landings are dropped (the Build tab switches skills in place).
 func show_skill(recipe_name: String, rune_ids: Array = []) -> void:
+	if recipe != "" and _effects != null and _world != null:
+		_gen += 1
+		_effects.queue_free()  # (its pooled nodes go with it; a fresh pool fills on the next cast)
+		_effects = Effects.new()
+		_effects.recipes = _ink
+		_world.add_child(_effects)
 	recipe = recipe_name
 	set_runes(rune_ids)
 
@@ -267,7 +275,10 @@ func _later(seconds: float, f: Callable) -> void:
 	if seconds <= 0.0:
 		f.call()
 	else:
-		get_tree().create_timer(seconds).timeout.connect(f)
+		var gen := _gen
+		get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			if gen == _gen and is_inside_tree():
+				f.call())
 
 
 ## The hit layers at one spot on the floor (a nova / leap / aura), not on a dummy.

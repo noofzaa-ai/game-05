@@ -106,7 +106,55 @@ func _screen(ctx, tree: SceneTree, gs, size: Vector2i) -> void:
 	tab.open_preview(0)
 	await tree.process_frame
 	ctx.check("%s: the preview opens with the skill and its runes" % tag, tab.preview != null and tab.preview_view.recipe == "clean_stroke" and tab.preview_view.runes == ["deep_cut"] and tab.preview_view.summary != "")
+	# Boss 2026-12-11: every skill can be previewed, switching in place (not only the first one)
+	var b2: Dictionary = CardBuild.of(gs.profile.card_deck, "sword_shield").duplicate(true)
+	(b2["skills"] as Array).append({"id": "stroke_flurry", "runes": []})
+	await tab._send(b2)
+	tab.select_skill(1)
+	await tab._on_second()  # the Preview action of skill row 2
+	ctx.check("%s: Preview on the 2nd skill shows the 2nd skill" % tag, tab.preview != null and tab.preview_view.recipe == "stroke_flurry" and tab.preview_index == 1)
+	var chips: Control = tab.preview.find_child("Chips", true, false)
+	ctx.check("%s: the preview has one chip per equipped skill" % tag, chips != null and chips.get_child_count() == 2)
+	await tree.create_timer(1.6).timeout  # (let skill B's cast play and leave pending landings)
+	(chips.get_child(0) as Button).pressed.emit()
+	await tree.process_frame
+	ctx.check("%s: a chip switches the open preview to skill A with its runes" % tag, tab.preview_view.recipe == "clean_stroke" and tab.preview_view.runes == ["deep_cut"]
+		and str(tab.preview.find_child("Title", true, false).text).begins_with("Clean Stroke"))
+	ctx.check("%s: the switch drops the previous skill's effects at once" % tag, tab.preview_view._effects.live_count() == 0 and tab.preview_view._phase == "idle")
+	tab.show_preview_index(1)
+	await tree.process_frame
+	ctx.check("%s: switching back to B shows B (state follows the selection)" % tag, tab.preview_view.recipe == "stroke_flurry" and tab.preview_view.runes.is_empty()
+		and tab.preview_view.summary.contains("flurry"))
+	tab.close_preview()
+	tab.open_skill_picker(2)
+	tab._highlight("wide_reap")
+	tab.preview_picked()
+	ctx.check("%s: a picker entry not equipped can be previewed" % tag, tab.preview != null and tab.preview_view.recipe == "wide_reap" and tab.preview_list.size() == 3)
+	tab.close_preview()
+	tab.close_picker()
+	tab.open_rune_picker(1, 0)
+	tab._highlight("kindle")
+	tab.preview_picked()
+	ctx.check("%s: a rune being picked previews on its skill" % tag, tab.preview != null and tab.preview_view.recipe == "stroke_flurry" and tab.preview_view.runes == ["kindle"])
+	tab.close_preview()
+	tab.close_picker()
+	# reading text (Boss 2026-12-11): the description lines are larger than before and fit their boxes
+	tab.select_skill(0)
+	var body_px: int = tab._detail_body.get_theme_font_size("font_size")
+	ctx.check("%s: the skill description is at least %d px (was 16-18)" % [tag, CardTokens.FONT_BUILD_READ_FLOOR], body_px >= CardTokens.FONT_BUILD_READ_FLOOR)
+	var hdr: Label = tab._detail_note if tab._detail_note.visible else tab._detail_kind
+	var hdr_bottom: float = hdr.position.y + hdr.size.y
+	ctx.check("%s: the details header never overlaps the description" % tag, tab._detail_scroll.position.y >= hdr_bottom - 0.5
+		and tab._detail_scroll.position.y + tab._detail_scroll.size.y <= tab._detail_box.size.y + 0.5)
+	ctx.check("%s: the description wraps inside the details box" % tag, tab._detail_body.custom_minimum_size.x <= tab._detail_scroll.size.x)
+	tab.open_preview(0)
 	var close: Button = tab.preview.find_child("PreviewClose", true, false)
+	var board: Control = tab.preview.get_node("Board")
+	var vis: Rect2 = tab.get_viewport_rect()  # (the popup is top_level over the whole window)
+	var chips2: Control = tab.preview.find_child("Chips", true, false)
+	var last: Control = chips2.get_child(chips2.get_child_count() - 1)
+	ctx.check("%s: the preview board is on screen and Close does not overlap the chips" % tag, vis.encloses(Rect2(board.global_position, board.size).grow(-0.5))
+		and not Rect2(close.global_position, close.size).intersects(Rect2(last.global_position, last.size)))
 	close.pressed.emit()
 	await tree.process_frame
 	ctx.check("%s: Close closes the preview" % tag, tab.preview == null)
