@@ -1,4 +1,4 @@
-"""Generate the 543-node round tree (data/build/tree.json) from the hand-authored spec (data/build/tree_spec.json).
+"""Generate the round tree (543 content nodes + the level-gate travel trails, Boss 2026-12-10) (data/build/tree.json) from the hand-authored spec (data/build/tree_spec.json).
 
     python tools/build_tree/gen_tree.py            # writes data/build/tree.json, prints counts + path-cost table
     python tools/build_tree/gen_tree.py --check    # exit 1 if tree.json differs from a fresh build (CI drift check)
@@ -21,11 +21,12 @@ OUT = ROOT / "data" / "build" / "tree.json"
 AXES = ["might", "arcana", "spirit", "grace"]
 OPP = {"might": "spirit", "spirit": "might", "arcana": "grace", "grace": "arcana"}
 RIM_OF = {}  # (axis, side) filled from spec
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"]
 # 18 road/guard smalls per axis region: 8 defence, 6 stat-set, 4 verb (phase1_tree.md §2), interleaved
 AXIS_ROAD_PATTERN = ["defence", "stat", "verb", "defence", "stat", "defence", "verb", "stat", "defence",
                      "defence", "stat", "verb", "defence", "stat", "defence", "verb", "stat", "defence"]
 RING_R = 30.0
+G_STEP = 24.0  # shortest comfortable chain step (tree units) for generated trails (drawing only)
 
 
 def rad(d):
@@ -148,6 +149,25 @@ class Tree:
             self.node(nid, ff.pop("kind", "small"), name, region, p, **ff)
             out.append(nid)
         return out
+
+    def route_score(self, a_pos, b_pos, n, ctrl, skip):
+        """Edge crossings (x100) + crowding of a would-be chain of n nodes a -> b (drawing only, never costs)."""
+        pts = [a_pos] + [quad(a_pos, ctrl, b_pos, (i + 1) / (n + 1)) for i in range(n)] + [b_pos]
+        hits = 0
+        for e in self.edges:
+            if e[0] in skip or e[1] in skip:
+                continue
+            ea, eb = self.pos(e[0]), self.pos(e[1])
+            for p, q in zip(pts, pts[1:]):
+                if seg_cross(p, q, ea, eb):
+                    hits += 1
+        crowd = 0.0
+        for p, q in zip(pts, pts[1:]):  # an even, readable chain: no step much shorter than a normal edge
+            crowd += max(0.0, G_STEP - math.hypot(q[0] - p[0], q[1] - p[1])) * 4.0
+        for q in pts[1:-1]:
+            near = min(math.hypot(v["pos"][0] - q[0], v["pos"][1] - q[1]) for v in self.nodes.values())
+            crowd += max(0.0, 20.0 - near)
+        return hits * 1000 + crowd
 
     def path(self, ids):
         for a, b in zip(ids, ids[1:]):
@@ -279,7 +299,8 @@ class Tree:
                 p = self.out_of(host, w[1], 28, spread=30)
             self.node(so["id"], "socket", so["name"], ax, p, axis=ax, text="Inkstone socket: " + so["where"] + ".")
             self.link(host, so["id"])
-        return {"t3": t3, "P1": wheels["P1"][0][0], "P2": wheels["P2"][0][0], "angle": A}
+        return {"t3": t3, "P1": wheels["P1"][0][0], "P2": wheels["P2"][0][0], "angle": A, "start": st,
+                "ring": {sl: (w[0], w[1]) for sl, w in wheels.items()}, "used": set()}
 
     def build_grips(self, ax, cl, ring_ids, centre):
         """Grip wheel: 3 grip notables (heavy/close/far), each fed by the grip smalls of its weapons (a fan)."""
@@ -360,29 +381,6 @@ class Tree:
             rings[ax] = (ids, c, cl, sg)
         # the two entries are joined (a route along the rim)
         self.link(rings[a0][0][0], rings[a1][0][0])
-        # connectors: 5 travel nodes from each axis hub T3 to its ring m1 (+1/+1, player may take +2 of one instead)
-        cn = self.spec["connectors"]
-        for ax in (a0, a1):
-            ids, c, cl, sg = rings[ax]
-            hub = t3_of[ax]
-            A = hub["angle"]
-            # the connector leaves from the flank wheel on the rim's side (P1 = A-16, P2 = A+16), not from T3,
-            # so each core has several entries (rim trail x2, bridge spine) and no single chokepoint
-            t3 = hub["P1"] if ((R - A + 540) % 360 - 180) < 0 else hub["P2"]
-            tag = self.spec["axes"][ax]["connector_tag"]
-            items = []
-            for k in range(self.spec["layout"]["connector"]):
-                line = json.loads(json.dumps(cn["lines"][k % 2]).replace("@tag", tag))
-                choice = OrderedDict([("from", sorted([self.attr[a0], self.attr[a1]])),
-                                      ("value", self.av["connector_choice"])])
-                items.append(("conn_%s_%s_%d" % (ax, rid, k + 1), "%s Trail %s" % (r["name"], ROMAN[k]),
-                              {"kind": "travel", "role": "connector", "mods": line, "choice": choice}))
-            toward = -side_sign(ax)  # from the axis toward the rim
-            ctrl = polar(G["connector_ctrl"][0], A + toward * G["connector_ctrl"][1])
-            out = self.chain(items, self.pos(t3), self.pos(ids[0]), "conn_%s_%s" % (ax, rid), ctrl=ctrl,
-                             axes=[a0, a1], attributes=self.attrs({self.attr[a0]: self.av["connector"],
-                                                                  self.attr[a1]: self.av["connector"]}))
-            self.path([t3] + out + [ids[0]])
         # notables on each ring
         for ax, (ids, c, cl, sg) in rings.items():
             slots = {1: [0], 2: [0, 1], 3: [0, 1, 2]}[len(cl["notables"])]
@@ -449,6 +447,55 @@ class Tree:
                       **self.hooks(ks))
             self.link(prev, ks["id"])
         assert next(it, None) is None, rid + ": rim road smalls left over"
+        # connectors (laid last so their routing sees the whole rim): 5 travel nodes from each axis to its ring m1 (+1/+1, player may take +2 of one instead)
+        cn = self.spec["connectors"]
+        for ax in (a0, a1):
+            ids, c, cl, sg = rings[ax]
+            hub = t3_of[ax]
+            A = hub["angle"]
+            # Each trail leaves from a wheel on the rim's side (flank P1/P2 or outer P3/P5, layout.rim_port_slots), not
+            # from T3, so each core has several entries (rim trail x2, bridge spine) and no single chokepoint.
+            # Boss 2026-12-10 level gates: the trail is as long as it takes for the rim's first node to cost
+            # layout.rim_entry points (Lv15) from the axis start; its first `connector` nodes carry the connector lines,
+            # any extra ones are plain travel (+1/+1 only). Port + bend: fewest edge crossings, then fewest trail
+            # nodes, then least crowding (deterministic; the drawing never changes a cost).
+            near = (R - A + 540) % 360 - 180 < 0
+            lo, hi = self.spec["layout"]["rim_entry"]
+            n_line = self.spec["layout"]["connector"]
+            sp_ids = []
+            for kind in self.spec["layout"]["rim_port_slots"]:
+                slot = {"flank": "P1" if near else "P2", "outer": "P3" if near else "P5"}[kind]
+                sp_ids += [i for i in hub["ring"][slot][0] if i not in hub["used"]]
+            ep = self.pos(ids[0])
+            best = None
+            for port in sorted(sp_ids):
+                n_conn = max(n_line, lo - 1 - hub["dist"][port])
+                if hub["dist"][port] + n_conn + 1 > hi:
+                    continue
+                sp = self.pos(port)
+                mr, md = to_polar(lerp(sp, ep, 0.5))
+                for dr in G["connector_bend"]:
+                    for da in G["connector_turn"]:
+                        ctrl = polar(mr + dr, md + da)
+                        sc = self.route_score(sp, ep, n_conn, ctrl, {port, ids[0]}) + n_conn * 30
+                        if best is None or sc < best[0] - 1e-9:
+                            best = (sc, port, ctrl, n_conn)
+            assert best, "%s -> %s: no port lands the rim entry in %s" % (ax, rid, [lo, hi])
+            _sc, port, ctrl, n_conn = best
+            hub["used"].add(port)
+            sp = self.pos(port)
+            tag = self.spec["axes"][ax]["connector_tag"]
+            items = []
+            for k in range(n_conn):
+                line = json.loads(json.dumps(cn["lines"][k % 2]).replace("@tag", tag)) if k < n_line else []
+                choice = OrderedDict([("from", sorted([self.attr[a0], self.attr[a1]])),
+                                      ("value", self.av["connector_choice"])])
+                items.append(("conn_%s_%s_%d" % (ax, rid, k + 1), "%s Trail %s" % (r["name"], ROMAN[k]),
+                              {"kind": "travel", "role": "connector", "mods": line, "choice": choice}))
+            out = self.chain(items, sp, ep, "conn_%s_%s" % (ax, rid), ctrl=ctrl,
+                             axes=[a0, a1], attributes=self.attrs({self.attr[a0]: self.av["connector"],
+                                                                  self.attr[a1]: self.av["connector"]}))
+            self.path([port] + out + [ids[0]])
 
     # ---------------------------------------------------------------- bridges
     def build_bridge(self, bid, t3_of):
@@ -468,7 +515,8 @@ class Tree:
             ids = []
             # the spine leaves the hub T3 (outward of the start) and curls back AROUND the start to a gate just inside
             # it: the centre is physically next to the start but 6 nodes + 3 Threshold away (always curls clockwise)
-            t3p = self.pos(t3_of[side]["t3"])
+            hub = t3_of[side]
+            t3p = polar(G["spine_from"][0], A + G["spine_from"][1])
             gate_p = polar(G["spine_gate_r"], A)
             ctrl = polar(G["spine_ctrl"][0], A + G["spine_ctrl"][1])
             for i in range(n):
@@ -491,7 +539,7 @@ class Tree:
                               mods=sp["lines"][dual_k % len(sp["lines"])])
                     dual_k += 1
                 ids.append(nid)
-            self.path([t3_of[side]["t3"]] + ids)
+            self.path(ids)
             gates[side] = ids[-1]
             # side cluster wheel off spine node at index bridge_wheel_at-1 (s2)
             host = ids[self.spec["layout"]["bridge_wheel_at"] - 1]
@@ -523,6 +571,43 @@ class Tree:
         # the crossing: opposite gates meet in the middle of the Still Pool
         self.link(gates[a0], gates[a1])
         return gates
+
+    def bridge_trail(self, bid, b, side, hub, anchor):
+        """Boss 2026-12-10 level gates: a travel trail (region conn_<axis>_<bridge>) from the deepest outer-wheel node back
+        in to the bridge spine, long enough that the spine's first node costs layout.bridge_entry points (Lv20).
+        Returns the trail's last node (joined to the spine's gate by the caller)."""
+        a0, a1 = b["axes"]
+        # a free outer-wheel node (deeper = fewer added travel nodes) and a bend: fewest crossings, then fewest nodes,
+        # then least crowding (deterministic)
+        G = self.spec["layout"]["geometry"]
+        A = hub["angle"]
+        free = sorted(i for sl in self.spec["layout"]["bridge_port_slots"] for i in hub["ring"][sl][0])
+        best = None
+        for i in free:
+            k = self.spec["layout"]["bridge_entry"] - 1 - hub["dist"][i]
+            r0, r1, rs, a0_, a1_, as_ = G["bridge_trail_ctrl"]
+            for cr, ca in [(r, d) for r in range(r0, r1 + 1, rs) for d in range(a0_, a1_ + 1, as_)]:
+                ctrl = polar(cr, A + ca)
+                sc = self.route_score(self.pos(i), anchor, k, ctrl, {i}) + k * G["bridge_node_weight"]
+                if best is None or sc < best[0] - 1e-9:
+                    best = (sc, i, ctrl, k)
+        _sc, port, ctrl, k = best
+        hub["used"].add(port)
+        assert k >= 1, (bid, side, k)
+        cn = self.spec["connectors"]
+        tag = self.spec["axes"][side]["connector_tag"]
+        n_line = self.spec["layout"]["connector"]
+        items = []
+        for i in range(k):
+            # the first `connector` nodes carry the connector lines (like a rim trail), the rest are plain travel
+            line = json.loads(json.dumps(cn["lines"][i % 2]).replace("@tag", tag)) if i < n_line else []
+            choice = OrderedDict([("from", sorted([self.attr[a0], self.attr[a1]])), ("value", self.av["connector_choice"])])
+            items.append(("conn_%s_%s_%d" % (side, bid, i + 1), "%s Trail %s" % (b["name"].split()[0], ROMAN[i]),
+                          {"kind": "travel", "role": "connector", "mods": line, "choice": choice}))
+        out = self.chain(items, self.pos(port), anchor, "conn_%s_%s" % (side, bid), ctrl=ctrl, axes=[a0, a1],
+                         attributes=self.attrs({self.attr[a0]: self.av["connector"], self.attr[a1]: self.av["connector"]}))
+        self.path([port] + out)
+        return out[-1]
 
     # ---------------------------------------------------------------- Still Pool
     def build_pool(self, gates_of):
@@ -656,11 +741,22 @@ class Tree:
         t3 = {}
         for ax in AXES:
             t3[ax] = self.build_axis(ax)
+        # axis-internal costs (points from the start), used to place the level-gated trails exactly
+        adj = adjacency(self.nodes, self.edges)
+        for ax in AXES:
+            t3[ax]["dist"] = bfs(adj, self.nodes, t3[ax]["start"])
+        # rims before bridges: the long Lv20 bridge trails route around the finished rim trails
         for rid in self.spec["rims"]:
             self.build_rim(rid, t3)
         gates = {}
         for bid in self.spec["bridges"]:
             gates.update(self.build_bridge(bid, t3))
+        # Boss 2026-12-10 level gates: each bridge half is entered only by its travel trail, which joins the spine's
+        # gate end (next to the Still Pool) so that the bridge's first node costs layout.bridge_entry points (Lv20).
+        # Laid after both bridges so the routing sees them (drawing only).
+        for bid, b in self.spec["bridges"].items():
+            for side in b["axes"]:
+                self.link(self.bridge_trail(bid, b, side, t3[side], self.pos(gates[side])), gates[side])
         self.build_pool(gates)
         self.tidy()
         return self
@@ -680,6 +776,10 @@ def regions_of(spec):
                 spec["axes"][ax]["name"], r["name"])), ("axes", r["axes"])])
     for bid, b in spec["bridges"].items():
         out[bid] = OrderedDict([("kind", "bridge"), ("name", b["name"]), ("axes", b["axes"])])
+    for bid, b in spec["bridges"].items():
+        for ax in b["axes"]:
+            out["conn_%s_%s" % (ax, bid)] = OrderedDict([("kind", "connector"), ("name", "%s - %s trail" % (
+                spec["axes"][ax]["name"], b["name"])), ("axes", b["axes"])])
     out["still_pool"] = OrderedDict([("kind", "centre"), ("name", spec["pool"]["name"]), ("axes", list(AXES))])
     return out
 
@@ -786,7 +886,8 @@ def build_tree():
         ("path_costs", table),
     ])
     tree = OrderedDict([
-        ("_comment", "The 543-node round tree (docs/design/skill_system/phase1_tree_full.md). GENERATED by "
+        ("_comment", "The round tree: 543 content nodes + 80 level-gate travel nodes (Boss 2026-12-10: rims at Lv15, "
+                     "Bastion/Prism at Lv20; docs/design/skill_system/phase1_tree_full.md section 7). GENERATED by "
                      "tools/build_tree/gen_tree.py from tree_spec.json; edit the spec and re-run. Node mods use the "
                      "logic/build modifier language (tags, never skill ids); `while` = hero-state condition, `kit` = "
                      "held-weapon kit condition, `against` = target tag or enemy state. `consumes`/`produces` = hook "

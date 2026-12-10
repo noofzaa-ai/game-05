@@ -89,6 +89,13 @@ func _repair(ctx) -> void:
 	var over := CardBuild.repaired({"nodes": SPIRIT_6.duplicate(), "elements": PICK.duplicate(), "skills": []}, "sword_shield", 4)
 	ctx.check("repair trims to the level's points, still connected", over["nodes"].size() == 3 and CardBuild.problems(over, "sword_shield", 4, "blade").is_empty())
 	ctx.check("repair of garbage is the empty build", CardBuild.repaired("x", "magic", 50) == CardBuild.empty() and CardBuild.repaired({"nodes": 5}, "magic", 50) == CardBuild.empty())
+	# Boss 2026-12-10 level gates: a build saved on the old tree (Bastion straight off the Threshold, 4 points) is now
+	# disconnected (Bastion sits behind its Lv20 trail): load repair refunds the cut-off part, the points come back
+	var old_bastion := {"nodes": ["spirit_t1", "spirit_t2", "spirit_t3", "bastion_spirit_s1", "bastion_spirit_s2", "bastion_holy_shield_m1"], "elements": PICK.duplicate(), "skills": []}
+	ctx.check("an old-tree Bastion build is now refused (not connected) %s" % [CardBuild.problems(old_bastion, "sword_shield", 14, "blade")], not CardBuild.problems(old_bastion, "sword_shield", 14, "blade").is_empty())
+	var regated := CardBuild.repaired(old_bastion, "sword_shield", 14)
+	ctx.check("repair refunds the now-unreachable Bastion nodes (keeps the Threshold) %s" % [regated["nodes"]], regated["nodes"] == ["spirit_t1", "spirit_t2", "spirit_t3"]
+		and CardBuild.problems(regated, "sword_shield", 14, "blade").is_empty() and CardBuild.points_at(14) - CardBuild.spent(regated) == 11)
 	var deck := Deck.initial()
 	deck["cards"]["sword_shield"]["progress"] = {"level": 30, "xp": 0}
 	deck["cards"]["sword_shield"]["build"] = junk

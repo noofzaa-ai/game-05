@@ -15,7 +15,7 @@ func run(ctx) -> void:
 		base[name] = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + file + ".json"))
 	var full = BuildData.load_from(FOLDER)
 	ctx.check("data/build loads without errors with the full tree %s" % [full.errors.slice(0, 5)], full.errors.is_empty())
-	ctx.check("full tree: 543 nodes", full.nodes.size() == 543)
+	ctx.check("full tree: 623 nodes (543 + 80 level-gate travel, Boss 2026-12-10)", full.nodes.size() == 623)
 	var shipped = BuildData.load_from(FOLDER, BuildData.TEST_TREE)
 	ctx.check("data/build loads without errors with the test tree %s" % [shipped.errors], shipped.errors.is_empty())
 	ctx.check("v0 dataset size: 7 skills, 10 runes, 20 test nodes, 4 cards, 4 kits", shipped.skills.size() == 7 and shipped.runes.size() == 10 and shipped.nodes.size() == 20 and shipped.cards.size() == 4 and shipped.kits.size() == 4)

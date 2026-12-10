@@ -14,6 +14,36 @@ placeholders until the Boss plays. Hooks and attributes: `phase1_connection_gram
 - วงจรบิลด์ 40 แบบในแคตตาล็อก: การ์ดละ 39-40 แบบทำได้ใน 57 แต้ม (เลเวล 50) และ 17-19 แบบใน 34 แต้ม (เลเวล 30)
 - ดูต้นไม้จริงทุกจุดได้ใน Game Studio แท็บ "ต้นไม้วงกลม" (ซูม/เลื่อน, กดโหนดดูรายละเอียด, เส้นทางสั้นสุดจากการ์ดที่เลือก)
 
+## 0. Level gates (Boss 2026-12-10) - supersedes the bands in sections 2, 5, 6 where they differ
+
+Boss: mixed zones (the 4 rims) open at **Lv15**, Bastion and its mirror Prism at **Lv20**; nothing foreign (a neighbouring
+axis, the other bridge, the Still Pool, a far rim) before Lv20. Points (card_build points_at): Lv14 = 14, Lv15 = 16,
+Lv19 = 20, Lv20 = 22. Done in the generator by lengthening travel only (no content removed, no stat on the extra nodes):
+
+- **Rim trails**: still leave the flank wheel P1/P2 on the rim's side; length = whatever makes the rim's first node cost
+  `layout.rim_entry` [15, 16] (8 travel nodes; the first 5 keep the connector lines, 3 plain travel).
+- **Bridge trails** (new regions `conn_<axis>_bastion|prism`, 14 travel each, 5 with connector lines): the bridge spine no
+  longer hangs off T3; it is entered only by a trail from an axis wheel to its gate end, so the bridge's first node costs
+  `layout.bridge_entry` 21 (Lv20). Port and bend chosen by fewest edge crossings, then fewest nodes, then least crowding.
+- Nodes 543 -> **623** (+80 travel), edges 629 -> 709, regions 19 -> 23; crossings 5 (all in the Still Pool, unchanged).
+
+First node of a region, points (before -> after; every start sees the same by symmetry):
+
+| from a start to | before | after | gate |
+|---|---|---|---|
+| own rim (x2) | 10 | **15** | Lv15 (16 pts), not Lv14 |
+| own bridge (Bastion / Prism) | 4 | **21** | Lv20 (22 pts), not Lv19 |
+| Still Pool | 10 | **22** | after Lv20 |
+| other bridge | 11 | **23** | after Lv20 |
+| neighbouring axis | 16-17 | **25** | after Lv20 |
+| opposite axis | 16 | **37** | later still |
+| far rim | 23 | **38** | later still |
+
+Side effects measured (tests/test_build_tree.gd, test_build_sim.gd): engines a card reaches in 57 points 40/40/39/39 ->
+Gravestroke 20, Inkwright 21, Vowkeeper 22, Swiftquill 23; in 34 points (cap 30) 17-19 -> 6/5/4/4; E14 Vein Reader and E39 Unwavering Breaker fit no card in 57 points
+(Build Lab builds them with Insight 73), E03/E33 moved to Inkwright (cheaper there); Gravestroke to 40 Wit 26 -> 33;
+Vowkeeper's nearest B (damage_bonus) node 11 -> 16 points (its own core has none). Engines still closing: 39/40.
+
 ## 1. Files and how to re-run
 | File | Role |
 |---|---|

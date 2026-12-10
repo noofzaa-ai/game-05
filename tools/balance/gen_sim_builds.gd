@@ -20,6 +20,7 @@ const PassiveTree := preload("res://logic/build/tree.gd")
 
 const CARDS := {"gravestroke": "might", "inkwright": "arcana", "vowkeeper": "spirit", "swiftquill": "grace"}
 const POINTS := 57
+const POINTS_INSIGHT := 73  ## sim_rules level.points_insight (an engine that fits no card in 57 points)
 const CRIT_NODES: Array[String] = ["cold_eye", "fine_line", "still_breath", "swift_haft", "needle_grip", "execution_eye", "slow_venom", "stillness", "moonlit_arrow", "lantern_wick", "weak_point", "deep_rime", "prismatic_eye", "static_memory"]
 const HYBRID_NODES: Array[String] = ["tempered_ink", "edge_conduit"]
 const PACK_HOOKS: Array[String] = ["gathered", "kill", "ailment"]
@@ -76,6 +77,7 @@ func _init() -> void:
 func _engine_build(e: Dictionary, skills_full: Dictionary) -> Dictionary:
 	var card := str(e["home"])
 	var weapon := str(e["weapon"])
+	var home := card
 	var req: Dictionary = (cat["weapon_req"][weapon]["band4"] as Dictionary).duplicate()
 	for sid in e["skills"]:
 		var ar: Dictionary = cat["skills"][sid]["attr_req"]
@@ -84,7 +86,23 @@ func _engine_build(e: Dictionary, skills_full: Dictionary) -> Dictionary:
 	var runes := _runes(e)
 	# rune tier II needs 15 of the rune attribute: ask for it when cheap (attributes come from the fill anyway)
 	var want_stats := _want_stats(e, weapon)
-	var tree := _grow(card, e["tree"], req, want_stats, POINTS)
+	# Boss 2026-12-10 level gates made two-axis routes longer: an engine whose pieces no longer fit 57 points from its
+	# home card is built on the cheapest card where it fits; when none fits it is an Insight build (73 points).
+	var budget := POINTS
+	var cost := int(PassiveTree.assemble_cost(data, "start_" + str(CARDS[card]), e["tree"], req)["points"])
+	if cost < 0 or cost > POINTS:
+		var best := card
+		var best_cost := cost if cost >= 0 else 1 << 30
+		for c2 in CARDS:
+			var c2_cost := int(PassiveTree.assemble_cost(data, "start_" + str(CARDS[c2]), e["tree"], req)["points"])
+			if c2_cost >= 0 and c2_cost < best_cost:
+				best = c2
+				best_cost = c2_cost
+		card = best
+		if best_cost > POINTS:
+			budget = POINTS_INSIGHT
+		print("engine %s: %d points from %s -> %s (%d points, budget %d)" % [e["id"], cost, home, card, best_cost, budget])
+	var tree := _grow(card, e["tree"], req, want_stats, budget)
 	var skills: Array = []
 	for sid in e["skills"]:
 		var rl: Array = []
@@ -110,7 +128,7 @@ func _engine_build(e: Dictionary, skills_full: Dictionary) -> Dictionary:
 	return {"id": str(e["id"]).to_lower() + "_" + str(e["name"]).to_lower().replace(" ", "_").replace("'", ""), "engine": e["id"],
 		"name": e["name"], "kind": "engine", "axis_kind": e["kind"], "axes": e["axes"], "card": card, "weapon": weapon,
 		"gear": gear, "tree": tree, "skills": skills, "loop": e["loop"], "scenario": str(e.get("scenario", "orc_wave" if pack else "orc_boss")),
-		"points": tree.size()}
+		"points": tree.size(), "home": home, "insight": budget > POINTS}
 
 
 ## Catalogue runes; prose entries ("Spark" + "Consume (new) on Frost Lance") parsed to the trigger rune and its skill.
@@ -147,6 +165,39 @@ func _want_stats(e: Dictionary, weapon: String) -> Array:
 
 ## Allocate `targets` + `req` along real shortest paths from the card start, then fill to `points` with the nearest
 ## nodes whose mods name a wanted stat (notables first), then any nearest node. Returns node ids (start excluded).
+## A pierce fill (wants pen) never reaches for a crit line and a keen fill never for a pen line (one edge per hero).
+func _off_edge(n: Dictionary, want: Array) -> bool:
+	var avoid: Array = []
+	if want.has("pen") and not want.has("crit_rate"):
+		avoid = ["crit_rate", "crit_damage"]
+	elif want.has("crit_rate") and not want.has("pen"):
+		avoid = ["pen"]
+	for m in n.get("mods", []):
+		if avoid.has(str(m.get("stat", ""))):
+			return true
+	return false
+
+
+## PassiveTree.distances with the other edge's nodes (and other starts) as walls.
+func _distances_on_edge(sources: Array, want: Array) -> Dictionary:
+	var dist := {}
+	var parent := {}
+	var queue: Array = sources.duplicate()
+	queue.sort()
+	for s in queue:
+		dist[s] = 0
+		parent[s] = ""
+	while not queue.is_empty():
+		var cur = queue.pop_front()
+		for nb in data.edges[cur]:
+			if dist.has(nb) or str(data.nodes[nb]["kind"]) == "start" or _off_edge(data.nodes[nb], want):
+				continue
+			dist[nb] = int(dist[cur]) + 1
+			parent[nb] = cur
+			queue.append(nb)
+	return {"dist": dist, "parent": parent}
+
+
 func _grow(card: String, targets: Array, req: Dictionary, want: Array, points: int) -> Array:
 	var start := "start_" + str(CARDS[card])
 	var r := PassiveTree.assemble_cost(data, start, targets, req)
@@ -162,14 +213,14 @@ func _grow(card: String, targets: Array, req: Dictionary, want: Array, points: i
 		var before := alloc.size()
 		var good := func(id):
 			var n: Dictionary = data.nodes[id]
-			if str(n["kind"]) in ["start", "socket", "keystone"]:
+			if str(n["kind"]) in ["start", "socket", "keystone"] or _off_edge(n, want):
 				return false
 			for m in n.get("mods", []):
 				if want.has(str(m.get("stat", ""))) and (m.get("while", []) as Array).is_empty():
 					return str(n["kind"]) in ["notable", "confluence"] or true
 			return false
-		# only grow when the path fits in the remaining points
-		var bfs := PassiveTree.distances(data, alloc.keys())
+		# only grow when the path fits in the remaining points; the fill never walks THROUGH an off-edge node either
+		var bfs := _distances_on_edge(alloc.keys(), want)
 		var best := ""
 		var bd := 1 << 30
 		var left := points - (alloc.size() - 1)
@@ -182,7 +233,7 @@ func _grow(card: String, targets: Array, req: Dictionary, want: Array, points: i
 				bd = d
 		if best == "":
 			for id in bfs["dist"]:
-				if alloc.has(id) or str(data.nodes[id]["kind"]) in ["start", "socket", "keystone"]:
+				if alloc.has(id) or str(data.nodes[id]["kind"]) in ["start", "socket", "keystone"] or _off_edge(data.nodes[id], want):
 					continue
 				var d2 := int(bfs["dist"][id])
 				if d2 <= left and (d2 < bd or (d2 == bd and str(id) < best)):

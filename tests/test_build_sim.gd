@@ -133,14 +133,18 @@ func _builds(ctx) -> void:
 	for id in c.builds:
 		var b: Dictionary = c.builds[id]
 		var start := str(c.data.cards[b["card"]]["start"])
-		var why := PassiveTree.check_allocation(c.data, start, b["tree"], 57)
+		# Boss 2026-12-10 level gates: an engine that fits no card in 57 points is an Insight build (73, sim_rules)
+		var why := PassiveTree.check_allocation(c.data, start, b["tree"], 73 if bool(b.get("insight", false)) else 57)
 		if why != "":
 			over.append("%s: %s" % [id, why])
 		if str(b.get("kind", "")) == "engine":
 			for st in b["loop"]:
 				if str(st["layer"]) == "tree" and not (b["tree"] as Array).has(st["id"]):
 					over.append("%s: loop node %s not allocated" % [id, st["id"]])
-	ctx.check("every build's tree is connected, within 57 points and holds its loop nodes %s" % [over.slice(0, 3)], over.is_empty())
+	ctx.check("every build's tree is connected, within 57 points (73 for an Insight engine) and holds its loop nodes %s" % [over.slice(0, 3)], over.is_empty())
+	var insight: Array = c.builds.keys().filter(func(id): return bool(c.builds[id].get("insight", false)))
+	print("    Insight engine builds (fit no card in 57 points after the 2026-12-10 level gates): %s" % [insight])
+	ctx.check("at most 2 of 40 engines need Insight points (%s)" % [insight], insight.size() <= 2)
 
 
 ## Keen references (4 + 4 jewellery + tree, no weapon cards: the lab has none) reach >= 85% crit against every boss's

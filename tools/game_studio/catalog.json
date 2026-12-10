@@ -8514,8 +8514,8 @@
      "k": "small",
      "n": "Grips of Weight Hook",
      "r": "might",
-     "x": -177.9,
-     "y": -426.6,
+     "x": -176.9,
+     "y": -425.3,
      "cl": "grips_of_weight",
      "ro": "lead_in",
      "at": {
@@ -8531,8 +8531,8 @@
      "k": "small",
      "n": "Grips of Weight Tail",
      "r": "might",
-     "x": -157.2,
-     "y": -406.2,
+     "x": -153.9,
+     "y": -400.8,
      "cl": "grips_of_weight",
      "ro": "lead_in",
      "at": {
@@ -8616,8 +8616,8 @@
      "k": "small",
      "n": "Quake Tail",
      "r": "might",
-     "x": 157.2,
-     "y": -406.2,
+     "x": 153.9,
+     "y": -400.8,
      "cl": "quake",
      "ro": "lead_in",
      "at": {
@@ -9938,8 +9938,8 @@
      "k": "small",
      "n": "Lore Tail",
      "r": "arcana",
-     "x": 406.2,
-     "y": -157.2,
+     "x": 400.8,
+     "y": -153.9,
      "cl": "rune_lore",
      "ro": "lead_in",
      "at": {
@@ -10023,8 +10023,8 @@
      "k": "small",
      "n": "Rime Tail",
      "r": "arcana",
-     "x": 406.2,
-     "y": 157.2,
+     "x": 400.8,
+     "y": 153.9,
      "cl": "rime",
      "ro": "lead_in",
      "at": {
@@ -10499,8 +10499,8 @@
      "k": "notable",
      "n": "Margin Notes",
      "r": "arcana",
-     "x": 422.5,
-     "y": -211.7,
+     "x": 417.4,
+     "y": -206.2,
      "cl": "rune_lore",
      "ro": "bridge",
      "at": {
@@ -11203,8 +11203,7 @@
       "arcana_t2",
       "arcana_t3",
       "deep_well",
-      "echoing_script",
-      "prism_arcana_s1"
+      "echoing_script"
      ],
      "ax": "arcana"
     },
@@ -11338,8 +11337,8 @@
      "k": "small",
      "n": "Mending Tail",
      "r": "spirit",
-     "x": 157.2,
-     "y": 406.2,
+     "x": 153.9,
+     "y": 400.8,
      "cl": "mending",
      "ro": "lead_in",
      "at": {
@@ -11423,8 +11422,8 @@
      "k": "small",
      "n": "Warden Tail",
      "r": "spirit",
-     "x": -157.2,
-     "y": 406.2,
+     "x": -153.9,
+     "y": 400.8,
      "cl": "protector",
      "ro": "lead_in",
      "at": {
@@ -11905,8 +11904,8 @@
      "k": "notable",
      "n": "Frost Calm",
      "r": "spirit",
-     "x": 211.7,
-     "y": 422.5,
+     "x": 206.2,
+     "y": 417.4,
      "cl": "mending",
      "ro": "bridge",
      "at": {
@@ -12600,7 +12599,7 @@
      "n": "Inkstone Socket (Protector)",
      "r": "spirit",
      "x": -184.8,
-     "y": 472.9,
+     "y": 473.0,
      "tx": "Inkstone socket: Protector, near the Wayfarer connector.",
      "rad": [
       "bearing_wall",
@@ -12748,8 +12747,8 @@
      "k": "small",
      "n": "Precision Tail",
      "r": "grace",
-     "x": -406.2,
-     "y": 157.2,
+     "x": -400.8,
+     "y": 153.9,
      "cl": "precision",
      "ro": "lead_in",
      "at": {
@@ -12833,8 +12832,8 @@
      "k": "small",
      "n": "Flow Tail",
      "r": "grace",
-     "x": -406.2,
-     "y": -157.2,
+     "x": -400.8,
+     "y": -153.9,
      "cl": "flow_cluster",
      "ro": "lead_in",
      "at": {
@@ -13315,8 +13314,8 @@
      "k": "notable",
      "n": "Fine Line",
      "r": "grace",
-     "x": -422.5,
-     "y": 211.7,
+     "x": -417.4,
+     "y": 206.2,
      "cl": "precision",
      "ro": "payoff",
      "at": {
@@ -14002,7 +14001,7 @@
      "k": "socket",
      "n": "Inkstone Socket (Flow)",
      "r": "grace",
-     "x": -472.9,
+     "x": -473.0,
      "y": -184.8,
      "tx": "Inkstone socket: Flow, near the Hunt connector.",
      "rad": [
@@ -14229,276 +14228,6 @@
      ],
      "m": [
       "+6 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_might_runed_steel_1",
-     "k": "travel",
-     "n": "Runed Steel Trail I",
-     "r": "conn_might_runed_steel",
-     "x": 166.4,
-     "y": -388.1,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_might_runed_steel_2",
-     "k": "travel",
-     "n": "Runed Steel Trail II",
-     "r": "conn_might_runed_steel",
-     "x": 209.7,
-     "y": -378.0,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_might_runed_steel_3",
-     "k": "travel",
-     "n": "Runed Steel Trail III",
-     "r": "conn_might_runed_steel",
-     "x": 251.8,
-     "y": -385.5,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_might_runed_steel_4",
-     "k": "travel",
-     "n": "Runed Steel Trail IV",
-     "r": "conn_might_runed_steel",
-     "x": 292.7,
-     "y": -410.6,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_might_runed_steel_5",
-     "k": "travel",
-     "n": "Runed Steel Trail V",
-     "r": "conn_might_runed_steel",
-     "x": 332.4,
-     "y": -453.2,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_arcana_runed_steel_1",
-     "k": "travel",
-     "n": "Runed Steel Trail I",
-     "r": "conn_arcana_runed_steel",
-     "x": 388.1,
-     "y": -166.4,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_arcana_runed_steel_2",
-     "k": "travel",
-     "n": "Runed Steel Trail II",
-     "r": "conn_arcana_runed_steel",
-     "x": 378.0,
-     "y": -209.7,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_arcana_runed_steel_3",
-     "k": "travel",
-     "n": "Runed Steel Trail III",
-     "r": "conn_arcana_runed_steel",
-     "x": 385.5,
-     "y": -251.8,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_arcana_runed_steel_4",
-     "k": "travel",
-     "n": "Runed Steel Trail IV",
-     "r": "conn_arcana_runed_steel",
-     "x": 410.6,
-     "y": -292.7,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_arcana_runed_steel_5",
-     "k": "travel",
-     "n": "Runed Steel Trail V",
-     "r": "conn_arcana_runed_steel",
-     "x": 453.2,
-     "y": -332.4,
-     "ro": "connector",
-     "at": {
-      "weight": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "weight",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "might",
-      "arcana"
-     ],
-     "m": [
-      "+2% max HP"
      ]
     },
     {
@@ -14959,6 +14688,420 @@
      ]
     },
     {
+     "id": "conn_might_runed_steel_1",
+     "k": "travel",
+     "n": "Runed Steel Trail I",
+     "r": "conn_might_runed_steel",
+     "x": 186.4,
+     "y": -453.1,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_2",
+     "k": "travel",
+     "n": "Runed Steel Trail II",
+     "r": "conn_might_runed_steel",
+     "x": 211.5,
+     "y": -451.4,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_3",
+     "k": "travel",
+     "n": "Runed Steel Trail III",
+     "r": "conn_might_runed_steel",
+     "x": 236.0,
+     "y": -452.3,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_4",
+     "k": "travel",
+     "n": "Runed Steel Trail IV",
+     "r": "conn_might_runed_steel",
+     "x": 259.9,
+     "y": -455.9,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_5",
+     "k": "travel",
+     "n": "Runed Steel Trail V",
+     "r": "conn_might_runed_steel",
+     "x": 283.3,
+     "y": -462.1,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_6",
+     "k": "travel",
+     "n": "Runed Steel Trail VI",
+     "r": "conn_might_runed_steel",
+     "x": 306.1,
+     "y": -471.0,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_7",
+     "k": "travel",
+     "n": "Runed Steel Trail VII",
+     "r": "conn_might_runed_steel",
+     "x": 328.3,
+     "y": -482.5,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
+     "id": "conn_might_runed_steel_8",
+     "k": "travel",
+     "n": "Runed Steel Trail VIII",
+     "r": "conn_might_runed_steel",
+     "x": 349.9,
+     "y": -496.6,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_1",
+     "k": "travel",
+     "n": "Runed Steel Trail I",
+     "r": "conn_arcana_runed_steel",
+     "x": 454.6,
+     "y": -185.8,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_2",
+     "k": "travel",
+     "n": "Runed Steel Trail II",
+     "r": "conn_arcana_runed_steel",
+     "x": 451.4,
+     "y": -211.5,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_3",
+     "k": "travel",
+     "n": "Runed Steel Trail III",
+     "r": "conn_arcana_runed_steel",
+     "x": 452.3,
+     "y": -236.0,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_4",
+     "k": "travel",
+     "n": "Runed Steel Trail IV",
+     "r": "conn_arcana_runed_steel",
+     "x": 455.9,
+     "y": -259.9,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_5",
+     "k": "travel",
+     "n": "Runed Steel Trail V",
+     "r": "conn_arcana_runed_steel",
+     "x": 462.1,
+     "y": -283.3,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_6",
+     "k": "travel",
+     "n": "Runed Steel Trail VI",
+     "r": "conn_arcana_runed_steel",
+     "x": 471.0,
+     "y": -306.1,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_7",
+     "k": "travel",
+     "n": "Runed Steel Trail VII",
+     "r": "conn_arcana_runed_steel",
+     "x": 482.5,
+     "y": -328.3,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
+     "id": "conn_arcana_runed_steel_8",
+     "k": "travel",
+     "n": "Runed Steel Trail VIII",
+     "r": "conn_arcana_runed_steel",
+     "x": 496.6,
+     "y": -349.9,
+     "ro": "connector",
+     "at": {
+      "weight": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "weight",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "arcana"
+     ]
+    },
+    {
      "id": "slow_ink_zones_m1",
      "k": "small",
      "n": "Pool Dot",
@@ -15166,276 +15309,6 @@
      ],
      "m": [
       "+10% duration (with ailment)"
-     ]
-    },
-    {
-     "id": "conn_arcana_slow_ink_1",
-     "k": "travel",
-     "n": "Slow Ink Trail I",
-     "r": "conn_arcana_slow_ink",
-     "x": 388.1,
-     "y": 166.4,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_arcana_slow_ink_2",
-     "k": "travel",
-     "n": "Slow Ink Trail II",
-     "r": "conn_arcana_slow_ink",
-     "x": 378.0,
-     "y": 209.7,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_arcana_slow_ink_3",
-     "k": "travel",
-     "n": "Slow Ink Trail III",
-     "r": "conn_arcana_slow_ink",
-     "x": 385.5,
-     "y": 251.8,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_arcana_slow_ink_4",
-     "k": "travel",
-     "n": "Slow Ink Trail IV",
-     "r": "conn_arcana_slow_ink",
-     "x": 410.6,
-     "y": 292.7,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_arcana_slow_ink_5",
-     "k": "travel",
-     "n": "Slow Ink Trail V",
-     "r": "conn_arcana_slow_ink",
-     "x": 453.2,
-     "y": 332.4,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_spirit_slow_ink_1",
-     "k": "travel",
-     "n": "Slow Ink Trail I",
-     "r": "conn_spirit_slow_ink",
-     "x": 166.4,
-     "y": 388.1,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_spirit_slow_ink_2",
-     "k": "travel",
-     "n": "Slow Ink Trail II",
-     "r": "conn_spirit_slow_ink",
-     "x": 209.7,
-     "y": 378.0,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_spirit_slow_ink_3",
-     "k": "travel",
-     "n": "Slow Ink Trail III",
-     "r": "conn_spirit_slow_ink",
-     "x": 251.8,
-     "y": 385.5,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_spirit_slow_ink_4",
-     "k": "travel",
-     "n": "Slow Ink Trail IV",
-     "r": "conn_spirit_slow_ink",
-     "x": 292.7,
-     "y": 410.6,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_spirit_slow_ink_5",
-     "k": "travel",
-     "n": "Slow Ink Trail V",
-     "r": "conn_spirit_slow_ink",
-     "x": 332.4,
-     "y": 453.2,
-     "ro": "connector",
-     "at": {
-      "heart": 1,
-      "wit": 1
-     },
-     "ch": {
-      "from": [
-       "heart",
-       "wit"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "arcana",
-      "spirit"
-     ],
-     "m": [
-      "+2% max HP"
      ]
     },
     {
@@ -15906,6 +15779,420 @@
      ]
     },
     {
+     "id": "conn_arcana_slow_ink_1",
+     "k": "travel",
+     "n": "Slow Ink Trail I",
+     "r": "conn_arcana_slow_ink",
+     "x": 453.1,
+     "y": 186.4,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_2",
+     "k": "travel",
+     "n": "Slow Ink Trail II",
+     "r": "conn_arcana_slow_ink",
+     "x": 451.4,
+     "y": 211.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_3",
+     "k": "travel",
+     "n": "Slow Ink Trail III",
+     "r": "conn_arcana_slow_ink",
+     "x": 452.3,
+     "y": 236.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_4",
+     "k": "travel",
+     "n": "Slow Ink Trail IV",
+     "r": "conn_arcana_slow_ink",
+     "x": 455.9,
+     "y": 259.9,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_5",
+     "k": "travel",
+     "n": "Slow Ink Trail V",
+     "r": "conn_arcana_slow_ink",
+     "x": 462.1,
+     "y": 283.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_6",
+     "k": "travel",
+     "n": "Slow Ink Trail VI",
+     "r": "conn_arcana_slow_ink",
+     "x": 471.0,
+     "y": 306.1,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_7",
+     "k": "travel",
+     "n": "Slow Ink Trail VII",
+     "r": "conn_arcana_slow_ink",
+     "x": 482.5,
+     "y": 328.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_arcana_slow_ink_8",
+     "k": "travel",
+     "n": "Slow Ink Trail VIII",
+     "r": "conn_arcana_slow_ink",
+     "x": 496.6,
+     "y": 349.9,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_1",
+     "k": "travel",
+     "n": "Slow Ink Trail I",
+     "r": "conn_spirit_slow_ink",
+     "x": 185.8,
+     "y": 454.6,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_2",
+     "k": "travel",
+     "n": "Slow Ink Trail II",
+     "r": "conn_spirit_slow_ink",
+     "x": 211.5,
+     "y": 451.4,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_3",
+     "k": "travel",
+     "n": "Slow Ink Trail III",
+     "r": "conn_spirit_slow_ink",
+     "x": 236.0,
+     "y": 452.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_4",
+     "k": "travel",
+     "n": "Slow Ink Trail IV",
+     "r": "conn_spirit_slow_ink",
+     "x": 259.9,
+     "y": 455.9,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_5",
+     "k": "travel",
+     "n": "Slow Ink Trail V",
+     "r": "conn_spirit_slow_ink",
+     "x": 283.3,
+     "y": 462.1,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_6",
+     "k": "travel",
+     "n": "Slow Ink Trail VI",
+     "r": "conn_spirit_slow_ink",
+     "x": 306.1,
+     "y": 471.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_7",
+     "k": "travel",
+     "n": "Slow Ink Trail VII",
+     "r": "conn_spirit_slow_ink",
+     "x": 328.3,
+     "y": 482.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_slow_ink_8",
+     "k": "travel",
+     "n": "Slow Ink Trail VIII",
+     "r": "conn_spirit_slow_ink",
+     "x": 349.9,
+     "y": 496.6,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "spirit"
+     ]
+    },
+    {
      "id": "wayfarer_skirmish_m1",
      "k": "small",
      "n": "Skirmish Dot",
@@ -16113,276 +16400,6 @@
      ],
      "m": [
       "+2 crit rate (with projectile)"
-     ]
-    },
-    {
-     "id": "conn_spirit_wayfarer_1",
-     "k": "travel",
-     "n": "Wayfarer Trail I",
-     "r": "conn_spirit_wayfarer",
-     "x": -166.4,
-     "y": 388.1,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_spirit_wayfarer_2",
-     "k": "travel",
-     "n": "Wayfarer Trail II",
-     "r": "conn_spirit_wayfarer",
-     "x": -209.7,
-     "y": 378.0,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_spirit_wayfarer_3",
-     "k": "travel",
-     "n": "Wayfarer Trail III",
-     "r": "conn_spirit_wayfarer",
-     "x": -251.8,
-     "y": 385.5,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_spirit_wayfarer_4",
-     "k": "travel",
-     "n": "Wayfarer Trail IV",
-     "r": "conn_spirit_wayfarer",
-     "x": -292.7,
-     "y": 410.6,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_spirit_wayfarer_5",
-     "k": "travel",
-     "n": "Wayfarer Trail V",
-     "r": "conn_spirit_wayfarer",
-     "x": -332.4,
-     "y": 453.2,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_grace_wayfarer_1",
-     "k": "travel",
-     "n": "Wayfarer Trail I",
-     "r": "conn_grace_wayfarer",
-     "x": -388.1,
-     "y": 166.4,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_grace_wayfarer_2",
-     "k": "travel",
-     "n": "Wayfarer Trail II",
-     "r": "conn_grace_wayfarer",
-     "x": -378.0,
-     "y": 209.7,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_grace_wayfarer_3",
-     "k": "travel",
-     "n": "Wayfarer Trail III",
-     "r": "conn_grace_wayfarer",
-     "x": -385.5,
-     "y": 251.8,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_grace_wayfarer_4",
-     "k": "travel",
-     "n": "Wayfarer Trail IV",
-     "r": "conn_grace_wayfarer",
-     "x": -410.6,
-     "y": 292.7,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_grace_wayfarer_5",
-     "k": "travel",
-     "n": "Wayfarer Trail V",
-     "r": "conn_grace_wayfarer",
-     "x": -453.2,
-     "y": 332.4,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "heart": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "heart"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "spirit",
-      "grace"
-     ],
-     "m": [
-      "+2% max HP"
      ]
     },
     {
@@ -16852,6 +16869,420 @@
      ]
     },
     {
+     "id": "conn_spirit_wayfarer_1",
+     "k": "travel",
+     "n": "Wayfarer Trail I",
+     "r": "conn_spirit_wayfarer",
+     "x": -186.4,
+     "y": 453.0,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_2",
+     "k": "travel",
+     "n": "Wayfarer Trail II",
+     "r": "conn_spirit_wayfarer",
+     "x": -211.5,
+     "y": 451.4,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_3",
+     "k": "travel",
+     "n": "Wayfarer Trail III",
+     "r": "conn_spirit_wayfarer",
+     "x": -236.0,
+     "y": 452.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_4",
+     "k": "travel",
+     "n": "Wayfarer Trail IV",
+     "r": "conn_spirit_wayfarer",
+     "x": -259.9,
+     "y": 455.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_5",
+     "k": "travel",
+     "n": "Wayfarer Trail V",
+     "r": "conn_spirit_wayfarer",
+     "x": -283.3,
+     "y": 462.1,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_6",
+     "k": "travel",
+     "n": "Wayfarer Trail VI",
+     "r": "conn_spirit_wayfarer",
+     "x": -306.1,
+     "y": 471.0,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_7",
+     "k": "travel",
+     "n": "Wayfarer Trail VII",
+     "r": "conn_spirit_wayfarer",
+     "x": -328.3,
+     "y": 482.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_spirit_wayfarer_8",
+     "k": "travel",
+     "n": "Wayfarer Trail VIII",
+     "r": "conn_spirit_wayfarer",
+     "x": -349.9,
+     "y": 496.6,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_1",
+     "k": "travel",
+     "n": "Wayfarer Trail I",
+     "r": "conn_grace_wayfarer",
+     "x": -454.6,
+     "y": 185.8,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_2",
+     "k": "travel",
+     "n": "Wayfarer Trail II",
+     "r": "conn_grace_wayfarer",
+     "x": -451.4,
+     "y": 211.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_3",
+     "k": "travel",
+     "n": "Wayfarer Trail III",
+     "r": "conn_grace_wayfarer",
+     "x": -452.3,
+     "y": 236.0,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_4",
+     "k": "travel",
+     "n": "Wayfarer Trail IV",
+     "r": "conn_grace_wayfarer",
+     "x": -455.9,
+     "y": 259.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_5",
+     "k": "travel",
+     "n": "Wayfarer Trail V",
+     "r": "conn_grace_wayfarer",
+     "x": -462.1,
+     "y": 283.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_6",
+     "k": "travel",
+     "n": "Wayfarer Trail VI",
+     "r": "conn_grace_wayfarer",
+     "x": -471.0,
+     "y": 306.1,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_7",
+     "k": "travel",
+     "n": "Wayfarer Trail VII",
+     "r": "conn_grace_wayfarer",
+     "x": -482.5,
+     "y": 328.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_wayfarer_8",
+     "k": "travel",
+     "n": "Wayfarer Trail VIII",
+     "r": "conn_grace_wayfarer",
+     "x": -496.6,
+     "y": 349.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "heart": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "heart"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "spirit",
+      "grace"
+     ]
+    },
+    {
      "id": "hunt_momentum_cluster_m1",
      "k": "small",
      "n": "Momentum Dot",
@@ -17059,276 +17490,6 @@
      ],
      "m": [
       "+14 damage bonus (with single)"
-     ]
-    },
-    {
-     "id": "conn_grace_hunt_1",
-     "k": "travel",
-     "n": "Hunt Trail I",
-     "r": "conn_grace_hunt",
-     "x": -388.1,
-     "y": -166.4,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_grace_hunt_2",
-     "k": "travel",
-     "n": "Hunt Trail II",
-     "r": "conn_grace_hunt",
-     "x": -378.0,
-     "y": -209.7,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_grace_hunt_3",
-     "k": "travel",
-     "n": "Hunt Trail III",
-     "r": "conn_grace_hunt",
-     "x": -385.5,
-     "y": -251.8,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_grace_hunt_4",
-     "k": "travel",
-     "n": "Hunt Trail IV",
-     "r": "conn_grace_hunt",
-     "x": -410.6,
-     "y": -292.7,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_grace_hunt_5",
-     "k": "travel",
-     "n": "Hunt Trail V",
-     "r": "conn_grace_hunt",
-     "x": -453.2,
-     "y": -332.4,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_might_hunt_1",
-     "k": "travel",
-     "n": "Hunt Trail I",
-     "r": "conn_might_hunt",
-     "x": -166.4,
-     "y": -388.1,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_might_hunt_2",
-     "k": "travel",
-     "n": "Hunt Trail II",
-     "r": "conn_might_hunt",
-     "x": -209.7,
-     "y": -378.0,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_might_hunt_3",
-     "k": "travel",
-     "n": "Hunt Trail III",
-     "r": "conn_might_hunt",
-     "x": -251.8,
-     "y": -385.5,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
-     ]
-    },
-    {
-     "id": "conn_might_hunt_4",
-     "k": "travel",
-     "n": "Hunt Trail IV",
-     "r": "conn_might_hunt",
-     "x": -292.7,
-     "y": -410.6,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+5 chosen element bonus"
-     ]
-    },
-    {
-     "id": "conn_might_hunt_5",
-     "k": "travel",
-     "n": "Hunt Trail V",
-     "r": "conn_might_hunt",
-     "x": -332.4,
-     "y": -453.2,
-     "ro": "connector",
-     "at": {
-      "flick": 1,
-      "weight": 1
-     },
-     "ch": {
-      "from": [
-       "flick",
-       "weight"
-      ],
-      "value": 2
-     },
-     "axs": [
-      "grace",
-      "might"
-     ],
-     "m": [
-      "+2% max HP"
      ]
     },
     {
@@ -17800,12 +17961,426 @@
      ]
     },
     {
+     "id": "conn_grace_hunt_1",
+     "k": "travel",
+     "n": "Hunt Trail I",
+     "r": "conn_grace_hunt",
+     "x": -453.0,
+     "y": -186.4,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_2",
+     "k": "travel",
+     "n": "Hunt Trail II",
+     "r": "conn_grace_hunt",
+     "x": -451.4,
+     "y": -211.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_3",
+     "k": "travel",
+     "n": "Hunt Trail III",
+     "r": "conn_grace_hunt",
+     "x": -452.3,
+     "y": -236.0,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_4",
+     "k": "travel",
+     "n": "Hunt Trail IV",
+     "r": "conn_grace_hunt",
+     "x": -455.9,
+     "y": -259.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_5",
+     "k": "travel",
+     "n": "Hunt Trail V",
+     "r": "conn_grace_hunt",
+     "x": -462.1,
+     "y": -283.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_6",
+     "k": "travel",
+     "n": "Hunt Trail VI",
+     "r": "conn_grace_hunt",
+     "x": -471.0,
+     "y": -306.1,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_7",
+     "k": "travel",
+     "n": "Hunt Trail VII",
+     "r": "conn_grace_hunt",
+     "x": -482.5,
+     "y": -328.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
+     "id": "conn_grace_hunt_8",
+     "k": "travel",
+     "n": "Hunt Trail VIII",
+     "r": "conn_grace_hunt",
+     "x": -496.6,
+     "y": -349.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_1",
+     "k": "travel",
+     "n": "Hunt Trail I",
+     "r": "conn_might_hunt",
+     "x": -186.4,
+     "y": -453.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_2",
+     "k": "travel",
+     "n": "Hunt Trail II",
+     "r": "conn_might_hunt",
+     "x": -211.5,
+     "y": -451.4,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_3",
+     "k": "travel",
+     "n": "Hunt Trail III",
+     "r": "conn_might_hunt",
+     "x": -236.0,
+     "y": -452.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_4",
+     "k": "travel",
+     "n": "Hunt Trail IV",
+     "r": "conn_might_hunt",
+     "x": -259.9,
+     "y": -455.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_5",
+     "k": "travel",
+     "n": "Hunt Trail V",
+     "r": "conn_might_hunt",
+     "x": -283.3,
+     "y": -462.1,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_6",
+     "k": "travel",
+     "n": "Hunt Trail VI",
+     "r": "conn_might_hunt",
+     "x": -306.1,
+     "y": -471.0,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_7",
+     "k": "travel",
+     "n": "Hunt Trail VII",
+     "r": "conn_might_hunt",
+     "x": -328.3,
+     "y": -482.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
+     "id": "conn_might_hunt_8",
+     "k": "travel",
+     "n": "Hunt Trail VIII",
+     "r": "conn_might_hunt",
+     "x": -349.9,
+     "y": -496.6,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "grace",
+      "might"
+     ]
+    },
+    {
      "id": "bastion_might_s1",
      "k": "small",
      "n": "Iron Step I",
      "r": "bastion",
-     "x": 41.7,
-     "y": -318.8,
+     "x": 127.9,
+     "y": -270.2,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -17824,8 +18399,8 @@
      "k": "small",
      "n": "Bastion Sword & shield Grip",
      "r": "bastion",
-     "x": 66.7,
-     "y": -289.9,
+     "x": 119.4,
+     "y": -254.3,
      "ro": "grip",
      "at": {
       "heart": 2,
@@ -17847,8 +18422,8 @@
      "k": "small",
      "n": "Kept Vow I",
      "r": "bastion",
-     "x": 75.0,
-     "y": -261.4,
+     "x": 105.5,
+     "y": -242.9,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -17867,8 +18442,8 @@
      "k": "small",
      "n": "Bastion Spear Grip",
      "r": "bastion",
-     "x": 66.7,
-     "y": -233.2,
+     "x": 80.2,
+     "y": -225.0,
      "ro": "grip",
      "at": {
       "heart": 2,
@@ -17890,8 +18465,8 @@
      "k": "small",
      "n": "Iron Step II",
      "r": "bastion",
-     "x": 41.7,
-     "y": -205.4,
+     "x": 45.1,
+     "y": -203.4,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -17931,8 +18506,8 @@
      "k": "small",
      "n": "Vigil Dot",
      "r": "bastion",
-     "x": 156.7,
-     "y": -266.7,
+     "x": 199.8,
+     "y": -218.2,
      "cl": "iron_vigil_cluster",
      "ro": "lead_in",
      "at": {
@@ -17952,8 +18527,8 @@
      "k": "small",
      "n": "Vigil Line",
      "r": "bastion",
-     "x": 180.3,
-     "y": -286.1,
+     "x": 226.8,
+     "y": -232.4,
      "cl": "iron_vigil_cluster",
      "ro": "lead_in",
      "at": {
@@ -17973,8 +18548,8 @@
      "k": "small",
      "n": "Vigil Wash",
      "r": "bastion",
-     "x": 206.1,
-     "y": -269.7,
+     "x": 248.7,
+     "y": -211.1,
      "cl": "iron_vigil_cluster",
      "ro": "lead_in",
      "at": {
@@ -17994,8 +18569,8 @@
      "k": "small",
      "n": "Vigil Hook",
      "r": "bastion",
-     "x": 198.5,
-     "y": -240.1,
+     "x": 234.8,
+     "y": -185.2,
      "cl": "iron_vigil_cluster",
      "ro": "lead_in",
      "at": {
@@ -18015,8 +18590,8 @@
      "k": "small",
      "n": "Vigil Tail",
      "r": "bastion",
-     "x": 167.9,
-     "y": -238.3,
+     "x": 204.9,
+     "y": -188.1,
      "cl": "iron_vigil_cluster",
      "ro": "lead_in",
      "at": {
@@ -18036,8 +18611,8 @@
      "k": "notable",
      "n": "Iron Vigil",
      "r": "bastion",
-     "x": 131.6,
-     "y": -289.2,
+     "x": 178.8,
+     "y": -244.6,
      "cl": "iron_vigil_cluster",
      "ro": "amplifier",
      "at": {
@@ -18058,8 +18633,8 @@
      "k": "notable",
      "n": "Penitent Blow",
      "r": "bastion",
-     "x": 178.4,
-     "y": -316.0,
+     "x": 231.1,
+     "y": -262.1,
      "cl": "iron_vigil_cluster",
      "ro": "bridge",
      "at": {
@@ -18086,8 +18661,8 @@
      "k": "notable",
      "n": "Anchor Stance",
      "r": "bastion",
-     "x": 217.6,
-     "y": -217.0,
+     "x": 239.8,
+     "y": -162.7,
      "cl": "iron_vigil_cluster",
      "ro": "bridge",
      "at": {
@@ -18114,8 +18689,8 @@
      "k": "keystone",
      "n": "Heart of the Wall",
      "r": "bastion",
-     "x": 237.7,
-     "y": -282.1,
+     "x": 279.9,
+     "y": -221.7,
      "tx": "Heals and shields scale from max HP; Weight counts as Heart for requirements; your hits heal the most-hurt ally for 1% of your max HP (once per second).",
      "c": [
       "hit"
@@ -18138,8 +18713,8 @@
      "k": "socket",
      "n": "Inkstone Socket (Bastion)",
      "r": "bastion",
-     "x": 152.8,
-     "y": -214.7,
+     "x": 185.3,
+     "y": -168.1,
      "tx": "Inkstone socket: centre-facing half.",
      "rad": [
       "anchor_stance",
@@ -18161,8 +18736,8 @@
      "k": "small",
      "n": "Kept Vow II",
      "r": "bastion",
-     "x": -41.7,
-     "y": 318.8,
+     "x": -127.9,
+     "y": 270.2,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -18181,8 +18756,8 @@
      "k": "small",
      "n": "Bastion Hammer Grip",
      "r": "bastion",
-     "x": -66.7,
-     "y": 289.9,
+     "x": -119.4,
+     "y": 254.3,
      "ro": "grip",
      "at": {
       "heart": 2,
@@ -18204,8 +18779,8 @@
      "k": "small",
      "n": "Iron Step III",
      "r": "bastion",
-     "x": -75.0,
-     "y": 261.4,
+     "x": -105.5,
+     "y": 242.9,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -18224,8 +18799,8 @@
      "k": "small",
      "n": "Bastion Tome / orb Grip",
      "r": "bastion",
-     "x": -66.7,
-     "y": 233.2,
+     "x": -80.2,
+     "y": 225.0,
      "ro": "grip",
      "at": {
       "heart": 2,
@@ -18247,8 +18822,8 @@
      "k": "small",
      "n": "Kept Vow III",
      "r": "bastion",
-     "x": -41.7,
-     "y": 205.4,
+     "x": -45.1,
+     "y": 203.4,
      "ro": "dual",
      "at": {
       "heart": 2,
@@ -18288,8 +18863,8 @@
      "k": "small",
      "n": "Aegis Dot",
      "r": "bastion",
-     "x": -156.7,
-     "y": 266.7,
+     "x": -199.8,
+     "y": 218.2,
      "cl": "holy_shield",
      "ro": "lead_in",
      "at": {
@@ -18309,8 +18884,8 @@
      "k": "small",
      "n": "Aegis Line",
      "r": "bastion",
-     "x": -180.3,
-     "y": 286.1,
+     "x": -226.8,
+     "y": 232.4,
      "cl": "holy_shield",
      "ro": "lead_in",
      "at": {
@@ -18330,8 +18905,8 @@
      "k": "small",
      "n": "Aegis Wash",
      "r": "bastion",
-     "x": -206.1,
-     "y": 269.7,
+     "x": -248.7,
+     "y": 211.1,
      "cl": "holy_shield",
      "ro": "lead_in",
      "at": {
@@ -18351,8 +18926,8 @@
      "k": "small",
      "n": "Aegis Hook",
      "r": "bastion",
-     "x": -198.5,
-     "y": 240.1,
+     "x": -234.8,
+     "y": 185.2,
      "cl": "holy_shield",
      "ro": "lead_in",
      "at": {
@@ -18372,8 +18947,8 @@
      "k": "small",
      "n": "Aegis Tail",
      "r": "bastion",
-     "x": -167.9,
-     "y": 238.3,
+     "x": -204.9,
+     "y": 188.1,
      "cl": "holy_shield",
      "ro": "lead_in",
      "at": {
@@ -18393,8 +18968,8 @@
      "k": "confluence",
      "n": "Wall of Mercy",
      "r": "bastion",
-     "x": -132.1,
-     "y": 291.1,
+     "x": -179.6,
+     "y": 246.5,
      "cl": "holy_shield",
      "ro": "bridge",
      "at": {
@@ -18425,8 +19000,8 @@
      "k": "notable",
      "n": "Warden's Grove",
      "r": "bastion",
-     "x": -178.4,
-     "y": 316.0,
+     "x": -231.1,
+     "y": 262.1,
      "cl": "holy_shield",
      "ro": "bridge",
      "at": {
@@ -18453,8 +19028,8 @@
      "k": "notable",
      "n": "Stone Psalm",
      "r": "bastion",
-     "x": -217.6,
-     "y": 217.0,
+     "x": -239.8,
+     "y": 162.7,
      "cl": "holy_shield",
      "ro": "bridge",
      "at": {
@@ -18481,8 +19056,8 @@
      "k": "small",
      "n": "Split Light I",
      "r": "prism",
-     "x": 318.8,
-     "y": 41.7,
+     "x": 270.2,
+     "y": 127.9,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18501,8 +19076,8 @@
      "k": "small",
      "n": "Prism Longbow Grip",
      "r": "prism",
-     "x": 289.9,
-     "y": 66.7,
+     "x": 254.3,
+     "y": 119.4,
      "ro": "grip",
      "at": {
       "flick": 2,
@@ -18524,8 +19099,8 @@
      "k": "small",
      "n": "Bent Ray I",
      "r": "prism",
-     "x": 261.4,
-     "y": 75.0,
+     "x": 242.9,
+     "y": 105.5,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18544,8 +19119,8 @@
      "k": "small",
      "n": "Prism Staff Grip",
      "r": "prism",
-     "x": 233.2,
-     "y": 66.7,
+     "x": 225.0,
+     "y": 80.2,
      "ro": "grip",
      "at": {
       "flick": 2,
@@ -18567,8 +19142,8 @@
      "k": "small",
      "n": "Split Light II",
      "r": "prism",
-     "x": 205.4,
-     "y": 41.7,
+     "x": 203.4,
+     "y": 45.1,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18608,8 +19183,8 @@
      "k": "small",
      "n": "Snare Dot",
      "r": "prism",
-     "x": 266.7,
-     "y": 156.7,
+     "x": 218.2,
+     "y": 199.8,
      "cl": "snarecraft_cluster",
      "ro": "lead_in",
      "at": {
@@ -18629,8 +19204,8 @@
      "k": "small",
      "n": "Snare Line",
      "r": "prism",
-     "x": 286.1,
-     "y": 180.3,
+     "x": 232.4,
+     "y": 226.8,
      "cl": "snarecraft_cluster",
      "ro": "lead_in",
      "at": {
@@ -18650,8 +19225,8 @@
      "k": "small",
      "n": "Snare Wash",
      "r": "prism",
-     "x": 269.7,
-     "y": 206.1,
+     "x": 211.1,
+     "y": 248.7,
      "cl": "snarecraft_cluster",
      "ro": "lead_in",
      "at": {
@@ -18671,8 +19246,8 @@
      "k": "small",
      "n": "Snare Hook",
      "r": "prism",
-     "x": 240.1,
-     "y": 198.5,
+     "x": 185.2,
+     "y": 234.8,
      "cl": "snarecraft_cluster",
      "ro": "lead_in",
      "at": {
@@ -18692,8 +19267,8 @@
      "k": "small",
      "n": "Snare Tail",
      "r": "prism",
-     "x": 238.3,
-     "y": 167.9,
+     "x": 188.1,
+     "y": 204.9,
      "cl": "snarecraft_cluster",
      "ro": "lead_in",
      "at": {
@@ -18713,8 +19288,8 @@
      "k": "notable",
      "n": "Glyph Shot",
      "r": "prism",
-     "x": 289.2,
-     "y": 131.6,
+     "x": 244.6,
+     "y": 178.8,
      "cl": "snarecraft_cluster",
      "ro": "bridge",
      "at": {
@@ -18741,8 +19316,8 @@
      "k": "notable",
      "n": "Snarecraft",
      "r": "prism",
-     "x": 316.0,
-     "y": 178.4,
+     "x": 262.1,
+     "y": 231.1,
      "cl": "snarecraft_cluster",
      "ro": "bridge",
      "at": {
@@ -18770,8 +19345,8 @@
      "k": "notable",
      "n": "Cold Sight",
      "r": "prism",
-     "x": 217.0,
-     "y": 217.6,
+     "x": 162.7,
+     "y": 239.8,
      "cl": "snarecraft_cluster",
      "ro": "bridge",
      "at": {
@@ -18798,8 +19373,8 @@
      "k": "keystone",
      "n": "Hoarfrost Ground",
      "r": "prism",
-     "x": 282.1,
-     "y": 237.7,
+     "x": 221.7,
+     "y": 279.9,
      "tx": "Zones and traps chill; a frozen enemy that dies or has its freeze consumed shatters for 10% of its max HP in r2, freezing the chilled enemies it hits.",
      "c": [
       "kill",
@@ -18824,8 +19399,8 @@
      "k": "small",
      "n": "Bent Ray II",
      "r": "prism",
-     "x": -318.8,
-     "y": -41.7,
+     "x": -270.2,
+     "y": -127.9,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18844,8 +19419,8 @@
      "k": "small",
      "n": "Prism Dagger Grip",
      "r": "prism",
-     "x": -289.9,
-     "y": -66.7,
+     "x": -254.3,
+     "y": -119.4,
      "ro": "grip",
      "at": {
       "flick": 2,
@@ -18867,8 +19442,8 @@
      "k": "small",
      "n": "Split Light III",
      "r": "prism",
-     "x": -261.4,
-     "y": -75.0,
+     "x": -242.9,
+     "y": -105.5,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18887,8 +19462,8 @@
      "k": "small",
      "n": "Prism Tome / orb Grip",
      "r": "prism",
-     "x": -233.2,
-     "y": -66.7,
+     "x": -225.0,
+     "y": -80.2,
      "ro": "grip",
      "at": {
       "flick": 2,
@@ -18910,8 +19485,8 @@
      "k": "small",
      "n": "Bent Ray III",
      "r": "prism",
-     "x": -205.4,
-     "y": -41.7,
+     "x": -203.4,
+     "y": -45.1,
      "ro": "dual",
      "at": {
       "flick": 2,
@@ -18951,8 +19526,8 @@
      "k": "small",
      "n": "Arrow Dot",
      "r": "prism",
-     "x": -266.7,
-     "y": -156.7,
+     "x": -218.2,
+     "y": -199.8,
      "cl": "elemental_arrows_cluster",
      "ro": "lead_in",
      "at": {
@@ -18972,8 +19547,8 @@
      "k": "small",
      "n": "Arrow Line",
      "r": "prism",
-     "x": -286.1,
-     "y": -180.3,
+     "x": -232.4,
+     "y": -226.8,
      "cl": "elemental_arrows_cluster",
      "ro": "lead_in",
      "at": {
@@ -18993,8 +19568,8 @@
      "k": "small",
      "n": "Arrow Wash",
      "r": "prism",
-     "x": -269.7,
-     "y": -206.1,
+     "x": -211.1,
+     "y": -248.7,
      "cl": "elemental_arrows_cluster",
      "ro": "lead_in",
      "at": {
@@ -19014,8 +19589,8 @@
      "k": "small",
      "n": "Arrow Hook",
      "r": "prism",
-     "x": -240.1,
-     "y": -198.5,
+     "x": -188.8,
+     "y": -232.1,
      "cl": "elemental_arrows_cluster",
      "ro": "lead_in",
      "at": {
@@ -19035,8 +19610,8 @@
      "k": "small",
      "n": "Arrow Tail",
      "r": "prism",
-     "x": -238.3,
-     "y": -167.9,
+     "x": -188.1,
+     "y": -204.9,
      "cl": "elemental_arrows_cluster",
      "ro": "lead_in",
      "at": {
@@ -19056,8 +19631,8 @@
      "k": "confluence",
      "n": "Painted Arrow",
      "r": "prism",
-     "x": -291.1,
-     "y": -132.1,
+     "x": -246.5,
+     "y": -179.6,
      "cl": "elemental_arrows_cluster",
      "ro": "bridge",
      "at": {
@@ -19088,8 +19663,8 @@
      "k": "notable",
      "n": "Elemental Arrows",
      "r": "prism",
-     "x": -316.0,
-     "y": -178.4,
+     "x": -262.1,
+     "y": -231.1,
      "cl": "elemental_arrows_cluster",
      "ro": "bridge",
      "at": {
@@ -19116,8 +19691,8 @@
      "k": "notable",
      "n": "Prismatic Eye",
      "r": "prism",
-     "x": -217.0,
-     "y": -217.6,
+     "x": -168.1,
+     "y": -242.1,
      "cl": "elemental_arrows_cluster",
      "ro": "convert",
      "at": {
@@ -19144,8 +19719,8 @@
      "k": "socket",
      "n": "Inkstone Socket (Prism)",
      "r": "prism",
-     "x": -214.7,
-     "y": -152.8,
+     "x": -168.1,
+     "y": -185.3,
      "tx": "Inkstone socket: centre-facing half.",
      "rad": [
       "prism_elemental_arrows_cluster_m1",
@@ -19156,6 +19731,1410 @@
       "prism_grace_s2",
       "prismatic_eye"
      ],
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_1",
+     "k": "travel",
+     "n": "Bastion Trail I",
+     "r": "conn_might_bastion",
+     "x": -186.8,
+     "y": -438.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_2",
+     "k": "travel",
+     "n": "Bastion Trail II",
+     "r": "conn_might_bastion",
+     "x": -205.8,
+     "y": -418.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_3",
+     "k": "travel",
+     "n": "Bastion Trail III",
+     "r": "conn_might_bastion",
+     "x": -220.6,
+     "y": -398.6,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_4",
+     "k": "travel",
+     "n": "Bastion Trail IV",
+     "r": "conn_might_bastion",
+     "x": -230.3,
+     "y": -379.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_5",
+     "k": "travel",
+     "n": "Bastion Trail V",
+     "r": "conn_might_bastion",
+     "x": -234.9,
+     "y": -360.2,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_6",
+     "k": "travel",
+     "n": "Bastion Trail VI",
+     "r": "conn_might_bastion",
+     "x": -234.4,
+     "y": -341.2,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_7",
+     "k": "travel",
+     "n": "Bastion Trail VII",
+     "r": "conn_might_bastion",
+     "x": -228.8,
+     "y": -322.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_8",
+     "k": "travel",
+     "n": "Bastion Trail VIII",
+     "r": "conn_might_bastion",
+     "x": -218.1,
+     "y": -303.8,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_9",
+     "k": "travel",
+     "n": "Bastion Trail IX",
+     "r": "conn_might_bastion",
+     "x": -202.2,
+     "y": -285.4,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_10",
+     "k": "travel",
+     "n": "Bastion Trail X",
+     "r": "conn_might_bastion",
+     "x": -181.3,
+     "y": -267.1,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_11",
+     "k": "travel",
+     "n": "Bastion Trail XI",
+     "r": "conn_might_bastion",
+     "x": -145.6,
+     "y": -247.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_12",
+     "k": "travel",
+     "n": "Bastion Trail XII",
+     "r": "conn_might_bastion",
+     "x": -124.1,
+     "y": -230.9,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_13",
+     "k": "travel",
+     "n": "Bastion Trail XIII",
+     "r": "conn_might_bastion",
+     "x": -87.8,
+     "y": -213.1,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_might_bastion_14",
+     "k": "travel",
+     "n": "Bastion Trail XIV",
+     "r": "conn_might_bastion",
+     "x": -46.5,
+     "y": -195.5,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_1",
+     "k": "travel",
+     "n": "Bastion Trail I",
+     "r": "conn_spirit_bastion",
+     "x": 192.3,
+     "y": 441.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_2",
+     "k": "travel",
+     "n": "Bastion Trail II",
+     "r": "conn_spirit_bastion",
+     "x": 221.9,
+     "y": 432.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_3",
+     "k": "travel",
+     "n": "Bastion Trail III",
+     "r": "conn_spirit_bastion",
+     "x": 235.3,
+     "y": 410.9,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_4",
+     "k": "travel",
+     "n": "Bastion Trail IV",
+     "r": "conn_spirit_bastion",
+     "x": 248.3,
+     "y": 394.4,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_5",
+     "k": "travel",
+     "n": "Bastion Trail V",
+     "r": "conn_spirit_bastion",
+     "x": 255.3,
+     "y": 377.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_6",
+     "k": "travel",
+     "n": "Bastion Trail VI",
+     "r": "conn_spirit_bastion",
+     "x": 256.4,
+     "y": 359.8,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_7",
+     "k": "travel",
+     "n": "Bastion Trail VII",
+     "r": "conn_spirit_bastion",
+     "x": 251.7,
+     "y": 341.7,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_8",
+     "k": "travel",
+     "n": "Bastion Trail VIII",
+     "r": "conn_spirit_bastion",
+     "x": 240.9,
+     "y": 323.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_9",
+     "k": "travel",
+     "n": "Bastion Trail IX",
+     "r": "conn_spirit_bastion",
+     "x": 224.6,
+     "y": 304.6,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_10",
+     "k": "travel",
+     "n": "Bastion Trail X",
+     "r": "conn_spirit_bastion",
+     "x": 197.1,
+     "y": 285.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_11",
+     "k": "travel",
+     "n": "Bastion Trail XI",
+     "r": "conn_spirit_bastion",
+     "x": 173.2,
+     "y": 264.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_12",
+     "k": "travel",
+     "n": "Bastion Trail XII",
+     "r": "conn_spirit_bastion",
+     "x": 137.8,
+     "y": 243.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_13",
+     "k": "travel",
+     "n": "Bastion Trail XIII",
+     "r": "conn_spirit_bastion",
+     "x": 98.5,
+     "y": 222.0,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_spirit_bastion_14",
+     "k": "travel",
+     "n": "Bastion Trail XIV",
+     "r": "conn_spirit_bastion",
+     "x": 52.2,
+     "y": 200.3,
+     "ro": "connector",
+     "at": {
+      "heart": 1,
+      "weight": 1
+     },
+     "ch": {
+      "from": [
+       "heart",
+       "weight"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "might",
+      "spirit"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_1",
+     "k": "travel",
+     "n": "Prism Trail I",
+     "r": "conn_arcana_prism",
+     "x": 441.0,
+     "y": -192.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_2",
+     "k": "travel",
+     "n": "Prism Trail II",
+     "r": "conn_arcana_prism",
+     "x": 432.0,
+     "y": -221.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_3",
+     "k": "travel",
+     "n": "Prism Trail III",
+     "r": "conn_arcana_prism",
+     "x": 410.9,
+     "y": -235.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_4",
+     "k": "travel",
+     "n": "Prism Trail IV",
+     "r": "conn_arcana_prism",
+     "x": 394.4,
+     "y": -248.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_5",
+     "k": "travel",
+     "n": "Prism Trail V",
+     "r": "conn_arcana_prism",
+     "x": 377.3,
+     "y": -255.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_6",
+     "k": "travel",
+     "n": "Prism Trail VI",
+     "r": "conn_arcana_prism",
+     "x": 359.8,
+     "y": -256.4,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_7",
+     "k": "travel",
+     "n": "Prism Trail VII",
+     "r": "conn_arcana_prism",
+     "x": 341.7,
+     "y": -251.7,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_8",
+     "k": "travel",
+     "n": "Prism Trail VIII",
+     "r": "conn_arcana_prism",
+     "x": 323.0,
+     "y": -240.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_9",
+     "k": "travel",
+     "n": "Prism Trail IX",
+     "r": "conn_arcana_prism",
+     "x": 304.6,
+     "y": -224.6,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_10",
+     "k": "travel",
+     "n": "Prism Trail X",
+     "r": "conn_arcana_prism",
+     "x": 285.0,
+     "y": -197.1,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_11",
+     "k": "travel",
+     "n": "Prism Trail XI",
+     "r": "conn_arcana_prism",
+     "x": 264.0,
+     "y": -173.2,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_12",
+     "k": "travel",
+     "n": "Prism Trail XII",
+     "r": "conn_arcana_prism",
+     "x": 243.0,
+     "y": -137.8,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_13",
+     "k": "travel",
+     "n": "Prism Trail XIII",
+     "r": "conn_arcana_prism",
+     "x": 222.0,
+     "y": -98.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_arcana_prism_14",
+     "k": "travel",
+     "n": "Prism Trail XIV",
+     "r": "conn_arcana_prism",
+     "x": 200.3,
+     "y": -52.2,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_1",
+     "k": "travel",
+     "n": "Prism Trail I",
+     "r": "conn_grace_prism",
+     "x": -441.0,
+     "y": 192.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_2",
+     "k": "travel",
+     "n": "Prism Trail II",
+     "r": "conn_grace_prism",
+     "x": -432.0,
+     "y": 221.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_3",
+     "k": "travel",
+     "n": "Prism Trail III",
+     "r": "conn_grace_prism",
+     "x": -410.9,
+     "y": 235.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_4",
+     "k": "travel",
+     "n": "Prism Trail IV",
+     "r": "conn_grace_prism",
+     "x": -394.4,
+     "y": 248.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+5 chosen element bonus"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_5",
+     "k": "travel",
+     "n": "Prism Trail V",
+     "r": "conn_grace_prism",
+     "x": -377.3,
+     "y": 255.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ],
+     "m": [
+      "+2% max HP"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_6",
+     "k": "travel",
+     "n": "Prism Trail VI",
+     "r": "conn_grace_prism",
+     "x": -359.8,
+     "y": 256.4,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_7",
+     "k": "travel",
+     "n": "Prism Trail VII",
+     "r": "conn_grace_prism",
+     "x": -341.7,
+     "y": 251.7,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_8",
+     "k": "travel",
+     "n": "Prism Trail VIII",
+     "r": "conn_grace_prism",
+     "x": -323.0,
+     "y": 240.9,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_9",
+     "k": "travel",
+     "n": "Prism Trail IX",
+     "r": "conn_grace_prism",
+     "x": -303.9,
+     "y": 224.3,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_10",
+     "k": "travel",
+     "n": "Prism Trail X",
+     "r": "conn_grace_prism",
+     "x": -284.2,
+     "y": 201.7,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_11",
+     "k": "travel",
+     "n": "Prism Trail XI",
+     "r": "conn_grace_prism",
+     "x": -264.0,
+     "y": 173.2,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_12",
+     "k": "travel",
+     "n": "Prism Trail XII",
+     "r": "conn_grace_prism",
+     "x": -243.0,
+     "y": 137.8,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_13",
+     "k": "travel",
+     "n": "Prism Trail XIII",
+     "r": "conn_grace_prism",
+     "x": -222.0,
+     "y": 98.5,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
+     "axs": [
+      "arcana",
+      "grace"
+     ]
+    },
+    {
+     "id": "conn_grace_prism_14",
+     "k": "travel",
+     "n": "Prism Trail XIV",
+     "r": "conn_grace_prism",
+     "x": -200.3,
+     "y": 52.2,
+     "ro": "connector",
+     "at": {
+      "flick": 1,
+      "wit": 1
+     },
+     "ch": {
+      "from": [
+       "flick",
+       "wit"
+      ],
+      "value": 2
+     },
      "axs": [
       "arcana",
       "grace"
@@ -21166,54 +23145,6 @@
      "runed_steel_elemental_weapon_m1"
     ],
     [
-     "might_quake_m1",
-     "conn_might_runed_steel_1"
-    ],
-    [
-     "conn_might_runed_steel_1",
-     "conn_might_runed_steel_2"
-    ],
-    [
-     "conn_might_runed_steel_2",
-     "conn_might_runed_steel_3"
-    ],
-    [
-     "conn_might_runed_steel_3",
-     "conn_might_runed_steel_4"
-    ],
-    [
-     "conn_might_runed_steel_4",
-     "conn_might_runed_steel_5"
-    ],
-    [
-     "conn_might_runed_steel_5",
-     "runed_steel_spellstrike_cluster_m1"
-    ],
-    [
-     "arcana_rune_lore_m1",
-     "conn_arcana_runed_steel_1"
-    ],
-    [
-     "conn_arcana_runed_steel_1",
-     "conn_arcana_runed_steel_2"
-    ],
-    [
-     "conn_arcana_runed_steel_2",
-     "conn_arcana_runed_steel_3"
-    ],
-    [
-     "conn_arcana_runed_steel_3",
-     "conn_arcana_runed_steel_4"
-    ],
-    [
-     "conn_arcana_runed_steel_4",
-     "conn_arcana_runed_steel_5"
-    ],
-    [
-     "conn_arcana_runed_steel_5",
-     "runed_steel_elemental_weapon_m1"
-    ],
-    [
      "runed_steel_spellstrike_cluster_m1",
      "spellstrike"
     ],
@@ -21302,6 +23233,78 @@
      "restless_hand"
     ],
     [
+     "might_quake_m3",
+     "conn_might_runed_steel_1"
+    ],
+    [
+     "conn_might_runed_steel_1",
+     "conn_might_runed_steel_2"
+    ],
+    [
+     "conn_might_runed_steel_2",
+     "conn_might_runed_steel_3"
+    ],
+    [
+     "conn_might_runed_steel_3",
+     "conn_might_runed_steel_4"
+    ],
+    [
+     "conn_might_runed_steel_4",
+     "conn_might_runed_steel_5"
+    ],
+    [
+     "conn_might_runed_steel_5",
+     "conn_might_runed_steel_6"
+    ],
+    [
+     "conn_might_runed_steel_6",
+     "conn_might_runed_steel_7"
+    ],
+    [
+     "conn_might_runed_steel_7",
+     "conn_might_runed_steel_8"
+    ],
+    [
+     "conn_might_runed_steel_8",
+     "runed_steel_spellstrike_cluster_m1"
+    ],
+    [
+     "arcana_rune_lore_m3",
+     "conn_arcana_runed_steel_1"
+    ],
+    [
+     "conn_arcana_runed_steel_1",
+     "conn_arcana_runed_steel_2"
+    ],
+    [
+     "conn_arcana_runed_steel_2",
+     "conn_arcana_runed_steel_3"
+    ],
+    [
+     "conn_arcana_runed_steel_3",
+     "conn_arcana_runed_steel_4"
+    ],
+    [
+     "conn_arcana_runed_steel_4",
+     "conn_arcana_runed_steel_5"
+    ],
+    [
+     "conn_arcana_runed_steel_5",
+     "conn_arcana_runed_steel_6"
+    ],
+    [
+     "conn_arcana_runed_steel_6",
+     "conn_arcana_runed_steel_7"
+    ],
+    [
+     "conn_arcana_runed_steel_7",
+     "conn_arcana_runed_steel_8"
+    ],
+    [
+     "conn_arcana_runed_steel_8",
+     "runed_steel_elemental_weapon_m1"
+    ],
+    [
      "slow_ink_zones_m1",
      "slow_ink_zones_m2"
     ],
@@ -21343,54 +23346,6 @@
     ],
     [
      "slow_ink_zones_m1",
-     "slow_ink_hexes_m1"
-    ],
-    [
-     "arcana_rime_m1",
-     "conn_arcana_slow_ink_1"
-    ],
-    [
-     "conn_arcana_slow_ink_1",
-     "conn_arcana_slow_ink_2"
-    ],
-    [
-     "conn_arcana_slow_ink_2",
-     "conn_arcana_slow_ink_3"
-    ],
-    [
-     "conn_arcana_slow_ink_3",
-     "conn_arcana_slow_ink_4"
-    ],
-    [
-     "conn_arcana_slow_ink_4",
-     "conn_arcana_slow_ink_5"
-    ],
-    [
-     "conn_arcana_slow_ink_5",
-     "slow_ink_zones_m1"
-    ],
-    [
-     "spirit_mending_m1",
-     "conn_spirit_slow_ink_1"
-    ],
-    [
-     "conn_spirit_slow_ink_1",
-     "conn_spirit_slow_ink_2"
-    ],
-    [
-     "conn_spirit_slow_ink_2",
-     "conn_spirit_slow_ink_3"
-    ],
-    [
-     "conn_spirit_slow_ink_3",
-     "conn_spirit_slow_ink_4"
-    ],
-    [
-     "conn_spirit_slow_ink_4",
-     "conn_spirit_slow_ink_5"
-    ],
-    [
-     "conn_spirit_slow_ink_5",
      "slow_ink_hexes_m1"
     ],
     [
@@ -21482,6 +23437,78 @@
      "withering_line"
     ],
     [
+     "arcana_rime_m3",
+     "conn_arcana_slow_ink_1"
+    ],
+    [
+     "conn_arcana_slow_ink_1",
+     "conn_arcana_slow_ink_2"
+    ],
+    [
+     "conn_arcana_slow_ink_2",
+     "conn_arcana_slow_ink_3"
+    ],
+    [
+     "conn_arcana_slow_ink_3",
+     "conn_arcana_slow_ink_4"
+    ],
+    [
+     "conn_arcana_slow_ink_4",
+     "conn_arcana_slow_ink_5"
+    ],
+    [
+     "conn_arcana_slow_ink_5",
+     "conn_arcana_slow_ink_6"
+    ],
+    [
+     "conn_arcana_slow_ink_6",
+     "conn_arcana_slow_ink_7"
+    ],
+    [
+     "conn_arcana_slow_ink_7",
+     "conn_arcana_slow_ink_8"
+    ],
+    [
+     "conn_arcana_slow_ink_8",
+     "slow_ink_zones_m1"
+    ],
+    [
+     "spirit_mending_m3",
+     "conn_spirit_slow_ink_1"
+    ],
+    [
+     "conn_spirit_slow_ink_1",
+     "conn_spirit_slow_ink_2"
+    ],
+    [
+     "conn_spirit_slow_ink_2",
+     "conn_spirit_slow_ink_3"
+    ],
+    [
+     "conn_spirit_slow_ink_3",
+     "conn_spirit_slow_ink_4"
+    ],
+    [
+     "conn_spirit_slow_ink_4",
+     "conn_spirit_slow_ink_5"
+    ],
+    [
+     "conn_spirit_slow_ink_5",
+     "conn_spirit_slow_ink_6"
+    ],
+    [
+     "conn_spirit_slow_ink_6",
+     "conn_spirit_slow_ink_7"
+    ],
+    [
+     "conn_spirit_slow_ink_7",
+     "conn_spirit_slow_ink_8"
+    ],
+    [
+     "conn_spirit_slow_ink_8",
+     "slow_ink_hexes_m1"
+    ],
+    [
      "wayfarer_skirmish_m1",
      "wayfarer_skirmish_m2"
     ],
@@ -21523,54 +23550,6 @@
     ],
     [
      "wayfarer_skirmish_m1",
-     "wayfarer_windwalk_cluster_m1"
-    ],
-    [
-     "spirit_protector_m1",
-     "conn_spirit_wayfarer_1"
-    ],
-    [
-     "conn_spirit_wayfarer_1",
-     "conn_spirit_wayfarer_2"
-    ],
-    [
-     "conn_spirit_wayfarer_2",
-     "conn_spirit_wayfarer_3"
-    ],
-    [
-     "conn_spirit_wayfarer_3",
-     "conn_spirit_wayfarer_4"
-    ],
-    [
-     "conn_spirit_wayfarer_4",
-     "conn_spirit_wayfarer_5"
-    ],
-    [
-     "conn_spirit_wayfarer_5",
-     "wayfarer_skirmish_m1"
-    ],
-    [
-     "grace_precision_m1",
-     "conn_grace_wayfarer_1"
-    ],
-    [
-     "conn_grace_wayfarer_1",
-     "conn_grace_wayfarer_2"
-    ],
-    [
-     "conn_grace_wayfarer_2",
-     "conn_grace_wayfarer_3"
-    ],
-    [
-     "conn_grace_wayfarer_3",
-     "conn_grace_wayfarer_4"
-    ],
-    [
-     "conn_grace_wayfarer_4",
-     "conn_grace_wayfarer_5"
-    ],
-    [
-     "conn_grace_wayfarer_5",
      "wayfarer_windwalk_cluster_m1"
     ],
     [
@@ -21662,6 +23641,78 @@
      "quicksilver"
     ],
     [
+     "spirit_protector_m3",
+     "conn_spirit_wayfarer_1"
+    ],
+    [
+     "conn_spirit_wayfarer_1",
+     "conn_spirit_wayfarer_2"
+    ],
+    [
+     "conn_spirit_wayfarer_2",
+     "conn_spirit_wayfarer_3"
+    ],
+    [
+     "conn_spirit_wayfarer_3",
+     "conn_spirit_wayfarer_4"
+    ],
+    [
+     "conn_spirit_wayfarer_4",
+     "conn_spirit_wayfarer_5"
+    ],
+    [
+     "conn_spirit_wayfarer_5",
+     "conn_spirit_wayfarer_6"
+    ],
+    [
+     "conn_spirit_wayfarer_6",
+     "conn_spirit_wayfarer_7"
+    ],
+    [
+     "conn_spirit_wayfarer_7",
+     "conn_spirit_wayfarer_8"
+    ],
+    [
+     "conn_spirit_wayfarer_8",
+     "wayfarer_skirmish_m1"
+    ],
+    [
+     "grace_precision_m3",
+     "conn_grace_wayfarer_1"
+    ],
+    [
+     "conn_grace_wayfarer_1",
+     "conn_grace_wayfarer_2"
+    ],
+    [
+     "conn_grace_wayfarer_2",
+     "conn_grace_wayfarer_3"
+    ],
+    [
+     "conn_grace_wayfarer_3",
+     "conn_grace_wayfarer_4"
+    ],
+    [
+     "conn_grace_wayfarer_4",
+     "conn_grace_wayfarer_5"
+    ],
+    [
+     "conn_grace_wayfarer_5",
+     "conn_grace_wayfarer_6"
+    ],
+    [
+     "conn_grace_wayfarer_6",
+     "conn_grace_wayfarer_7"
+    ],
+    [
+     "conn_grace_wayfarer_7",
+     "conn_grace_wayfarer_8"
+    ],
+    [
+     "conn_grace_wayfarer_8",
+     "wayfarer_windwalk_cluster_m1"
+    ],
+    [
      "hunt_momentum_cluster_m1",
      "hunt_momentum_cluster_m2"
     ],
@@ -21703,54 +23754,6 @@
     ],
     [
      "hunt_momentum_cluster_m1",
-     "hunt_duel_m1"
-    ],
-    [
-     "grace_flow_cluster_m1",
-     "conn_grace_hunt_1"
-    ],
-    [
-     "conn_grace_hunt_1",
-     "conn_grace_hunt_2"
-    ],
-    [
-     "conn_grace_hunt_2",
-     "conn_grace_hunt_3"
-    ],
-    [
-     "conn_grace_hunt_3",
-     "conn_grace_hunt_4"
-    ],
-    [
-     "conn_grace_hunt_4",
-     "conn_grace_hunt_5"
-    ],
-    [
-     "conn_grace_hunt_5",
-     "hunt_momentum_cluster_m1"
-    ],
-    [
-     "might_grips_of_weight_m1",
-     "conn_might_hunt_1"
-    ],
-    [
-     "conn_might_hunt_1",
-     "conn_might_hunt_2"
-    ],
-    [
-     "conn_might_hunt_2",
-     "conn_might_hunt_3"
-    ],
-    [
-     "conn_might_hunt_3",
-     "conn_might_hunt_4"
-    ],
-    [
-     "conn_might_hunt_4",
-     "conn_might_hunt_5"
-    ],
-    [
-     "conn_might_hunt_5",
      "hunt_duel_m1"
     ],
     [
@@ -21842,8 +23845,76 @@
      "last_light"
     ],
     [
-     "might_t3",
-     "bastion_might_s1"
+     "grace_flow_cluster_m3",
+     "conn_grace_hunt_1"
+    ],
+    [
+     "conn_grace_hunt_1",
+     "conn_grace_hunt_2"
+    ],
+    [
+     "conn_grace_hunt_2",
+     "conn_grace_hunt_3"
+    ],
+    [
+     "conn_grace_hunt_3",
+     "conn_grace_hunt_4"
+    ],
+    [
+     "conn_grace_hunt_4",
+     "conn_grace_hunt_5"
+    ],
+    [
+     "conn_grace_hunt_5",
+     "conn_grace_hunt_6"
+    ],
+    [
+     "conn_grace_hunt_6",
+     "conn_grace_hunt_7"
+    ],
+    [
+     "conn_grace_hunt_7",
+     "conn_grace_hunt_8"
+    ],
+    [
+     "conn_grace_hunt_8",
+     "hunt_momentum_cluster_m1"
+    ],
+    [
+     "might_grips_of_weight_m3",
+     "conn_might_hunt_1"
+    ],
+    [
+     "conn_might_hunt_1",
+     "conn_might_hunt_2"
+    ],
+    [
+     "conn_might_hunt_2",
+     "conn_might_hunt_3"
+    ],
+    [
+     "conn_might_hunt_3",
+     "conn_might_hunt_4"
+    ],
+    [
+     "conn_might_hunt_4",
+     "conn_might_hunt_5"
+    ],
+    [
+     "conn_might_hunt_5",
+     "conn_might_hunt_6"
+    ],
+    [
+     "conn_might_hunt_6",
+     "conn_might_hunt_7"
+    ],
+    [
+     "conn_might_hunt_7",
+     "conn_might_hunt_8"
+    ],
+    [
+     "conn_might_hunt_8",
+     "hunt_duel_m1"
     ],
     [
      "bastion_might_s1",
@@ -21910,10 +23981,6 @@
      "bastion_socket"
     ],
     [
-     "spirit_t3",
-     "bastion_spirit_s1"
-    ],
-    [
      "bastion_spirit_s1",
      "bastion_spirit_s2"
     ],
@@ -21974,10 +24041,6 @@
      "bastion_spirit_s6"
     ],
     [
-     "arcana_t3",
-     "prism_arcana_s1"
-    ],
-    [
      "prism_arcana_s1",
      "prism_arcana_s2"
     ],
@@ -22036,10 +24099,6 @@
     [
      "prism_snarecraft_cluster_m3",
      "hoarfrost_ground"
-    ],
-    [
-     "grace_t3",
-     "prism_grace_s1"
     ],
     [
      "prism_grace_s1",
@@ -22103,6 +24162,246 @@
     ],
     [
      "prism_arcana_s6",
+     "prism_grace_s6"
+    ],
+    [
+     "might_grips_of_weight_m3",
+     "conn_might_bastion_1"
+    ],
+    [
+     "conn_might_bastion_1",
+     "conn_might_bastion_2"
+    ],
+    [
+     "conn_might_bastion_2",
+     "conn_might_bastion_3"
+    ],
+    [
+     "conn_might_bastion_3",
+     "conn_might_bastion_4"
+    ],
+    [
+     "conn_might_bastion_4",
+     "conn_might_bastion_5"
+    ],
+    [
+     "conn_might_bastion_5",
+     "conn_might_bastion_6"
+    ],
+    [
+     "conn_might_bastion_6",
+     "conn_might_bastion_7"
+    ],
+    [
+     "conn_might_bastion_7",
+     "conn_might_bastion_8"
+    ],
+    [
+     "conn_might_bastion_8",
+     "conn_might_bastion_9"
+    ],
+    [
+     "conn_might_bastion_9",
+     "conn_might_bastion_10"
+    ],
+    [
+     "conn_might_bastion_10",
+     "conn_might_bastion_11"
+    ],
+    [
+     "conn_might_bastion_11",
+     "conn_might_bastion_12"
+    ],
+    [
+     "conn_might_bastion_12",
+     "conn_might_bastion_13"
+    ],
+    [
+     "conn_might_bastion_13",
+     "conn_might_bastion_14"
+    ],
+    [
+     "conn_might_bastion_14",
+     "bastion_might_s6"
+    ],
+    [
+     "spirit_mending_m3",
+     "conn_spirit_bastion_1"
+    ],
+    [
+     "conn_spirit_bastion_1",
+     "conn_spirit_bastion_2"
+    ],
+    [
+     "conn_spirit_bastion_2",
+     "conn_spirit_bastion_3"
+    ],
+    [
+     "conn_spirit_bastion_3",
+     "conn_spirit_bastion_4"
+    ],
+    [
+     "conn_spirit_bastion_4",
+     "conn_spirit_bastion_5"
+    ],
+    [
+     "conn_spirit_bastion_5",
+     "conn_spirit_bastion_6"
+    ],
+    [
+     "conn_spirit_bastion_6",
+     "conn_spirit_bastion_7"
+    ],
+    [
+     "conn_spirit_bastion_7",
+     "conn_spirit_bastion_8"
+    ],
+    [
+     "conn_spirit_bastion_8",
+     "conn_spirit_bastion_9"
+    ],
+    [
+     "conn_spirit_bastion_9",
+     "conn_spirit_bastion_10"
+    ],
+    [
+     "conn_spirit_bastion_10",
+     "conn_spirit_bastion_11"
+    ],
+    [
+     "conn_spirit_bastion_11",
+     "conn_spirit_bastion_12"
+    ],
+    [
+     "conn_spirit_bastion_12",
+     "conn_spirit_bastion_13"
+    ],
+    [
+     "conn_spirit_bastion_13",
+     "conn_spirit_bastion_14"
+    ],
+    [
+     "conn_spirit_bastion_14",
+     "bastion_spirit_s6"
+    ],
+    [
+     "arcana_rune_lore_m3",
+     "conn_arcana_prism_1"
+    ],
+    [
+     "conn_arcana_prism_1",
+     "conn_arcana_prism_2"
+    ],
+    [
+     "conn_arcana_prism_2",
+     "conn_arcana_prism_3"
+    ],
+    [
+     "conn_arcana_prism_3",
+     "conn_arcana_prism_4"
+    ],
+    [
+     "conn_arcana_prism_4",
+     "conn_arcana_prism_5"
+    ],
+    [
+     "conn_arcana_prism_5",
+     "conn_arcana_prism_6"
+    ],
+    [
+     "conn_arcana_prism_6",
+     "conn_arcana_prism_7"
+    ],
+    [
+     "conn_arcana_prism_7",
+     "conn_arcana_prism_8"
+    ],
+    [
+     "conn_arcana_prism_8",
+     "conn_arcana_prism_9"
+    ],
+    [
+     "conn_arcana_prism_9",
+     "conn_arcana_prism_10"
+    ],
+    [
+     "conn_arcana_prism_10",
+     "conn_arcana_prism_11"
+    ],
+    [
+     "conn_arcana_prism_11",
+     "conn_arcana_prism_12"
+    ],
+    [
+     "conn_arcana_prism_12",
+     "conn_arcana_prism_13"
+    ],
+    [
+     "conn_arcana_prism_13",
+     "conn_arcana_prism_14"
+    ],
+    [
+     "conn_arcana_prism_14",
+     "prism_arcana_s6"
+    ],
+    [
+     "grace_precision_m3",
+     "conn_grace_prism_1"
+    ],
+    [
+     "conn_grace_prism_1",
+     "conn_grace_prism_2"
+    ],
+    [
+     "conn_grace_prism_2",
+     "conn_grace_prism_3"
+    ],
+    [
+     "conn_grace_prism_3",
+     "conn_grace_prism_4"
+    ],
+    [
+     "conn_grace_prism_4",
+     "conn_grace_prism_5"
+    ],
+    [
+     "conn_grace_prism_5",
+     "conn_grace_prism_6"
+    ],
+    [
+     "conn_grace_prism_6",
+     "conn_grace_prism_7"
+    ],
+    [
+     "conn_grace_prism_7",
+     "conn_grace_prism_8"
+    ],
+    [
+     "conn_grace_prism_8",
+     "conn_grace_prism_9"
+    ],
+    [
+     "conn_grace_prism_9",
+     "conn_grace_prism_10"
+    ],
+    [
+     "conn_grace_prism_10",
+     "conn_grace_prism_11"
+    ],
+    [
+     "conn_grace_prism_11",
+     "conn_grace_prism_12"
+    ],
+    [
+     "conn_grace_prism_12",
+     "conn_grace_prism_13"
+    ],
+    [
+     "conn_grace_prism_13",
+     "conn_grace_prism_14"
+    ],
+    [
+     "conn_grace_prism_14",
      "prism_grace_s6"
     ],
     [
@@ -22255,7 +24554,7 @@
      ],
      "card": "gravestroke",
      "links": [
-      "bastion",
+      "conn_might_bastion",
       "conn_might_hunt",
       "conn_might_runed_steel"
      ]
@@ -22268,9 +24567,9 @@
      ],
      "card": "inkwright",
      "links": [
+      "conn_arcana_prism",
       "conn_arcana_runed_steel",
-      "conn_arcana_slow_ink",
-      "prism"
+      "conn_arcana_slow_ink"
      ]
     },
     "spirit": {
@@ -22281,7 +24580,7 @@
      ],
      "card": "vowkeeper",
      "links": [
-      "bastion",
+      "conn_spirit_bastion",
       "conn_spirit_slow_ink",
       "conn_spirit_wayfarer"
      ]
@@ -22295,8 +24594,8 @@
      "card": "swiftquill",
      "links": [
       "conn_grace_hunt",
-      "conn_grace_wayfarer",
-      "prism"
+      "conn_grace_prism",
+      "conn_grace_wayfarer"
      ]
     },
     "runed_steel": {
@@ -22451,8 +24750,8 @@
       "spirit"
      ],
      "links": [
-      "might",
-      "spirit",
+      "conn_might_bastion",
+      "conn_spirit_bastion",
       "still_pool"
      ]
     },
@@ -22464,9 +24763,57 @@
       "grace"
      ],
      "links": [
-      "arcana",
-      "grace",
+      "conn_arcana_prism",
+      "conn_grace_prism",
       "still_pool"
+     ]
+    },
+    "conn_might_bastion": {
+     "kind": "connector",
+     "name": "Might - Bastion Bridge trail",
+     "axes": [
+      "might",
+      "spirit"
+     ],
+     "links": [
+      "bastion",
+      "might"
+     ]
+    },
+    "conn_spirit_bastion": {
+     "kind": "connector",
+     "name": "Spirit - Bastion Bridge trail",
+     "axes": [
+      "might",
+      "spirit"
+     ],
+     "links": [
+      "bastion",
+      "spirit"
+     ]
+    },
+    "conn_arcana_prism": {
+     "kind": "connector",
+     "name": "Arcana - Prism Bridge trail",
+     "axes": [
+      "arcana",
+      "grace"
+     ],
+     "links": [
+      "arcana",
+      "prism"
+     ]
+    },
+    "conn_grace_prism": {
+     "kind": "connector",
+     "name": "Grace - Prism Bridge trail",
+     "axes": [
+      "arcana",
+      "grace"
+     ],
+     "links": [
+      "grace",
+      "prism"
      ]
     },
     "still_pool": {
@@ -22492,61 +24839,61 @@
       "keystone": 13
      },
      "arcana": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 23
+      "entry": 25,
+      "notable": 27,
+      "keystone": 29
      },
      "spirit": {
-      "entry": 16,
-      "notable": 18,
-      "keystone": 23
+      "entry": 37,
+      "notable": 39,
+      "keystone": 45
      },
      "grace": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 23
+      "entry": 25,
+      "notable": 27,
+      "keystone": 29
      },
      "runed_steel": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "slow_ink": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "wayfarer": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "hunt": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "bastion": {
-      "entry": 4,
-      "notable": 7,
-      "keystone": 9
+      "entry": 21,
+      "notable": 27,
+      "keystone": 29
      },
      "prism": {
-      "entry": 11,
-      "notable": 17,
-      "keystone": 19
+      "entry": 23,
+      "notable": 29,
+      "keystone": 31
      },
      "still_pool": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 14
+      "entry": 22,
+      "notable": 23,
+      "keystone": 26
      }
     },
     "inkwright": {
      "might": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 27
+      "entry": 25,
+      "notable": 27,
+      "keystone": 34
      },
      "arcana": {
       "entry": 1,
@@ -22554,61 +24901,61 @@
       "keystone": 10
      },
      "spirit": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 24
+      "entry": 25,
+      "notable": 27,
+      "keystone": 33
      },
      "grace": {
-      "entry": 16,
-      "notable": 18,
-      "keystone": 23
+      "entry": 37,
+      "notable": 39,
+      "keystone": 45
      },
      "runed_steel": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "slow_ink": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "wayfarer": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "hunt": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "bastion": {
-      "entry": 11,
-      "notable": 17,
-      "keystone": 19
+      "entry": 23,
+      "notable": 29,
+      "keystone": 31
      },
      "prism": {
-      "entry": 4,
-      "notable": 7,
-      "keystone": 9
+      "entry": 21,
+      "notable": 27,
+      "keystone": 29
      },
      "still_pool": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 14
+      "entry": 22,
+      "notable": 23,
+      "keystone": 26
      }
     },
     "vowkeeper": {
      "might": {
-      "entry": 16,
-      "notable": 18,
-      "keystone": 26
+      "entry": 37,
+      "notable": 39,
+      "keystone": 46
      },
      "arcana": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 24
+      "entry": 25,
+      "notable": 27,
+      "keystone": 33
      },
      "spirit": {
       "entry": 1,
@@ -22616,61 +24963,61 @@
       "keystone": 10
      },
      "grace": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 24
+      "entry": 25,
+      "notable": 27,
+      "keystone": 33
      },
      "runed_steel": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "slow_ink": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "wayfarer": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "hunt": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "bastion": {
-      "entry": 4,
-      "notable": 7,
-      "keystone": 18
+      "entry": 21,
+      "notable": 27,
+      "keystone": 30
      },
      "prism": {
-      "entry": 11,
-      "notable": 17,
-      "keystone": 19
+      "entry": 23,
+      "notable": 29,
+      "keystone": 31
      },
      "still_pool": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 14
+      "entry": 22,
+      "notable": 23,
+      "keystone": 26
      }
     },
     "swiftquill": {
      "might": {
-      "entry": 17,
-      "notable": 19,
-      "keystone": 27
+      "entry": 25,
+      "notable": 27,
+      "keystone": 34
      },
      "arcana": {
-      "entry": 16,
-      "notable": 18,
-      "keystone": 23
+      "entry": 37,
+      "notable": 39,
+      "keystone": 41
      },
      "spirit": {
-      "entry": 17,
-      "notable": 18,
-      "keystone": 23
+      "entry": 25,
+      "notable": 27,
+      "keystone": 29
      },
      "grace": {
       "entry": 1,
@@ -22678,39 +25025,39 @@
       "keystone": 10
      },
      "runed_steel": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "slow_ink": {
-      "entry": 23,
-      "notable": 24,
-      "keystone": 29
+      "entry": 38,
+      "notable": 39,
+      "keystone": 44
      },
      "wayfarer": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "hunt": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 16
+      "entry": 15,
+      "notable": 16,
+      "keystone": 21
      },
      "bastion": {
-      "entry": 11,
-      "notable": 17,
-      "keystone": 19
+      "entry": 23,
+      "notable": 29,
+      "keystone": 31
      },
      "prism": {
-      "entry": 4,
-      "notable": 7,
-      "keystone": 18
+      "entry": 21,
+      "notable": 27,
+      "keystone": 30
      },
      "still_pool": {
-      "entry": 10,
-      "notable": 11,
-      "keystone": 14
+      "entry": 22,
+      "notable": 23,
+      "keystone": 26
      }
     }
    },
@@ -22720,8 +25067,8 @@
     "notable": 90,
     "keystone": 25,
     "socket": 12,
-    "travel": 40,
-    "confluence": 6
+    "confluence": 6,
+    "travel": 120
    }
   }
  },
