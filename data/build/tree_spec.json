@@ -26,7 +26,7 @@
 		"greatsword": {"name": "Greatsword", "attrs": ["weight"], "kit": ["melee", "two_hand"], "grip_kit": ["two_hand"], "group": "heavy"},
 		"longbow": {"name": "Longbow", "attrs": ["flick"], "kit": ["bow"], "grip_kit": ["bow"], "group": "far"},
 		"magic": {"name": "Staff", "attrs": ["wit"], "kit": ["focus"], "grip_kit": ["focus"], "group": "far"},
-		"dagger": {"name": "Dagger", "attrs": ["flick", "weight"], "kit": ["melee", "one_hand", "light"], "grip_kit": ["light"], "group": "close"},
+		"dagger": {"name": "Dagger", "attrs": ["flick", "weight"], "kit": ["melee", "one_hand", "light", "dual_wield"], "grip_kit": ["light"], "group": "close"},
 		"spear": {"name": "Spear", "attrs": ["weight", "flick"], "kit": ["melee", "two_hand", "reach"], "grip_kit": ["reach"], "group": "heavy"},
 		"hammer": {"name": "Hammer", "attrs": ["weight", "heart"], "kit": ["melee", "two_hand", "blunt"], "grip_kit": ["blunt"], "group": "heavy"},
 		"tome": {"name": "Tome / orb", "attrs": ["wit", "heart"], "kit": ["focus"], "grip_kit": ["focus"], "group": "far"}

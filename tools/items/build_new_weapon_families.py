@@ -54,7 +54,8 @@ WEAPONS = {
     # guard, 0.06 m grip). Now 1.15 m, the head narrowed to 0.26 m wide (under the greatsword guard's 0.33 m) and the shaft / butt to near the
     # greatsword grip ("slim": source y from which the head starts, head x/z factor, shaft x/z factor; scaled across the
     # long axis only, so the grip point and the swing plane stay). The dagger 0.35 -> 0.27 m (0.66x the 0.41 m sword).
-    "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.33},
+    # Boss 2026-12-10: dual daggers, one in each hand ("dual": the file adds a mirror copy on LeftHand, add_left_copy)
+    "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.33, "dual": True},
     "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.25,
                "slim": {"head_from": 0.95, "head": (0.60, 0.68), "shaft": (0.75, 0.75)}},
     # Spear (Boss 2026-12-10): the hy3d run failed on the long thin shape, so the source is Blender-built from the concept
@@ -164,7 +165,77 @@ def build(name):
     finally:
         B.OUT = out
     print("  %s: scale %.4f, fist at source y %.2f, game length %.2f m" % (name, scale, cfg["grip"], cfg["length"]))
+    if cfg.get("dual"):
+        n += add_left_copy(os.path.join(OUT, name + ".glb"))
     return n
+
+
+def add_left_copy(path):
+    """Dual daggers (Boss 2026-12-10: "a single dagger is just the sword & shield"): the file's right-hand piece plus a
+    mirror copy in the LEFT hand, in the same mesh (one primitive, so the refine aura and the race-weapon swap treat the
+    pair as one weapon). The Studio rig's LeftHand joint frame is the RightHand frame mirrored (inv(L) . diag(-1,1,1) . R
+    = diag(1,1,-1) in joint space), so the copy is the right piece with its joint-space z negated (winding reversed),
+    every copied vertex 100% on LeftHand. The rig and the inverse bind matrices stay byte for byte. Returns the added
+    triangles."""
+    js, binary = B.glb.read_glb(path)
+    prim = js["meshes"][0]["primitives"][0]
+    at = prim["attributes"]
+    pos = B.acc(js, binary, at["POSITION"]).astype(np.float64)
+    nrm = B.acc(js, binary, at["NORMAL"]).astype(np.float64)
+    uv = B.acc(js, binary, at["TEXCOORD_0"]).astype(np.float32)
+    tris = B.acc(js, binary, prim["indices"]).reshape(-1, 3).astype(np.int64)
+    right, left = B.inverse_bind(js, binary, "RightHand"), B.inverse_bind(js, binary, "LeftHand")
+    flip = np.diag([1.0, 1.0, -1.0])
+    local = B.apply(right, pos) @ flip
+    to_mesh = np.linalg.inv(left)
+    pos_l = B.apply(to_mesh, local)
+    nrm_l = (nrm @ right[:3, :3].T) @ flip @ to_mesh[:3, :3].T
+    nrm_l /= np.linalg.norm(nrm_l, axis=1, keepdims=True)
+    n = len(pos)
+    joints = np.zeros((2 * n, 4), dtype="u1")
+    joints[:n, 0] = B.joint_index(js, "RightHand")
+    joints[n:, 0] = B.joint_index(js, "LeftHand")
+    weights = np.zeros((2 * n, 4), dtype="<f4")
+    weights[:, 0] = 1.0
+    arrays = {"POSITION": np.concatenate([pos, pos_l]).astype("<f4"), "NORMAL": np.concatenate([nrm, nrm_l]).astype("<f4"),
+              "TEXCOORD_0": np.concatenate([uv, uv]).astype("<f4"), "JOINTS_0": joints, "WEIGHTS_0": weights}
+    indices = np.concatenate([tris, tris[:, ::-1] + n]).reshape(-1).astype("<u2")
+    ibm = B.acc(js, binary, js["skins"][0]["inverseBindMatrices"]).astype("<f4")
+    chunks, views, accessors = [], [], []
+
+    def add(array, ctype, kind, target=None, minmax=False):
+        data = np.ascontiguousarray(array).tobytes()
+        offset = sum(len(c) for c in chunks)
+        pad = -offset % 4
+        chunks.append(b"\0" * pad)
+        chunks.append(data)
+        view = {"buffer": 0, "byteOffset": offset + pad, "byteLength": len(data)}
+        if target:
+            view["target"] = target
+        views.append(view)
+        a = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(array), "type": kind}
+        if minmax:
+            a["min"] = [float(x) for x in np.min(array, 0)]
+            a["max"] = [float(x) for x in np.max(array, 0)]
+        accessors.append(a)
+        return len(accessors) - 1
+
+    js["skins"][0]["inverseBindMatrices"] = add(ibm, 5126, "MAT4")
+    kinds = {"POSITION": (5126, "VEC3"), "NORMAL": (5126, "VEC3"), "TEXCOORD_0": (5126, "VEC2"), "JOINTS_0": (5121, "VEC4"), "WEIGHTS_0": (5126, "VEC4")}
+    prim["attributes"] = {k: add(arrays[k], kinds[k][0], kinds[k][1], 34962, k == "POSITION") for k in kinds}
+    prim["indices"] = add(indices, 5123, "SCALAR", 34963)
+    js["bufferViews"], js["accessors"] = views, accessors
+    binary = b"".join(chunks)
+    js["buffers"] = [{"byteLength": len(binary)}]
+    js["extras"]["zorx_source"] += "; dual: + a mirror copy on LeftHand (add_left_copy)"
+    before = B.glb.rig_hash(*B.glb.read_glb(path))
+    B.glb.write_glb(path, js, binary)
+    njs, nbin = B.glb.read_glb(path)
+    assert B.glb.rig_hash(njs, nbin) == before, "rig changed"
+    label = [nd["name"] for nd in njs["nodes"] if "mesh" in nd][0]
+    assert B.lv15.bound_joints(njs, nbin, label) == {"RightHand", "LeftHand"}
+    print("  + left-hand mirror copy: %d tris (pair %d), %d bytes" % (len(tris), 2 * len(tris), os.path.getsize(path)))
+    return len(tris)
 
 
 def slim(pos, nrm, centre, cfg):
@@ -198,12 +269,38 @@ def write(wid, ref, label, pos, nrm, uv, tris, material, uris, budget):
     return len(tris)
 
 
-def icons():
+def crossed(raw, tilt=32.0):
+    """Two copies of a single-blade raw icon frame (the blade upright, tip up) crossed in an X: one tilted right, its mirror
+    tilted left, crossing just above the guards, so the pair reads at 96 px."""
+    im = Image.open(raw).convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox())
+    a = np.asarray(im.getchannel("A"), dtype=np.float64)
+    if (a[: a.shape[0] // 2] > 8).sum() > (a[a.shape[0] // 2:] > 8).sum():
+        im = im.rotate(180)  # tip up: the blade half is the thinner one
+    right = im.rotate(-tilt, resample=Image.BICUBIC, expand=True)
+    left = im.transpose(Image.FLIP_LEFT_RIGHT).rotate(tilt, resample=Image.BICUBIC, expand=True)
+    w, h = right.size
+    shift = int(w * 0.34)
+    canvas = Image.new("RGBA", (w + shift, h), (0, 0, 0, 0))
+    canvas.alpha_composite(left, (shift, 0))
+    canvas.alpha_composite(right, (0, 0))
+    return canvas
+
+
+def icons(names=None):
     sys.path.insert(0, os.path.join(ROOT, "tools", "shots"))
     import race_outfit_sheet as S  # noqa: E402
-    for name in WEAPONS:
+    for name in names or WEAPONS:
         raw = os.path.join(SHOTS, "iconraw-%s.png" % name)
         if not os.path.exists(raw):
+            continue
+        if WEAPONS[name].get("dual"):
+            # a pair (Boss 2026-12-10 dual daggers): two blades crossed in an X, tips up, from the single-blade raw frame
+            pair = os.path.join(SHOTS, "iconraw-%s-pair.png" % name)
+            crossed(raw).save(pair)
+            icon = S._icon(pair, False)
+            icon.save(os.path.join(OUT, "icon-%s.png" % name), optimize=True)
+            print("icon-%s.png %d bytes (crossed pair)" % (name, os.path.getsize(os.path.join(OUT, "icon-%s.png" % name))))
             continue
         icon = S._icon(raw, True)
         # the race weapon icons put the striking end top right: the hammer's head and the spear's leaf blade (wider than its
@@ -220,8 +317,8 @@ def icons():
 
 def main():
     args = sys.argv[1:]
-    if args == ["--icons"]:
-        icons()
+    if args[:1] == ["--icons"]:
+        icons(args[1:])  # --icons [names...]
         return
     for name in args or list(WEAPONS):
         build(name)

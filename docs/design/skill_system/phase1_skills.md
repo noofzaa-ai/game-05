@@ -25,7 +25,7 @@ Names are our own (ink theme); old zorx skill names are not reused except where 
 | Greatsword (`greatsword`) | melee, two_hand | now |
 | Longbow (`longbow`) | bow | now |
 | Staff (`magic`) | focus | now |
-| Dagger (`dagger`) | melee, one_hand, light | later |
+| Dual daggers (`dagger`) | melee, one_hand, light, dual_wield | later |
 | Spear (`spear`) | melee, two_hand, reach | later |
 | Hammer (`hammer`) | melee, two_hand, blunt | later |
 | Tome / orb (`tome`) | focus | later |

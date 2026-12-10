@@ -965,6 +965,7 @@ const STRINGS := {
 	"vs_worn": ["เทียบกับที่สวม:", "vs worn:"],
 	"vs_empty": ["ช่องนี้ยังว่าง", "slot is empty"],
 	"two_hand_note": ["อาวุธสองมือ: ใช้ทั้งสองมือ ถือโล่ไม่ได้", "Two-handed: uses both hands, no shield"],
+	"dual_note": ["มีดคู่: ใช้ทั้งสองมือ ถือโล่ไม่ได้", "Dual daggers: uses both hands, no shield"],
 	"fits_count": ["ในคลังมี %d ชิ้นที่ใส่ช่องนี้ได้ (มีกรอบทอง)", "%d piece(s) in Storage fit this slot (gold frame)."],
 	"fits_none": ["ในคลังยังไม่มีชิ้นที่ใส่ช่องนี้ได้", "Nothing in Storage fits this slot yet."],
 	"storage_none_for_class": ["ในคลังไม่มีชิ้นที่คลาสนี้ใส่ได้", "No items in Storage for this class."],

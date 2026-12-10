@@ -33,6 +33,7 @@ func run(ctx) -> void:
 	_loot(ctx, rules)
 	_offhand_ghost(ctx, rules, weapons)
 	_spear_kit(ctx)
+	_dual_daggers(ctx, rules, weapons)
 
 
 ## Boss 2026-12-10 Teal Spear: its kit (engines_catalogue weapon_kits) is melee + two_hand + reach, so the reach skills fit
@@ -209,7 +210,7 @@ func _offhand_ghost(ctx, rules, weapons: Dictionary) -> void:
 		worn.equip(item)
 		var ghost = Screen._two_hand_ghost(worn, "offhand")
 		rule_ok = rule_ok and (ghost == item) == (not Profile.frees_offhand(family)) and Screen._two_hand_ghost(worn, "ring") == null
-	ctx.check("offhand ghost: shown exactly for two-handed families (greatsword, hammer, spear, longbow, magic), never for blade/dagger or other slots", rule_ok)
+	ctx.check("offhand ghost: shown exactly for families that fill both hands (greatsword, hammer, spear, longbow, magic, dual daggers), never for the blade or other slots", rule_ok)
 	var bow = ItemSystem.create_item(rules, "gh-bow", "weapon", 0, RandomNumberGenerator.new(), "", weapons["longbow"])
 	worn.equip(bow)
 	var cell = Cell.new()
@@ -225,5 +226,68 @@ func _offhand_ghost(ctx, rules, weapons: Dictionary) -> void:
 	worn.equip(dagger)
 	cell.show_item(null, rules, "Off-hand")
 	cell.show_ghost(Screen._two_hand_ghost(worn, "offhand"), rules)
-	ctx.check("offhand ghost: a one-handed dagger leaves the off-hand cell plain", cell.ghost == null)
+	ctx.check("offhand ghost: dual daggers show the second dagger in the off-hand cell", cell.ghost == dagger and cell.item == null)
+	var sword = ItemSystem.create_item(rules, "gh-sword", "weapon", 0, RandomNumberGenerator.new(), "", weapons["blade"])
+	worn.equip(sword)
+	cell.show_item(null, rules, "Off-hand")
+	cell.show_ghost(Screen._two_hand_ghost(worn, "offhand"), rules)
+	ctx.check("offhand ghost: a one-handed sword leaves the off-hand cell plain", cell.ghost == null)
 	cell.free()
+
+
+## Boss 2026-12-10 dual daggers: the dagger family is a PAIR, one in each hand. Kit melee + one_hand + light + dual_wield
+## (one_hand / light skills still fit), no shield beside it (equipping daggers pushes a worn shield to the stash, a shield
+## is refused while daggers are held), the looks flag it dual and the model then shows no shield, the file holds both
+## blades (one on each hand), and the off-hand ghost note names the pair.
+func _dual_daggers(ctx, rules, weapons: Dictionary) -> void:
+	var kit: Array = CardBuild.content().kit_of("dagger")
+	ctx.check("dual daggers: kit melee, one_hand, light, dual_wield (%s)" % [kit], kit.has("melee") and kit.has("one_hand") and kit.has("light") and kit.has("dual_wield") and not kit.has("two_hand"))
+	ctx.check("dual daggers: both hands are full (no shield), the sword still frees one", Profile.dual_wield("dagger") and not Profile.frees_offhand("dagger") and Profile.frees_offhand("blade") and not Profile.dual_wield("blade"))
+	var skills_ok := true
+	for skill in ["twin_flick", "feint_step", "venom_nick", "vein_needle"]:
+		skills_ok = skills_ok and CardBuild.weapon_problem("dagger", skill).is_empty() and not CardBuild.weapon_problem("greatsword", skill).is_empty()
+	ctx.check("dual daggers: twin_flick / feint_step (one_hand) and venom_nick / vein_needle (light) fit the daggers", skills_ok)
+	# rules through the real equip command
+	var f := F.make(17)
+	var p = f.profile
+	var rng := RandomNumberGenerator.new()
+	var state := {"profile": p, "rules": rules, "camp": f.camp, "location": "camp", "cosmetics": preload("res://logic/cosmetic_options.gd").load_default()}
+	var worn = p.loadout_of("sword_shield")
+	var shield = worn.item_at("offhand", 0)
+	var daggers = ItemSystem.create_item(rules, "dd-daggers", "weapon", 0, rng, "", weapons["dagger"])
+	p.stash.add_item(daggers)
+	var on: Dictionary = Commands.apply(state, {"type": "equip", "item": daggers.id, "source": "stash", "card": "sword_shield"}, rng)
+	ctx.check("dual daggers: equipping them pushes the worn shield to the stash (%s)" % [on], shield != null and on.get("ok", false) and worn.item_at("weapon", 0) == daggers
+		and worn.item_at("offhand", 0) == null and p.stash.items.has(shield))
+	var refused: Dictionary = Commands.apply(state, {"type": "equip", "item": shield.id, "source": "stash", "card": "sword_shield"}, rng) if shield != null else {}
+	ctx.check("dual daggers: a shield is refused while they are held (offhand_two_hand), nothing moves", refused.get("error") == "offhand_two_hand" and worn.item_at("offhand", 0) == null and p.stash.items.has(shield))
+	# looks + model: dual flag, no shield shown (not even the class gear's own), both blades in the one file
+	var looks: Dictionary = ItemAssets.looks(worn, rules.catalog, "blade", CardDeck.gear_art("sword_shield"))
+	ctx.check("dual daggers: the looks flag the weapon as a dual pair", bool(looks["weapon"].get("dual", false)))
+	var model := StudioModel.new()
+	if model.load_model():
+		model.dress(looks)
+		var model_ok: bool = model.shield_kind() == "" and model.shield_meshes().is_empty() and model._race_weapon_meshes.size() == 1
+		var joints := {}
+		if model_ok:
+			var mesh: MeshInstance3D = model._race_weapon_meshes[0]
+			var arrays := mesh.mesh.surface_get_arrays(0)
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per := bones.size() / maxi(1, (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			for n in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+				joints[str(mesh.skin.get_bind_name(bones[n * per]))] = true
+				model_ok = model_ok and is_equal_approx(weights[n * per], 1.0)
+		model_ok = model_ok and joints.size() == 2 and joints.keys().any(func(j): return str(j).ends_with("RightHand")) and joints.keys().any(func(j): return str(j).ends_with("LeftHand"))
+		ctx.check("dual daggers: the model shows no shield; the file is one blade 100%% on RightHand + one 100%% on LeftHand (%s)" % [joints.keys()], model_ok)
+		var sword = ItemSystem.create_item(rules, "dd-sword", "weapon", 0, rng, "", weapons["blade"])
+		worn.equip(sword)
+		var sword_looks: Dictionary = ItemAssets.looks(worn, rules.catalog, "blade", CardDeck.gear_art("sword_shield"))
+		model.dress(sword_looks)
+		ctx.check("dual daggers: back to the sword (no dual flag), the class shield shows again", not bool(sword_looks["weapon"].get("dual", false)) and model.shield_kind() != "")
+	else:
+		ctx.check("dual daggers: the Studio model loads", false)
+	model.free()
+	var CardTokens := preload("res://client/card_tokens.gd")
+	ctx.check("dual daggers: the off-hand note exists in Thai and English", CardTokens.STRINGS.has("dual_note") and str(CardTokens.STRINGS["dual_note"][1]).begins_with("Dual daggers"))
+	ctx.check("dual daggers: catalog name Teal Twin Daggers / มีดคู่คราม", str(rules.catalog.entry(weapons["dagger"]).get("name", "")) == "Teal Twin Daggers")

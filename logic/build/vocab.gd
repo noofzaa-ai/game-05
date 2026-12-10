@@ -51,7 +51,9 @@ const BUFF_DELIVERIES: Array[String] = ["self_buff", "ally_buff"]
 
 ## Weapon requirement of a skill. `none` = any hero, `weapon` = any held weapon; the rest must be a kit tag.
 const REQUIRES: Array[String] = ["none", "weapon", "melee", "two_hand", "shield", "bow", "focus"]
-const KIT_TAGS: Array[String] = ["melee", "two_hand", "shield", "bow", "focus", "one_hand", "light", "reach", "blunt"]
+## dual_wield (Boss 2026-12-10): the family is a PAIR, one in each hand (the daggers): no off hand for a shield (logic/profile.gd
+## frees_offhand). one_hand stays on the daggers: it means "one-handed blade(s)" for twin_flick / feint_step (phase1_skills 1.4).
+const KIT_TAGS: Array[String] = ["melee", "two_hand", "shield", "bow", "focus", "one_hand", "light", "reach", "blunt", "dual_wield"]
 
 ## Rune categories and their application stage (design v1 4.2 / v3: Shape -> Element -> Power/Tempo -> Affliction ->
 ## Ward -> Trigger). Power and Tempo share a stage; inside a stage the category order below breaks the tie.

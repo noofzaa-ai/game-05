@@ -19,7 +19,8 @@
 		"dagger": [
 			"melee",
 			"one_hand",
-			"light"
+			"light",
+			"dual_wield"
 		],
 		"spear": [
 			"melee",

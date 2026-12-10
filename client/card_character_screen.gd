@@ -695,8 +695,8 @@ func refresh() -> void:
 	_refresh_detail(p, rules, worn, selected_item, fits_count, wearable.is_empty() and not p.stash.items.is_empty())
 
 
-## The weapon the off-hand cell mirrors (Boss 2026-12-10): the worn weapon when it is two-handed and the off hand is
-## empty (Profile.frees_offhand), else null. Display only.
+## The weapon the off-hand cell mirrors (Boss 2026-12-10): the worn weapon when it is two-handed or a dual pair (the
+## second dagger) and the off hand is empty (Profile.frees_offhand), else null. Display only.
 static func _two_hand_ghost(worn, slot_id: String):
 	if worn == null or slot_id != "offhand" or worn.item_at("offhand", 0) != null:
 		return null
@@ -734,7 +734,7 @@ func _refresh_detail(p, rules, worn, stash_item, fits_count: int, none_for_class
 		_detail.cell.card_level = CardProgress.level_of(_deck, card)
 		_detail.show_item(ghost, rules)
 		_detail.set_cost("")
-		_detail.set_note(CardTokens.t("two_hand_note"), true)
+		_detail.set_note(CardTokens.t("dual_note" if preload("res://logic/profile.gd").dual_wield(str(ghost.weapon_type)) else "two_hand_note"), true)
 		return
 	if item == null:
 		var heading := CardTokens.slot_name(slot_id) if not slot_id.is_empty() else CardTokens.t("pick_piece")

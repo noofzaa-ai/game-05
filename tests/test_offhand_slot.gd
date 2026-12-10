@@ -17,8 +17,8 @@ func run(ctx) -> void:
 	rng.seed = 7
 	ctx.check("offhand: the rules load without errors", rules.errors.is_empty() and not rules.slot("offhand").is_empty())
 	ctx.check("offhand: open to every card (classless, Boss 2026-12-10)", ["sword_shield", "greatsword", "longbow", "magic"].all(func(c): return rules.slot_open_for("offhand", c)))
-	ctx.check("offhand: one-handed families leave a hand free, two-handed / bow / focus do not",
-		Profile.frees_offhand("blade") and Profile.frees_offhand("dagger") and not Profile.frees_offhand("greatsword") and not Profile.frees_offhand("hammer")
+	ctx.check("offhand: the one-handed sword leaves a hand free; dual daggers (one in each hand), two-handed, bow and focus do not",
+		Profile.frees_offhand("blade") and not Profile.frees_offhand("dagger") and not Profile.frees_offhand("greatsword") and not Profile.frees_offhand("hammer")
 		and not Profile.frees_offhand("longbow") and not Profile.frees_offhand("magic"))
 	ctx.check("offhand: other slots stay open to every class", rules.slot_open_for("ring", "magic") and rules.slot_open_for("weapon", "longbow"))
 	ctx.check("offhand: the catalog has a shield item per gear art", ["human", "viking", "elf", "runeborn"].all(func(r): return rules.catalog.entry(rules.catalog.class_shield(r)).get("slot") == "offhand"))
@@ -51,16 +51,17 @@ func run(ctx) -> void:
 	for card in ["greatsword", "longbow", "magic"]:
 		var refused: Dictionary = Commands.apply(state, {"type": "equip", "item": "test-shield", "source": "stash", "card": card}, rng)
 		ctx.check("offhand: %s holding its two-handed starter weapon cannot equip a shield (offhand_two_hand)" % card, refused.get("error") == "offhand_two_hand" and p.stash.items.has(spare))
-	# Any card holding a one-handed weapon (a dagger) takes a shield; a two-handed weapon then pushes it out.
-	var dagger = ItemSystem.create_item(rules, "test-dagger", "weapon", 0, rng, "", "race_human_dagger_weapon")
+	# Any card holding a one-handed weapon (a sword; daggers are a pair since Boss 2026-12-10) takes a shield; a two-handed
+	# weapon then pushes it out. (`dagger` below is that one-handed sword.)
+	var dagger = ItemSystem.create_item(rules, "test-dagger", "weapon", 0, rng, "", "race_human_sword_shield_weapon")
 	p.stash.add_item(dagger)
 	var gs_weapon = p.loadout_of("greatsword").item_at("weapon", 0)
 	var dagger_on: Dictionary = Commands.apply(state, {"type": "equip", "item": "test-dagger", "source": "stash", "card": "greatsword"}, rng)
-	ctx.check("offhand: the greatsword card equips a dagger", dagger_on.get("ok", false) and p.loadout_of("greatsword").item_at("weapon", 0) == dagger and p.stash.items.has(gs_weapon))
+	ctx.check("offhand: the greatsword card equips a one-handed sword", dagger_on.get("ok", false) and p.loadout_of("greatsword").item_at("weapon", 0) == dagger and p.stash.items.has(gs_weapon))
 	var shield_on: Dictionary = Commands.apply(state, {"type": "equip", "item": "test-shield", "source": "stash", "card": "greatsword"}, rng)
 	ctx.check("offhand: ... and then a shield beside it", shield_on.get("ok", false) and p.loadout_of("greatsword").item_at("offhand", 0) == spare)
 	var back_two: Dictionary = Commands.apply(state, {"type": "equip", "item": gs_weapon.id, "source": "stash", "card": "greatsword"}, rng)
-	ctx.check("offhand: re-equipping the greatsword moves the shield and the dagger to the stash", back_two.get("ok", false) and p.loadout_of("greatsword").item_at("weapon", 0) == gs_weapon
+	ctx.check("offhand: re-equipping the greatsword moves the shield and the sword to the stash", back_two.get("ok", false) and p.loadout_of("greatsword").item_at("weapon", 0) == gs_weapon
 		and p.loadout_of("greatsword").item_at("offhand", 0) == null and p.stash.items.has(spare) and p.stash.items.has(dagger))
 	# a full stash: the two-handed swap would need two free places (the old weapon takes the new one's), so it is refused
 	var cap_before: int = p.stash.capacity

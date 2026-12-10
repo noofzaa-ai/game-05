@@ -103,6 +103,7 @@ var _gear_meshes: Array[MeshInstance3D] = []  ## merged class gear (armor_<class
 var _gear_weapons: Array[MeshInstance3D] = []  ## ... its weapon pieces (shown in both modes)
 var _gear_shield: Array[MeshInstance3D] = []  ## ... its shield piece (sword & shield)
 var _offhand := {}  ## ItemAssets.looks()["offhand"]: the equipped shield, {} = class default
+var _dual_wield := false  ## the held weapon is a pair, one in each hand (looks weapon.dual: the daggers): no shield shows
 var _cape_mesh: MeshInstance3D
 var _blink := 0.0
 var _blink_clock := 0.0
@@ -524,8 +525,8 @@ func _build_shield() -> void:
 ## slot is empty; "" = none (classes with off_hand "none").
 func shield_kind() -> String:
 	var spec_off := str(class_data(motion()).get("off_hand", "none"))
-	if spec_off == "none":
-		return ""
+	if spec_off == "none" or _dual_wield:
+		return ""  # dual daggers fill the off hand (Boss 2026-12-10): no shield, not even the class gear's own
 	if motion() != class_id and _offhand.is_empty():
 		return ""  # a card holding another class's one-handed weapon shows a shield only when one is equipped
 	if not _offhand.is_empty():
@@ -1170,6 +1171,7 @@ func dress(looks: Dictionary) -> void:
 		_wear_race_shield()
 	if looks.has("weapon"):
 		var weapon: Dictionary = looks["weapon"]
+		_dual_wield = bool(weapon.get("dual", false))
 		set_motion_class(str(weapon.get("motion", "")))  # before the weapon goes in: its clips, scale and class kit
 		var file := str(weapon.get("path", ""))
 		if is_studio_rig_file(file):  # a race weapon on the Studio rig replaces the class gear's weapon pieces

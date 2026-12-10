@@ -12,6 +12,7 @@ const BODY_SLOTS: Array[String] = ["shirt", "armband", "pants", "shoes"]  ## no 
 
 const CosmeticOptions := preload("res://logic/cosmetic_options.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
+const Profile := preload("res://logic/profile.gd")
 
 static var _by_id: Dictionary = {}
 static var _cosmetics: RefCounted
@@ -224,6 +225,8 @@ static func looks(loadout, catalog, style: String, race: String = "") -> Diction
 	if weapon != null and not weapon.destroyed and not str(weapon.weapon_type).is_empty():
 		var family := str(weapon.weapon_type)
 		result["weapon"] = {"path": "", "family": family, "style": family, "motion": CardDeck.motion_class(family)}
+		if Profile.dual_wield(family):
+			result["weapon"]["dual"] = true  # a pair, one in each hand (the dagger file holds both): no shield is drawn
 		var asset_id: String = catalog.entry(weapon.item_id).get("asset_id", "")
 		var own := str(catalog.entry(weapon.item_id).get("asset_path", ""))  # a race weapon's Studio file, when it exists
 		var own_lv15 := lv15_weapon(own) if not str(weapon.id).begins_with("starter-") and catalog.req_level(weapon.item_id) >= 15 else ""  # tier 1 keeps its look (Boss 2026-12-08)

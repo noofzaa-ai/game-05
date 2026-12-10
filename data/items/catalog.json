@@ -589,8 +589,8 @@
   },
   "race_human_dagger_weapon": {
    "asset_id": "weapon_blade_01",
-   "name": "Teal Dagger",
-   "name_th": "ดาบสั้นคราม",
+   "name": "Teal Twin Daggers",
+   "name_th": "มีดคู่คราม",
    "slot": "weapon",
    "weapon_type": "dagger",
    "art": "human",

@@ -193,13 +193,19 @@ static func slot_problem(card: String, item: Item, item_rules: ItemRules = null,
 
 
 ## True when weapon family `family` leaves the off hand free for a shield: its kit (data/build/engines_catalogue.json
-## weapon_kits) has the one_hand or shield tag (blade, dagger). Two-handed kits (greatsword, hammer, spear), the bow and
-## the focus weapons do not. An unknown family or "" (no weapon) leaves the hand free. Boss 2026-12-10 slot shape rule.
+## weapon_kits) has the one_hand or shield tag (blade) and no dual_wield tag. Two-handed kits (greatsword, hammer, spear),
+## dual daggers (one_hand + dual_wield: a dagger in EACH hand, Boss 2026-12-10), the bow and the focus weapons do not.
+## An unknown family or "" (no weapon) leaves the hand free. Boss 2026-12-10 slot shape rule.
 static func frees_offhand(family: String) -> bool:
 	if family.is_empty():
 		return true
 	var kit: Array = CardBuild.content().kit_of(family)
-	return kit.is_empty() or kit.has("one_hand") or kit.has("shield")
+	return kit.is_empty() or ((kit.has("one_hand") or kit.has("shield")) and not kit.has("dual_wield"))
+
+
+## True when weapon family `family` is held as a pair, one in each hand (kit tag dual_wield: the daggers).
+static func dual_wield(family: String) -> bool:
+	return not family.is_empty() and CardBuild.content().kit_of(family).has("dual_wield")
 
 
 ## The slot-shape rule for `item` on loadout `worn`: "offhand_two_hand" when it is a shield and the worn weapon is
