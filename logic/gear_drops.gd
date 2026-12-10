@@ -75,6 +75,8 @@ static func convert_piece(rules, item, picks: Array, source: String, wave: int, 
 static func _convert(rules, item, picks: Array, source: String, wave: int):
 	if item == null or picks.is_empty() or not data().get("slots", []).has(item.slot):
 		return item
+	if is_classless_weapon(rules, item):
+		return item  # Boss 2026-12-10: a weapon family no class line owns (dagger, hammer) drops as itself, for any card
 	var tier := clampi(int(item.tier), 0, rules.tiers.size() - 1)
 	var tier_id := str(rules.tiers[tier]["id"])
 	var chance := share(source, wave, tier_id)
@@ -95,6 +97,16 @@ static func _convert(rules, item, picks: Array, source: String, wave: int):
 		return item
 	var piece = ItemSystem.create_item(rules, item.id, item.slot, tier, rng, "", piece_id)
 	return piece if piece != null else item
+
+
+## True when `item` is a catalog weapon of no class line (catalog "class" empty and not a boss piece): the dagger and
+## the war hammer. Such a drop is never converted into a class weapon, so every weapon family the loot draw allows can
+## drop (Boss 2026-12-10 classless builds; the draw itself, logic/loot.gd roll_piece, is unchanged).
+static func is_classless_weapon(rules, item) -> bool:
+	if item == null or item.slot != "weapon" or str(item.item_id).is_empty():
+		return false
+	var entry: Dictionary = rules.catalog.entry(item.item_id)
+	return not entry.is_empty() and str(entry.get("class", "")).is_empty() and not str(item.item_id).begins_with("boss_")
 
 
 ## The mode ("uniform" or "squad") of the file's `pick.class` (default uniform).

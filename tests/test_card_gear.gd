@@ -57,12 +57,13 @@ func run(ctx) -> void:
 	ctx.check("card gear: an id worn by one card and in the stash is refused", Commands.apply(state, {"type": "repair_all"}, rng).get("error") == "duplicate_item_id")
 	p.stash.items.erase(dup)
 
-	# Weapon families come from class data.
-	ctx.check("card gear: weapon families are in class data", Profile.weapon_families("magic") == ["magic"] and Profile.weapon_families("sword_shield") == ["blade"] and Profile.weapon_families("greatsword") == ["greatsword"] and Profile.weapon_families("longbow") == ["longbow"])
-	var bow = ItemSystem.create_item(rules, "test-bow", "weapon", 0, rng, "longbow")  # longbow family: the magic card refuses it
-	ctx.check("card gear: a weapon of another family is refused for the class", not Profile.card_can_wear("sword_shield", bow) and Profile.card_can_wear("sword_shield", ring))
+	# Boss 2026-12-10 classless builds: any card holds any weapon family.
+	var bow = ItemSystem.create_item(rules, "test-bow", "weapon", 0, rng, "longbow")
+	ctx.check("card gear: a weapon of another family is wearable by any card", Profile.card_can_wear("sword_shield", bow) and Profile.card_can_wear("magic", bow) and Profile.card_can_wear("sword_shield", ring))
 	p.stash.add_item(bow)
-	ctx.check("card gear: equip of a wrong family returns wrong_weapon_family", Commands.apply(state, {"type": "equip", "item": "test-bow", "source": "stash", "card": "magic"}, rng).get("error") == "wrong_weapon_family")
+	var held_staff = p.loadout_of("magic").item_at("weapon", 0)
+	var bow_on: Dictionary = Commands.apply(state, {"type": "equip", "item": "test-bow", "source": "stash", "card": "magic"}, rng)
+	ctx.check("card gear: the magic card equips a longbow, its staff goes to the stash", bow_on.get("ok", false) and p.loadout_of("magic").item_at("weapon", 0) == bow and p.stash.items.has(held_staff))
 	ctx.check("card gear: repair_all accepts a card", Commands.apply(state, {"type": "repair_all", "card": "greatsword"}, rng).get("error", "") in ["", "no_workbench", "cannot_afford"])
 
 	# Old fashion removed (Boss 2026-11-13): commands are refused, old saves load, get refunded and keep their looks.

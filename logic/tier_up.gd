@@ -1,12 +1,12 @@
 extends RefCounted
 ## Equipment TIER-UP (Boss 2026-11-16; design/gdd/race-gear-sets.md "Tier-up path"). Replaces the old substat Upgrade
 ## (logic/upgrade.gd is retired). A level-1 piece (a starter piece, instance id "starter-...") becomes the level-15
-## piece of its slot for the card that holds it: the weapon of the CARD's race x class, class armour of the card's class.
+## piece of its slot and of its own class line (Boss 2026-12-10: the piece's catalog "class", else the card's): same art.
 ## Paths, cost and the on/off switch are data (data/items/tier_up.json). Kept exactly: tier, durability ratio, refine
 ## level, enhancement level, substats, upgrade counter, socketed relic. The instance id changes (no "starter-" prefix,
 ## so the card-level gate of the equip command now applies to the piece).
 ##
-## Reasons: not_configured, not_eligible, already_level (the piece is already level 15), no_card, wrong_weapon_family, wrong_armour_class, slot_closed,
+## Reasons: not_configured, not_eligible, already_level (the piece is already level 15), no_card, slot_closed,
 ## card_level_too_low, not_enough_gold. (stash_full never happens: the piece is changed in place, it takes no slot.)
 const Profile := preload("res://logic/profile.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
@@ -58,12 +58,19 @@ static func quote(p, rules, item, card_hint: String = "") -> Dictionary:
 		return out
 	out["card"] = card
 	out["card_level"] = CardProgress.level_of(p.card_deck, card)
+	# Boss 2026-12-10 classless builds: any card wears any piece, so the piece's OWN class line decides the target (a
+	# greatsword on a magic card becomes the level-15 greatsword, never a staff); a piece with no class line uses the card's.
+	var line := str(rules.catalog.entry(item.item_id).get("class", ""))
+	if line.is_empty():
+		line = card
 	var art := str(rules.catalog.entry(item.item_id).get("art", ""))  # a weapon keeps its own art: tier-up changes its level only
-	if art.is_empty() or not str(rules.catalog.entry(item.item_id).get("class", "")) == card:
-		art = CardDeck.gear_art(card)
-	var target := str(cfg["paths"][item.slot]).format({"art": art, "class": card})
+	if art.is_empty():
+		art = CardDeck.gear_art(line)
+	var target := str(cfg["paths"][item.slot]).format({"art": art, "class": line})
 	if rules.catalog.entry(target).is_empty() or str(rules.catalog.entry(target).get("slot", "")) != item.slot:
 		return out
+	if item.slot == "weapon" and str(rules.catalog.entry(target).get("weapon_type", "")) != str(item.weapon_type):
+		return out  # never changes the weapon family (a dagger or hammer has no level-15 piece yet: not eligible)
 	out["target"] = target
 	out["need_level"] = rules.catalog.req_level(target)
 	out["main_mul"] = rules.catalog.main_stat_mul(target, "tier-up")  ## the main stat gain shown to the player (tier-2 weapon: its own x2.159)

@@ -83,12 +83,17 @@ func equip_from_bag(bag_index: int, slot_index: int = 0) -> bool:
 	if bag_index < 0 or bag_index >= bag.items.size():
 		return false
 	var item: Item = bag.items[bag_index]
+	var pushed := Profile.shield_pushed_out(loadout(), item)  # a two-handed weapon empties the off hand
+	if pushed != null and bag.free_slots() < 1:
+		return false
 	var old := loadout().item_at(item.slot, slot_index)
 	if not loadout().equip(item, slot_index):
 		return false
 	bag.items.remove_at(bag_index)
 	if old != null:
 		bag.items.append(old)
+	if pushed != null:
+		bag.items.append(loadout().unequip("offhand", 0))
 	return true
 
 

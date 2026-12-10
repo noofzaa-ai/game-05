@@ -202,7 +202,7 @@ func set_idle_variants(on: bool) -> void:
 
 ## The idle clips this class cycles besides its main idle (data/classes/<id>.json "idle_variants").
 func idle_variant_clips() -> Array:
-	var spec := CardDeck.class_data(class_id)
+	var spec := CardDeck.class_data(_motion_class())
 	var main := str(spec.get("states", {}).get("idle", ""))
 	var out := []
 	for clip in spec.get("idle_variants", []):
@@ -238,9 +238,9 @@ func _dress() -> void:
 			looks[slot_id] = gear[slot_id]
 	model.equipment_rest = true
 	model.dress(looks)
-	if _variant_class != class_id:
+	if _variant_class != _motion_class():
 		_restart_variants()
-	model.set_pose("idle", 0.0, 0.0, true, Vector2(0.0, 1.0), false, "", "", _weapon)
+	model.set_pose("idle", 0.0, 0.0, true, Vector2(0.0, 1.0), false, "", "", str(looks["weapon"].get("style", _weapon)))
 	model.apply_pose(0.0)
 	_redraw_once = true
 	_fit_camera.call_deferred()
@@ -258,9 +258,15 @@ func _card_looks() -> Dictionary:
 	return ItemAssets.looks(loadout, state.item_rules.catalog, _weapon, preload("res://logic/card_deck.gd").gear_art(class_id))
 
 
+## The class whose clips the card plays: the held weapon's (Boss 2026-12-10 classless builds), else the card's own.
+func _motion_class() -> String:
+	var held: String = model.motion() if model != null and model.has_method("motion") else ""
+	return held if not held.is_empty() else class_id
+
+
 ## Back to the class idle and a fresh wait (class change, toggled).
 func _restart_variants() -> void:
-	_variant_class = class_id
+	_variant_class = _motion_class()
 	_variant_rng.seed = hash("idle_variants:" + class_id)
 	_variant_index = -1
 	_variant_last = -1

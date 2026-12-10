@@ -52,9 +52,9 @@ func _class_bound(ctx, rules) -> void:
 				if other == card:
 					ok = ok and problem.is_empty()
 				else:
-					refuses = refuses and problem == "wrong_armour_class"
+					refuses = refuses and problem.is_empty()
 	ctx.check("class armour: a card wears its own class armour", ok)
-	ctx.check("class armour: another class's armour is refused (wrong_armour_class)", refuses)
+	ctx.check("class armour: another class's armour is wearable too (classless, Boss 2026-12-10)", refuses)
 	# Any race wears the class armour: the item is the same whoever the race; the card race never enters the rule.
 	var same := true
 	for card in CLASSES:
@@ -72,8 +72,8 @@ func _class_bound(ctx, rules) -> void:
 	for card in CLASSES:
 		var shown: Array = Profile.wearable_items(card, items, rules)
 		var armour_ids: Array = shown.filter(func(i): return ARMOUR.has(i.slot)).map(func(i): return i.item_id)
-		filter_ok = filter_ok and armour_ids.size() == 4 and armour_ids.all(func(id): return str(id).begins_with("armour_" + card + "_"))
-	ctx.check("class armour: the Equipment tab filter shows only the card's own class armour", filter_ok)
+		filter_ok = filter_ok and armour_ids.size() == 4 * CLASSES.size() and shown.size() == items.size()
+	ctx.check("class armour: the Equipment tab filter shows every class's armour (and every piece) to every card", filter_ok)
 
 
 func _level_gate(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
@@ -98,9 +98,9 @@ func _level_gate(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> voi
 	var fresh = Profile.new_player(rules, camp, rng)
 	var starter = fresh.loadout_of("magic").item_at("shirt", 0)
 	ctx.check("level 15 gate: the starter kit stays level 1 (%s)" % starter.id, starter.id.begins_with("starter-") and fresh.wear_problem("magic", starter, rules).is_empty())
-	# The wrong-class refusal comes before the level one; the equip command's error is the shared rule's.
+	# Classless (Boss 2026-12-10): another class's armour only meets the level gate, like the card's own.
 	var wrong = ItemSystem.create_item(rules, "wrong-shirt", "shirt", 0, rng, "", "armour_longbow_shirt")
-	ctx.check("level 15 gate: wear_problem reports the class first, then the level", fresh.wear_problem("magic", wrong, rules) == "wrong_armour_class" and fresh.wear_problem("longbow", wrong, rules) == "level_too_low")
+	ctx.check("level 15 gate: another class's armour gets the same level gate, no class refusal", fresh.wear_problem("magic", wrong, rules) == "level_too_low" and fresh.wear_problem("longbow", wrong, rules) == "level_too_low")
 
 
 func _migration(ctx, rules, camp, rng: RandomNumberGenerator) -> void:
@@ -154,7 +154,7 @@ func _migration(ctx, rules, camp, rng: RandomNumberGenerator) -> void:
 		report.append("%s=%s" % [row[0], found.item_id])
 	ctx.check("armour migration: every old race armour piece survives as class armour with its tier, durability, refine, upgrades, substats (%s)" % ", ".join(report), all_ok and items_before == 4)
 	ctx.check("armour migration: worn right-class piece stays worn", m.loadout_of("greatsword").item_at("shirt", 0).id == "worn-shirt" and m.loadout_of("greatsword").item_at("shirt", 0).item_id == "armour_greatsword_shirt")
-	ctx.check("armour migration: another class's armour leaves the card for the stash, a starter piece takes the slot", m.stash.items.any(func(i): return i.id == "worn-wrong" and i.item_id == "armour_magic_pants") and m.loadout_of("sword_shield").item_at("pants", 0) != null and m.loadout_of("sword_shield").item_at("pants", 0).item_id == "armour_sword_shield_pants")
+	ctx.check("armour migration: another class's armour stays worn (classless, Boss 2026-12-10: nothing moves to the stash)", not m.stash.items.any(func(i): return i.id == "worn-wrong") and m.loadout_of("sword_shield").item_at("pants", 0) != null and m.loadout_of("sword_shield").item_at("pants", 0).id == "worn-wrong" and m.loadout_of("sword_shield").item_at("pants", 0).item_id == "armour_magic_pants")
 	var armour_ids: Array = []
 	for item in everything:
 		if ARMOUR.has(item.slot):
@@ -182,7 +182,7 @@ func _drops(ctx, rules) -> void:
 			var item = RaceDrops.convert_piece(rules, raw, picks, RaceDrops.WAVE, 3)
 			var entry: Dictionary = rules.catalog.entry(item.item_id)
 			if slot == "weapon":
-				weapon_ok = weapon_ok and item.item_id.begins_with("race_") and not str(entry["race"]).is_empty() and Profile.weapon_families(entry["class"]).has(item.weapon_type) and item.tier == tier
+				weapon_ok = weapon_ok and item.item_id.begins_with("race_") and not str(entry["race"]).is_empty() and str(CardDeck.class_data(entry["class"]).get("weapon", "")) == item.weapon_type and item.tier == tier
 			elif slot == "offhand":
 				shield_ok = shield_ok and item.item_id.ends_with("_shield")
 			else:

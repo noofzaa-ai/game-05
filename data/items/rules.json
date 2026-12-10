@@ -26,7 +26,7 @@
 		{"id": "legendary", "color": "gold", "substat_count": 4}
 	],
 
-	"_slots_comment": "main_stat per slot is a placeholder guess, awaiting the director. classes (optional) = the only class cards that may wear the slot; offhand = shields, Sword & Shield only (Boss 2026-11-11).",
+	"_slots_comment": "main_stat per slot is a placeholder guess, awaiting the director. classes (optional) = the only class cards that may wear the slot; none is set since Boss 2026-12-10 (classless builds: any card wears any slot). offhand = shields, open to every card; a two-handed weapon (data/build/engines_catalogue.json weapon_kits without one_hand/shield) leaves no hand for it (logic/profile.gd offhand_problem).",
 	"slots": [
 		{"id": "weapon", "count": 1, "main_stat": "ATK"},
 		{"id": "shirt", "count": 1, "main_stat": "DEF"},
@@ -38,7 +38,7 @@
 		{"id": "bracelet", "count": 2, "main_stat": "ATKSPD"},
 		{"id": "ring", "count": 2, "main_stat": "EFFECT_RES"},
 		{"id": "back", "count": 1, "main_stat": "CRIDMG"},
-		{"id": "offhand", "count": 1, "main_stat": "DEF", "classes": ["sword_shield"]}
+		{"id": "offhand", "count": 1, "main_stat": "DEF"}
 	],
 
 	"main_stat_by_tier": {

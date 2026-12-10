@@ -142,9 +142,11 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 					return _error("item_destroyed")
 				var wear_problem: String = p.wear_problem(card, item, state["rules"])
 				if not wear_problem.is_empty():
-					return _error(wear_problem)  # slot_closed, wrong_weapon_family, wrong_armour_class or level_too_low (req_level)
+					return _error(wear_problem)  # level_too_low (req_level), offhand_two_hand (shield beside a two-handed weapon) or slot_closed
 				if source == "bag" and not card.is_empty() and card != p.lead_card():
 					return _error("not_available_here")  # run bags dress the fighting character only (plan step 4)
+				if p.shield_pushed_out(p.loadout_of(card) if source == "stash" else trip.loadout(), item) != null and inventory.free_slots() < 1:
+					return _error("stash_full" if source == "stash" else "bag_full")  # a two-handed weapon moves the worn shield out
 				if not (p.equip_from_stash(at, index, card) if source == "stash" else trip.equip_from_bag(at, index)):
 					return _error("invalid_slot")
 			elif kind == "unequip":

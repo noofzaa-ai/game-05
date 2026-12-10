@@ -300,11 +300,16 @@ static func SkillData_priority(skill: String) -> float:
 	return float(preload("res://logic/class_skills/skill_data.gd").load_default().skill(skill).get("priority", 2))
 
 
-## The class pilot profile (data/classes/<class>.json "pilot") of a squad card, or {} (old behaviour).
+## The class pilot profile (data/classes/<class>.json "pilot") of a squad card, or {} (old behaviour). Boss 2026-12-10
+## classless builds: the pilot of the class whose clips the HELD weapon plays (CardDeck.motion_class of the fighting style:
+## a bow keeps its distance on any card), else the card's own class.
 static func pilot_profile(me: Fighter) -> Dictionary:
 	var class_id := str(me.class_state.get("class", ""))
 	if class_id.is_empty():
 		return {}
+	var by_weapon := CardDeck.motion_class(str(me.style))
+	if not by_weapon.is_empty():
+		class_id = by_weapon
 	var pilot = CardDeck.class_data(class_id).get("pilot", {})
 	return pilot if pilot is Dictionary else {}
 

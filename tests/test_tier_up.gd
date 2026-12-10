@@ -76,8 +76,6 @@ func _matrix(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 				var p = _prep(rules, camp, rng)
 				var state := _state(p, rules, camp, cosmetics)
 				for slot in SLOTS:
-					if slot == "weapon" and not CardDeck.class_data(card).has("weapon_families"):
-						continue
 					# A class weapon of any gear art keeps that art (an owned item never changes look); armour is class armour.
 					var piece = _starter_piece(rules, "starter-t-%s-%s-%d" % [card, slot, tier], slot, tier, card, race)
 					p.stash.add_item(piece)
@@ -179,8 +177,12 @@ func _worn(ctx, rules, camp, cosmetics, rng: RandomNumberGenerator) -> void:
 	ctx.check("tier-up: a stash piece without a card is refused (no_card)", bare.get("error", "") == "no_card")
 	var stranger: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "pants", "magic"), "card": "ghost"}, rng)
 	ctx.check("tier-up: an unknown card is refused (invalid_card)", stranger.get("error", "") == "invalid_card")
-	var wrong: Dictionary = Commands.apply(state, {"type": "tier_up", "item": _stash_piece_id(p, rules, rng, "weapon", "magic"), "card": "greatsword"}, rng)
-	ctx.check("tier-up: a magic staff for a greatsword card is refused (wrong_weapon_family)", wrong.get("error", "") == "wrong_weapon_family")
+	# Boss 2026-12-10 classless builds: a staff on a greatsword card tiers up to the level-15 STAFF (its own class line), never a greatsword.
+	var staff_id := _stash_piece_id(p, rules, rng, "weapon", "magic")
+	var staff = p.stash.items.filter(func(i): return i.id == staff_id)[0]
+	p.card_deck["cards"]["greatsword"]["progress"] = {"level": 15, "xp": 0}
+	var cross: Dictionary = Commands.apply(state, {"type": "tier_up", "item": staff_id, "card": "greatsword"}, rng)
+	ctx.check("tier-up: a magic staff for a greatsword card becomes the level-15 staff (%s)" % staff.item_id, cross.get("ok", false) and staff.weapon_type == "magic" and staff.item_id == "race_human_magic_weapon_lv15")
 
 
 func _stash_piece_id(p, rules, rng, slot: String, class_id: String) -> String:

@@ -109,7 +109,12 @@ var _blink_clock := 0.0
 var _blink_start := BLINK_FIRST
 var _blink_rng := RandomNumberGenerator.new()
 var blink_enabled := true  ## eyes/blink.js: off = eyes held open
-var class_id := DEFAULT_CLASS  ## which data/classes/<id>.json drives the animations
+var class_id := DEFAULT_CLASS  ## the card's class file: body, outfit (class gear), hair options
+## Boss 2026-12-10 classless builds: the class file whose clips the HELD weapon family plays (ItemAssets.looks weapon.motion,
+## logic/card_deck.gd motion_class), "" = class_id. Animations, moves, states, idle variants and weapon_scale/visible follow
+## it; the outfit, hair and body stay the card's.
+var motion_class := ""
+var _weapon_motion := ""  ## the motion the race weapon pieces were last fitted for (_wear_race_weapon)
 ## Ink-wash look (hub direction 2026-11-14; battle 2026-11-15), set before load_model by client/card_portrait.gd and,
 ## in battle, client/fighter_view.gd (graphics setting drawn_style): flat paper-tinted bands, watercolour palette and
 ## grain in the toon shader, and a dark-brown ink line on every piece (card_ink_hull.gdshader). Off = the Studio
@@ -287,6 +292,7 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 	_toon.clear()
 	_offhand_node = null
 	_offhand_path = ""
+	_weapon_motion = ""  # the race weapon pieces were cleared with the old model
 	_variant = key
 	class_id = cls
 	_hair_letter = hair
@@ -337,13 +343,7 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 	_wear_studio_armor()
 	_wear_race_weapon()
 	_wear_race_shield()
-	var spec := class_data(cls)
-	# The class clips live in the body file: they are the same for every hair (the hair chains' secondary
-	# motion included), so one library per class.
-	_library = AnimationSet.load_file(path, str(spec.get("clip_marks", "")))
-	if _library == null:
-		_library = AnimationSet.load_file(str(spec.get("animations", "")), str(spec.get("clip_marks", "")))
-	if _library == null:
+	if not _load_library():
 		return false
 	_skill_clip = {}
 	_prepare_meshes()
@@ -355,6 +355,39 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 	_update_shield()
 	_fit_weapon()
 	return true
+
+
+## The clip library of the motion class (motion()): its body file carries the class clips (the same for every hair, the
+## hair chains' secondary motion included), so one library per class. Every class body shares the 102-joint rig.
+func _load_library() -> bool:
+	var motion := motion()
+	var spec := class_data(motion)
+	_library = AnimationSet.load_file(body_path(motion), str(spec.get("clip_marks", "")))
+	if _library == null:
+		_library = AnimationSet.load_file(str(spec.get("animations", "")), str(spec.get("clip_marks", "")))
+	return _library != null
+
+
+## The class file whose clips play: the held weapon's motion class, else the card's class.
+func motion() -> String:
+	return motion_class if not motion_class.is_empty() and not class_data(motion_class).is_empty() else class_id
+
+
+## The held weapon family's clip set (data/classes/<id>.json motion_families; "" = the card's own class). Reloads only the
+## clip library and the weapon fitting: the body, outfit and hair stay.
+func set_motion_class(id: String) -> void:
+	var wanted := id if not class_data(id).is_empty() else ""
+	if wanted == motion_class:
+		return
+	motion_class = wanted
+	if _skeleton == null:
+		return
+	_load_library()
+	_skill_clip = {}
+	_idle_clip = ""
+	_idle_from = ""
+	_wear_race_weapon()
+	_fit_weapon()
 
 
 ## class-gear.js equipClassGear(): "outfit" = all gear meshes and no base body; "weapons" (Silver Silk) =
@@ -490,9 +523,11 @@ func _build_shield() -> void:
 ## (or the class file's round_shield fallback); "class" = the Studio's "| Shield" gear piece when the
 ## slot is empty; "" = none (classes with off_hand "none").
 func shield_kind() -> String:
-	var spec_off := str(class_data(class_id).get("off_hand", "none"))
+	var spec_off := str(class_data(motion()).get("off_hand", "none"))
 	if spec_off == "none":
 		return ""
+	if motion() != class_id and _offhand.is_empty():
+		return ""  # a card holding another class's one-handed weapon shows a shield only when one is equipped
 	if not _offhand.is_empty():
 		var file := str(_offhand.get("path", ""))
 		if not file.is_empty() and not is_studio_rig_file(file):
@@ -814,7 +849,7 @@ func set_class(id: String) -> void:
 
 
 func _fit_weapon() -> void:
-	var spec := class_data(class_id)
+	var spec := class_data(motion())
 	# The class gear carries the class weapon (class-gear.js): the item weapon stays in the socket
 	# (swing trails, skills) but is not drawn over it.
 	var shown := bool(spec.get("weapon_visible", true)) and _gear_weapons.is_empty() and _weapon_shown
@@ -1059,8 +1094,9 @@ func _wear_race_weapon() -> void:
 	if _skeleton == null:
 		return
 	var current := str(_race_weapon_meshes[0].get_meta("race_weapon_file", "")) if not _race_weapon_meshes.is_empty() else ""
-	if current == _race_weapon_wanted:
+	if current == _race_weapon_wanted and _weapon_motion == motion():
 		return
+	_weapon_motion = motion()
 	for mesh in _race_weapon_meshes:
 		_meshes.erase(mesh)
 		_gear_meshes.erase(mesh)
@@ -1097,8 +1133,11 @@ func _wear_race_weapon() -> void:
 	for mesh in weapons:
 		replaced[weapon_kind(str(mesh.name))] = true
 	var kept: Array[MeshInstance3D] = []
+	# Boss 2026-12-10: a card holding another class's weapon family shows none of its own class weapon kit (the
+	# greatsword card's sword with a bow in hand, the mage's staff and spellbook with a hammer).
+	var foreign := motion() != class_id
 	for mesh in _class_weapons:
-		var keep := not socket_prop and not replaced.has(weapon_kind(str(mesh.name)))
+		var keep := not socket_prop and not foreign and not replaced.has(weapon_kind(str(mesh.name)))
 		mesh.visible = keep and _weapon_shown
 		if keep:
 			kept.append(mesh)
@@ -1131,6 +1170,7 @@ func dress(looks: Dictionary) -> void:
 		_wear_race_shield()
 	if looks.has("weapon"):
 		var weapon: Dictionary = looks["weapon"]
+		set_motion_class(str(weapon.get("motion", "")))  # before the weapon goes in: its clips, scale and class kit
 		var file := str(weapon.get("path", ""))
 		if is_studio_rig_file(file):  # a race weapon on the Studio rig replaces the class gear's weapon pieces
 			_race_weapon_wanted = file
@@ -1258,7 +1298,7 @@ func _show_weapon(path: String, family: String) -> void:
 func show_skill_clip(_set: RefCounted, clip: String, time: float) -> void:
 	if _library == null or clip.is_empty():
 		return
-	var wanted := str(class_data(class_id).get("moves", {}).get("ultimate", "attack_2"))
+	var wanted := str(class_data(motion()).get("moves", {}).get("ultimate", "attack_2"))
 	_skill_clip = {"set": _library, "clip": wanted, "time": minf(time, _library.length(wanted))}
 
 
@@ -1269,7 +1309,7 @@ func show_skill_clip(_set: RefCounted, clip: String, time: float) -> void:
 func play_idle_clip(clip: String, blend_seconds: float = 0.5) -> bool:
 	if _library == null:
 		return false
-	var main := str(class_data(class_id).get("states", {}).get("idle", "idle"))
+	var main := str(class_data(motion()).get("states", {}).get("idle", "idle"))
 	var wanted := "" if clip == main else clip
 	if not wanted.is_empty() and not _library.has_clip(wanted):
 		return false
@@ -1331,7 +1371,7 @@ func _active_clip() -> Dictionary:
 		return {}
 	if not _skill_clip.is_empty():
 		return _skill_clip
-	var spec := class_data(class_id)
+	var spec := class_data(motion())
 	var moves: Dictionary = spec.get("moves", {})
 	var states: Dictionary = spec.get("states", {})
 	var kind := str(_pose["kind"])

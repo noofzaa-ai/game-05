@@ -1,7 +1,7 @@
 extends SceneTree
 ## The new weapon families (Teal Dagger, Teal War Hammer) on the character screen: the item is put straight into the card's
-## weapon slot IN MEMORY (never saved; the equip command still refuses a family the class does not list, logic/profile.gd
-## weapon_families), the item selected so the info pane and its icon show. Two frames per item:
+## weapon slot IN MEMORY (never saved; since Boss 2026-12-10 the equip command accepts any family on any card, see
+## tools/shots/equip_unlock_shots.gd), the item selected so the info pane and its icon show. Two frames per item:
 ##   screen_<name>_as_is.png   what the screen draws today (the portrait passes the class style, so ItemAssets.looks()
 ##                             shows only a weapon whose weapon_type is that style)
 ##   screen_<name>_worn.png    the portrait dressed with the item's own style (what it looks like once the client shows any

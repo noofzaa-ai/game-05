@@ -1687,6 +1687,8 @@ func _test_charge_attacks(ctx) -> void:
 		var run_light: Dictionary = _data.moves["%s_run_light" % weapon_id]
 		var run_heavy: Dictionary = _data.moves["%s_run_heavy" % weapon_id]
 		ctx.check("%s: run attacks hit harder than the ordinary ones" % weapon_id, run_light["power"] > _data.moves["%s_light_1" % weapon_id]["power"] and run_heavy["power"] > _data.moves["%s_heavy" % weapon_id]["power"])
+		if not run_light.get("spawns", []).is_empty():
+			continue  # shooters (longbow, magic: loot weapons since Boss 2026-12-10) fire from where they stand by design
 		ctx.check("%s: run attacks surge forward" % weapon_id, run_light["advance"] > 0.0 and run_heavy["advance"] > 0.0)
 
 	# The run attack connects, launches (heavy) and reports the move.
@@ -1858,7 +1860,7 @@ func _test_new_data_validation(ctx) -> void:
 		if weapon_id == "bow": continue
 		for kind in ["special", "run_light", "run_heavy", "air_heavy"]:  # (no ultimate since 2026-12-06)
 			all_kinds = all_kinds and plain.styles[weapon_id].has(kind)
-	ctx.check("every weapon ships with every move kind", all_kinds and plain.weapon_ids.size() == 2)
+	ctx.check("every weapon ships with every move kind", all_kinds and plain.weapon_ids.size() == plain.weapons.size())  # every weapon is a gear weapon (no class_only since Boss 2026-12-10)
 	ctx.check("ultimates cost a full gauge and ignore guard", plain.moves["fists_ultimate"]["gauge_cost"] == 100.0 and plain.moves["fists_ultimate"]["ignores_guard"])
 	ctx.check("ultimates cost a full gauge and ignore guard", plain.moves["fists_ultimate"]["gauge_cost"] == 100.0 and plain.moves["fists_ultimate"]["ignores_guard"])
 

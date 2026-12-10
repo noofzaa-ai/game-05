@@ -286,13 +286,13 @@ func _start_stage() -> bool:
 				boss_intro = {"epoch": epoch, "tick": clock_tick, "duration": 90, "boss": actor}
 	return sim.fighters.has(ids[0]) and (ids.size() == 1 or sim.coop_enabled)
 
-## Squad rooms: each card fights in its class style (data/classes/<class>.json weapon), as LocalSession.begin_stage.
+## Squad rooms: each card fights with the weapon family it holds (CardBuild.weapon_of, Boss 2026-12-10), as LocalSession.begin_stage.
 func _squad_styles() -> void:
 	_auto_memory.clear()
 	for id in fighter_ids():
 		var trip = journey.runs_by_player.get(id) if journey is Party else journey.run
 		if sim.fighters.has(id) and trip is SquadMember:
-			sim.set_class_style(id, str(CardDeck.class_data(trip.card_id).get("weapon", "")))
+			sim.set_class_style(id, preload("res://logic/build/card_build.gd").weapon_of(trip.profile, trip.card_id))
 
 func _start_goblin_waves(map) -> void:
 	goblin_waves = preload("res://logic/goblin_wave_progress.gd").new()

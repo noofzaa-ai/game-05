@@ -46,7 +46,7 @@ func _equip_reason(ctx) -> void:
 	ctx.check("equip reason (th): translated, with both numbers", thai.contains("15") and thai != text)
 	CardTokens.language = "en"
 	ctx.check("equip reason: a wearable piece has no reason", CardTokens.equip_block_text("", 1, 1).is_empty() and CardTokens.equip_block("")["key"] == "")
-	ctx.check("equip reason: other problems use their err_ text", CardTokens.equip_block("wrong_armour_class")["key"] == "err_wrong_armour_class" and CardTokens.equip_block_text("wrong_weapon_family") == CardTokens.t("err_wrong_weapon_family"))
+	ctx.check("equip reason: other problems use their err_ text", CardTokens.equip_block("offhand_two_hand")["key"] == "err_offhand_two_hand" and CardTokens.equip_block_text("offhand_two_hand") == CardTokens.t("err_offhand_two_hand") and CardTokens.t("err_offhand_two_hand") != "err_offhand_two_hand")
 	ctx.check("unequip state: the weapon slot is blocked, armour is not", CardTokens.unequip_blocked("weapon") and not CardTokens.unequip_blocked("shirt") and Profile.unequip_problem("weapon") == "weapon_required" and Profile.unequip_problem("ring").is_empty())
 	var note := CardTokens.t("unequip_weapon_note")
 	ctx.check("unequip state: the reason text exists (en)", note != "unequip_weapon_note" and note.contains("replace"))

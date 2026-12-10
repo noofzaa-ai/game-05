@@ -209,16 +209,21 @@ static func appearance(chosen: Dictionary) -> Dictionary:
 
 
 ## What a character wearing `loadout` looks like:
-## {"weapon": {"path", "family", "style"}, "hat"/"shirt"/...: path or "", "hide_hair": bool}.
-## `catalog` is the ItemCatalog; `style` the combat style of the weapon (its stand-in model's name).
+## {"weapon": {"path", "family", "style", "motion"}, "hat"/"shirt"/...: path or "", "hide_hair": bool}.
+## `catalog` is the ItemCatalog; `style` the combat style used when no weapon is worn (its stand-in model's name).
+## Boss 2026-12-10 classless builds: the WORN weapon is drawn whatever the card, and its family (= the build kit's,
+## CardBuild.weapon_of) is weapon.family/style; weapon.motion is the class file whose clips that family plays
+## (CardDeck.motion_class: blade/dagger -> sword_shield, greatsword/hammer -> greatsword, longbow, magic).
 static func looks(loadout, catalog, style: String, race: String = "") -> Dictionary:
-	var result := {"weapon": {"path": "", "family": style, "style": style}, "hide_hair": false, "refine": {}, "armor_styles": {}}
+	var result := {"weapon": {"path": "", "family": style, "style": style, "motion": CardDeck.motion_class(style)}, "hide_hair": false, "refine": {}, "armor_styles": {}}
 	for slot_id in BODY_SLOTS:
 		result[slot_id] = path(EMPTY_LOOKS.get(slot_id, ""))
 	if loadout == null:
 		return result
 	var weapon = loadout.item_at("weapon", 0)
-	if weapon != null and not weapon.destroyed and weapon.weapon_type == style:
+	if weapon != null and not weapon.destroyed and not str(weapon.weapon_type).is_empty():
+		var family := str(weapon.weapon_type)
+		result["weapon"] = {"path": "", "family": family, "style": family, "motion": CardDeck.motion_class(family)}
 		var asset_id: String = catalog.entry(weapon.item_id).get("asset_id", "")
 		var own := str(catalog.entry(weapon.item_id).get("asset_path", ""))  # a race weapon's Studio file, when it exists
 		var own_lv15 := lv15_weapon(own) if not str(weapon.id).begins_with("starter-") and catalog.req_level(weapon.item_id) >= 15 else ""  # tier 1 keeps its look (Boss 2026-12-08)

@@ -172,7 +172,7 @@ func _wave_checks(ctx) -> void:
 func _class_checks(ctx) -> void:
 	var f := F.make(41)
 	var combat = f.combat
-	ctx.check("class weapons are styles but never loot weapons", combat.styles.has("longbow") and combat.styles.has("magic") and combat.styles.has("greatsword") and not combat.weapon_ids.has("longbow") and combat.weapon_ids.has("blade"))
+	ctx.check("every weapon family is a style and a loot weapon (classless, Boss 2026-12-10)", ["blade", "greatsword", "longbow", "magic", "dagger", "hammer"].all(func(w): return combat.styles.has(w) and combat.weapon_ids.has(w)))
 	ctx.check("longbow and magic shoot, the great sword and blade swing", not combat.moves["longbow_light_1"]["spawns"].is_empty() and not combat.moves["magic_light_1"]["spawns"].is_empty() and combat.moves["greatsword_light_1"]["spawns"].is_empty() and combat.moves["blade_light_1"]["spawns"].is_empty())
 	ctx.check("a shooter stops at range, a melee class at reach", is_equal_approx(Pilot._engage_range(combat, _fighter("longbow")), Pilot.SHOOT_RANGE) and is_equal_approx(Pilot._engage_range(combat, _fighter("blade")), Pilot.REACH) and Pilot._engage_range(combat, _fighter("greatsword")) > Pilot.REACH)
 	for seed in [31, 32]:

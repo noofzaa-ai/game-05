@@ -119,6 +119,21 @@ static func gear_art(class_id: String) -> String:
 	return str(class_data(class_id).get("gear_art", ""))
 
 
+## The class file whose clip set (data/classes/<id>.json animations, moves, states) a card holding weapon family `family`
+## plays (its "motion_families"; Boss 2026-12-10 classless builds: the held weapon decides the motion, the card keeps its
+## outfit). Falls back to the class whose combat "weapon" is `family`; "" for an unknown family.
+static func motion_class(family: String) -> String:
+	if family.is_empty():
+		return ""
+	for class_id in classes():
+		if (class_data(class_id).get("motion_families", []) as Array).has(family):
+			return class_id
+	for class_id in classes():
+		if str(class_data(class_id).get("weapon", "")) == family:
+			return class_id
+	return ""
+
+
 ## A brand new player's deck: every class's starter card, and the starter squad (Boss 2026-12-06: the first card joins
 ## at once; there is no race pick any more).
 static func initial(cosmetics = null) -> Dictionary:

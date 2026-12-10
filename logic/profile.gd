@@ -13,6 +13,7 @@ const ItemSystem := preload("res://logic/item_system.gd")
 const Loadout := preload("res://logic/loadout.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
 const CardProgress := preload("res://logic/card_progress.gd")
+const CardBuild := preload("res://logic/build/card_build.gd")
 
 ## Appearance parts of the removed old-model fashion and face / hair-style lists (Boss 2026-11-13); dropped from saves on load.
 const LEGACY_FASHION_PARTS: Array[String] = ["face", "hair_style", "hair_color", "fashion", "fashion_display", "fashion_hat", "fashion_back", "wear_shirt", "wear_pants", "wear_shoes", "wear_head", "wear_hair", "wear_mask"]
@@ -162,23 +163,16 @@ func worn_items() -> Array:
 	return worn
 
 
-## The weapon families a class card may hold (data/classes/<id>.json "weapon_families"; Boss 2026-11-11).
-## A class file without the list falls back to its combat weapon id.
-static func weapon_families(card: String) -> Array:
-	var data: Dictionary = CardDeck.class_data(card)
-	var families = data.get("weapon_families", [str(data.get("weapon", ""))])
-	return families if families is Array else []
-
-
-## Whether class card `card` may wear `item`: the weapon slot is restricted by class weapon families, and a
-## slot listing "classes" in data/items/rules.json (offhand = Sword & Shield only) is closed to other classes.
-## Pass the rules to check closed slots (slot_problem tells which rule failed).
+## Whether class card `card` may wear `item` (Boss 2026-12-10, classless builds: ANY card wears ANY weapon family and ANY
+## armour). Only the data rules stay: a slot listing "classes" in data/items/rules.json (none does now) and, with
+## `card_level`, the level gate. The slot-shape rule (a two-handed weapon leaves no hand for a shield) depends on what the
+## card holds, so it lives in wear_problem / offhand_problem.
 static func card_can_wear(card: String, item: Item, item_rules: ItemRules = null) -> bool:
 	return slot_problem(card, item, item_rules).is_empty()
 
 
-## The items of `items` that class card `card` can wear (same rule as the equip command: card_can_wear). Keeps the order.
-## UI lists (the Equipment tab's storage) show only these; the equip command still rejects the rest.
+## The items of `items` that class card `card` can wear (same rule as card_can_wear). Keeps the order. Every piece since
+## the classless unlock (Boss 2026-12-10); a too-low level or a shield beside a two-handed weapon stays listed (greyed Equip).
 static func wearable_items(card: String, items: Array, item_rules: ItemRules = null) -> Array:
 	return items.filter(func(item) -> bool: return card_can_wear(card, item, item_rules))
 
@@ -187,21 +181,42 @@ static func wearable_items(card: String, items: Array, item_rules: ItemRules = n
 const STARTER_ID_PREFIX := "starter-"
 
 
-## "" when `card` may wear `item`, else "slot_closed" (the class cannot use that slot), "wrong_weapon_family",
-## "wrong_armour_class" (class armour of another class; Boss 2026-11-16) or "level_too_low" (the catalog req_level is above
-## `card_level`; checked only when `card_level` >= 0 and the rules are given, starter pieces are exempt).
+## "" when `card` may wear `item`, else "slot_closed" (a rules.json slot "classes" list without the card; no slot has one
+## since Boss 2026-12-10) or "level_too_low" (the catalog req_level is above `card_level`; checked only when `card_level`
+## >= 0 and the rules are given, starter pieces are exempt). Weapon family and armour class no longer matter.
 static func slot_problem(card: String, item: Item, item_rules: ItemRules = null, card_level: int = -1) -> String:
 	if item_rules != null and not item_rules.slot_open_for(item.slot, card):
 		return "slot_closed"
-	if item.slot == "weapon" and not weapon_families(card).has(item.weapon_type):
-		return "wrong_weapon_family"
-	if item_rules != null and ARMOUR_SLOTS.has(item.slot):
-		var armour_class := str(item_rules.catalog.entry(item.item_id).get("class", ""))
-		if not armour_class.is_empty() and armour_class != card:
-			return "wrong_armour_class"
 	if item_rules != null and card_level >= 0 and not item.id.begins_with(STARTER_ID_PREFIX) and item_rules.catalog.req_level(item.item_id) > card_level:
 		return "level_too_low"
 	return ""
+
+
+## True when weapon family `family` leaves the off hand free for a shield: its kit (data/build/engines_catalogue.json
+## weapon_kits) has the one_hand or shield tag (blade, dagger). Two-handed kits (greatsword, hammer, spear), the bow and
+## the focus weapons do not. An unknown family or "" (no weapon) leaves the hand free. Boss 2026-12-10 slot shape rule.
+static func frees_offhand(family: String) -> bool:
+	if family.is_empty():
+		return true
+	var kit: Array = CardBuild.content().kit_of(family)
+	return kit.is_empty() or kit.has("one_hand") or kit.has("shield")
+
+
+## The slot-shape rule for `item` on loadout `worn`: "offhand_two_hand" when it is a shield and the worn weapon is
+## two-handed (frees_offhand false), else "". Equipping a two-handed weapon instead moves a worn shield out (the
+## equip moves: equip_from_stash, Run.equip_from_bag).
+static func offhand_problem(worn: Loadout, item: Item) -> String:
+	if worn == null or item == null or item.slot != "offhand":
+		return ""
+	var weapon := worn.item_at("weapon", 0)
+	return "" if weapon == null or frees_offhand(str(weapon.weapon_type)) else "offhand_two_hand"
+
+
+## The worn shield a two-handed `item` would push out of `worn`'s off hand (null when none would move).
+static func shield_pushed_out(worn: Loadout, item: Item) -> Item:
+	if worn == null or item == null or item.slot != "weapon" or frees_offhand(str(item.weapon_type)):
+		return null
+	return worn.item_at("offhand", 0)
 
 
 ## "weapon_required" when a piece of `slot_id` can never be taken off on its own (a card always holds a weapon: it is
@@ -213,11 +228,12 @@ static func unequip_problem(slot_id: String) -> String:
 const ARMOUR_SLOTS: Array[String] = ["shirt", "pants", "armband", "shoes"]
 
 
-## slot_problem for card `card` ("" = the lead card) with that card's level from the deck: the one rule the equip
-## command, equip_from_stash and the UI share.
+## slot_problem for card `card` ("" = the lead card) with that card's level from the deck, then the slot-shape rule
+## (offhand_problem: no shield beside a two-handed weapon): the one rule the equip command, equip_from_stash and the UI share.
 func wear_problem(card: String, item: Item, item_rules: ItemRules) -> String:
 	var id := lead_card() if card.is_empty() else card
-	return slot_problem(id, item, item_rules, CardProgress.level_of(card_deck, id))
+	var problem := slot_problem(id, item, item_rules, CardProgress.level_of(card_deck, id))
+	return problem if not problem.is_empty() else offhand_problem(loadout_of(id), item)
 
 
 ## The catalog item every class card that can use the offhand slot starts with: its class shield (Boss 2026-11-13;
@@ -228,7 +244,8 @@ static func starter_shield(item_rules: ItemRules, card: String) -> String:
 
 
 ## One-time starter shield (starter_shield_kit_version 1) for every class card whose offhand slot is open and
-## empty (new players and old saves alike). Id "starter-offhand-v1-<class>"; fixed seed per class, so every
+## empty and whose worn weapon leaves the off hand free (only the Sword & Shield starter blade does; new players and old
+## saves alike). Id "starter-offhand-v1-<class>"; fixed seed per class, so every
 ## authority that migrates the same save makes the same item. Once granted, an emptied slot stays empty.
 func ensure_starter_shields(item_rules: ItemRules) -> void:
 	if starter_shield_kit_version >= 1 or item_rules.slot("offhand").is_empty():
@@ -237,6 +254,9 @@ func ensure_starter_shields(item_rules: ItemRules) -> void:
 		var worn = loadout_of(card)
 		if worn == null or not item_rules.slot_open_for("offhand", card) or worn.item_at("offhand", 0) != null:
 			continue
+		var held := worn.item_at("weapon", 0)
+		if held == null or not frees_offhand(str(held.weapon_type)):
+			continue  # Boss 2026-12-10: the offhand is open to every card, but a two-handed starter weapon leaves no hand for it
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("starter-offhand-v1-" + card)
 		var shield_id := starter_shield(item_rules, card)
@@ -276,8 +296,8 @@ static func starter_kits() -> Dictionary:
 
 ## One-time white starter outfit for old saves (starter_kit_version 3, race-gear-sets.md 3.3; Boss 2026-11-13):
 ## each class card gets its class starter outfit in its EMPTY slots only (worn gear is
-## never replaced or downgraded). A worn weapon the class can no longer hold (an old blade on a greatsword/longbow/
-## magic card) goes to the stash first, so the class weapon takes its place. Runs once; a slot emptied later stays empty.
+## never replaced or downgraded; since Boss 2026-12-10 any card may hold any weapon, so a worn weapon is always kept).
+## Runs once; a slot emptied later stays empty.
 func ensure_starter_kit_v2(item_rules: ItemRules) -> void:
 	if starter_kit_version >= STARTER_KIT_VERSION:
 		return
@@ -285,30 +305,12 @@ func ensure_starter_kit_v2(item_rules: ItemRules) -> void:
 		var worn := loadout_of(card)
 		if worn == null:
 			continue
-		var weapon := worn.item_at("weapon", 0)
-		if weapon != null and slot_problem(card, weapon) == "wrong_weapon_family":
-			stash.items.append(worn.unequip("weapon", 0))  # may pass capacity: earned gear is never dropped
 		_fill_starter_kit(item_rules, card)
 	starter_kit_version = STARTER_KIT_VERSION
 
 
-## Boss 2026-11-16: armour is class-bound. Class armour (old race armour migrates to it on load, logic/armor_migration.gd)
-## worn by a card of another class moves to the stash (nothing is lost, capacity may be passed like the weapon case); the
-## class starter kit then fills the empty slot. Idempotent; runs on every load.
-func stash_wrong_class_armour(item_rules: ItemRules) -> int:
-	var moved := 0
-	for card in CardDeck.classes():
-		var worn := loadout_of(card)
-		if worn == null:
-			continue
-		for slot_id in ARMOUR_SLOTS:
-			var piece := worn.item_at(slot_id, 0)
-			if piece != null and slot_problem(card, piece, item_rules) == "wrong_armour_class":
-				stash.items.append(worn.unequip(slot_id, 0))
-				moved += 1
-		if moved > 0:
-			_fill_starter_kit(item_rules, card)
-	return moved
+## (stash_wrong_class_armour is gone: Boss 2026-12-10 classless builds, any card wears any armour. Old saves keep what
+## each card wears; nothing moves to the stash on load.)
 
 
 ## Puts the starter pieces into the empty slots of `card`: the white class starter outfit (data/items/starter_kits.json).
@@ -439,12 +441,17 @@ func equip_from_stash(stash_index: int, slot_index: int = 0, card: String = "") 
 	var item: Item = stash.items[stash_index]
 	if worn == null or not wear_problem(card, item, item_rules_of(worn)).is_empty():
 		return false
+	var pushed := shield_pushed_out(worn, item)  # a two-handed weapon empties the off hand (Boss 2026-12-10)
+	if pushed != null and stash.free_slots() < 1:
+		return false
 	var old := worn.item_at(item.slot, slot_index)
 	if not worn.equip(item, slot_index):
 		return false
 	stash.items.remove_at(stash_index)
 	if old != null:
 		stash.items.append(old)  # takes the slot the new item just left, so it always fits
+	if pushed != null:
+		stash.items.append(worn.unequip("offhand", 0))
 	return true
 
 
@@ -588,7 +595,6 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 	# Before the starter kit below, so a converted worn piece still counts as worn and the kit fills only empty slots.
 	p.legacy_item_version = maxi(0, int(d.get("legacy_item_version", 0)))
 	preload("res://logic/legacy_items.gd").convert_profile(p, item_rules)
-	p.stash_wrong_class_armour(item_rules)  # Boss 2026-11-16: class armour worn by another class goes to the stash
 	p.ensure_starter_cards(item_rules)  # a card with no gear yet (or a class added later) gets the class kit
 	p.starter_kit_version = maxi(0, int(d.get("starter_kit_version", 0)))
 	p.ensure_starter_kit_v2(item_rules)  # old saves: the white class kit fills empty slots once (race-gear-sets.md 3.3)

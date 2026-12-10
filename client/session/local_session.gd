@@ -153,8 +153,8 @@ func begin_stage(map, combat_data, trip_journey = null, player_id: int = 1, firs
 		if fighters[id].team == "enemy":
 			enemy_types[id] = fighters[id].enemy_type
 		elif not squad_classes.is_empty():
-			var class_weapon := str(preload("res://logic/card_deck.gd").class_data(str(squad_classes[(id - 1) % squad_classes.size()])).get("weapon", ""))
-			_sim.set_class_style(id, class_weapon)
+			# the card fights with the weapon family it HOLDS (Boss 2026-12-10 classless builds), the same one its build kit uses
+			_sim.set_class_style(id, preload("res://logic/build/card_build.gd").weapon_of(profile, str(squad_classes[(id - 1) % squad_classes.size()])))
 	return {"bosses": bosses, "enemy_types": enemy_types}
 
 

@@ -305,7 +305,7 @@ func _progress(profile, r: RandomNumberGenerator) -> void:
 				if not rules.slot_open_for(str(slot["id"]), card):
 					continue
 				for index in int(slot["count"]):
-					var family := str(Profile.weapon_families(card)[0]) if slot["id"] == "weapon" else ""
+					var family := str(Deck.class_data(card).get("weapon", "")) if slot["id"] == "weapon" else ""
 					var looks := family + "_01" if slot["id"] == "weapon" else ""
 					var item = Items.create_item(rules, "sim-%s-%s-%d" % [card, slot["id"], index], str(slot["id"]), gear_tier, r, family, looks)
 					if item != null:

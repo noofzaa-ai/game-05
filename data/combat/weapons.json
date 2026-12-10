@@ -307,7 +307,6 @@
    }
   },
   "greatsword": {
-   "class_only": true,
    "name": "Great Sword",
    "summary": "Slow, wide and heavy: long reach, big knockback, hits hard.",
    "color": [
@@ -345,8 +344,7 @@
    }
   },
   "dagger": {
-   "class_only": true,
-   "_reuses": "The blade (Sword) move set and numbers as a start (new weapon family 2026-12-09, PLACEHOLDER until the combat designer tunes it); the card plays its class clips.",
+   "_reuses": "The blade (Sword) move set and numbers as a start (new weapon family 2026-12-09, PLACEHOLDER until the combat designer tunes it). Any card may hold it (Boss 2026-12-10); it plays the clips of its data/classes motion_families class.",
    "name": "Dagger",
    "summary": "A light one-hand blade. Same moves as the sword for now.",
    "color": [
@@ -400,8 +398,7 @@
    }
   },
   "hammer": {
-   "class_only": true,
-   "_reuses": "The greatsword move set and numbers as a start (new weapon family 2026-12-09, PLACEHOLDER until the combat designer tunes it); the card plays its class clips.",
+   "_reuses": "The greatsword move set and numbers as a start (new weapon family 2026-12-09, PLACEHOLDER until the combat designer tunes it). Any card may hold it (Boss 2026-12-10); it plays the clips of its data/classes motion_families class.",
    "name": "War Hammer",
    "summary": "Slow and heavy: a two-hand blunt weapon, big knockback, hits hard.",
    "color": [
@@ -439,7 +436,6 @@
    }
   },
   "longbow": {
-   "class_only": true,
    "name": "Longbow",
    "summary": "Shoots arrows from far away. Weak up close.",
    "color": [
@@ -655,7 +651,6 @@
    }
   },
   "magic": {
-   "class_only": true,
    "name": "Magic",
    "summary": "Casts homing bolts from a distance.",
    "color": [

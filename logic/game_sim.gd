@@ -184,8 +184,8 @@ func _bind_build(id: int) -> void:
 			return build.basic_hit(id, other, power) if kind == "basic" else build.hurt(id, other, power, magic)
 
 
-## Auto-battler: the squad member's class decides the fighting style (data/classes/<class>.json "weapon" is a
-## weapon id of data/combat/weapons.json, for example "longbow" shoots). `class_styles`: player id -> style.
+## Auto-battler: the weapon family the squad card holds decides the fighting style (CardBuild.weapon_of, Boss 2026-12-10
+## classless builds; a weapon id of data/combat/weapons.json, for example "longbow" shoots). `class_styles`: player id -> style.
 var class_styles: Dictionary = {}
 
 
@@ -218,7 +218,17 @@ func _apply_class_style(id: int) -> void:
 func gear_changed(id: int) -> void:
 	if not runs.has(id) or not fighters.has(id):
 		return
-	fighters[id].style = runs[id].loadout().weapon_style(combat.styles.keys())
+	var run = runs[id]
+	if run is SquadMember and class_styles.has(id):
+		# a squad card swapped weapons at a rest point: its style and its build kit follow the held family (Boss 2026-12-10)
+		var family := CardBuild.weapon_of(run.profile, run.card_id)
+		if combat.styles.has(family) and family != str(class_styles[id]):
+			class_styles[id] = family
+			_apply_class_style(id)
+			_refresh_run_stats(id)
+			_attach_build(id)
+			return
+	fighters[id].style = run.loadout().weapon_style(combat.styles.keys())
 	_apply_class_style(id)
 	_refresh_run_stats(id)
 

@@ -537,7 +537,7 @@ static func _parse_weapons(text: String, data: CombatData) -> void:
 			"params": params,
 			"grounded_shots_only": bool(weapon.get("grounded_shots_only",false)),
 		}
-		if not bool(weapon.get("class_only", false)):  # class weapons are fighting styles for the squad only: no loot, no gear
+		if not bool(weapon.get("class_only", false)):  # (no weapon sets class_only since Boss 2026-12-10: any card holds any weapon)
 			data.weapon_ids.append(str(weapon_id))
 
 

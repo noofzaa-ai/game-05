@@ -1,0 +1,180 @@
+extends RefCounted
+## Classless equipment (Boss 2026-12-10): ANY card wears ANY weapon family and ANY armour; only the level gate and the slot
+## shape (a two-handed weapon leaves no hand for a shield) remain. And what the hero is SEEN holding is exactly what the
+## logic fights with (Boss 2026-12-10 staging report: a hero held a greatsword while casting a bow skill):
+## for every card x every weapon family with a catalog item,
+##   logic  : CardBuild.weapon_of(profile, card) (= the build kit, fight_build) == the fight style the squad session gives it
+##            (LocalSession.begin_stage -> GameSim.set_class_style) == the worn weapon_type;
+##   battle : stage_view's looks (ItemAssets.looks of the card loadout) draw that weapon's own file, family = the logic family,
+##            and the Studio model plays the clip set of CardDeck.motion_class(family) with none of the card's own class
+##            weapon pieces showing;
+##   portrait: the card portrait (client/card_portrait.gd) dresses the same weapon and motion.
+## The bow kit's skills are therefore only castable while a bow is drawn in the hand.
+const Profile := preload("res://logic/profile.gd")
+const Commands := preload("res://logic/commands.gd")
+const ItemSystem := preload("res://logic/item_system.gd")
+const CardDeck := preload("res://logic/card_deck.gd")
+const CardBuild := preload("res://logic/build/card_build.gd")
+const ItemAssets := preload("res://client/item_assets.gd")
+const StudioModel := preload("res://client/characters/studio05_character_model.gd")
+const F := preload("res://tests/online_fixture.gd")
+const CLASSES := ["sword_shield", "greatsword", "longbow", "magic"]
+## Boss brief 2026-12-10: weapon family -> the existing clip set it plays.
+const MOTION := {"blade": "sword_shield", "dagger": "sword_shield", "greatsword": "greatsword", "hammer": "greatsword", "longbow": "longbow", "magic": "magic"}
+
+
+func run(ctx) -> void:
+	var rules = preload("res://logic/item_rules_loader.gd").load_default()
+	_motion_map(ctx)
+	var weapons := _one_weapon_per_family(rules)
+	ctx.check("any weapon: the catalog has a level-1 weapon of every family %s" % [weapons.keys()], MOTION.keys().all(func(f): return weapons.has(f)))
+	_equip_rule(ctx, rules, weapons)
+	_logic_equals_visual(ctx, rules, weapons)
+	_loot(ctx, rules)
+
+
+## data/classes motion_families: every family plays exactly the clip set the Boss brief names.
+func _motion_map(ctx) -> void:
+	var ok := true
+	var report := ""
+	for family in MOTION:
+		if CardDeck.motion_class(family) != MOTION[family]:
+			ok = false
+			report += " %s->%s" % [family, CardDeck.motion_class(family)]
+	ctx.check("any weapon: blade/dagger -> Sword & Shield clips, greatsword/hammer -> Greatsword, longbow, magic%s" % report, ok)
+	var seen := {}
+	var unique := true
+	for class_id in CardDeck.classes():
+		for family in CardDeck.class_data(class_id).get("motion_families", []):
+			unique = unique and not seen.has(family)
+			seen[family] = true
+	ctx.check("any weapon: each family belongs to one class clip set", unique)
+
+
+static func _one_weapon_per_family(rules) -> Dictionary:
+	var out := {}
+	var ids: Array = rules.catalog.items.keys()
+	ids.sort()
+	for id in ids:
+		var e: Dictionary = rules.catalog.entry(id)
+		if str(e.get("slot", "")) == "weapon" and int(e.get("req_level", 1)) <= 1 and not str(id).begins_with("boss_") and not out.has(str(e["weapon_type"])):
+			out[str(e["weapon_type"])] = str(id)
+	return out
+
+
+## Every card equips every family through the real command; the equip rule has only level + slot shape left.
+func _equip_rule(ctx, rules, weapons: Dictionary) -> void:
+	var f := F.make(5)
+	var p = f.profile
+	var state := {"profile": p, "rules": rules, "camp": f.camp, "location": "camp", "cosmetics": f.cosmetics}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var all_ok := true
+	var report := ""
+	for card in CLASSES:
+		if not p.has_card(card):
+			p.card_deck["cards"][card] = p.card_deck["cards"].values()[0].duplicate(true)
+		for family in weapons:
+			var item = ItemSystem.create_item(rules, "any-%s-%s" % [card, family], "weapon", 0, rng, "", weapons[family])
+			p.stash.add_item(item)
+			var res: Dictionary = Commands.apply(state, {"type": "equip", "item": item.id, "source": "stash", "card": card}, rng)
+			var ok: bool = res.get("ok", false) and p.loadout_of(card).item_at("weapon", 0) == item
+			all_ok = all_ok and ok
+			if not ok:
+				report += " [%s %s: %s]" % [card, family, res.get("error", "")]
+	ctx.check("any weapon: every card equips every weapon family by command%s" % report, all_ok)
+	var armour_ok := true
+	for card in CLASSES:
+		for other in CLASSES:
+			var shirt = ItemSystem.create_item(rules, "any-shirt-%s-%s" % [card, other], "shirt", 0, rng, "", "armour_%s_shirt" % other)
+			armour_ok = armour_ok and Profile.slot_problem(card, shirt, rules, 15).is_empty()
+	ctx.check("any weapon: every card wears every class's armour (level permitting)", armour_ok)
+
+
+## The logic family (build kit + fight style) and the drawn weapon / clip set agree for every card x family.
+func _logic_equals_visual(ctx, rules, weapons: Dictionary) -> void:
+	var model := StudioModel.new()
+	if not model.load_model():
+		ctx.check("any weapon: the Studio model loads", false)
+		return
+	var logic_ok := true
+	var style_ok := true
+	var look_ok := true
+	var model_ok := true
+	var report := ""
+	for card in CLASSES:
+		for family in weapons:
+			var f := F.make(7)
+			var p = f.profile
+			var worn = p.loadout_of(card)
+			if worn == null:
+				continue
+			var item = ItemSystem.create_item(rules, "lv-%s-%s" % [card, family], "weapon", 0, RandomNumberGenerator.new(), "", weapons[family])
+			worn.equip(item)
+			if not Profile.frees_offhand(family):
+				worn.unequip("offhand", 0)
+			# logic: the build kit family and the fight style a squad session gives this card
+			var logic_family := CardBuild.weapon_of(p, card)
+			var style := _fight_style(f, card)
+			# client: the looks the battle (stage_view _player_looks) and the card portrait (_card_looks) both build
+			var looks: Dictionary = ItemAssets.looks(worn, rules.catalog, str(CardDeck.class_data(card).get("weapon", "")), CardDeck.gear_art(card))
+			var drawn: Dictionary = looks["weapon"]
+			var own_file := str(rules.catalog.entry(weapons[family]).get("asset_path", ""))
+			model.dress({"class": card, "weapon": drawn})
+			var shown_class_weapons := 0
+			for mesh in model._class_weapons:
+				if mesh.visible:
+					shown_class_weapons += 1
+			var l_ok: bool = logic_family == family
+			var s_ok: bool = style == family
+			var k_ok: bool = str(drawn["family"]) == logic_family and str(drawn["style"]) == logic_family and str(drawn["motion"]) == MOTION[family] and str(drawn["path"]) == own_file
+			var m_ok: bool = model.class_id == card and model.motion() == MOTION[family] and model._library != null and model._library.has_clip(str(CardDeck.class_data(MOTION[family])["states"]["idle"])) \
+				and (MOTION[family] == card or shown_class_weapons == 0) and (model._race_weapon_meshes.size() > 0 or model._weapon_node != null)
+			logic_ok = logic_ok and l_ok
+			style_ok = style_ok and s_ok
+			look_ok = look_ok and k_ok
+			model_ok = model_ok and m_ok
+			if not (l_ok and s_ok and k_ok and m_ok):
+				report += " [%s %s: kit=%s style=%s drawn=%s motion=%s/%s class weapons shown=%d]" % [card, family, logic_family, style, drawn, model.motion(), drawn.get("motion"), shown_class_weapons]
+	ctx.check("any weapon: the build kit family (CardBuild.weapon_of) is the worn weapon family, every card x family", logic_ok)
+	ctx.check("any weapon: the squad fight style (begin_stage) is the same family, every card x family", style_ok)
+	ctx.check("any weapon: battle/portrait looks draw the worn weapon's own file with family = the logic family and its motion", look_ok)
+	ctx.check("any weapon: the Studio model keeps the card's body, plays the family's clip set and hides the card's own class weapon%s" % report, model_ok)
+	# The portrait itself (client/card_portrait.gd): the same looks, the same motion, idle variants from the motion class.
+	var portrait = preload("res://client/card_portrait.gd").new()
+	var portrait_ok := portrait.has_method("idle_variant_clips")
+	portrait.free()
+	ctx.check("any weapon: the card portrait takes its idle variants from the held weapon's clip set", portrait_ok)
+	model.free()
+
+
+## The style LocalSession.begin_stage gives squad fighter 1 holding the card's worn weapon (the real squad path).
+static func _fight_style(f: Dictionary, card: String) -> String:
+	var session = preload("res://client/session/local_session.gd").new(f.profile, f.rules, f.camp, f.loot)
+	CardDeck.set_squad(f.profile.card_deck, [card])
+	session.squad_classes = [card]
+	var data = preload("res://logic/journey_data.gd").load_by_id("goblin_waves", f.combat.enemies.keys())
+	session.start_journey(data, f.combat.weapon_ids, 77, {}, [card])
+	while session.journey.state != session.journey.IN_STAGE:
+		if session.journey.state == session.journey.CHOOSING: session.journey.choose(0)
+		else: session.journey.leave_node()
+	var map = preload("res://logic/map_loader.gd").load_by_id(str(session.journey.current["map"]))
+	session.begin_stage(map, f.combat, session.journey, 1, 100, F.rng(3))
+	return str(session._sim.fighters[1].style) if session._sim != null and session._sim.fighters.has(1) else ""
+
+
+## Loot: the dagger and the hammer are loot weapons now and drop as themselves (not converted into a class weapon).
+func _loot(ctx, rules) -> void:
+	var combat = F.make(9).combat
+	ctx.check("any weapon: no weapon is class_only, dagger and hammer are loot weapons", combat.weapon_ids.has("dagger") and combat.weapon_ids.has("hammer"))
+	var seen := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var picks := [{"class": "magic"}]
+	for i in 600:
+		var raw = preload("res://logic/loot.gd").roll_piece(rules, "anyloot-%d" % i, 0, 5, combat.weapon_ids, rng)
+		if raw == null or raw.slot != "weapon":
+			continue
+		var piece = preload("res://logic/gear_drops.gd").convert_piece(rules, raw, picks, "wave", 3)
+		seen[str(piece.weapon_type)] = true
+	ctx.check("any weapon: monster weapon drops include daggers and hammers (%s)" % [seen.keys()], seen.has("dagger") and seen.has("hammer"))

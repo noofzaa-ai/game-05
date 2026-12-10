@@ -50,12 +50,10 @@ func class_skills(class_id: String) -> Array:
 	return classes.get(class_id, [])
 
 
-## The class (data/classes id) whose combat weapon style is `style` (blade -> sword_shield ...), "" if none.
+## The class (data/classes id) whose clip set weapon style `style` plays (blade/dagger -> sword_shield, hammer ->
+## greatsword ...; CardDeck.motion_class), "" if none.
 static func class_for_style(style: String) -> String:
-	for class_id in ["sword_shield", "greatsword", "longbow", "magic"]:
-		if str(preload("res://logic/card_deck.gd").class_data(class_id).get("weapon", "")) == style:
-			return class_id
-	return ""
+	return preload("res://logic/card_deck.gd").motion_class(style)
 
 
 func skill(id: String) -> Dictionary:

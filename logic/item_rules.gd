@@ -45,7 +45,7 @@ func is_valid() -> bool:
 
 
 ## Whether class card `class_id` may wear slot `slot_id` (data/items/rules.json "classes"; no list = every class).
-## Boss 2026-11-11: the offhand (shield) slot is Sword & Shield only.
+## (Boss 2026-11-11 closed the offhand to all but Sword & Shield; Boss 2026-12-10 opened every slot to every card.)
 func slot_open_for(slot_id: String, class_id: String) -> bool:
 	var classes: Array = slot(slot_id).get("classes", [])
 	return classes.is_empty() or classes.has(class_id)

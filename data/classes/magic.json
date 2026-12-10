@@ -4,10 +4,11 @@
  "_gear_art": "The art folder of this class gear (art/weapons/race_<gear_art>/, art/armor/race_<gear_art>/, the {race} placeholder in catalog paths): the files were delivered per old race and keep their folders. Not a race: races were removed (Boss 2026-12-06). Read by logic/card_deck.gd gear_art().",
  "gear_art": "runeborn",
  "weapon": "magic",
- "weapon_families": [
-  "magic"
+ "motion_families": [
+  "magic",
+  "tome"
  ],
- "_weapon_families": "Weapon items (catalog weapon_type) this class card may wear in its weapon slot, logic/profile.gd card_can_wear (Boss 2026-11-11). Starter weapon: catalog starter_staff (design/gdd/race-gear-sets.md 3.2).",
+ "_motion_families": "Weapon families (catalog weapon_type) that play THIS class's clip set (animations, clip_marks, moves, states, idle_variants, weapon_scale) on any card holding them (Boss 2026-12-10 classless builds: any card holds any weapon; the card keeps its own outfit/hair/class passives). One family belongs to exactly one class file; logic/card_deck.gd motion_class().",
  "animations": "res://art/characters/studio05/split/body_magic.glb",
  "clip_marks": "res://art/characters/studio05/classes/magic_clips.json",
  "moves": {

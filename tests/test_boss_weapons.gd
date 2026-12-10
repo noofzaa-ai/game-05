@@ -52,9 +52,9 @@ func run(ctx) -> void:
 			not rules.catalog.candidates(slot, spec[1], 99).has(id) and not ["human", "viking", "elf", "runeborn"].any(func(r): return rules.catalog.class_shield(r) == id)
 			and rules.catalog.items.keys().all(func(other): return GearLevels.sibling(rules, str(other), 20) != id))
 		var item = ItemSystem.create_item(rules, "bw-" + id, slot, 1, RandomNumberGenerator.new(), "", id)
-		ctx.check("boss weapon %s: wearable by %s at 20, not at 19, not by %s" % [id, cls, spec[5]],
+		ctx.check("boss weapon %s: wearable by %s at 20, not at 19; any card at 20 (classless, Boss 2026-12-10: %s too)" % [id, cls, spec[5]],
 			Profile.slot_problem(cls, item, rules, 20) == "" and Profile.slot_problem(cls, item, rules, 19) == "level_too_low"
-			and Profile.slot_problem(spec[5], item, rules, 25) != "")
+			and Profile.slot_problem(spec[5], item, rules, 25) == "")
 		# the level-15 reference: the race weapon of the class; the shield: the race shield (no level-15 shield item exists)
 		var ref_id: String = rules.catalog.class_piece("human", cls, "weapon", 15) if slot == "weapon" else rules.catalog.class_shield("human", 15)
 		var ref = ItemSystem.create_item(rules, "bw-ref", slot, 1, RandomNumberGenerator.new(), "", ref_id)
