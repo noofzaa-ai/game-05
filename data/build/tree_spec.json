@@ -2,20 +2,15 @@
 	"_comment": "Hand-authored spec of the 543-node round tree (docs/design/skill_system/phase1_tree.md, phase1_tree_full.md). tools/build_tree/gen_tree.py turns it into data/build/tree.json deterministically. Content (notables, keystones, Confluences, sockets, cluster lines, small-node pattern lines, names) is authored here; the generator only places it on the fixed wheel/spine/connector layout and fills attribute grants. Numbers are placeholders until the Boss plays. Mods use the modifier language of logic/build (tags never skill ids); verbs that the modifier language cannot express yet are `text` + hooks (consumes/produces).",
 	"version": 1,
 	"layout": {
-		"_comment": "Routing rules (path-cost bands): Threshold 3 smalls, rim trail = travel nodes from a flank wheel to the rim wheel entry (the first `connector` carry the connector lines, the rest plain travel; length set by _level_gates), bridge spine 6 smalls toward the centre gate (gate = 6th), entered only by its bridge trail (travel, from an axis wheel to the gate; length set by _level_gates), gates of opposite axes adjacent (the bridge crossing), adjacent gates joined by one Still Pool corner small. Keystone guard = smalls on the spur before a keystone.",
+		"_comment": "Routing rules (path-cost bands): Threshold 3 smalls, connector 5 travel nodes from T3 to the rim wheel entry, bridge spine 6 smalls from T3 to the centre gate (gate = 6th), gates of opposite axes adjacent (the bridge crossing), adjacent gates joined by one Still Pool corner small. Keystone guard = smalls on the spur before a keystone.",
 		"threshold": 3,
 		"connector": 5,
 		"spine": 6,
 		"bridge_wheel_at": 2,
 		"socket_radius": 3,
-		"_level_gates": "Boss 2026-12-10: points from a card start to the FIRST node of a region (card_build points_at: Lv14 = 14, Lv15 = 16, Lv19 = 20, Lv20 = 22). rim_entry = a rim (two-axis mix) from either of its axis starts (Lv15, not Lv14); bridge_entry = Bastion/Prism from the starts it touches (Lv20, not Lv19). The generator places each trail's port and length to land inside the band.",
-		"rim_entry": [15, 16],
-		"bridge_entry": 21,
-		"rim_port_slots": ["flank"],
-		"bridge_port_slots": ["P1", "P2", "P3", "P4", "P5"],
 		"geometry": {
 			"_comment": "Drawing positions only (tree units, polar r/deg from the Still Pool centre). Path costs come from the edges, never from these numbers: the 4 starts sit on a small inner ring right around the centre and still pay the full bands. See phase1_tree_full.md section 2.",
-			"start_r": 240, "threshold_step": 36, "P1": [455, -19], "P2": [455, 19], "P3": [705, -22], "P4": [770, 2], "P5": [705, 22], "spine_gate_r": 178, "spine_from": [300, 24], "bridge_trail_ctrl": [360, 660, 60, -50, 60, 10], "bridge_node_weight": 30, "connector_bend": [-120, -80, -40, 0, 40, 80], "connector_turn": [-8, -4, 0, 4, 8], "spine_ctrl": [300, 30], "bridge_wheel": [20, 22], "rim_ring": [655, 11], "rim_face": [575, 3], "rim_confluence_r": 775, "rim_grip_r": 615, "connector_ctrl": [400, 40], "tidy_margin": 6, "grip_fan_out": 0.9, "rim_spur": -40, "grip_fan_gap": 50
+			"start_r": 240, "threshold_step": 36, "P1": [455, -19], "P2": [455, 19], "P3": [705, -22], "P4": [770, 2], "P5": [705, 22], "spine_gate_r": 178, "spine_ctrl": [300, 30], "bridge_wheel": [20, 22], "rim_ring": [655, 11], "rim_face": [575, 3], "rim_confluence_r": 775, "rim_grip_r": 615, "connector_ctrl": [400, 40], "tidy_margin": 6, "grip_fan_out": 0.9, "rim_spur": -40, "grip_fan_gap": 50
 		},
 		"axis_roads": [["P1", "P3", 2], ["P2", "P5", 2], ["P3", "P4", 1], ["P5", "P4", 1], ["T3", "P4", 3], ["P1", "P2", 1]]
 	},
