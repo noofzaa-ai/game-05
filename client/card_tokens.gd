@@ -548,7 +548,7 @@ const HUB_TAP_MIN_PHONE := 96.0  ## every tap target on a phone (Boss 2026-11-11
 const CHAR_PANEL_Y := 140.0
 const CHAR_PANEL_ART := Vector2(1486.0, 971.0)
 ## Tab plates on the panel art: x from, x to, label y (art pixels).
-const CHAR_TABS: Array[Vector3] = [Vector3(152.0, 502.0, 62.0), Vector3(584.0, 922.0, 62.0), Vector3(1006.0, 1343.0, 62.0)]
+const CHAR_TABS: Array[Vector3] = [Vector3(118.0, 408.0, 62.0), Vector3(438.0, 728.0, 62.0), Vector3(758.0, 1048.0, 62.0), Vector3(1078.0, 1368.0, 62.0)]  ## Equipment / Outfit / Build / Stats (Boss 2026-12-11)
 const CHAR_TAB_H := 100.0  ## art pixels: the tab plates' height (tap area)
 const CHAR_UNDERLINE := Vector2(0.62, 102.0)  ## underline: fraction of the tab width, y in art px
 ## Content area inside the panel art (art px): left, top, right, bottom.
@@ -704,6 +704,9 @@ const FONT_BUILD_TOOLTIP := 26  ## hover tooltips on the Build tab (locked socke
 const FONT_BUILD_TOOLTIP_FLOOR := 18
 const BUILD_PHONE_COMPACT_SKILLS := true  ## phone Skills view: shorter rows + actions under them, taller details (Boss 2026-12-11 option b)
 const BUILD_DETAIL_NOTE_LINES := 3  ## the cost / lock note wraps to at most this many lines (then shrinks, then "…")
+## Stats tab (client/stats_tab.gd, Boss 2026-12-11): the card's final fight stats, groups A / B / C of the damage model.
+const STATS_ROW_K := 0.82  ## desktop stat row height as a share of BUILD_TAP (phones keep the full tap size)
+const STATS_TWO_COL_MIN := 520.0  ## reference px: the stat list goes two columns (A + B | C) when each column gets this
 
 # ------------------------------------------------------------------ 3D portrait (card_portrait.gd)
 const PORTRAIT_MAX_PIXELS := Vector2(440.0, 620.0)
@@ -1971,6 +1974,50 @@ const STRINGS_BUILD := {
 	"build_requires_weapon": ["ปรับตามอาวุธ", "Adapts to the weapon"],
 	"build_saved": ["บันทึกบิลด์แล้ว", "Build saved"],
 	"err_invalid_build": ["บิลด์นี้ผิดกติกา", "That build breaks a rule"],
+	# Stats tab (client/stats_tab.gd, Boss 2026-12-11)
+	"tab_stats": ["ค่าสถานะ", "Stats"],
+	"stats_hint": ["แตะค่าสถานะเพื่อดูว่ามาจากไหน", "Tap a stat to see where it comes from"],
+	"stats_group_a": ["A", "A"],
+	"stats_group_a_sub": ["เจาะเกราะและคริ", "Pierce & Crit"],
+	"stats_group_b": ["B", "B"],
+	"stats_group_b_sub": ["โบนัสดาเมจ", "Damage bonus"],
+	"stats_group_c": ["C", "C"],
+	"stats_group_c_sub": ["ความแรงธาตุ", "Element damage"],
+	"stats_stat_hp": ["HP", "HP"],
+	"stats_stat_atk": ["ATK", "ATK"],
+	"stats_stat_matk": ["MATK", "MATK"],
+	"stats_stat_def": ["DEF", "DEF"],
+	"stats_stat_mdef": ["MDEF", "MDEF"],
+	"stats_stat_pen": ["เจาะเกราะ", "PENETRATION"],
+	"stats_stat_crit_rate": ["โอกาสคริ", "Crit rate"],
+	"stats_stat_crit_damage": ["แรงคริ", "Crit damage"],
+	"stats_stat_damage_bonus": ["โบนัสดาเมจ", "Damage bonus"],
+	"stats_stat_flat_damage": ["ดาเมจคงที่", "Flat damage"],
+	"stats_total": ["รวม %s", "Total %s"],
+	"stats_from": ["มาจาก:", "Comes from:"],
+	"stats_none": ["ยังไม่มีอะไรเพิ่มค่านี้", "Nothing adds to this yet"],
+	"stats_none_element": ["ยังไม่มีอะไรเพิ่มค่านี้ โหนดธาตุในต้นไม้สกิลเพิ่มธาตุที่เลือก", "Nothing adds to this yet. Element nodes on the Build tree add the element you pick."],
+	"stats_situational": ["นับเฉพาะบางจังหวะ (ไม่รวมในยอด):", "Only on some hits (not in the total):"],
+	"stats_crit_cap": ["โอกาสคริต่อการตีสูงสุด %s%% (หลังหักกันคริของเป้า)", "Crit chance per hit is capped at %s%% (after the target's crit guard)"],
+	"stats_src_base": ["ค่าพื้นฐาน", "Base"],
+	"stats_src_set": ["โบนัสชุด", "Set bonus"],
+	"stats_src_boss_set": ["ชุดบอส / เรลิก", "Boss set / relic"],
+	"stats_src_card": ["การ์ด %s", "%s card"],
+	"stats_src_camp": ["แคมป์: %s", "Camp: %s"],
+	"stats_src_class": ["คลาส: %s", "Class: %s"],
+	"stats_src_class_solo": ["คลาส (สู้เดี่ยว): %s", "Class (alone): %s"],
+	"stats_src_tree": ["ต้นไม้สกิล", "Build tree"],
+	"stats_src_node": ["โหนด %s", "Node: %s"],
+	"stats_src_attr": ["%s %d แต้ม", "%s %d pts"],
+	"stats_src_share": ["แปลงจากค่าอื่น", "Converted from another stat"],
+	"stats_src_skill": ["สกิล %s", "Skill: %s"],
+	"stats_when_tags": ["ท่า %s", "%s hits"],
+	"stats_when_while": ["ขณะ %s", "while %s"],
+	"stats_when_against": ["ใส่เป้าที่ %s", "vs %s"],
+	"stats_when_kit": ["ถือ %s", "holding %s"],
+	"stats_when_skill": ["เฉพาะสกิลนั้น", "that skill only"],
+	"stats_error_no_card": ["ไม่พบการ์ดใบนี้", "This card is not in the deck"],
+	"stats_error_build_does_not_compile": ["บิลด์นี้ใช้ในการต่อสู้ไม่ได้ (การ์ดจะสู้ด้วยท่าพื้นฐาน)", "This build cannot fight (the card fights with basics only)"],
 }
 
 const STRINGS_RACE := {

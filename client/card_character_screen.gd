@@ -28,6 +28,7 @@ const Camp := preload("res://logic/camp.gd")
 const SlotCell := preload("res://client/hub_item_cell.gd")
 const HubItemDetails := preload("res://client/hub_item_details.gd")
 const BuildTab := preload("res://client/build_tab.gd")  ## the Build tab: round tree, 4 skills, runes, VFX preview
+const StatsTab := preload("res://client/stats_tab.gd")  ## the Stats tab: final fight stats A / B / C + where each comes from (Boss 2026-12-11)
 
 signal closed()
 signal settings_pressed()
@@ -38,7 +39,7 @@ signal changed()  ## the profile changed (the hub refreshes gold / cards)
 signal tutorial_event(event: Dictionary)  ## design/gdd/tutorial.md done_on events: tab_open
 
 ## (request: Dictionary) -> Dictionary, may be a coroutine (the hub's _send). Unset: commands go nowhere.
-const TABS: Array[String] = ["equipment", "outfit", "build"]  ## the bookmarks (build = the new build system's tree / skills / runes, step 3)
+const TABS: Array[String] = ["equipment", "outfit", "build", "stats"]  ## the bookmarks (build = the new build system's tree / skills / runes, step 3; stats = the card's final fight stats, Boss 2026-12-11)
 var send: Callable
 ## (text: String) -> void: a short status line (the hub's toast).
 var notify: Callable
@@ -99,6 +100,7 @@ var _store_grid: GridContainer
 var _store_cells: Array = []
 var _hint: Label
 var _build_tab: BuildTab
+var _stats_tab: StatsTab
 
 
 # ================================================================== build
@@ -269,6 +271,10 @@ func _build_panel() -> void:
 	_build_tab.run = _run
 	_build_tab.say = _say
 	_panel.add_child(_build_tab)
+	_stats_tab = StatsTab.new()
+	_stats_tab.name = "StatsPage"
+	_stats_tab.visible = false
+	_panel.add_child(_stats_tab)
 
 
 func _build_detail() -> void:
@@ -319,6 +325,8 @@ func select_tab(tab: String) -> void:
 	_refresh_tabs()
 	if tab == "build":
 		_build_tab.refresh()
+	elif tab == "stats":
+		_stats_tab.refresh()
 	tutorial_event.emit({"event": "tab_open", "tab": tab})
 
 
@@ -347,6 +355,8 @@ func _show_card(class_id: String) -> void:
 	_portrait.set_render_mode(CardPortrait.Mode.LIVE)
 	if _build_tab != null:
 		_build_tab.open_card(class_id)
+	if _stats_tab != null:
+		_stats_tab.open_card(class_id)
 	_layout()
 
 
@@ -560,6 +570,7 @@ func _layout_build(pw: float, ph: float) -> void:
 		var top: float = (_tabs["equipment"] as Button).size.y + 4.0 * s
 		inner = Rect2(frame, top, pw - frame * 2.0, ph - top - frame)
 	_build_tab.layout_in(inner, s, _phone)
+	_stats_tab.layout_in(inner, s, _phone)
 
 
 func _refresh_tabs() -> void:
@@ -580,8 +591,10 @@ func _refresh_tabs() -> void:
 	_equip_page.visible = _tab == "equipment"
 	_other_page.visible = _tab == "outfit"
 	_build_tab.visible = _tab == "build"
+	_stats_tab.visible = _tab == "stats"
 	_portrait.set_render_mode(CardPortrait.Mode.LIVE if _tab == "equipment" and is_visible_in_tree() else CardPortrait.Mode.ONCE)
-	var hint := CarvedLook.hint_text(CardTokens.t("build_tap_node" if _tab == "build" else "char_hint_touch"), CarvedLook.touch_hints(size))
+	var hint_key := "build_tap_node" if _tab == "build" else ("stats_hint" if _tab == "stats" else "char_hint_touch")
+	var hint := CarvedLook.hint_text(CardTokens.t(hint_key), CarvedLook.touch_hints(size))
 	if _hint.text != hint:
 		_hint.text = hint
 		CardTokens.hub_fit(_hint, hint, CardTokens.FONT_HUB_HINT, _hint.size.x - CarvedLook.HINT_PAD * 2.0 * s, CardTokens.HUB_INK, s, 0, "medium")
