@@ -26,7 +26,8 @@
 		"info": "lane"
 	},
 	"numbers": {
-		"_doc": "Damage numbers: a hit shows a number only when it is a crit, a combo payoff, or at least big_hit_fraction of the target's max HP. Heals show only when the healed amount is at least heal_fraction of max HP. scale multiplies the atlas digit size; spread_px is the sideways scatter (each new number alternates sides); life is in seconds.",
+		"_doc": "Damage numbers: a hit shows a number when it is a crit, a direct blow by our side on an enemy (ours_always, Boss 2026-12-11: our hits must always show their number; DoT ticks and blows we take do not count), or at least big_hit_fraction of the target's max HP. Heals show only when the healed amount is at least heal_fraction of max HP. scale multiplies the atlas digit size; spread_px is the sideways scatter (each new number alternates sides); life is in seconds.",
+		"ours_always": true,
 		"big_hit_fraction": 0.08,
 		"heal_fraction": 0.1,
 		"scale": 0.78,

@@ -72,6 +72,7 @@ const TEST_FILES := [
 	"res://tests/test_portrait_idle.gd",
 	"res://tests/test_popup_style.gd",
 	"res://tests/test_fight_text.gd",
+	"res://tests/test_damage_numbers.gd",
 	"res://tests/test_fight_hud_layout.gd",
 	"res://tests/test_card_pin_ui.gd",
 	"res://tests/test_card_pin_online.gd",

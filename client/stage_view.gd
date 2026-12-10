@@ -939,14 +939,14 @@ func _handle_events() -> void:
 			"build_hit":
 				if _views.has(int(event.target)) and _session.bodies.has(int(event.target)):
 					_views[int(event.target)].flash()
-					_spawn_damage_number(_session.bodies[int(event.target)].position, int(event.damage), bool(event.get("crit", false)), false, int(event.target) == _local_player_id, _max_hp_of(int(event.target)))
+					_spawn_damage_number(_session.bodies[int(event.target)].position, int(event.damage), bool(event.get("crit", false)), false, int(event.target) == _local_player_id, _max_hp_of(int(event.target)), str(event.get("kind", "")) != "dot" and _our_blow(event))
 				_play_player_crit(event)
 			"build_state":
 				pass  # the state's ink glyph shows over the monster from its skill_view.build_states (client/status_vfx.gd)
 			"skill_hit":
 				if _views.has(event.target):
 					_views[event.target].flash()
-					_spawn_damage_number(_session.bodies[event.target].position, int(ceilf(event.damage)), bool(event.get("crit",false)), false, int(event.target)==_local_player_id, _max_hp_of(int(event.target)))
+					_spawn_damage_number(_session.bodies[event.target].position, int(ceilf(event.damage)), bool(event.get("crit",false)), false, int(event.target)==_local_player_id, _max_hp_of(int(event.target)), _our_blow(event))
 					skill_impact = _play_skill_hit(event, skill_impact)
 			"skill_dot":
 				if _session.bodies.has(event.target):
@@ -962,7 +962,7 @@ func _handle_events() -> void:
 				if _views.has(target_id): _views[target_id].flash()  # (a view still queued by _flush_pending_views has none yet)
 				_play_hit(event)
 				_play_player_crit(event)
-				_spawn_damage_number(_session.bodies[target_id].position, event["damage"], event["crit"], false, target_id==_local_player_id, _max_hp_of(target_id))
+				_spawn_damage_number(_session.bodies[target_id].position, event["damage"], event["crit"], false, target_id==_local_player_id, _max_hp_of(target_id), _our_blow(event))
 			"blocked":
 				var guard_id: int = event["target"]
 				if _views.has(guard_id): _views[guard_id].flash()
@@ -1314,11 +1314,12 @@ static func damage_style(damage: int, crit: bool, blocked: bool) -> Dictionary:
 	return {"pixel_size": size, "color": color}
 
 
-func _spawn_damage_number(at: Vector3, damage: int, crit: bool, blocked: bool, incoming: bool = false, max_hp: float = 0.0) -> void:
+## `ours`: a direct blow by our side on an enemy (_our_blow): it always shows its number (fight_text.json ours_always).
+func _spawn_damage_number(at: Vector3, damage: int, crit: bool, blocked: bool, incoming: bool = false, max_hp: float = 0.0, ours: bool = false) -> void:
 	if blocked:
 		_say_at(-1, at, "block", "BLOCK", InkUi.DAMAGE_BLOCKED)
-	# Clean fight screen (data/ui/fight_text.json numbers): crits and big hits only.
-	if _fight_rules != null and not _fight_rules.shows_number(damage, max_hp, crit and not blocked):
+	# Clean fight screen (data/ui/fight_text.json numbers): our blows, crits and big hits only.
+	if _fight_rules != null and not _fight_rules.shows_number(damage, max_hp, crit and not blocked, ours and not blocked):
 		return
 	_combat_numbers.show_amount(at, damage, 3 if incoming else (1 if crit and not blocked else 0))
 
@@ -1372,6 +1373,13 @@ func _say_at(id: int, at: Vector3, category: String, text: String, color: Color)
 		_popup(at, text, color, 0.009)
 		return
 	_fight_overlay.say(id, category, text, color)
+
+
+## A blow struck by our side (the local player's team: our cards, squad mates) on a fighter of the other team.
+func _our_blow(event: Dictionary) -> bool:
+	if _session == null or not _session.fighters.has(_local_player_id):
+		return false
+	return _is_our_team(int(event.get("attacker", -1))) and not _is_our_team(int(event.get("target", -1)))
 
 
 func _max_hp_of(id: int) -> float:

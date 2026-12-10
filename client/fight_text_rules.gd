@@ -111,11 +111,16 @@ func tick(delta: float) -> void:
 			top = {}
 
 
-## Does a damage number show? Crits always; normal hits only when big (fraction of max HP).
-func shows_number(damage: float, target_max_hp: float, crit: bool) -> bool:
+## Does a damage number show? Crits always; a direct blow by our side on an enemy always when "ours_always" (Boss
+## 2026-12-11: "when I hit, the damage numbers don't show"; build fights are many small hits, e.g. 1-4 on a 17-22 HP
+## mummy, all under big_hit_fraction); anything else (blows we take, DoT ticks) only when big (fraction of max HP).
+func shows_number(damage: float, target_max_hp: float, crit: bool, ours: bool = false) -> bool:
 	if crit:
 		return true
-	return damage >= float(data.get("numbers", {}).get("big_hit_fraction", 0.08)) * maxf(target_max_hp, 1.0)
+	var numbers: Dictionary = data.get("numbers", {})
+	if ours and bool(numbers.get("ours_always", true)):
+		return damage >= 1.0
+	return damage >= float(numbers.get("big_hit_fraction", 0.08)) * maxf(target_max_hp, 1.0)
 
 
 func shows_heal(amount: float, max_hp: float) -> bool:
