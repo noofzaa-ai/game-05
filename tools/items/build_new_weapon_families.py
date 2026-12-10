@@ -57,7 +57,14 @@ WEAPONS = {
     "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.33},
     "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.25,
                "slim": {"head_from": 0.95, "head": (0.60, 0.68), "shaft": (0.75, 0.75)}},
-    "spear": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.60, "grip": None},
+    # Spear (Boss 2026-12-10): the hy3d run failed on the long thin shape, so the source is Blender-built from the concept
+    # images (tools/blender/build_spear.py -> art_source/weapons_3d/spear[_lv15]/, ~1,000 triangles, under the budget: no
+    # decimation). 1.38 m x the greatsword clip set's weapon_scale 1.6 = ~2.2 m in the hands (greatsword 1.22 -> 1.96 m,
+    # hammer 1.15 -> 1.84 m). Fist on the bare shaft a quarter up from the butt (source 0.24 of 0.979), so the butt trails
+    # ~0.33 m behind the hand like the greatsword's pommel and the blade reaches far ahead. smooth 0.45 rad keeps the blade
+    # ridge crease (the 16-sided shaft stays round).
+    "spear": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.38, "grip": 0.24, "smooth": 0.45},
+    "spear_lv15": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.38, "grip": 0.24, "smooth": 0.45},
 }
 COLOUR_PX, DATA_PX = 1024, 512
 
@@ -67,7 +74,7 @@ def prep(name):
     out = os.path.join(PREP, name + ".glb")
     os.makedirs(PREP, exist_ok=True)
     subprocess.run([BLENDER, "--background", "--factory-startup", "--python", os.path.join(ROOT, "tools", "items", "prep_new_weapon_families.py"),
-                    "--", src, out, str(WEAPONS[name]["budget"])], check=True, stdout=subprocess.DEVNULL)
+                    "--", src, out, str(WEAPONS[name]["budget"]), str(WEAPONS[name].get("smooth", 0.6))], check=True, stdout=subprocess.DEVNULL)
     return out
 
 
@@ -199,13 +206,13 @@ def icons():
         if not os.path.exists(raw):
             continue
         icon = S._icon(raw, True)
-        # the race weapon icons put the striking end top right: the hammer's head is its heavier end, a blade's or a
-        # spear's tip its lighter end (the handle / shaft side is heavier)
+        # the race weapon icons put the striking end top right: the hammer's head and the spear's leaf blade (wider than its
+        # thin shaft) are their heavier ends, a dagger's tip its lighter end (the handle side is heavier)
         a = np.asarray(icon.getchannel("A"), dtype=np.float64)
         h, w = a.shape
         yy, xx = np.mgrid[0:h, 0:w]
         top_right_heavier = (a * ((xx - yy) > 0)).sum() > (a * ((xx - yy) < 0)).sum()
-        if top_right_heavier != (name == "hammer"):
+        if top_right_heavier != (name in ("hammer", "spear", "spear_lv15")):
             icon = icon.rotate(180)
         icon.save(os.path.join(OUT, "icon-%s.png" % name), optimize=True)
         print("icon-%s.png %d bytes" % (name, os.path.getsize(os.path.join(OUT, "icon-%s.png" % name))))

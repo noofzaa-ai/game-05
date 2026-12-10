@@ -1,13 +1,14 @@
 extends SceneTree
 ## Held weapon size evidence (Boss 2026-12-10: the war hammer looked far too big; dagger vs sword check). Run windowed:
 ##   godot --path . --script res://tools/shots/weapon_size_shots.gd -- <out_dir> <tag> <job> [wait_frames]   (tag: before / after;
-##   job: greatsword / hammer / sword / dagger, one process per job: a fight is left running)
+##   job: greatsword / hammer / sword / dagger / spear / spear_on_magic / spear_lv15, one process per job: a fight is left running)
 ## For each job (card, catalog weapon): equips the weapon through the REAL equip command (in-memory profile, never saved),
 ## shoots the Equipment tab (portrait), then a real one-card wave fight paused `wait_frames` after the stage opens: the default auto
 ## framing and the closest zoom (camera_rig ARENA_CLOSEST on the hero), each with a 3x crop around the hero.
 const CameraRig := preload("res://client/camera_rig.gd")
 const JOBS := [["greatsword", "race_human_greatsword_weapon", "greatsword"], ["greatsword", "race_human_hammer_weapon", "hammer"],
-	["sword_shield", "race_human_sword_shield_weapon", "sword"], ["sword_shield", "race_human_dagger_weapon", "dagger"]]
+	["sword_shield", "race_human_sword_shield_weapon", "sword"], ["sword_shield", "race_human_dagger_weapon", "dagger"],
+	["greatsword", "race_human_spear_weapon", "spear"], ["magic", "race_human_spear_weapon", "spear_on_magic"], ["greatsword", "race_human_spear_weapon_lv15", "spear_lv15"]]
 const SIZE := Vector2i(1280, 720)
 var wait := 260  ## frames after the stage opens (small = the heroes still walking in, no skill effects over them)
 
@@ -54,6 +55,7 @@ func _job(out: String, tag: String, job: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1210
 	var state := {"profile": gs.profile, "rules": gs.item_rules, "camp": gs.camp_data, "location": "camp", "cosmetics": preload("res://logic/cosmetic_options.gd").load_default()}
+	gs.profile.card_deck["cards"][job[0]]["progress"] = {"level": 30, "xp": 0}  # before the equip: a level-15 piece needs the level
 	var item = ItemSystem.create_item(gs.item_rules, "size-%s-%s" % [tag, job[2]], "weapon", 1, rng, "", job[1])
 	gs.profile.stash.add_item(item)
 	var res: Dictionary = Commands.apply(state, {"type": "equip", "item": item.id, "source": "stash", "card": job[0]}, rng)

@@ -435,6 +435,44 @@
     }
    }
   },
+  "spear": {
+   "_reuses": "The greatsword move set and numbers as a start (new weapon family 2026-12-10, PLACEHOLDER until the combat designer tunes it). Any card may hold it; it plays the clips of its data/classes motion_families class (greatsword). Its build kit (engines_catalogue weapon_kits: melee, two_hand, reach) opens the reach skills.",
+   "name": "Spear",
+   "summary": "A long two-hand polearm: reaches far. Same moves as the great sword for now.",
+   "color": [
+    0.9,
+    0.35,
+    0.2
+   ],
+   "skill_names": {
+    "special": "Piercing Rush"
+   },
+   "speed": 1.15,
+   "reach": 1.9,
+   "width": 1.6,
+   "power": 1.7,
+   "knockback": 1.5,
+   "launch": 1.2,
+   "stun": 1.3,
+   "stamina": 1.4,
+   "overrides": {
+    "light_1": {"effects": [{"id": "fortify", "target": "self"}]},
+    "light_3": {"effects": [{"id": "weaken", "chance": 50}, {"id": "regen", "target": "self"}]},
+    "heavy": {"advance": 1.2, "effects": [{"id": "fortify", "target": "self"}]},
+    "run_heavy": {
+     "advance": 6.5
+    },
+    "run_light": {
+     "advance": 5.5
+    },
+    "air_heavy": {
+     "advance": 0.8
+    },
+    "air": {
+     "advance": 4.0
+    }
+   }
+  },
   "longbow": {
    "name": "Longbow",
    "summary": "Shoots arrows from far away. Weak up close.",

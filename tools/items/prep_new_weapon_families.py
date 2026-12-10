@@ -1,6 +1,6 @@
 """New weapon families (build system, 2026-12-09): one hy3d weapon GLB (art_source/weapons_3d/<name>/<name>.glb: ~50-80k
 triangles in 3-5 loose parts, one 4096 PBR set, no rig) decimated to the web budget, read only on the source.
-blender --background --factory-startup --python tools/items/prep_new_weapon_families.py -- <src.glb> <out.glb> <target_tris>
+blender --background --factory-startup --python tools/items/prep_new_weapon_families.py -- <src.glb> <out.glb> <target_tris> [smooth_angle]
 The parts are joined, decimated (collapse, triangulated) to <target_tris> keeping the source UV (the shipped textures are
 the source maps resized, tools/items/build_new_weapon_families.py), smooth-shaded by angle and exported as one mesh, no
 material, glTF Y up in the source's own frame (hy3d: the long axis is +Y, butt at y = 0).
@@ -12,6 +12,7 @@ import bpy
 
 args = sys.argv[sys.argv.index("--") + 1:]
 src, out, target = args[0], args[1], int(args[2])
+smooth = float(args[3]) if len(args) > 3 else 0.6  # radians: shade-smooth-by-angle limit (the spear keeps its blade ridge crease)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -48,7 +49,7 @@ if tris(o) > target:
     m.ratio = target / tris(o) * 0.995
     m.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier="dec2")
-bpy.ops.object.shade_smooth_by_angle(angle=0.6)
+bpy.ops.object.shade_smooth_by_angle(angle=smooth)
 o.data.materials.clear()
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_tangents=False,
                           export_materials="NONE", export_skins=False, export_animations=False)

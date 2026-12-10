@@ -612,6 +612,33 @@
    "icon_path": "res://art/weapons/race_human/icon-hammer.png",
    "procedural": true
   },
+  "race_human_spear_weapon": {
+   "asset_id": "procedural_class_greatsword",
+   "name": "Teal Spear",
+   "name_th": "หอกคราม",
+   "slot": "weapon",
+   "weapon_type": "spear",
+   "art": "human",
+   "drop_level": 1,
+   "req_level": 1,
+   "asset_path": "res://art/weapons/race_human/spear.glb",
+   "icon_path": "res://art/weapons/race_human/icon-spear.png",
+   "procedural": true
+  },
+  "race_human_spear_weapon_lv15": {
+   "asset_id": "procedural_class_greatsword",
+   "name": "Teal Spear II",
+   "name_th": "หอกคราม II",
+   "slot": "weapon",
+   "weapon_type": "spear",
+   "art": "human",
+   "drop_level": 15,
+   "req_level": 15,
+   "asset_path": "res://art/weapons/race_human/spear_lv15.glb",
+   "icon_path": "res://art/weapons/race_human/icon-spear_lv15.png",
+   "procedural": true,
+   "main_stat_mul": 2.159
+  },
   "race_human_sword_shield_weapon": {
    "asset_id": "weapon_blade_01",
    "name": "Teal Sword",

@@ -12,7 +12,7 @@ const CharacterLight := preload("res://client/character_light.gd")
 const CardTokens := preload("res://client/card_tokens.gd")
 const OUT := "res://build/new_weapons/shots/"
 const ALL_JOBS := [["sword_shield", "res://art/weapons/race_human/dagger.glb", "dagger"], ["greatsword", "res://art/weapons/race_human/hammer.glb", "hammer"],
-	["greatsword", "res://art/weapons/race_human/spear.glb", "spear"],
+	["greatsword", "res://art/weapons/race_human/spear.glb", "spear"], ["greatsword", "res://art/weapons/race_human/spear_lv15.glb", "spear_lv15"],
 	["sword_shield", "res://art/weapons/race_human/sword_shield.glb", "ref_sword"], ["greatsword", "res://art/weapons/race_human/greatsword.glb", "ref_greatsword"]]
 var JOBS: Array = ALL_JOBS.filter(func(j): return ResourceLoader.exists(j[1]))
 const POSES := [["idle", "idle", "", "", 0.0], ["light", "punch_r", "light_1", "strike", 0.5], ["heavy", "heavy", "heavy", "strike", 0.5], ["ult", "punch_r", "ultimate", "strike", 0.5]]

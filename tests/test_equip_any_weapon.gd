@@ -20,7 +20,7 @@ const StudioModel := preload("res://client/characters/studio05_character_model.g
 const F := preload("res://tests/online_fixture.gd")
 const CLASSES := ["sword_shield", "greatsword", "longbow", "magic"]
 ## Boss brief 2026-12-10: weapon family -> the existing clip set it plays.
-const MOTION := {"blade": "sword_shield", "dagger": "sword_shield", "greatsword": "greatsword", "hammer": "greatsword", "longbow": "longbow", "magic": "magic"}
+const MOTION := {"blade": "sword_shield", "dagger": "sword_shield", "greatsword": "greatsword", "hammer": "greatsword", "spear": "greatsword", "longbow": "longbow", "magic": "magic"}
 
 
 func run(ctx) -> void:
@@ -32,6 +32,20 @@ func run(ctx) -> void:
 	_logic_equals_visual(ctx, rules, weapons)
 	_loot(ctx, rules)
 	_offhand_ghost(ctx, rules, weapons)
+	_spear_kit(ctx)
+
+
+## Boss 2026-12-10 Teal Spear: its kit (engines_catalogue weapon_kits) is melee + two_hand + reach, so the reach skills fit
+## a spear in any card's hands and no other family; the shield hand stays closed.
+func _spear_kit(ctx) -> void:
+	var kit: Array = CardBuild.content().kit_of("spear")
+	ctx.check("spear kit: melee, two_hand, reach (%s)" % [kit], kit.has("melee") and kit.has("two_hand") and kit.has("reach") and not Profile.frees_offhand("spear"))
+	var ok := true
+	for card in CLASSES:
+		for skill in ["long_thrust", "vaulting_spear"]:
+			ok = ok and CardBuild.skill_problem({"nodes": [], "skills": []}, card, "spear", skill).is_empty()
+			ok = ok and str(CardBuild.skill_problem({"nodes": [], "skills": []}, card, "greatsword", skill).get("key", "")) == "weapon"
+	ctx.check("spear kit: long_thrust / vaulting_spear fit a spear on every card, not a greatsword", ok)
 
 
 ## data/classes motion_families: every family plays exactly the clip set the Boss brief names.
@@ -42,7 +56,7 @@ func _motion_map(ctx) -> void:
 		if CardDeck.motion_class(family) != MOTION[family]:
 			ok = false
 			report += " %s->%s" % [family, CardDeck.motion_class(family)]
-	ctx.check("any weapon: blade/dagger -> Sword & Shield clips, greatsword/hammer -> Greatsword, longbow, magic%s" % report, ok)
+	ctx.check("any weapon: blade/dagger -> Sword & Shield clips, greatsword/hammer/spear -> Greatsword, longbow, magic%s" % report, ok)
 	var seen := {}
 	var unique := true
 	for class_id in CardDeck.classes():
@@ -167,7 +181,7 @@ static func _fight_style(f: Dictionary, card: String) -> String:
 ## Loot: the dagger and the hammer are loot weapons now and drop as themselves (not converted into a class weapon).
 func _loot(ctx, rules) -> void:
 	var combat = F.make(9).combat
-	ctx.check("any weapon: no weapon is class_only, dagger and hammer are loot weapons", combat.weapon_ids.has("dagger") and combat.weapon_ids.has("hammer"))
+	ctx.check("any weapon: no weapon is class_only, dagger and hammer are loot weapons", combat.weapon_ids.has("dagger") and combat.weapon_ids.has("hammer") and combat.weapon_ids.has("spear"))
 	var seen := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
@@ -178,7 +192,7 @@ func _loot(ctx, rules) -> void:
 			continue
 		var piece = preload("res://logic/gear_drops.gd").convert_piece(rules, raw, picks, "wave", 3)
 		seen[str(piece.weapon_type)] = true
-	ctx.check("any weapon: monster weapon drops include daggers and hammers (%s)" % [seen.keys()], seen.has("dagger") and seen.has("hammer"))
+	ctx.check("any weapon: monster weapon drops include daggers, hammers and spears (%s)" % [seen.keys()], seen.has("dagger") and seen.has("hammer") and seen.has("spear"))
 
 
 ## Boss 2026-12-10: a two-handed weapon shows a faint mirror of itself in the empty off-hand cell; display only.
@@ -195,7 +209,7 @@ func _offhand_ghost(ctx, rules, weapons: Dictionary) -> void:
 		worn.equip(item)
 		var ghost = Screen._two_hand_ghost(worn, "offhand")
 		rule_ok = rule_ok and (ghost == item) == (not Profile.frees_offhand(family)) and Screen._two_hand_ghost(worn, "ring") == null
-	ctx.check("offhand ghost: shown exactly for two-handed families (greatsword, hammer, longbow, magic), never for blade/dagger or other slots", rule_ok)
+	ctx.check("offhand ghost: shown exactly for two-handed families (greatsword, hammer, spear, longbow, magic), never for blade/dagger or other slots", rule_ok)
 	var bow = ItemSystem.create_item(rules, "gh-bow", "weapon", 0, RandomNumberGenerator.new(), "", weapons["longbow"])
 	worn.equip(bow)
 	var cell = Cell.new()
