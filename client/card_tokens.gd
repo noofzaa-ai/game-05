@@ -247,6 +247,7 @@ const HUB_FIGHT_GLOW := Color(1.0, 0.59, 0.27, 0.8)
 const HUB_HOVER := Color(1.12, 1.06, 0.96)  ## menu plate brightened on hover / focus
 const HUB_PRESSED := Color(0.92, 0.92, 0.92)  ## pressed: 8% darker
 const HUB_LOCKED := Color(0.6, 0.58, 0.56)  ## locked: darkened (plus the grey shader)
+const HUB_GHOST := Color(1.0, 1.0, 1.0, 0.45)  ## the off-hand mirror of a two-handed weapon (Boss 2026-12-10): faint, clearly not a worn piece
 const HUB_DIM := Color(0.024, 0.016, 0.008, 0.62)  ## behind a panel over the hub
 const HUB_CHAR_DIM := Color(0.024, 0.016, 0.008, 0.47)  ## over the background of the character screen
 const HUB_PAPER := Color("F3E6C8")  ## details box parchment
@@ -963,6 +964,7 @@ const STRINGS := {
 	"like_new": ["ไม่ต้องซ่อม", "Like new"],
 	"vs_worn": ["เทียบกับที่สวม:", "vs worn:"],
 	"vs_empty": ["ช่องนี้ยังว่าง", "slot is empty"],
+	"two_hand_note": ["อาวุธสองมือ: ใช้ทั้งสองมือ ถือโล่ไม่ได้", "Two-handed: uses both hands, no shield"],
 	"fits_count": ["ในคลังมี %d ชิ้นที่ใส่ช่องนี้ได้ (มีกรอบทอง)", "%d piece(s) in Storage fit this slot (gold frame)."],
 	"fits_none": ["ในคลังยังไม่มีชิ้นที่ใส่ช่องนี้ได้", "Nothing in Storage fits this slot yet."],
 	"storage_none_for_class": ["ในคลังไม่มีชิ้นที่คลาสนี้ใส่ได้", "No items in Storage for this class."],

@@ -31,6 +31,7 @@ func run(ctx) -> void:
 	_equip_rule(ctx, rules, weapons)
 	_logic_equals_visual(ctx, rules, weapons)
 	_loot(ctx, rules)
+	_offhand_ghost(ctx, rules, weapons)
 
 
 ## data/classes motion_families: every family plays exactly the clip set the Boss brief names.
@@ -178,3 +179,37 @@ func _loot(ctx, rules) -> void:
 		var piece = preload("res://logic/gear_drops.gd").convert_piece(rules, raw, picks, "wave", 3)
 		seen[str(piece.weapon_type)] = true
 	ctx.check("any weapon: monster weapon drops include daggers and hammers (%s)" % [seen.keys()], seen.has("dagger") and seen.has("hammer"))
+
+
+## Boss 2026-12-10: a two-handed weapon shows a faint mirror of itself in the empty off-hand cell; display only.
+func _offhand_ghost(ctx, rules, weapons: Dictionary) -> void:
+	const Screen := preload("res://client/card_character_screen.gd")
+	const Cell := preload("res://client/hub_item_cell.gd")
+	var f := F.make(13)
+	var p = f.profile
+	var worn = p.loadout_of("greatsword")
+	var rule_ok := true
+	for family in weapons:
+		worn.unequip("offhand", 0)
+		var item = ItemSystem.create_item(rules, "gh-" + family, "weapon", 0, RandomNumberGenerator.new(), "", weapons[family])
+		worn.equip(item)
+		var ghost = Screen._two_hand_ghost(worn, "offhand")
+		rule_ok = rule_ok and (ghost == item) == (not Profile.frees_offhand(family)) and Screen._two_hand_ghost(worn, "ring") == null
+	ctx.check("offhand ghost: shown exactly for two-handed families (greatsword, hammer, longbow, magic), never for blade/dagger or other slots", rule_ok)
+	var bow = ItemSystem.create_item(rules, "gh-bow", "weapon", 0, RandomNumberGenerator.new(), "", weapons["longbow"])
+	worn.equip(bow)
+	var cell = Cell.new()
+	cell.setup()
+	cell.slot_id = "offhand"
+	cell.show_item(worn.item_at("offhand", 0), rules, "Off-hand")
+	cell.show_ghost(Screen._two_hand_ghost(worn, "offhand"), rules)
+	ctx.check("offhand ghost: the cell mirrors the bow but holds no item (nothing to equip or take off)", cell.ghost == bow and cell.item == null)
+	var before := JSON.stringify(p.to_dict())
+	cell.activated.emit()  # a double-tap on the ghost reaches no command (the screen only refreshes on an empty cell)
+	ctx.check("offhand ghost: tapping it changes nothing in the profile", JSON.stringify(p.to_dict()) == before)
+	var dagger = ItemSystem.create_item(rules, "gh-dagger", "weapon", 0, RandomNumberGenerator.new(), "", weapons["dagger"])
+	worn.equip(dagger)
+	cell.show_item(null, rules, "Off-hand")
+	cell.show_ghost(Screen._two_hand_ghost(worn, "offhand"), rules)
+	ctx.check("offhand ghost: a one-handed dagger leaves the off-hand cell plain", cell.ghost == null)
+	cell.free()

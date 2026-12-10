@@ -3,7 +3,9 @@ extends SceneTree
 ## and Inkwright (magic card) holding a war hammer, both equipped through the REAL equip command; then a fight with
 ## Gravestroke holding the longbow and casting a bow skill (Tracer Shot), the bow in hand.
 ## In-memory profile only (never saved). Run windowed (not headless):
-##   godot --path . --script res://tools/shots/equip_unlock_shots.gd -- [out_dir]     default res://build/equip_unlock
+##   godot --path . --script res://tools/shots/equip_unlock_shots.gd -- [out_dir] [width height]   default res://build/equip_unlock 1280 720
+## Any other size (844 390) takes only the Equipment tab frames (suffix _<w>x<h>). The off-hand frames select the off-hand
+## cell: a two-handed weapon shows there as a faint mirror (Boss 2026-12-10) with its read-only details.
 const JOBS := [["greatsword", "race_elf_longbow_weapon", "gravestroke_longbow"], ["magic", "race_human_hammer_weapon", "inkwright_hammer"]]
 
 
@@ -45,7 +47,9 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := str(args[0]) if args.size() > 0 else "res://build/equip_unlock"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
-	var size := Vector2i(1280, 720)
+	var size := Vector2i(1280, 720) if args.size() < 2 else Vector2i(int(args[1]), int(args[2]))
+	var tag := "" if size == Vector2i(1280, 720) else "_%dx%d" % [size.x, size.y]
+	var fight := size == Vector2i(1280, 720)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	DisplayServer.window_set_size(size)
 	root.size = size
@@ -78,9 +82,17 @@ func run() -> void:
 		ch.select_slot("weapon:0")
 		await create_timer(1.2).timeout
 		print("PORTRAIT ", job[0], " motion=", ch._portrait.model.motion(), " class=", ch._portrait.model.class_id)
-		await _save(out, "equipment_" + job[2])
+		await _save(out, "equipment_" + job[2] + tag)
+		ch.select_slot("offhand:0")  # the two-handed weapon's faint mirror in the off hand (Boss 2026-12-10), read-only details
+		await create_timer(0.6).timeout
+		print("GHOST ", job[0], " ghost=", ch._slots["offhand:0"].ghost != null, " item=", ch._slots["offhand:0"].item)
+		await _save(out, "equipment_" + job[2] + "_offhand_ghost" + tag)
 	screen.queue_free()
 	await create_timer(0.3).timeout
+	if not fight:
+		print("EQUIP_UNLOCK_SHOTS DONE")
+		quit()
+		return
 	# The fight: Gravestroke alone, holding the longbow, with a bow build (Tracer Shot).
 	Deck.set_squad(gs.profile.card_deck, ["greatsword"])
 	gs.profile.card_deck["cards"]["greatsword"]["progress"] = {"level": 30, "xp": 0}

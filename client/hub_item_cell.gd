@@ -24,6 +24,10 @@ var low := false  ## worn down (stats reduced)
 var boss := false  ## a boss-drop piece (Boss 2026-11-21): boss-gold frame + four corner brackets (shape, not colour only)
 var card_level := -1  ## level of the card this cell is viewed for (-1: the lead card), for the details level tag warning
 var card_race := ""  ## gear art key of the card this cell is viewed for ("" = the lead card's): which art icon it shows
+## A faint mirror of another worn piece (Boss 2026-12-10: the off-hand cell of a card holding a two-handed weapon shows
+## that weapon tinted CardTokens.HUB_GHOST). Display only: `item` stays null, so nothing can be worn or taken off here.
+var ghost = null
+var _ghost_tex: Texture2D
 var s := 1.0
 var _tile: TextureRect  ## the leather tile, its own canvas item behind the cell (not mixed with the glyph draws)
 
@@ -38,8 +42,16 @@ func setup() -> void:
 	focus_exited.connect(queue_redraw)
 	gui_input.connect(_on_input)
 
+## Shows `piece` as a ghost in this empty cell (null = none). Call after show_item.
+func show_ghost(piece, rules) -> void:
+	ghost = piece if item == null else null
+	_ghost_tex = ItemAssets.icon(ghost, rules.catalog, _look_race()) if ghost != null and rules != null else null
+	queue_redraw()
+
+
 func show_item(p_item, rules, empty_caption: String) -> void:
 	item = p_item
+	ghost = null
 	caption = empty_caption
 	icon_tex = ItemAssets.icon(item, rules.catalog, _look_race()) if item != null and rules != null else null
 	low = item != null and rules != null and item.durability_ratio() < rules.durability_full_above
@@ -113,6 +125,19 @@ func _draw() -> void:
 			var mp := maxi(int(rr * 1.7), 8)
 			var mw := font.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, mp).x
 			draw_string(font, cc + Vector2(-mw * 0.5, mp * 0.36), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, mp, CardTokens.HUB_BADGE_TEXT)
+	elif ghost != null:  # the two-handed weapon's mirror: its icon, faint, no tier pips / refine / wear marks (not an item here)
+		var bounds := rect.grow(-size.x * 0.19)
+		var faint := CardTokens.HUB_GHOST
+		if _ghost_tex != null:
+			var picture := _ghost_tex.get_size()
+			var fit := minf(bounds.size.x / picture.x, bounds.size.y / picture.y)
+			var fitted := picture * fit
+			var top_left := bounds.get_center() - fitted * 0.5 - Vector2(0.0, size.y * 0.03)
+			draw_set_transform(Vector2(size.x, 0.0), 0.0, Vector2(-1.0, 1.0))  # mirrored left-right about the cell
+			draw_texture_rect(_ghost_tex, Rect2(Vector2(size.x - top_left.x - fitted.x, top_left.y), fitted), false, faint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			ItemIcon.draw_icon(self, bounds, ItemIcon.shape_for(ghost.slot, ghost.weapon_type), CardTokens.HUB_SLOT_TEXT * CardTokens.HUB_GHOST)
 	elif not caption.is_empty():
 		var px := maxi(int(round(CardTokens.FONT_CHAR_SLOT * s)), CardTokens.FONT_MIN)
 		var shown := caption

@@ -641,6 +641,7 @@ func refresh() -> void:
 		c.card_race = race
 		c.card_level = CardProgress.level_of(_deck, card)
 		c.show_item(worn.item_at(c.slot_id, c.index) if open else null, rules, CardTokens.t("slot_locked") if not open else CardTokens.slot_name(c.slot_id))
+		c.show_ghost(_two_hand_ghost(worn, c.slot_id), rules)
 		c.selected = key == _sel_slot and _sel_item.is_empty()
 		c.fits = selected_item != null and selected_item.slot == c.slot_id and open
 		c.queue_redraw()
@@ -694,6 +695,15 @@ func refresh() -> void:
 	_refresh_detail(p, rules, worn, selected_item, fits_count, wearable.is_empty() and not p.stash.items.is_empty())
 
 
+## The weapon the off-hand cell mirrors (Boss 2026-12-10): the worn weapon when it is two-handed and the off hand is
+## empty (Profile.frees_offhand), else null. Display only.
+static func _two_hand_ghost(worn, slot_id: String):
+	if worn == null or slot_id != "offhand" or worn.item_at("offhand", 0) != null:
+		return null
+	var weapon = worn.item_at("weapon", 0)
+	return weapon if weapon != null and not preload("res://logic/profile.gd").frees_offhand(str(weapon.weapon_type)) else null
+
+
 func _equip_block_text(p, item, rules, problem: String) -> String:
 	return CardTokens.equip_block_text(problem, CardTokens.item_level(item, rules.catalog), CardProgress.level_of(_deck, card))
 
@@ -719,6 +729,13 @@ func _refresh_detail(p, rules, worn, stash_item, fits_count: int, none_for_class
 	var slot_open: bool = slot_id.is_empty() or rules.slot_open_for(slot_id, card)
 	if item == null and not slot_id.is_empty() and slot_open:
 		item = worn.item_at(slot_id, slot_index)
+	var ghost = _two_hand_ghost(worn, slot_id) if item == null else null
+	if ghost != null:  # the off-hand mirror: the two-handed weapon's details, read only (no Equip / Unequip / Refine here)
+		_detail.cell.card_level = CardProgress.level_of(_deck, card)
+		_detail.show_item(ghost, rules)
+		_detail.set_cost("")
+		_detail.set_note(CardTokens.t("two_hand_note"), true)
+		return
 	if item == null:
 		var heading := CardTokens.slot_name(slot_id) if not slot_id.is_empty() else CardTokens.t("pick_piece")
 		var caption := CardTokens.slot_name(slot_id) if slot_open else CardTokens.t("slot_locked")
