@@ -1,0 +1,3088 @@
+{
+ "_comment": "Build-system skills on the body (animator 2026-12-10, Boss: every build skill cast plays a body motion synced with its VFX). Display only: client/skills/build_skill_motion.gd resolves, client/fighter_view.gd plays it from the build_cast event (logic/build/live_fight.gd). The sim resolves a build cast in the same tick it raises build_cast and the VFX starts at that event, so every motion is a fast anticipation INTO its release frame (the seg carrying the release mark) `release_s` after the event: melee 0.10 s (the ink swing's impact beat), shots/spells 0.07 s (the comet leaves at the event), then a held key pose (the first HOLD s of clip after the release at half speed) and the follow-through. Segs use the class-skill motion format (client/skills/class_skill_motion.gd): [clip, from_s, to_s, speed, [release clip times]]; joins cross-fade over `blend` s. `sets` = the four studio05 clip sets, one per data/classes id (clips in art/characters/studio05/split/body_<set>.glb, marks in data/classes/<set>.json clip_marks); a set's `motions` are keyed by motion family, `skills` (optional) sends a skill of that set to another family for variety. `skills` (top) = each of the 50 build skills -> its motion family. The set played = the clip set of the weapon actually held (logic/card_deck.gd motion_class over data/classes motion_families, the same set the Studio model plays its basics with), else the card's class; a family a set lacks falls back to the set's `neutral` (a raise/thrust cast), so a cast never leaves the body idle. Triggered casts (trigger runes / Energy, no lock) play the same motion on the upper body only, `triggered_speed` faster.",
+ "release_s": {
+  "melee": 0.1,
+  "shot": 0.07,
+  "shot_families": [
+   "back",
+   "beam",
+   "bolt",
+   "draw",
+   "lance",
+   "neutral",
+   "shot",
+   "throw",
+   "volley",
+   "word"
+  ]
+ },
+ "blend": 0.06,
+ "triggered_speed": 1.5,
+ "triggered_max_s": 0.5,
+ "skills": {
+  "clean_stroke": "cut",
+  "stroke_flurry": "flurry",
+  "rising_stroke": "rise",
+  "ebb_cut": "cut",
+  "drawn_line": "thrust",
+  "crater_drop": "leap",
+  "rending_cut": "arc",
+  "riposte": "cut",
+  "tidal_sweep": "nova",
+  "dash_cut": "dash",
+  "mountain_fall": "heavy",
+  "wide_reap": "arc",
+  "ink_cyclone": "spin",
+  "twin_flick": "cut",
+  "feint_step": "back",
+  "bulwark_charge": "dash",
+  "holding_stance": "stance",
+  "skipping_shield": "throw",
+  "venom_nick": "back",
+  "vein_needle": "cut",
+  "long_thrust": "thrust",
+  "vaulting_spear": "leap",
+  "anvil_toll": "nova",
+  "sundering_peal": "heavy",
+  "scatter_fan": "volley",
+  "quill_rain": "rain",
+  "tracer_shot": "shot",
+  "snap_shot": "back",
+  "heavy_draw": "draw",
+  "ember_bolt": "bolt",
+  "cinder_field": "zone",
+  "frost_lance": "lance",
+  "hail_well": "zone",
+  "chain_spark": "beam",
+  "thunder_seal": "ground",
+  "rot_bloom": "ground",
+  "withering_word": "word",
+  "ink_orb": "zone",
+  "sumi_burst": "nova",
+  "shatter_word": "word",
+  "mending_ink": "ally",
+  "ink_veil": "ally",
+  "rallying_cry": "warcry",
+  "lantern_ground": "zone",
+  "taunting_gong": "warcry",
+  "binding_thread": "ally",
+  "ink_step": "dash",
+  "brushwind_leap": "leap",
+  "snare_seal": "trap",
+  "spark_mine": "trap"
+ },
+ "sets": {
+  "magic": {
+   "motions": {
+    "neutral": {
+     "segs": [
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.42,
+       0.62,
+       2.857,
+       [
+        0.62
+       ]
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.62,
+       0.78,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.78,
+       1.25,
+       1.2,
+       []
+      ]
+     ],
+     "note": "one-hand staff thrust"
+    },
+    "bolt": {
+     "segs": [
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.42,
+       0.62,
+       2.857,
+       [
+        0.62
+       ]
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.62,
+       0.78,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.78,
+       1.25,
+       1.2,
+       []
+      ]
+     ],
+     "note": "Ember Bolt: quick one-hand staff thrust, settles"
+    },
+    "lance": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.62,
+       0.98,
+       5.143,
+       [
+        0.98
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.98,
+       1.14,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       1.14,
+       1.69,
+       1.15,
+       []
+      ]
+     ],
+     "note": "Frost Lance: deep two-hand lunge, staff levelled like a spear"
+    },
+    "beam": {
+     "segs": [
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.3,
+       0.55,
+       3.571,
+       [
+        0.55
+       ]
+      ],
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.71,
+       1.24,
+       1.2,
+       []
+      ]
+     ],
+     "note": "side stance, arm flung out"
+    },
+    "word": {
+     "segs": [
+      [
+       "mg_spell_1h_magic_attack_01",
+       0.55,
+       0.78,
+       3.286,
+       [
+        0.78
+       ]
+      ],
+      [
+       "mg_spell_1h_magic_attack_01",
+       0.78,
+       0.94,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_magic_attack_01",
+       0.94,
+       1.54,
+       1.2,
+       []
+      ]
+     ],
+     "note": "palm push"
+    },
+    "zone": {
+     "segs": [
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.1,
+       1.36,
+       2.6,
+       [
+        1.36
+       ]
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.36,
+       1.52,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.52,
+       1.95,
+       1.1,
+       []
+      ]
+     ],
+     "note": "staff swept overhead and pointed at the spot"
+    },
+    "ground": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.42,
+       1.7,
+       2.8,
+       [
+        1.7
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.7,
+       1.86,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.86,
+       2.47,
+       1.2,
+       []
+      ]
+     ],
+     "note": "staff swept low across"
+    },
+    "nova": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       0.98,
+       1.32,
+       3.4,
+       [
+        1.32
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.32,
+       1.48,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.48,
+       2.3,
+       1.3,
+       []
+      ]
+     ],
+     "note": "drops to a crouch, staff struck down"
+    },
+    "trap": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.05,
+       1.32,
+       2.7,
+       [
+        1.32
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.32,
+       1.48,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.48,
+       2.1,
+       1.3,
+       []
+      ]
+     ],
+     "note": "crouch, seal pressed into the ground"
+    },
+    "ally": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_05",
+       1.74,
+       1.98,
+       2.4,
+       [
+        1.98
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_05",
+       1.98,
+       2.14,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_05",
+       2.14,
+       2.75,
+       1.2,
+       []
+      ]
+     ],
+     "note": "staff raised to an ally"
+    },
+    "warcry": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_03",
+       0.7,
+       0.95,
+       2.5,
+       [
+        0.95
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_03",
+       0.95,
+       1.11,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_03",
+       1.11,
+       1.74,
+       1.1,
+       []
+      ]
+     ],
+     "note": "staff held high"
+    },
+    "stance": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_03",
+       0.7,
+       0.95,
+       2.5,
+       [
+        0.95
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_03",
+       0.95,
+       1.11,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_03",
+       1.11,
+       1.74,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "cut": {
+     "segs": [
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.1,
+       0.33,
+       2.3,
+       [
+        0.33
+       ]
+      ],
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.33,
+       0.49,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.49,
+       1.05,
+       1.2,
+       []
+      ]
+     ],
+     "note": "staff swipe"
+    },
+    "flurry": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.0,
+       1.22,
+       2.2,
+       [
+        1.22
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.22,
+       1.38,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.38,
+       2.04,
+       1.4,
+       []
+      ]
+     ]
+    },
+    "arc": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.42,
+       1.7,
+       2.8,
+       [
+        1.7
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.7,
+       1.86,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.86,
+       2.47,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "rise": {
+     "segs": [
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.1,
+       1.36,
+       2.6,
+       [
+        1.36
+       ]
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.36,
+       1.52,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.52,
+       1.95,
+       1.1,
+       []
+      ]
+     ]
+    },
+    "heavy": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       0.98,
+       1.32,
+       3.4,
+       [
+        1.32
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.32,
+       1.48,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_01",
+       1.48,
+       2.3,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "thrust": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.62,
+       0.98,
+       3.6,
+       [
+        0.98
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.98,
+       1.14,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       1.14,
+       1.69,
+       1.15,
+       []
+      ]
+     ]
+    },
+    "spin": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.0,
+       1.22,
+       2.2,
+       [
+        1.22
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.22,
+       1.38,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_02",
+       1.38,
+       2.04,
+       1.4,
+       []
+      ]
+     ]
+    },
+    "throw": {
+     "segs": [
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.42,
+       0.62,
+       2.857,
+       [
+        0.62
+       ]
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.62,
+       0.78,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.78,
+       1.25,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "dash": {
+     "segs": [
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.4,
+       0.67,
+       2.7,
+       [
+        0.67
+       ]
+      ],
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.67,
+       0.822,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_magic_attack_03",
+       0.822,
+       1.05,
+       1.0,
+       []
+      ]
+     ],
+     "note": "lean-in lunge"
+    },
+    "leap": {
+     "segs": [
+      [
+       "mg_lite_jump",
+       0.55,
+       0.8,
+       2.5,
+       [
+        0.8
+       ]
+      ],
+      [
+       "mg_lite_jump",
+       0.8,
+       0.96,
+       0.5,
+       []
+      ],
+      [
+       "mg_lite_jump",
+       0.96,
+       1.8,
+       1.6,
+       []
+      ]
+     ],
+     "note": "hop"
+    },
+    "back": {
+     "segs": [
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.3,
+       0.55,
+       3.571,
+       [
+        0.55
+       ]
+      ],
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_magic_attack_02",
+       0.71,
+       1.24,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "shot": {
+     "segs": [
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.42,
+       0.62,
+       2.857,
+       [
+        0.62
+       ]
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.62,
+       0.78,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_1h_cast_spell_01",
+       0.78,
+       1.25,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "volley": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.42,
+       1.7,
+       4.0,
+       [
+        1.7
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.7,
+       1.86,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_area_attack_02",
+       1.86,
+       2.47,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "rain": {
+     "segs": [
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.1,
+       1.36,
+       2.6,
+       [
+        1.36
+       ]
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.36,
+       1.52,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_cast_spell_01",
+       1.52,
+       1.95,
+       1.1,
+       []
+      ]
+     ]
+    },
+    "draw": {
+     "segs": [
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.62,
+       0.98,
+       5.143,
+       [
+        0.98
+       ]
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       0.98,
+       1.14,
+       0.5,
+       []
+      ],
+      [
+       "mg_spell_2h_magic_attack_04",
+       1.14,
+       1.69,
+       1.0,
+       []
+      ]
+     ]
+    }
+   }
+  },
+  "greatsword": {
+   "motions": {
+    "neutral": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.857,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ],
+     "note": "sword raised upright, free hand cast"
+    },
+    "bolt": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.857,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "lance": {
+     "segs": [
+      [
+       "gs_attack",
+       0.2,
+       0.42,
+       3.143,
+       [
+        0.42
+       ]
+      ],
+      [
+       "gs_attack",
+       0.42,
+       0.58,
+       0.5,
+       []
+      ],
+      [
+       "gs_attack",
+       0.58,
+       1.2,
+       1.1,
+       []
+      ]
+     ],
+     "note": "sword levelled forward"
+    },
+    "beam": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.857,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "word": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.857,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "zone": {
+     "segs": [
+      [
+       "gs_casting",
+       2.18,
+       2.48,
+       3.0,
+       [
+        2.48
+       ]
+      ],
+      [
+       "gs_casting",
+       2.48,
+       2.64,
+       0.5,
+       []
+      ],
+      [
+       "gs_casting",
+       2.64,
+       3.2,
+       1.2,
+       []
+      ]
+     ],
+     "note": "sword plunged into the ground"
+    },
+    "ground": {
+     "segs": [
+      [
+       "gs_casting",
+       2.18,
+       2.48,
+       3.0,
+       [
+        2.48
+       ]
+      ],
+      [
+       "gs_casting",
+       2.48,
+       2.64,
+       0.5,
+       []
+      ],
+      [
+       "gs_casting",
+       2.64,
+       3.2,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "nova": {
+     "segs": [
+      [
+       "gs_slide_attack",
+       0.95,
+       1.2,
+       2.5,
+       [
+        1.2
+       ]
+      ],
+      [
+       "gs_slide_attack",
+       1.2,
+       1.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_slide_attack",
+       1.36,
+       2.0,
+       1.25,
+       []
+      ]
+     ],
+     "note": "low sweeping spin"
+    },
+    "trap": {
+     "segs": [
+      [
+       "gs_casting",
+       2.18,
+       2.48,
+       3.0,
+       [
+        2.48
+       ]
+      ],
+      [
+       "gs_casting",
+       2.48,
+       2.64,
+       0.5,
+       []
+      ],
+      [
+       "gs_casting",
+       2.64,
+       3.2,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "ally": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.0,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "warcry": {
+     "segs": [
+      [
+       "gs_power_up",
+       1.75,
+       2.05,
+       3.0,
+       [
+        2.05
+       ]
+      ],
+      [
+       "gs_power_up",
+       2.05,
+       2.21,
+       0.5,
+       []
+      ],
+      [
+       "gs_power_up",
+       2.21,
+       3.0,
+       1.4,
+       []
+      ]
+     ],
+     "note": "chest out, roar"
+    },
+    "stance": {
+     "segs": [
+      [
+       "gs_power_up",
+       1.75,
+       2.05,
+       3.0,
+       [
+        2.05
+       ]
+      ],
+      [
+       "gs_power_up",
+       2.05,
+       2.21,
+       0.5,
+       []
+      ],
+      [
+       "gs_power_up",
+       2.21,
+       3.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "cut": {
+     "segs": [
+      [
+       "gs_slash_3",
+       0.62,
+       0.9,
+       2.8,
+       [
+        0.9
+       ]
+      ],
+      [
+       "gs_slash_3",
+       0.9,
+       1.06,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash_3",
+       1.06,
+       1.45,
+       1.15,
+       []
+      ]
+     ],
+     "note": "Clean Stroke: big diagonal overhead cut"
+    },
+    "flurry": {
+     "segs": [
+      [
+       "gs_slash_2",
+       0.4,
+       0.62,
+       2.2,
+       [
+        0.62
+       ]
+      ],
+      [
+       "gs_slash_2",
+       0.62,
+       0.78,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash_2",
+       0.78,
+       1.4,
+       1.25,
+       []
+      ]
+     ],
+     "note": "chained spinning cuts"
+    },
+    "arc": {
+     "segs": [
+      [
+       "gs_high_spin_attack",
+       0.12,
+       0.36,
+       2.4,
+       [
+        0.36
+       ]
+      ],
+      [
+       "gs_high_spin_attack",
+       0.36,
+       0.52,
+       0.5,
+       []
+      ],
+      [
+       "gs_high_spin_attack",
+       0.52,
+       1.15,
+       1.15,
+       []
+      ]
+     ],
+     "note": "Wide Reap: full spinning reap"
+    },
+    "rise": {
+     "segs": [
+      [
+       "gs_slash_5",
+       0.6,
+       0.86,
+       2.6,
+       [
+        0.86
+       ]
+      ],
+      [
+       "gs_slash_5",
+       0.86,
+       0.956,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash_5",
+       0.956,
+       1.1,
+       0.9,
+       []
+      ]
+     ],
+     "note": "rising upward cut"
+    },
+    "heavy": {
+     "segs": [
+      [
+       "gs_slash_4",
+       0.5,
+       0.76,
+       2.6,
+       [
+        0.76
+       ]
+      ],
+      [
+       "gs_slash_4",
+       0.76,
+       0.92,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash_4",
+       0.92,
+       1.4,
+       1.05,
+       []
+      ]
+     ],
+     "note": "two-hand overhead chop"
+    },
+    "thrust": {
+     "segs": [
+      [
+       "gs_attack",
+       0.2,
+       0.42,
+       2.2,
+       [
+        0.42
+       ]
+      ],
+      [
+       "gs_attack",
+       0.42,
+       0.58,
+       0.5,
+       []
+      ],
+      [
+       "gs_attack",
+       0.58,
+       1.2,
+       1.1,
+       []
+      ]
+     ],
+     "note": "forward drive"
+    },
+    "spin": {
+     "segs": [
+      [
+       "gs_high_spin_attack",
+       0.12,
+       0.36,
+       2.4,
+       [
+        0.36
+       ]
+      ],
+      [
+       "gs_high_spin_attack",
+       0.36,
+       0.52,
+       0.5,
+       []
+      ],
+      [
+       "gs_high_spin_attack",
+       0.52,
+       1.15,
+       0.9,
+       []
+      ]
+     ],
+     "note": "Ink Cyclone: the spin, slower (bespoke looping spin later)"
+    },
+    "throw": {
+     "segs": [
+      [
+       "gs_slash_3",
+       0.62,
+       0.9,
+       4.0,
+       [
+        0.9
+       ]
+      ],
+      [
+       "gs_slash_3",
+       0.9,
+       1.06,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash_3",
+       1.06,
+       1.45,
+       1.15,
+       []
+      ]
+     ]
+    },
+    "dash": {
+     "segs": [
+      [
+       "gs_slash",
+       0.28,
+       0.5,
+       2.2,
+       [
+        0.5
+       ]
+      ],
+      [
+       "gs_slash",
+       0.5,
+       0.66,
+       0.5,
+       []
+      ],
+      [
+       "gs_slash",
+       0.66,
+       1.28,
+       1.25,
+       []
+      ]
+     ],
+     "note": "lunging cut"
+    },
+    "leap": {
+     "segs": [
+      [
+       "gs_jump_attack",
+       1.0,
+       1.24,
+       2.4,
+       [
+        1.24
+       ]
+      ],
+      [
+       "gs_jump_attack",
+       1.24,
+       1.4,
+       0.5,
+       []
+      ],
+      [
+       "gs_jump_attack",
+       1.4,
+       2.0,
+       1.3,
+       []
+      ]
+     ],
+     "note": "landing slam of the jump attack"
+    },
+    "back": {
+     "segs": [
+      [
+       "gs_jump_2",
+       0.15,
+       0.4,
+       3.571,
+       [
+        0.4
+       ]
+      ],
+      [
+       "gs_jump_2",
+       0.4,
+       0.56,
+       0.5,
+       []
+      ],
+      [
+       "gs_jump_2",
+       0.56,
+       0.9,
+       1.0,
+       []
+      ]
+     ],
+     "note": "hop back"
+    },
+    "shot": {
+     "segs": [
+      [
+       "gs_spell_cast",
+       0.0,
+       0.2,
+       2.857,
+       [
+        0.2
+       ]
+      ],
+      [
+       "gs_spell_cast",
+       0.2,
+       0.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_spell_cast",
+       0.36,
+       1.0,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "volley": {
+     "segs": [
+      [
+       "gs_slide_attack",
+       0.95,
+       1.2,
+       3.571,
+       [
+        1.2
+       ]
+      ],
+      [
+       "gs_slide_attack",
+       1.2,
+       1.36,
+       0.5,
+       []
+      ],
+      [
+       "gs_slide_attack",
+       1.36,
+       2.0,
+       1.25,
+       []
+      ]
+     ]
+    },
+    "rain": {
+     "segs": [
+      [
+       "gs_casting",
+       2.18,
+       2.48,
+       3.0,
+       [
+        2.48
+       ]
+      ],
+      [
+       "gs_casting",
+       2.48,
+       2.64,
+       0.5,
+       []
+      ],
+      [
+       "gs_casting",
+       2.64,
+       3.2,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "draw": {
+     "segs": [
+      [
+       "gs_attack",
+       0.2,
+       0.42,
+       3.143,
+       [
+        0.42
+       ]
+      ],
+      [
+       "gs_attack",
+       0.42,
+       0.58,
+       0.5,
+       []
+      ],
+      [
+       "gs_attack",
+       0.58,
+       1.2,
+       1.0,
+       []
+      ]
+     ]
+    }
+   },
+   "skills": {
+    "ebb_cut": "dash",
+    "mountain_fall": "heavy",
+    "sundering_peal": "heavy",
+    "twin_flick": "dash",
+    "vein_needle": "thrust"
+   }
+  },
+  "longbow": {
+   "motions": {
+    "neutral": {
+     "segs": [
+      [
+       "lb_aim_recoil",
+       0.06,
+       0.18,
+       1.714,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       1.0,
+       []
+      ]
+     ],
+     "note": "drawn aim, loose, recoil (a spell fired off the bow)"
+    },
+    "bolt": {
+     "segs": [
+      [
+       "lb_aim_recoil",
+       0.06,
+       0.18,
+       1.714,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "lance": {
+     "segs": [
+      [
+       "lb_aim_overdraw",
+       0.0,
+       0.153,
+       2.186,
+       [
+        0.153
+       ]
+      ],
+      [
+       "lb_aim_overdraw",
+       0.153,
+       0.313,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_overdraw",
+       0.313,
+       0.75,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "beam": {
+     "segs": [
+      [
+       "lb_aim_recoil",
+       0.06,
+       0.18,
+       1.714,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "word": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       3.571,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.2,
+       []
+      ]
+     ],
+     "note": "bow thrust forward"
+    },
+    "zone": {
+     "segs": [
+      [
+       "lb_draw_arrow",
+       0.62,
+       0.86,
+       2.4,
+       [
+        0.86
+       ]
+      ],
+      [
+       "lb_draw_arrow",
+       0.86,
+       0.928,
+       0.5,
+       []
+      ],
+      [
+       "lb_draw_arrow",
+       0.928,
+       1.03,
+       0.8,
+       []
+      ]
+     ],
+     "note": "arrow drawn high over the shoulder"
+    },
+    "ground": {
+     "segs": [
+      [
+       "lb_draw_arrow",
+       0.62,
+       0.86,
+       2.4,
+       [
+        0.86
+       ]
+      ],
+      [
+       "lb_draw_arrow",
+       0.86,
+       0.928,
+       0.5,
+       []
+      ],
+      [
+       "lb_draw_arrow",
+       0.928,
+       1.03,
+       0.8,
+       []
+      ]
+     ]
+    },
+    "nova": {
+     "segs": [
+      [
+       "lb_melee_kick",
+       0.3,
+       0.55,
+       2.5,
+       [
+        0.55
+       ]
+      ],
+      [
+       "lb_melee_kick",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_kick",
+       0.71,
+       1.27,
+       1.2,
+       []
+      ]
+     ],
+     "note": "stamp kick"
+    },
+    "trap": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       2.5,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "ally": {
+     "segs": [
+      [
+       "lb_equip_bow",
+       0.25,
+       0.5,
+       2.5,
+       [
+        0.5
+       ]
+      ],
+      [
+       "lb_equip_bow",
+       0.5,
+       0.66,
+       0.5,
+       []
+      ],
+      [
+       "lb_equip_bow",
+       0.66,
+       0.9,
+       0.9,
+       []
+      ]
+     ],
+     "note": "bow lifted"
+    },
+    "warcry": {
+     "segs": [
+      [
+       "lb_equip_bow",
+       0.25,
+       0.5,
+       2.5,
+       [
+        0.5
+       ]
+      ],
+      [
+       "lb_equip_bow",
+       0.5,
+       0.66,
+       0.5,
+       []
+      ],
+      [
+       "lb_equip_bow",
+       0.66,
+       0.9,
+       0.9,
+       []
+      ]
+     ]
+    },
+    "stance": {
+     "segs": [
+      [
+       "lb_block",
+       0.0,
+       0.25,
+       2.5,
+       [
+        0.25
+       ]
+      ],
+      [
+       "lb_block",
+       0.25,
+       0.41,
+       0.5,
+       []
+      ],
+      [
+       "lb_block",
+       0.41,
+       1.2,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "cut": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       2.5,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.2,
+       []
+      ]
+     ],
+     "note": "bow bash"
+    },
+    "flurry": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       2.5,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.4,
+       []
+      ]
+     ]
+    },
+    "arc": {
+     "segs": [
+      [
+       "lb_melee_kick",
+       0.3,
+       0.55,
+       2.5,
+       [
+        0.55
+       ]
+      ],
+      [
+       "lb_melee_kick",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_kick",
+       0.71,
+       1.27,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "rise": {
+     "segs": [
+      [
+       "lb_melee_kick",
+       0.3,
+       0.55,
+       2.5,
+       [
+        0.55
+       ]
+      ],
+      [
+       "lb_melee_kick",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_kick",
+       0.71,
+       1.27,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "heavy": {
+     "segs": [
+      [
+       "lb_melee_kick",
+       0.3,
+       0.55,
+       2.5,
+       [
+        0.55
+       ]
+      ],
+      [
+       "lb_melee_kick",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_kick",
+       0.71,
+       1.27,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "thrust": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       2.5,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "spin": {
+     "segs": [
+      [
+       "lb_melee_kick",
+       0.3,
+       0.55,
+       2.5,
+       [
+        0.55
+       ]
+      ],
+      [
+       "lb_melee_kick",
+       0.55,
+       0.71,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_kick",
+       0.71,
+       1.27,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "throw": {
+     "segs": [
+      [
+       "lb_melee_punch",
+       0.05,
+       0.3,
+       3.571,
+       [
+        0.3
+       ]
+      ],
+      [
+       "lb_melee_punch",
+       0.3,
+       0.46,
+       0.5,
+       []
+      ],
+      [
+       "lb_melee_punch",
+       0.46,
+       0.99,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "dash": {
+     "segs": [
+      [
+       "lb_dodge_forward",
+       0.2,
+       0.45,
+       2.5,
+       [
+        0.45
+       ]
+      ],
+      [
+       "lb_dodge_forward",
+       0.45,
+       0.61,
+       0.5,
+       []
+      ],
+      [
+       "lb_dodge_forward",
+       0.61,
+       1.0,
+       1.2,
+       []
+      ]
+     ],
+     "note": "dodge forward"
+    },
+    "leap": {
+     "segs": [
+      [
+       "lb_dive_forward",
+       1.05,
+       1.3,
+       2.5,
+       [
+        1.3
+       ]
+      ],
+      [
+       "lb_dive_forward",
+       1.3,
+       1.44,
+       0.5,
+       []
+      ],
+      [
+       "lb_dive_forward",
+       1.44,
+       1.65,
+       0.9,
+       []
+      ]
+     ],
+     "note": "rises from the dive"
+    },
+    "back": {
+     "segs": [
+      [
+       "lb_dodge_backward",
+       0.2,
+       0.52,
+       6.531,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.12,
+       0.18,
+       2.857,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       1.0,
+       []
+      ]
+     ],
+     "note": "Snap Shot: hop back, loose"
+    },
+    "shot": {
+     "segs": [
+      [
+       "lb_aim_recoil",
+       0.06,
+       0.18,
+       1.714,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       1.0,
+       []
+      ]
+     ],
+     "note": "Tracer Shot: held draw, loose, recoil"
+    },
+    "volley": {
+     "segs": [
+      [
+       "lb_dodge_right",
+       0.18,
+       0.42,
+       4.898,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.12,
+       0.18,
+       2.857,
+       [
+        0.18
+       ]
+      ],
+      [
+       "lb_aim_recoil",
+       0.18,
+       0.34,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_recoil",
+       0.34,
+       0.7,
+       0.85,
+       []
+      ]
+     ],
+     "note": "Scatter Fan: side-skip into the shot, loose, recoil"
+    },
+    "rain": {
+     "segs": [
+      [
+       "lb_draw_arrow",
+       0.62,
+       0.86,
+       2.4,
+       [
+        0.86
+       ]
+      ],
+      [
+       "lb_draw_arrow",
+       0.86,
+       0.928,
+       0.5,
+       []
+      ],
+      [
+       "lb_draw_arrow",
+       0.928,
+       1.03,
+       0.8,
+       []
+      ]
+     ]
+    },
+    "draw": {
+     "segs": [
+      [
+       "lb_aim_overdraw",
+       0.0,
+       0.153,
+       2.186,
+       [
+        0.153
+       ]
+      ],
+      [
+       "lb_aim_overdraw",
+       0.153,
+       0.313,
+       0.5,
+       []
+      ],
+      [
+       "lb_aim_overdraw",
+       0.313,
+       0.75,
+       0.7,
+       []
+      ]
+     ],
+     "note": "overdraw"
+    }
+   }
+  },
+  "sword_shield": {
+   "motions": {
+    "neutral": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       3.143,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ],
+     "note": "sword pointed forward, shield up"
+    },
+    "bolt": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       3.143,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "lance": {
+     "segs": [
+      [
+       "attack_3",
+       1.8,
+       2.0,
+       2.857,
+       [
+        2.0
+       ]
+      ],
+      [
+       "attack_3",
+       2.0,
+       2.16,
+       0.5,
+       []
+      ],
+      [
+       "attack_3",
+       2.16,
+       3.0,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "beam": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       3.143,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "word": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       3.143,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "zone": {
+     "segs": [
+      [
+       "casting",
+       4.2,
+       4.45,
+       2.5,
+       [
+        4.45
+       ]
+      ],
+      [
+       "casting",
+       4.45,
+       4.61,
+       0.5,
+       []
+      ],
+      [
+       "casting",
+       4.61,
+       5.05,
+       1.2,
+       []
+      ]
+     ],
+     "note": "sword plunged into the ground"
+    },
+    "ground": {
+     "segs": [
+      [
+       "casting",
+       4.2,
+       4.45,
+       2.5,
+       [
+        4.45
+       ]
+      ],
+      [
+       "casting",
+       4.45,
+       4.61,
+       0.5,
+       []
+      ],
+      [
+       "casting",
+       4.61,
+       5.05,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "nova": {
+     "segs": [
+      [
+       "slash_4",
+       3.25,
+       3.5,
+       2.5,
+       [
+        3.5
+       ]
+      ],
+      [
+       "slash_4",
+       3.5,
+       3.66,
+       0.5,
+       []
+      ],
+      [
+       "slash_4",
+       3.66,
+       4.22,
+       1.3,
+       []
+      ]
+     ],
+     "note": "spinning sweep"
+    },
+    "trap": {
+     "segs": [
+      [
+       "casting",
+       4.2,
+       4.45,
+       2.5,
+       [
+        4.45
+       ]
+      ],
+      [
+       "casting",
+       4.45,
+       4.61,
+       0.5,
+       []
+      ],
+      [
+       "casting",
+       4.61,
+       5.05,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "ally": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       2.2,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "warcry": {
+     "segs": [
+      [
+       "power_up",
+       1.0,
+       1.25,
+       2.5,
+       [
+        1.25
+       ]
+      ],
+      [
+       "power_up",
+       1.25,
+       1.41,
+       0.5,
+       []
+      ],
+      [
+       "power_up",
+       1.41,
+       2.0,
+       1.0,
+       []
+      ]
+     ],
+     "note": "sword out, chest up"
+    },
+    "stance": {
+     "segs": [
+      [
+       "block",
+       0.0,
+       0.4,
+       4.0,
+       [
+        0.4
+       ]
+      ],
+      [
+       "block",
+       0.4,
+       0.56,
+       0.5,
+       []
+      ],
+      [
+       "block",
+       0.56,
+       1.45,
+       0.9,
+       []
+      ]
+     ],
+     "note": "shield raised"
+    },
+    "cut": {
+     "segs": [
+      [
+       "slash",
+       1.22,
+       1.46,
+       2.4,
+       [
+        1.46
+       ]
+      ],
+      [
+       "slash",
+       1.46,
+       1.62,
+       0.5,
+       []
+      ],
+      [
+       "slash",
+       1.62,
+       2.26,
+       1.2,
+       []
+      ]
+     ],
+     "note": "Clean Stroke: lunging diagonal cut"
+    },
+    "flurry": {
+     "segs": [
+      [
+       "slash_2",
+       1.95,
+       2.16,
+       2.1,
+       [
+        2.16
+       ]
+      ],
+      [
+       "slash_2",
+       2.16,
+       2.32,
+       0.5,
+       []
+      ],
+      [
+       "slash_2",
+       2.32,
+       3.0,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "arc": {
+     "segs": [
+      [
+       "attack_2",
+       1.3,
+       1.56,
+       2.6,
+       [
+        1.56
+       ]
+      ],
+      [
+       "attack_2",
+       1.56,
+       1.72,
+       0.5,
+       []
+      ],
+      [
+       "attack_2",
+       1.72,
+       2.35,
+       1.2,
+       []
+      ]
+     ],
+     "note": "Rending Cut: turn-in, wide horizontal sweep"
+    },
+    "rise": {
+     "segs": [
+      [
+       "slash_3",
+       1.85,
+       2.06,
+       2.1,
+       [
+        2.06
+       ]
+      ],
+      [
+       "slash_3",
+       2.06,
+       2.22,
+       0.5,
+       []
+      ],
+      [
+       "slash_3",
+       2.22,
+       2.8,
+       1.2,
+       []
+      ]
+     ],
+     "note": "rising cut, sword up"
+    },
+    "heavy": {
+     "segs": [
+      [
+       "attack",
+       2.86,
+       3.1,
+       2.4,
+       [
+        3.1
+       ]
+      ],
+      [
+       "attack",
+       3.1,
+       3.26,
+       0.5,
+       []
+      ],
+      [
+       "attack",
+       3.26,
+       3.72,
+       1.1,
+       []
+      ]
+     ],
+     "note": "overhead drive down"
+    },
+    "thrust": {
+     "segs": [
+      [
+       "attack_3",
+       1.8,
+       2.0,
+       2.0,
+       [
+        2.0
+       ]
+      ],
+      [
+       "attack_3",
+       2.0,
+       2.16,
+       0.5,
+       []
+      ],
+      [
+       "attack_3",
+       2.16,
+       3.0,
+       1.3,
+       []
+      ]
+     ],
+     "note": "spin-in thrust"
+    },
+    "spin": {
+     "segs": [
+      [
+       "slash_4",
+       3.25,
+       3.5,
+       2.5,
+       [
+        3.5
+       ]
+      ],
+      [
+       "slash_4",
+       3.5,
+       3.66,
+       0.5,
+       []
+      ],
+      [
+       "slash_4",
+       3.66,
+       4.22,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "throw": {
+     "segs": [
+      [
+       "slash_3",
+       1.85,
+       2.06,
+       3.0,
+       [
+        2.06
+       ]
+      ],
+      [
+       "slash_3",
+       2.06,
+       2.22,
+       0.5,
+       []
+      ],
+      [
+       "slash_3",
+       2.22,
+       2.8,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "dash": {
+     "segs": [
+      [
+       "attack_4",
+       0.42,
+       0.64,
+       2.2,
+       [
+        0.64
+       ]
+      ],
+      [
+       "attack_4",
+       0.64,
+       0.8,
+       0.5,
+       []
+      ],
+      [
+       "attack_4",
+       0.8,
+       1.47,
+       1.2,
+       []
+      ]
+     ],
+     "note": "shield bash lunge"
+    },
+    "leap": {
+     "segs": [
+      [
+       "jump_2",
+       1.62,
+       1.97,
+       3.5,
+       [
+        1.97
+       ]
+      ],
+      [
+       "jump_2",
+       1.97,
+       2.13,
+       0.5,
+       []
+      ],
+      [
+       "jump_2",
+       2.13,
+       2.45,
+       1.2,
+       []
+      ]
+     ],
+     "note": "landing of the leap"
+    },
+    "back": {
+     "segs": [
+      [
+       "slash_5",
+       1.15,
+       1.36,
+       3.0,
+       [
+        1.36
+       ]
+      ],
+      [
+       "slash_5",
+       1.36,
+       1.52,
+       0.5,
+       []
+      ],
+      [
+       "slash_5",
+       1.52,
+       2.18,
+       1.2,
+       []
+      ]
+     ],
+     "note": "crouched counter thrust"
+    },
+    "shot": {
+     "segs": [
+      [
+       "casting_2",
+       0.0,
+       0.22,
+       3.143,
+       [
+        0.22
+       ]
+      ],
+      [
+       "casting_2",
+       0.22,
+       0.38,
+       0.5,
+       []
+      ],
+      [
+       "casting_2",
+       0.38,
+       0.89,
+       1.0,
+       []
+      ]
+     ]
+    },
+    "volley": {
+     "segs": [
+      [
+       "slash_4",
+       3.25,
+       3.5,
+       3.571,
+       [
+        3.5
+       ]
+      ],
+      [
+       "slash_4",
+       3.5,
+       3.66,
+       0.5,
+       []
+      ],
+      [
+       "slash_4",
+       3.66,
+       4.22,
+       1.3,
+       []
+      ]
+     ]
+    },
+    "rain": {
+     "segs": [
+      [
+       "casting",
+       4.2,
+       4.45,
+       2.5,
+       [
+        4.45
+       ]
+      ],
+      [
+       "casting",
+       4.45,
+       4.61,
+       0.5,
+       []
+      ],
+      [
+       "casting",
+       4.61,
+       5.05,
+       1.2,
+       []
+      ]
+     ]
+    },
+    "draw": {
+     "segs": [
+      [
+       "attack_3",
+       1.8,
+       2.0,
+       2.857,
+       [
+        2.0
+       ]
+      ],
+      [
+       "attack_3",
+       2.0,
+       2.16,
+       0.5,
+       []
+      ],
+      [
+       "attack_3",
+       2.16,
+       3.0,
+       1.0,
+       []
+      ]
+     ]
+    }
+   },
+   "skills": {
+    "riposte": "back",
+    "twin_flick": "back",
+    "vein_needle": "back"
+   }
+  }
+ }
+}

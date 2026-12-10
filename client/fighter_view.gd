@@ -8,6 +8,7 @@ extends Node3D
 const AnimationSet := preload("res://client/animation_set.gd")
 const CharacterLight := preload("res://client/character_light.gd")
 const CharacterModel := preload("res://client/characters/studio05_character_model.gd")
+const BuildSkillMotion := preload("res://client/skills/build_skill_motion.gd")
 const DrawStyle := preload("res://client/draw_style/draw_style.gd")
 const Combat := preload("res://logic/combat.gd")
 const CombatData := preload("res://logic/combat_data.gd")
@@ -104,6 +105,10 @@ var _class_skill_shown := false  ## a class skill v2 clip window drives the mode
 var _class_skill_id := ""
 var _class_skill_start := -1
 var _class_skill_clock := 0.0
+## Build-system skill cast on the body (play_build_cast): {skill, set, family, segs, start (_clock), lock_s, triggered}.
+var _build_cast: Dictionary = {}
+const BUILD_FADE_IN := 0.04  ## s: the cast pose takes over almost at once (its anticipation is only 0.07-0.1 s)
+const BUILD_FADE_OUT := 0.16  ## s: the follow-through hands back to the pose
 var _weapon_hidden := false  ## the weapon is out of the hand (a thrown spear)
 var _own_materials: Array = []  ## textured monster: [{"material": copy, "albedo": its own color}]
 var _anim: RefCounted  ## the monster's AnimationSet (null = static model)
@@ -944,9 +949,63 @@ func skill_weapon_point() -> Vector3:
 	return position + Vector3(0, 0.15, 0)
 
 
-## The class skill clip window (old skill packs and Skill Lab casts were deleted with the old skill system).
-func _show_skill_pack(_body: SimBody, fighter: Fighter) -> void:
+## The class skill clip window (old skill packs and Skill Lab casts were deleted with the old skill system), and a build
+## skill cast (play_build_cast).
+func _show_skill_pack(body: SimBody, fighter: Fighter) -> void:
 	_show_class_skill(fighter)
+	_show_build_cast(body, fighter)
+
+
+## A build skill was cast by this fighter (stage_view on the "build_cast" event, logic/build/live_fight.gd; online views get
+## the same event): play its body motion (data/build/skill_anims.json, client/skills/build_skill_motion.gd) from now, in the
+## clip set of the weapon held (`weapon` = Fighter.style) else the card's class. Triggered casts (trigger rune / Energy,
+## no lock) play a faster upper-body version so the hero is never frozen and its legs keep going. Display only.
+func play_build_cast(event: Dictionary, weapon: String) -> bool:
+	if _model == null or not _model.has_method("show_build_motion"):
+		return false
+	var card := str(looks.get("class", ""))
+	var shown := str(_model.motion()) if _model.has_method("motion") else card
+	var set_id := BuildSkillMotion.set_for(weapon, card)
+	if set_id != shown and BuildSkillMotion.data().get("sets", {}).has(shown):
+		set_id = shown  # the clips loaded are the held weapon's set already (ItemAssets.looks weapon.motion); a mismatch = old looks
+	var m := BuildSkillMotion.motion(str(event.get("skill", "")), set_id)
+	if (m.get("segs", []) as Array).is_empty():
+		return false
+	var triggered := bool(event.get("triggered", false))
+	if triggered and not _build_cast.is_empty() and not bool(_build_cast["triggered"]):
+		return false  # a trigger rune firing during a full cast: the full motion keeps playing (its VFX still shows)
+	var segs: Array = BuildSkillMotion.triggered(m["segs"]) if triggered else m["segs"]
+	_build_cast = {"skill": str(event.get("skill", "")), "set": set_id, "family": m["family"], "segs": segs, "start": _clock,
+		"lock_s": float(event.get("lock", 0)) / 60.0, "triggered": triggered, "length": BuildSkillMotion.length_of(segs)}
+	return true
+
+
+## The build cast on show ({} = none): tests and shots.
+func build_cast() -> Dictionary:
+	return _build_cast
+
+
+func _show_build_cast(body: SimBody, fighter: Fighter) -> void:
+	if _build_cast.is_empty():
+		return
+	var elapsed := _clock - float(_build_cast["start"])
+	var length := float(_build_cast["length"])
+	var interrupted := not fighter.is_alive() or fighter.state in [Fighter.State.HITSTUN, Fighter.State.DOWN, Fighter.State.DOWNED, Fighter.State.DEAD]
+	# after the lock the hero may walk again: a full-body follow-through would slide its feet, so it hands back early
+	# (or starts its next basic attack: that move's own clip takes over)
+	var after_lock := elapsed > float(_build_cast["lock_s"])
+	var walking := after_lock and (Vector2(body.velocity.x, body.velocity.z).length() > 0.3 or fighter.state == Fighter.State.ATTACK)
+	if walking and not bool(_build_cast["triggered"]) and not _build_cast.has("cut"):
+		_build_cast["cut"] = elapsed
+	var end := minf(length, float(_build_cast["cut"]) + BUILD_FADE_OUT) if _build_cast.has("cut") else length
+	if interrupted or elapsed >= end:
+		_build_cast = {}
+		_model.clear_build_motion()
+		return
+	var pose: Dictionary = BuildSkillMotion.frame(_build_cast["segs"], elapsed)
+	var weight := minf(1.0, elapsed / BUILD_FADE_IN) if not bool(_build_cast["triggered"]) else minf(1.0, elapsed / (BUILD_FADE_IN * 2.0))
+	weight = minf(weight, clampf((end - elapsed) / BUILD_FADE_OUT, 0.0, 1.0))
+	_model.show_build_motion(pose, weight, bool(_build_cast["triggered"]))
 
 
 ## The middle of the shown body in world space: the hips bone of the model (it rises with a leaping

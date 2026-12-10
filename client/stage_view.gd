@@ -934,6 +934,8 @@ func _handle_events() -> void:
 				_announce_cast(int(event.player), str(event.skill))
 			"build_cast":
 				_announce_cast(int(event.player), str(event.skill))
+				if _views.has(int(event.player)) and _session.fighters.has(int(event.player)):  # the body motion (data/build/skill_anims.json)
+					_views[int(event.player)].play_build_cast(event, str(_session.fighters[int(event.player)].style))
 			"build_hit":
 				if _views.has(int(event.target)) and _session.bodies.has(int(event.target)):
 					_views[int(event.target)].flash()

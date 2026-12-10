@@ -1346,6 +1346,57 @@ func clear_class_skill_frame() -> void:
 	_skill_clip = {}
 
 
+## Build-system skills (client/skills/build_skill_motion.gd, played by client/fighter_view.gd from "build_cast"): one
+## frame of a clip of the clip set on show (motion()), laid OVER whatever the pose is: `weight` 0..1 (the view fades it
+## in/out), `upper` = only the spine, neck, head, arms and hands (a triggered cast while the legs keep walking).
+## {} pose or a clip this set lacks clears it. Display only.
+var _build_overlay := {}
+
+func show_build_motion(pose: Dictionary, weight: float, upper: bool = false) -> bool:
+	if _library == null or pose.is_empty() or not _library.has_clip(str(pose.get("clip", ""))):
+		_build_overlay = {}
+		return false
+	_build_overlay = {"pose": pose, "weight": clampf(weight, 0.0, 1.0), "upper": upper}
+	return true
+
+
+func clear_build_motion() -> void:
+	_build_overlay = {}
+
+
+## The build-skill frame on show ({} = none): {pose {clip, time, from?, ...}, weight, upper}. Tests and shots.
+func build_motion() -> Dictionary:
+	return _build_overlay
+
+
+static func is_upper_bone(bone_name: String) -> bool:
+	for part in ["Spine", "Neck", "Head", "Shoulder", "Arm", "Hand"]:
+		if bone_name.contains(part):
+			return true
+	return false
+
+
+func _with_build_overlay(sample: Dictionary) -> Dictionary:
+	var pose: Dictionary = _build_overlay["pose"]
+	var over: Dictionary = _library.sample(str(pose["clip"]), float(pose["time"]))
+	if pose.has("from") and _library.has_clip(str(pose["from"])):
+		over = _blend_samples(_library.sample(str(pose["from"]), float(pose["from_time"])), over, float(pose["weight"]))
+	var weight := float(_build_overlay["weight"])
+	var upper := bool(_build_overlay["upper"])
+	if weight >= 1.0 and not upper:
+		return over
+	var mixed := _blend_samples(sample, over, weight)
+	if not upper:
+		return mixed
+	for bone_name in mixed.keys():
+		if not is_upper_bone(bone_name):
+			if sample.has(bone_name):
+				mixed[bone_name] = sample[bone_name]
+			else:
+				mixed.erase(bone_name)
+	return mixed
+
+
 ## The idle clip on show ("" = the class idle).
 func idle_clip() -> String:
 	return _idle_clip
@@ -1419,6 +1470,10 @@ func _apply_clip(active: Dictionary) -> void:
 	var sample: Dictionary = active["set"].sample(active["clip"], active["time"])
 	if active.has("from"):  # idle variant crossfade (play_idle_clip)
 		sample = _blend_samples(active["set"].sample(active["from"], active["from_time"]), sample, float(active["weight"]))
+	if not _build_overlay.is_empty() and _library != null and _library.has_clip(str(_build_overlay["pose"]["clip"])):  # a build skill cast over the pose (show_build_motion)
+		sample = _with_build_overlay(sample)
+		if float(_build_overlay["weight"]) >= 0.5 and not bool(_build_overlay["upper"]):
+			active = {"clip": str(_build_overlay["pose"]["clip"]), "time": float(_build_overlay["pose"]["time"])}  # (the cape follows the cast clip)
 	_apply_cape(str(active["clip"]), float(active["time"]))
 	for bone_name in _bone_index:
 		var values: Dictionary = sample.get(bone_name, {})
