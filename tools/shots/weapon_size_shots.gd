@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --path . --script res://tools/shots/weapon_size_shots.gd -- <out_dir> <tag> <job> [wait_frames]   (tag: before / after;
 ##   job: greatsword / hammer / sword / dagger / spear / spear_on_magic / spear_lv15 / dagger_lv15 / hammer_lv15, one process per job: a fight is left running)
 ## For each job (card, catalog weapon): equips the weapon through the REAL equip command (in-memory profile, never saved),
-## shoots the Equipment tab (portrait), then a real one-card wave fight paused `wait_frames` after the stage opens: the default auto
+## shoots the hub (+ the card enlarged), the Equipment tab (portrait), then a real one-card wave fight paused `wait_frames` after the stage opens: the default auto
 ## framing and the closest zoom (camera_rig ARENA_CLOSEST on the hero), each with a 3x crop around the hero.
 const CameraRig := preload("res://client/camera_rig.gd")
 const JOBS := [["greatsword", "race_human_greatsword_weapon", "greatsword"], ["greatsword", "race_human_hammer_weapon", "hammer"],
@@ -65,6 +65,15 @@ func _job(out: String, tag: String, job: Array) -> void:
 	var screen: Control = load("res://scenes/card_deck_screen.tscn").instantiate()
 	root.add_child(screen)
 	await create_timer(1.0).timeout
+	# the hub: the card itself (its portrait), cropped and enlarged
+	var hub := await _save(out, "%s_hub_%s" % [tag, job[2]])
+	var cards: Dictionary = screen.get("_cards") if screen.get("_cards") is Dictionary else {}
+	if cards.has(job[0]):
+		var rect := Rect2i((cards[job[0]] as Control).get_global_rect()).intersection(Rect2i(Vector2i.ZERO, SIZE))
+		if rect.size.x > 8:
+			var card_img := hub.get_region(rect)
+			card_img.resize(rect.size.x * 2, rect.size.y * 2, Image.INTERPOLATE_LANCZOS)
+			card_img.save_png("%s/%s_hubcard_%s.png" % [ProjectSettings.globalize_path(out), tag, job[2]])
 	screen.open_character(job[0])
 	await create_timer(0.8).timeout
 	screen._character.select_slot("weapon:0")

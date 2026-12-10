@@ -56,8 +56,11 @@ WEAPONS = {
     # long axis only, so the grip point and the swing plane stay). The dagger 0.35 -> 0.27 m (0.66x the 0.41 m sword).
     # Boss 2026-12-10: dual daggers, one in each hand ("dual": the file adds a mirror copy on LeftHand, add_left_copy)
     "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.33, "dual": True},
-    "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.25,
-               "slim": {"head_from": 0.95, "head": (0.60, 0.68), "shaft": (0.75, 0.75)}},
+    # Boss 2026-12-11 (card portrait: "the shaft is very long and thick, across the whole card"; the card and the fight
+    # draw the same size, measured): 1.15 -> 1.00 m (x1.6 = 1.6 m in the hands, the greatsword 1.96 m of mostly thin
+    # blade) and the round shaft 0.069 -> 0.047 m (x1.6 = 7.5 cm, the greatsword grip is 6 cm x1.6 under a 3 cm thin blade).
+    "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.00, "grip": 0.25,
+               "slim": {"head_from": 0.95, "head": (0.60, 0.68), "shaft": (0.58, 0.58)}},
     # Spear (Boss 2026-12-10): the hy3d run failed on the long thin shape, so the source is Blender-built from the concept
     # images (tools/blender/build_spear.py -> art_source/weapons_3d/spear[_lv15]/, ~1,000 triangles, under the budget: no
     # decimation). 1.38 m x the greatsword clip set's weapon_scale 1.6 = ~2.2 m in the hands (greatsword 1.22 -> 1.96 m,
@@ -72,7 +75,9 @@ WEAPONS = {
     # grip ~14% of the length below the guard like the tier-1 dagger; hammer 1.15 m, the source head already built 0.26 m
     # wide / 0.11 m deep and the shaft at the tier-1 slim width (no "slim" pass), fist just above the butt cap (22% up).
     "dagger_lv15": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.25, "dual": True, "smooth": 0.5},
-    "hammer_lv15": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.19, "smooth": 0.5},
+    # Boss 2026-12-11: like tier 1, 1.00 m and the shaft slimmed (source shaft 0.054 -> 0.042 wide, head kept).
+    "hammer_lv15": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.00, "grip": 0.19, "smooth": 0.5,
+                    "slim": {"head_from": 0.72, "head": (1.0, 1.0), "shaft": (0.78, 0.78)}},
 }
 COLOUR_PX, DATA_PX = 1024, 512
 
