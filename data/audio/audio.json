@@ -307,13 +307,13 @@
 			"priority": 9
 		},
 		"crit_sting": {
-			"_comment": "Critical-hit accent (Boss 2026-12-09, Ragnarok-style): a bright steel shing + crack layered OVER the normal hit, never instead of it. One voice, at most one per 90 ms; repeats inside repeat_window_ms play repeat_duck_db quieter so a crit storm stays a clear ping, not noise. tools/audio/elevenlabs_crit_sting.py.",
+			"_comment": "Critical-hit accent (Boss 2026-12-09 Ragnarok-style; 2026-12-10 deep punchy \"puk\", not steel): a tight low thump + click layered OVER the normal hit, never instead of it. One voice, at most one per 90 ms; repeats inside repeat_window_ms play repeat_duck_db quieter so a crit storm stays a clear ping, not noise. tools/audio/elevenlabs_crit_sting.py.",
 			"files": [
 				"res://audio/sfx/crit_sting_1.ogg",
 				"res://audio/sfx/crit_sting_2.ogg",
 				"res://audio/sfx/crit_sting_3.ogg"
 			],
-			"volume_db": -1.0,
+			"volume_db": 0.0,
 			"pitch": [0.97, 1.04],
 			"volume_jitter_db": 0.5,
 			"max_voices": 1,
@@ -1130,7 +1130,7 @@
 			{"when": {"enemy_type": "grove_warden", "heavy_hit": true}, "play": ["boss_heavy_hit"]},
 			{"when": {"target_type": ["goblin_chief", "mummy_boss", "mummy_high_wizard", "orc_warlock", "grove_warden"]}, "play": [], "music": "boss", "music_fade": 1.2},
 			{
-				"_comment": "Player / ally crit: the crit sting rides on top of the normal hit layers below (monster crits on players keep only hit_crit).",
+				"_comment": "Player / ally crit: the crit sting rides on top of the normal hit layers below. The old 1 s hit_crit body is NOT layered under it (A/B 2026-12-10: it smeared the punch); monster crits on players keep hit_crit.",
 				"when": {
 					"crit": true,
 					"enemy": false
@@ -1141,7 +1141,8 @@
 			},
 			{
 				"when": {
-					"crit": true
+					"crit": true,
+					"enemy": true
 				},
 				"play": [
 					"hit_crit"
@@ -1203,14 +1204,13 @@
 		],
 		"build_hit": [
 			{
-				"_comment": "Build-system skill / rune damage (logic/build/live_fight.gd _deal). Build basics arrive as 'hit' with the build crit, so only skills and runes land here. A crit plays the sting + the crit body; plain build hits stay silent here for now (their cast/VFX carry them).",
+				"_comment": "Build-system skill / rune damage (logic/build/live_fight.gd _deal). Build basics arrive as 'hit' with the build crit, so only skills and runes land here. A crit plays the crit sting (a punch by itself; no hit_crit body, see the hit rule); plain build hits stay silent here for now (their cast/VFX carry them).",
 				"when": {
 					"crit": true,
 					"enemy": false
 				},
 				"play": [
-					"crit_sting",
-					"hit_crit"
+					"crit_sting"
 				]
 			}
 		],

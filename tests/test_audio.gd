@@ -109,7 +109,7 @@ func _test_rules(ctx, data: Dictionary, combat) -> void:
 		"armored": false, "move": "blade_light_1", "pos": Vector3.ZERO, "attacker_combo": 3}, sim, 1)
 	ctx.check("hit facts: weapon, kind, local, target is a monster", hit["weapon"] == "blade" and hit["kind"] == "light_1" and hit["local"] and hit["target_enemy"] and not hit["enemy"])
 	var cues := _names(AudioRules.pick(events["hit"], hit))
-	ctx.check("a blade crit plays the crit sting + crit body + layered blade hit + monster hurt %s" % [cues], cues == ["crit_sting", "hit_crit", "hit_blade_light", "enemy_hurt"])
+	ctx.check("a blade crit plays the crit sting + layered blade hit + monster hurt %s" % [cues], cues == ["crit_sting", "hit_blade_light", "enemy_hurt"])
 	var pitched := AudioRules.pick(events["hit"], hit)
 	ctx.check("combo hits do not step up in pitch (they sounded like notes)", pitched[1]["pitch"] == 0.0)
 	var stepped := []
@@ -381,8 +381,9 @@ func _test_earth_rules(ctx, data: Dictionary) -> void:
 		ctx.check("%s is a full ground impact with a tail (%.2f s)" % [name, stream.get_length() if stream else 0.0], stream is AudioStream and stream.get_length() >= 1.2 and stream.get_length() <= 2.2)
 
 
-## Crit sting (Boss 2026-12-09, "crit gets VFX + sound like Ragnarok"): a player crit layers the sting over the
-## normal hit, a normal hit never plays it, monster crits on players do not, build skill/rune crits do.
+## Crit sting (Boss 2026-12-09, "crit gets VFX + sound like Ragnarok"; 2026-12-10 deep punchy "puk"): a player or ally
+## crit layers the sting over the normal hit (without the old hit_crit body), a normal hit never plays it, monster
+## crits on players keep hit_crit only, build skill/rune crits play the sting.
 func _test_crit_rules(ctx, data: Dictionary, combat) -> void:
 	var sim := _duel(combat, "blade")
 	var events: Dictionary = data["events"]
@@ -402,12 +403,13 @@ func _test_crit_rules(ctx, data: Dictionary, combat) -> void:
 	ctx.check("a heavy crit also stings", "crit_sting" in _names(AudioRules.pick(events["hit"], AudioRules.facts(heavy, sim, 1))))
 	var monster := {"type": "hit", "attacker": 2, "target": 1, "crit": true, "power": 1.0, "launched": false, "armored": false,
 		"move": "fists_light_1", "pos": Vector3.ZERO}
-	ctx.check("a monster crit on a player does not play the player's crit sting",
-		not "crit_sting" in _names(AudioRules.pick(events["hit"], AudioRules.facts(monster, sim, 1))))
+	var monster_cues := _names(AudioRules.pick(events["hit"], AudioRules.facts(monster, sim, 1)))
+	ctx.check("a monster crit on a player keeps its crit body, not the player's sting %s" % [monster_cues], not "crit_sting" in monster_cues and "hit_crit" in monster_cues)
+	ctx.check("a player crit does not layer the old 1 s hit_crit body under the punch (A/B 2026-12-10)", not "hit_crit" in crit_cues)
 	ctx.check("build_hit (build skills / runes) has sound rules", events.has("build_hit"))
 	var build := {"type": "build_hit", "attacker": 1, "target": 2, "damage": 120.0, "crit": true, "source": "fireball", "kind": "skill", "pos": Vector3.ZERO}
 	var build_cues := _names(AudioRules.pick(events.get("build_hit", []), AudioRules.facts(build, sim, 1)))
-	ctx.check("a build skill crit plays the crit sting %s" % [build_cues], "crit_sting" in build_cues)
+	ctx.check("a build skill crit plays the crit sting %s" % [build_cues], build_cues == ["crit_sting"])
 	build["crit"] = false
 	ctx.check("a build skill normal hit does not", not "crit_sting" in _names(AudioRules.pick(events.get("build_hit", []), AudioRules.facts(build, sim, 1))))
 	var sting: Dictionary = data["cues"].get("crit_sting", {})
