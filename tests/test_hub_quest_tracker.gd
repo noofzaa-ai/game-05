@@ -46,11 +46,11 @@ func run(ctx) -> void:
 	var en := Tracker.lines_for(p, "pyramid")
 	ctx.check("en: title has the quest and zone names %s" % [en], en.size() == 3 and str(q.name_en) in str(en[0]) and "Sand Pyramid" in str(en[0]))
 	ctx.check("en: boss step ticked %s" % en[1], str(en[1]).begins_with("[x] ") and "Goblin Chief" in str(en[1]))
-	ctx.check("en: level step open with live progress %s" % en[2], str(en[2]).begins_with("[ ] ") and "Lv 7/15" in str(en[2]))
+	ctx.check("en: level step open with live progress %s" % en[2], str(en[2]).begins_with("[ ] ") and "Lv 7/10" in str(en[2]))
 	CardTokens.language = "th"
 	var th := Tracker.lines_for(p, "pyramid")
 	ctx.check("th: title in Thai %s" % [th], th.size() == 3 and str(q.name_th) in str(th[0]) and "พีระมิดทราย" in str(th[0]))
-	ctx.check("th: level step with progress", "7/15" in str(th[2]) and str(th[2]).begins_with("[ ] "))
+	ctx.check("th: level step with progress", "7/10" in str(th[2]) and str(th[2]).begins_with("[ ] "))
 	CardTokens.language = "en"
 	# --- the hub: placement, live update, tap
 	if not GameState.ensure_profile():
@@ -89,11 +89,11 @@ func run(ctx) -> void:
 			if not Rect2(Vector2.ZERO, t.size).grow(1.0).encloses(Rect2(l.position, l.size)):
 				inside = false
 		ctx.check("%s: every quest line fits inside the tracker %s %s" % [sz, t.size, labels.map(func(l): return Rect2(l.position, l.size))], inside and labels.size() == 3)
-		ctx.check("%s: level line reads Lv 7/15" % sz, "Lv 7/15" in str(t._lines[1].text))
+		ctx.check("%s: level line reads Lv 7/10" % sz, "Lv 7/10" in str(t._lines[1].text))
 		# live update: a card levels up, the profile syncs
 		_levels(p, 9)
 		hub.show_deck(deck, null)
-		ctx.check("%s: level-up updates the line" % sz, "Lv 9/15" in str(t._lines[1].text))
+		ctx.check("%s: level-up updates the line" % sz, "Lv 9/10" in str(t._lines[1].text))
 		# quest done: the next sync moves on to the next main quest (orc camp: 3 steps)
 		_levels(p, 15)
 		hub.show_deck(deck, null)
@@ -105,7 +105,7 @@ func run(ctx) -> void:
 		t.pressed.emit()
 		await tree.process_frame
 		var map = hub._panels.get("map")
-		ctx.check("%s: tap opens the map on the pyramid" % sz, map != null and map.visible and map.selected == "pyramid" and not map._go.visible and "Lv 7/15" in str(map._info.text))
+		ctx.check("%s: tap opens the map on the pyramid" % sz, map != null and map.visible and map.selected == "pyramid" and not map._go.visible and "Lv 7/10" in str(map._info.text))
 		map.close()
 		await tree.process_frame
 		ctx.check("%s: closing the map keeps the hub pick unchanged" % sz, GameState.selected_zone == "")

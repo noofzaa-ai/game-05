@@ -1,6 +1,6 @@
 extends RefCounted
 ## Zone unlock quests (logic/zone_quests.gd, data/world/zone_quests.json; Boss 2026-11-17): the Sand Pyramid opens
-## only with the goblin boss beaten AND a card at level 15+; the server paths refuse a locked zone's journey.
+## only with the goblin boss beaten AND a card at level 10+ (Boss 2026-12-11, was 15); the server paths refuse a locked zone's journey.
 const Zones := preload("res://logic/world_zones.gd")
 const Quests := preload("res://logic/zone_quests.gd")
 const Commands := preload("res://logic/commands.gd")
@@ -25,18 +25,18 @@ func run(ctx) -> void:
 	ctx.check("goblin zone without quest: met", Quests.met(p, "goblin_base") and Quests.progress(p, "goblin_base").is_empty())
 	_set_levels(p, [])
 	var steps: Array = Quests.progress(p, "pyramid")
-	ctx.check("two steps, none done for a new player", steps.size() == 2 and not steps[0].done and not steps[1].done and steps[1].current == 1 and steps[1].target == 15)
-	ctx.check("quest text shows best card Lv 1/15", "Lv 1/15" in str(steps[1].text_en) and "1/15" in str(steps[1].text_th))
-	_set_levels(p, [14])
-	ctx.check("level 14 without boss: not met", not Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].current == 14)
+	ctx.check("two steps, none done for a new player", steps.size() == 2 and not steps[0].done and not steps[1].done and steps[1].current == 1 and steps[1].target == 10)
+	ctx.check("quest text shows best card Lv 1/10", "Lv 1/10" in str(steps[1].text_en) and "1/10" in str(steps[1].text_th))
+	_set_levels(p, [9])
+	ctx.check("level 9 without boss: not met", not Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].current == 9)
 	p.unlocks["boss_goblin_base"] = true
-	ctx.check("boss beaten + level 14: not met", not Quests.met(p, "pyramid"))
-	_set_levels(p, [3, 15])
-	ctx.check("boss + one card at 15: met", Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].done)
+	ctx.check("boss beaten + level 9: not met", not Quests.met(p, "pyramid"))
+	_set_levels(p, [3, 10])
+	ctx.check("boss + one card at 10: met", Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].done)
 	_set_levels(p, [25, 25])
-	ctx.check("level 25 counts, progress capped at target", Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].current == 15)
+	ctx.check("level 25 counts, progress capped at target", Quests.met(p, "pyramid") and Quests.progress(p, "pyramid")[1].current == 10)
 	p.unlocks["boss_goblin_base"] = false
-	ctx.check("level 15 without the boss: not met", not Quests.met(p, "pyramid"))
+	ctx.check("level 10 without the boss: not met", not Quests.met(p, "pyramid"))
 	ctx.check("a null profile fails closed", not Quests.met(null, "pyramid"))
 	ctx.check("a needing-two-cards quest counts cards", _count_quest(ctx, f))
 	# state: needs the zone to have a real journey. The shipped data keeps journey "" (dev only), so use a fake table.
@@ -49,15 +49,15 @@ func run(ctx) -> void:
 	ctx.check("pyramid LOCKED for a new player", Zones.state(q, "pyramid") == Zones.LOCKED)
 	q.unlocks["boss_goblin_base"] = true
 	ctx.check("boss only: still LOCKED", Zones.state(q, "pyramid") == Zones.LOCKED)
-	_set_levels(q, [15])
-	ctx.check("boss + level 15: OPEN", Zones.state(q, "pyramid") == Zones.OPEN and Zones.start_journey_for(q, "pyramid") == "mummy_waves")
+	_set_levels(q, [10])
+	ctx.check("boss + level 10: OPEN", Zones.state(q, "pyramid") == Zones.OPEN and Zones.start_journey_for(q, "pyramid") == "mummy_waves")
 	var locked = Profile.new_player(f.rules, f.camp, F.rng(8))
 	F.past_tutorial(locked)
 	ctx.check("journey_problem: locked zone journey refused, goblin and ink_road allowed",
 		Zones.journey_problem(locked, "mummy_waves") == "zone_locked" and Zones.journey_problem(locked, "goblin_waves") == "" and Zones.journey_problem(locked, "ink_road") == "")
 	ctx.check("fight_problem refuses a locked zone journey (server room path)", Commands.fight_problem(locked, "mummy_waves") == "zone_locked")
 	ctx.check("fight_problem unchanged for the goblin journey", Commands.fight_problem(locked, "goblin_waves") == Commands.fight_problem(locked))
-	_set_levels(locked, [15])
+	_set_levels(locked, [10])
 	locked.unlocks["boss_goblin_base"] = true
 	ctx.check("fight_problem accepts it once the quest is done", Commands.fight_problem(locked, "mummy_waves") == Commands.fight_problem(locked))
 	# the room manager refuses a locked zone's journey through the real create() path

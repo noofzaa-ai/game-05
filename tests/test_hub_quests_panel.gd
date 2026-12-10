@@ -35,7 +35,7 @@ func run(ctx) -> void:
 	CardTokens.language = "en"
 	var en := QuestsPanel.row_lines(p, "pyramid")
 	ctx.check("en: name, desc, opens, pending", en.name == str(q.name_en) and en.desc == str(q.desc_en) and "Sand Pyramid" in en.opens and en.state == "In progress" and not en.done)
-	ctx.check("en: steps with ticks and live progress %s" % [en.steps], en.steps.size() == 2 and str(en.steps[0].text).begins_with("[x] ") and "Lv 5/15" in str(en.steps[1].text) and str(en.steps[1].text).begins_with("[ ] "))
+	ctx.check("en: steps with ticks and live progress %s" % [en.steps], en.steps.size() == 2 and str(en.steps[0].text).begins_with("[x] ") and "Lv 5/10" in str(en.steps[1].text) and str(en.steps[1].text).begins_with("[ ] "))
 	CardTokens.language = "th"
 	var desc_lang: String = preload("res://client/language_options.gd").value()
 	preload("res://client/language_options.gd")._value = "th"  # the description follows the Language setting
@@ -74,7 +74,7 @@ func run(ctx) -> void:
 			root.queue_free()
 			continue
 		var text := _texts(row)
-		ctx.check("%s: row shows name, desc, steps, opens %s" % [sz, text], str(q.name_en) in text and str(q.desc_en) in text and "Lv 5/15" in text and "Opens: Sand Pyramid" in text and "In progress" in text)
+		ctx.check("%s: row shows name, desc, steps, opens %s" % [sz, text], str(q.name_en) in text and str(q.desc_en) in text and "Lv 5/10" in text and "Opens: Sand Pyramid" in text and "In progress" in text)
 		var inside := true
 		for c in row.get_children():
 			if c is Control and c.visible and not Rect2(Vector2.ZERO, row.size).grow(1.0).encloses(Rect2(c.position, c.size)):
