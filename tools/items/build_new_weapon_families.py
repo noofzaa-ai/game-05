@@ -66,6 +66,13 @@ WEAPONS = {
     # ridge crease (the 16-sided shaft stays round).
     "spear": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.38, "grip": 0.24, "smooth": 0.45},
     "spear_lv15": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.38, "grip": 0.24, "smooth": 0.45},
+    # Level-15 (tier-2) looks of the twin daggers and the war hammer (Boss 2026-12-10; hy3d never delivered them): sources
+    # Blender-built from the concept images (tools/blender/build_weapons_lv15.py -> art_source/weapons_3d/<name>/, under
+    # the budget: no decimation). Same game size as tier 1: dagger 0.27 m (a pair, LeftHand mirror copy), fist in the wrapped
+    # grip ~14% of the length below the guard like the tier-1 dagger; hammer 1.15 m, the source head already built 0.26 m
+    # wide / 0.11 m deep and the shaft at the tier-1 slim width (no "slim" pass), fist just above the butt cap (22% up).
+    "dagger_lv15": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.25, "dual": True, "smooth": 0.5},
+    "hammer_lv15": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.19, "smooth": 0.5},
 }
 COLOUR_PX, DATA_PX = 1024, 512
 
@@ -274,6 +281,25 @@ def crossed(raw, tilt=32.0):
     tilted left, crossing just above the guards, so the pair reads at 96 px."""
     im = Image.open(raw).convert("RGBA")
     im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox())
+    # a raw frame of the dual file shows BOTH blades (the mesh holds the left-hand copy too): keep the first one, cut at the
+    # first empty row / column band between them
+    a = np.asarray(im.getchannel("A")) > 8
+    for axis in (1, 0):
+        filled = a.any(axis)
+        gap = np.where(~filled)[0]
+        if len(gap):
+            cut = int(gap[0])
+            im = im.crop((0, 0, im.width, cut) if axis == 1 else (0, 0, cut, im.height))
+            im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+            break
+    # stand the blade upright (its principal axis vertical) when the frame shows it at a slant
+    ys, xs = np.nonzero(np.asarray(im.getchannel("A")) > 8)
+    cov = np.cov(np.stack([xs - xs.mean(), ys - ys.mean()]))
+    vx, vy = np.linalg.eigh(cov)[1][:, -1]
+    slant = np.degrees(np.arctan2(vx, vy))  # 0 = already vertical
+    if abs(((slant + 90) % 180) - 90) > 3:
+        im = im.rotate(-slant, resample=Image.BICUBIC, expand=True)
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
     a = np.asarray(im.getchannel("A"), dtype=np.float64)
     if (a[: a.shape[0] // 2] > 8).sum() > (a[a.shape[0] // 2:] > 8).sum():
         im = im.rotate(180)  # tip up: the blade half is the thinner one
@@ -309,7 +335,7 @@ def icons(names=None):
         h, w = a.shape
         yy, xx = np.mgrid[0:h, 0:w]
         top_right_heavier = (a * ((xx - yy) > 0)).sum() > (a * ((xx - yy) < 0)).sum()
-        if top_right_heavier != (name in ("hammer", "spear", "spear_lv15")):
+        if top_right_heavier != (name in ("hammer", "hammer_lv15", "spear", "spear_lv15")):
             icon = icon.rotate(180)
         icon.save(os.path.join(OUT, "icon-%s.png" % name), optimize=True)
         print("icon-%s.png %d bytes" % (name, os.path.getsize(os.path.join(OUT, "icon-%s.png" % name))))

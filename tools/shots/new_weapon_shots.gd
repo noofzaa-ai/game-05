@@ -13,6 +13,7 @@ const CardTokens := preload("res://client/card_tokens.gd")
 const OUT := "res://build/new_weapons/shots/"
 const ALL_JOBS := [["sword_shield", "res://art/weapons/race_human/dagger.glb", "dagger"], ["greatsword", "res://art/weapons/race_human/hammer.glb", "hammer"],
 	["greatsword", "res://art/weapons/race_human/spear.glb", "spear"], ["greatsword", "res://art/weapons/race_human/spear_lv15.glb", "spear_lv15"],
+	["sword_shield", "res://art/weapons/race_human/dagger_lv15.glb", "dagger_lv15"], ["greatsword", "res://art/weapons/race_human/hammer_lv15.glb", "hammer_lv15"],
 	["sword_shield", "res://art/weapons/race_human/sword_shield.glb", "ref_sword"], ["greatsword", "res://art/weapons/race_human/greatsword.glb", "ref_greatsword"]]
 var JOBS: Array = ALL_JOBS.filter(func(j): return ResourceLoader.exists(j[1]))
 const POSES := [["idle", "idle", "", "", 0.0], ["light", "punch_r", "light_1", "strike", 0.5], ["heavy", "heavy", "heavy", "strike", 0.5], ["ult", "punch_r", "ultimate", "strike", 0.5]]
@@ -198,8 +199,15 @@ func _icons() -> void:
 func _piece_axes(mesh: MeshInstance3D) -> Array:
 	var points: Array[Vector3] = []
 	for surface in mesh.mesh.get_surface_count():
-		for v in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
-			points.append(mesh.global_transform * v)
+		var arrays: Array = mesh.mesh.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones = arrays[Mesh.ARRAY_BONES]
+		var per := 0 if bones == null or verts.is_empty() else (bones as PackedInt32Array).size() / verts.size()
+		for i in verts.size():
+			# a dual file (dagger pair: right blade + its LeftHand mirror) -> the axes of the first blade only
+			if per > 0 and bones[i * per] != bones[0]:
+				continue
+			points.append(mesh.global_transform * verts[i])
 	var mean := Vector3.ZERO
 	for p in points:
 		mean += p

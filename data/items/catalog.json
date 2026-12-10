@@ -599,6 +599,19 @@
    "asset_path": "res://art/weapons/race_human/dagger.glb",
    "icon_path": "res://art/weapons/race_human/icon-dagger.png"
   },
+  "race_human_dagger_weapon_lv15": {
+   "asset_id": "weapon_blade_01",
+   "name": "Teal Twin Daggers II",
+   "name_th": "มีดคู่คราม II",
+   "slot": "weapon",
+   "weapon_type": "dagger",
+   "art": "human",
+   "drop_level": 15,
+   "req_level": 15,
+   "asset_path": "res://art/weapons/race_human/dagger_lv15.glb",
+   "icon_path": "res://art/weapons/race_human/icon-dagger_lv15.png",
+   "main_stat_mul": 2.159
+  },
   "race_human_hammer_weapon": {
    "asset_id": "procedural_class_greatsword",
    "name": "Teal War Hammer",
@@ -611,6 +624,20 @@
    "asset_path": "res://art/weapons/race_human/hammer.glb",
    "icon_path": "res://art/weapons/race_human/icon-hammer.png",
    "procedural": true
+  },
+  "race_human_hammer_weapon_lv15": {
+   "asset_id": "procedural_class_greatsword",
+   "name": "Teal War Hammer II",
+   "name_th": "ค้อนศึกคราม II",
+   "slot": "weapon",
+   "weapon_type": "hammer",
+   "art": "human",
+   "drop_level": 15,
+   "req_level": 15,
+   "asset_path": "res://art/weapons/race_human/hammer_lv15.glb",
+   "icon_path": "res://art/weapons/race_human/icon-hammer_lv15.png",
+   "procedural": true,
+   "main_stat_mul": 2.159
   },
   "race_human_spear_weapon": {
    "asset_id": "procedural_class_greatsword",
