@@ -49,8 +49,14 @@ UNITS_PER_M = 2.0 * (0.4728 - 0.0060) / 1.35
 WEAPONS = {
     # name: reference player weapon (its RightHand frame), triangle budget, length in game metres, the fist point along
     # the source long axis (source units from the butt; it lands where the reference weapon's fist is)
-    "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.35, "grip": 0.33},
-    "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.30, "grip": 0.25},
+    # Boss 2026-12-10 (the held hammer looked far too big, both families share weapon_scale 1.6 of their clip set): the
+    # hammer was 1.30 m with a 0.48 x 0.18 m head and a 0.10 m shaft next to the 1.22 m greatsword (0.13 m blade, 0.33 m
+    # guard, 0.06 m grip). Now 1.15 m, the head narrowed to 0.26 m wide (under the greatsword guard's 0.33 m) and the shaft / butt to near the
+    # greatsword grip ("slim": source y from which the head starts, head x/z factor, shaft x/z factor; scaled across the
+    # long axis only, so the grip point and the swing plane stay). The dagger 0.35 -> 0.27 m (0.66x the 0.41 m sword).
+    "dagger": {"ref": "art/weapons/race_human/sword_shield.glb", "budget": 1500, "length": 0.27, "grip": 0.33},
+    "hammer": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.15, "grip": 0.25,
+               "slim": {"head_from": 0.95, "head": (0.60, 0.68), "shaft": (0.75, 0.75)}},
     "spear": {"ref": "art/weapons/race_human/greatsword.glb", "budget": 2500, "length": 1.60, "grip": None},
 }
 COLOUR_PX, DATA_PX = 1024, 512
@@ -136,6 +142,8 @@ def build(name):
     centre = np.array([0.0, cfg["grip"], 0.0])
     near = pos[np.abs(pos[:, 1] - cfg["grip"]) < 0.03]
     centre[[0, 2]] = (near[:, [0, 2]].min(0) + near[:, [0, 2]].max(0)) * 0.5  # the handle's centre line at the grip
+    if "slim" in cfg:
+        pos, nrm = slim(pos, nrm, centre, cfg["slim"])
     placed = (pos - centre) @ basis.T * scale + offset
     normals = nrm @ basis.T
     uris = textures(name)
@@ -150,6 +158,22 @@ def build(name):
         B.OUT = out
     print("  %s: scale %.4f, fist at source y %.2f, game length %.2f m" % (name, scale, cfg["grip"], cfg["length"]))
     return n
+
+
+def slim(pos, nrm, centre, cfg):
+    """Scales the piece across its long axis (X width / Z depth, the long axis Y untouched): the head (y >= head_from)
+    around its own centre line, the shaft and butt around the handle's centre line. Normals by the inverse scale."""
+    pos = pos.copy()
+    nrm = nrm.copy()
+    head = pos[:, 1] >= cfg["head_from"]
+    head_mid = (pos[head][:, [0, 2]].min(0) + pos[head][:, [0, 2]].max(0)) * 0.5
+    for mask, mid, (kx, kz) in ((head, head_mid, cfg["head"]), (~head, centre[[0, 2]], cfg["shaft"])):
+        pos[mask, 0] = mid[0] + (pos[mask, 0] - mid[0]) * kx
+        pos[mask, 2] = mid[1] + (pos[mask, 2] - mid[1]) * kz
+        nrm[mask, 0] /= kx
+        nrm[mask, 2] /= kz
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    return pos, nrm
 
 
 def write(wid, ref, label, pos, nrm, uv, tris, material, uris, budget):
