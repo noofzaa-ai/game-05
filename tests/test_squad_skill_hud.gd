@@ -145,7 +145,14 @@ func _layout(ctx, window: Vector2i, logical: Vector2) -> void:
 	var p2: Rect2 = panel.card_rect(2)
 	ctx.check("%s: the two emblems sit side by side at the centre" % tag, e1.end.x <= logical.x * 0.5 + 0.5 and e2.position.x >= logical.x * 0.5 - 0.5
 		and e2.position.x - e1.end.x <= CardTokens.SQUAD_UNIT_GAP + 1.0 and absf(e1.get_center().y - e2.get_center().y) < 0.5)
-	ctx.check("%s: left plate extends left, right plate extends right" % tag, p1.position.x < e1.position.x and p2.end.x > e2.end.x)
+	ctx.check("%s: left bars extend left, right bars extend right" % tag, p1.end.x <= e1.position.x and p2.position.x >= e2.end.x)
+	var labels: Array = panel.find_children("*", "Label", true, false).filter(func(l): return (l as Label).is_visible_in_tree() and not (l as Label).text.is_empty())
+	ctx.check("%s: no card names in the fight HUD (only the HP numbers)" % tag, labels.all(func(l): return (l as Label).text.contains("/")))
+	var sta_fill = panel._cards[1]["sta_fill"]
+	ctx.check("%s: the stamina bar is a thin ink-brush stroke" % tag, sta_fill is TextureRect and (sta_fill as TextureRect).texture == preload("res://client/ink_popups.gd").tex(CardTokens.SQUAD_HP_BRUSH)
+		and (panel._cards[1]["sta_back"] as Control).size.y < (panel._cards[1]["hp_back"] as Control).size.y)
+	var sta_px: float = (panel._cards[1]["sta_back"] as Control).size.y * float(window.y) / logical.y
+	ctx.check("%s: the stamina stroke is >= 3.5 real px (%.1f)" % [tag, sta_px], sta_px >= 3.5)
 	ctx.check("%s: the pair is centred" % tag, absf((u1.position.x + u2.end.x) * 0.5 - logical.x * 0.5) < 1.0)
 	var o2 = panel.orbit_of(2)
 	var f1: Array = Orbit.centers(4, panel.orbit_of(1).center, panel.orbit_of(1).orbit, panel.orbit_of(1).frame + CardTokens.SQUAD_SKILL_SPACING * panel.orbit_of(1).k, true)
@@ -165,7 +172,7 @@ func _layout(ctx, window: Vector2i, logical: Vector2) -> void:
 	for p in pts:
 		var r := Rect2(u1.position + p - Vector2(o.frame, o.frame) * 0.5, Vector2(o.frame, o.frame))
 		clear = clear and u1.grow(1.0).encloses(r) and not r.intersects(plate.grow(-2.0))
-	ctx.check("%s: the 4 frames stay inside the unit and off the name/HP plate" % tag, clear)
+	ctx.check("%s: the 4 frames stay inside the unit and off the bars" % tag, clear)
 	var emblem_ok := true
 	for i in 2:
 		var tex = (panel._cards[i + 1]["emblem"] as TextureRect).texture

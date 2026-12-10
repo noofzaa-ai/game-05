@@ -47,6 +47,8 @@ func run() -> void:
 	root.get_texture().get_image().save_png("%s/states_%dx%d.png" % [out, size.x, size.y])
 	b.hp = 0.0
 	b.state = Fighter.State.DEAD
+	a.energy = 10.0  # low stamina: the stroke turns red
+	panel.set_pinned(1, true)
 	panel.update_from(fighters, 1, {"rules": {}})
 	await process_frame
 	await RenderingServer.frame_post_draw

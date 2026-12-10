@@ -1,14 +1,14 @@
 extends CanvasLayer
-## The squad's info in an auto-battle fight: one HUD unit PER CARD (Boss 2026-12-09) in the approved hub look. A unit
-## is built around the card's circle (the class emblem medallion cut from the class card frame art); its plate on the
-## right holds the order number and class name on parchment, the health bar with "hp / max" and a thin stamina strip
-## (Fighter.energy / max_energy(); blinks red under SQUAD_HUD_STA_LOW, Boss 2026-11-19). Around the circle's upper left
-## sit small skill frames, one per equipped build skill (client/squad_skill_orbit.gd: ready / cooling with a clock wipe
-## and seconds / trigger charge / just used / locked), read from Fighter.skill_view["build"]. Two cards sit in the two
-## bottom corners so the fight's centre stays clear; more (online rooms) form a centred row. Nobody steers: a card (tap,
-## click or key 1-3) picks which fighter the camera follows (cream ring); the same card again = automatic camera. A
-## skill cast pops its name on a leather pill above the caster's plate. Display only.
-## Sizes are the stage's logical pixels (1280x720 base, scaled to the window), from card_tokens.gd.
+## The squad's info in an auto-battle fight: one HUD unit PER CARD (Boss 2026-12-09/10), no name plate and no card
+## name (Boss 2026-12-10). A unit is the card's round emblem medallion (art/ui/card_emblems, by card id, never a weapon)
+## with two ink-brush bars on its outer side: HP (the monsters' brush bar, "hp / max" on it) and under it a thinner
+## stamina stroke (Fighter.energy / max_energy(); red under SQUAD_HUD_STA_LOW, blinking unless reduced motion). Small
+## skill frames, one per equipped build skill, run on a flat arc from the emblem's top outward over the bars
+## (client/squad_skill_orbit.gd: ready / cooling with a clock wipe and seconds / trigger charge / just used / locked),
+## read from Fighter.skill_view["build"]. Two cards = a centred mirrored pair [ bars (emblem) ][ (emblem) bars ]; one
+## card = emblem at the centre; more (online rooms) = a centred row, friends' units smaller and cool-tinted. Nobody
+## steers: a card (tap the emblem or its bars, click, or key 1-3) picks which fighter the camera follows (cream ring);
+## the same card again = automatic camera. A skill cast pops its name on a pill above the caster's frames. Display only.
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const HubLook := preload("res://client/hub_look.gd")
@@ -24,7 +24,7 @@ signal selected(id: int)  ## the player picked this fighter for the camera
 
 var _root: Control
 var _selected := -1
-var _cards: Dictionary = {}  ## fighter id -> {"panel", "name", "hp_back", "hp_fill", "hp_text", "callout", "callout_label", "ring", "down", "alive"}
+var _cards: Dictionary = {}  ## fighter id -> {"panel", "plate" (the bars, tap area), "emblem", "orbit", "hp_back", "hp_fill", "hp_text", "sta_back", "sta_fill", "callout", "down", "alive" ...}
 var _order: Array = []
 var _dead_material: ShaderMaterial
 var _clock := 0.0  ## seconds, drives the low-stamina blink
@@ -139,7 +139,7 @@ static func hp_text(hp: float, max_hp: float) -> String:
 	return "%d / %d" % [now, top]
 
 
-## The stamina strip under the HP bar (Boss 2026-11-19): fill = Fighter.energy / max_energy(), always shown while the
+## The stamina stroke under the HP bar (Boss 2026-11-19; an ink-brush stroke since 2026-12-10): fill = Fighter.energy / max_energy(), always shown while the
 ## fighter stands; hidden on a fallen card. Display only: the rules spend and refill energy (logic/combat.gd).
 func _show_stamina(card: Dictionary, fighter: Fighter, alive: bool) -> void:
 	card["sta_back"].visible = alive
@@ -150,8 +150,7 @@ func _show_stamina(card: Dictionary, fighter: Fighter, alive: bool) -> void:
 	var low: bool = alive and ratio < CardTokens.SQUAD_HUD_STA_LOW
 	if low != card["sta_low"]:
 		card["sta_low"] = low
-		var back: Color = CardTokens.SQUAD_HUD_STA_EMPTY_BACK if low else CardTokens.SQUAD_HUD_STA_BACK
-		CardTokens.panel(card["sta_back"], CardTokens.flat(back, CardTokens.HUB_LEATHER_EDGE, 1.0, CardTokens.SQUAD_HUD_STA_H * 0.5, 1.0))
+		card["sta_body"].self_modulate = CardTokens.SQUAD_STA_INK_LOW if low else CardTokens.SQUAD_STA_INK  # the stroke reads red even as a sliver
 	card["sta_fill"].self_modulate = stamina_tint(card["sta_low"], _clock, reduced_motion)
 
 
@@ -302,9 +301,9 @@ func _plain(parent: Control) -> Panel:
 
 
 
-## One unit per squad card (Boss 2026-12-09): `panel` = the whole unit (input off; holds the pieces), `medal` = the
-## card's circle (class emblem), `plate` = name / HP / stamina (its left end tucked under the circle), `orbit` = the
-## small skill frames around the circle (client/squad_skill_orbit.gd). The circle and the plate take taps.
+## One unit per squad card (Boss 2026-12-09/10): `panel` = the whole unit (input off; holds the pieces), `disc` +
+## `emblem` = the card's circle, `plate` = the bars beside it (HP brush bar + stamina stroke; a tap area, no board, no
+## name), `orbit` = the small skill frames (client/squad_skill_orbit.gd). The circle and the bars take taps.
 func _rebuild() -> void:
 	for card in _cards.values():
 		if card.has("panel"):
@@ -318,10 +317,10 @@ func _rebuild() -> void:
 		panel.name = "SquadUnit%d" % index
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(panel)
-		var plate := Panel.new()
+		var plate := Control.new()  # the bars: no board, only a tap area
+		plate.name = "Bars"
 		plate.mouse_filter = Control.MOUSE_FILTER_STOP
 		plate.gui_input.connect(_on_card_input.bind(id))
-		CarvedLook.wood_plate(plate)  # the dark carved wood board of the hub tray
 		panel.add_child(plate)
 		var orbit := Orbit.new()
 		orbit.reduced_motion = reduced_motion
@@ -335,36 +334,31 @@ func _rebuild() -> void:
 		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(emblem)
-		var paper := _plain(plate)
-		CarvedLook.inset(paper, CarvedLook.HUD_INSET_K)  # parchment inset; two texture draws per plate
-		var title := "%d  %s" % [index, CardTokens.class_name_of(class_id)]
-		if not is_mine(id):
-			title = "%s · %s" % [str(owner_names.get(int(owners.get(id, 0)), "P%d" % int(owners.get(id, 0)))), CardTokens.class_name_of(class_id)]
+		if not is_mine(id):  # a friend's card (online rooms): cool tint + smaller (no name in the fight HUD)
+			emblem.self_modulate = FRIEND_TINT
 			plate.self_modulate = FRIEND_TINT
-		var name_label := CardTokens.label(title, CardTokens.FONT_SQUAD_HUD_NAME, CardTokens.HUB_INK, 1.0)
-		paper.add_child(name_label)
 		var hp_back := Control.new()  # the HP bar in the monsters' ink look (the fill area; the ink body reaches past it)
 		hp_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		paper.add_child(hp_back)
+		plate.add_child(hp_back)
 		var hp_body := _brush(hp_back, CardTokens.SQUAD_HP_INK)
 		var hp_fill := _brush(hp_back, CardTokens.HUD_HP)
 		var hp_label := CardTokens.label("", CardTokens.FONT_SQUAD_HUD_HP, CardTokens.HUB_CREAM, 1.0, CardTokens.OUTLINE_HUB, "medium", CardTokens.HUB_OUTLINE)
 		hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hp_back.add_child(hp_label)
-		var sta_back := _plain(paper)
-		CardTokens.panel(sta_back, CardTokens.flat(CardTokens.SQUAD_HUD_STA_BACK, CardTokens.HUB_LEATHER_EDGE, 1.0, CardTokens.SQUAD_HUD_STA_H * 0.5, 1.0))
-		var sta_fill := _plain(sta_back)
-		CardTokens.panel(sta_fill, CardTokens.flat(CardTokens.HUB_WHITE, CardTokens.HUB_WHITE, 0.0, CardTokens.SQUAD_HUD_STA_H * 0.5, 1.0))  # tinted by self_modulate
-		sta_fill.self_modulate = CardTokens.SQUAD_HUD_STA
+		var sta_back := Control.new()  # the stamina stroke: a thinner ink brush under the HP bar
+		sta_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.add_child(sta_back)
+		var sta_body := _brush(sta_back, CardTokens.SQUAD_STA_INK)
+		var sta_fill := _brush(sta_back, CardTokens.SQUAD_HUD_STA)  # tinted by self_modulate (stamina_tint)
 		var down := CardTokens.label(HubLook.t("squad_down"), CardTokens.FONT_SQUAD_HUD_NAME, CardTokens.HUB_CREAM, 1.0, CardTokens.OUTLINE_HUB, "display", CardTokens.HUB_OUTLINE)
 		down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		down.visible = false
 		panel.add_child(down)
-		var ring := _plain(plate)
+		var ring := _plain(plate)  # the picked card: a cream ring round the bars ...
 		ring.visible = false
-		var medal_ring := _plain(panel)  # the picked card: its circle gets the cream ring too
+		var medal_ring := _plain(panel)  # ... and round its circle
 		medal_ring.visible = false
-		var pin_badge := _plain(plate)  # "PIN" tab on the plate's top-right corner (client/card_pin.gd)
+		var pin_badge := _plain(plate)  # "PIN" tab on the bars' outer top corner (client/card_pin.gd)
 		CardTokens.panel(pin_badge, CardTokens.flat(PIN_BADGE_FILL, PIN_BADGE_EDGE, 2.0, 6.0, 1.0))
 		var pin_label := CardTokens.label(CardTokens.t("pin_badge"), CardTokens.FONT_SQUAD_HUD_PIN, CardTokens.HUB_INK, 1.0)
 		pin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -379,8 +373,9 @@ func _rebuild() -> void:
 		callout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		callout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		pill.add_child(callout)
-		_cards[id] = {"panel": panel, "plate": plate, "disc": disc, "emblem": emblem, "orbit": orbit, "paper": paper, "name": name_label,
-			"hp_back": hp_back, "hp_body": hp_body, "hp_fill": hp_fill, "hp_text": hp_label, "sta_back": sta_back, "sta_fill": sta_fill, "sta_low": false, "sta_ratio": 1.0,
+		_cards[id] = {"panel": panel, "plate": plate, "paper": plate, "disc": disc, "emblem": emblem, "orbit": orbit,
+			"hp_back": hp_back, "hp_body": hp_body, "hp_fill": hp_fill, "hp_text": hp_label,
+			"sta_back": sta_back, "sta_body": sta_body, "sta_fill": sta_fill, "sta_low": false, "sta_ratio": 1.0,
 			"ring": ring, "medal_ring": medal_ring, "pin_badge": pin_badge, "pin_label": pin_label, "down": down, "callout": pill, "callout_label": callout,
 			"bar_width": 100.0, "alive": true}
 	_place()
@@ -399,9 +394,9 @@ func unit_scale() -> float:
 	return clampf(CardTokens.SQUAD_SKILL_MIN_PX / (CardTokens.SQUAD_SKILL_FRAME * real), 1.0, CardTokens.SQUAD_UNIT_K_MAX)
 
 
-## Unit geometry at scale `k` (unit-local px). Laid out for a unit whose plate is on the RIGHT of its circle; `flip`
-## mirrors it (plate on the left). The skill frames sit on a flat arc from the circle's top outward over the plate.
-## Keys: center, radius, frame, orbit (the arc's height), plate (Rect2), size, flip.
+## Unit geometry at scale `k` (unit-local px). Laid out for a unit whose bars are on the RIGHT of its circle; `flip`
+## mirrors it (bars on the left). The skill frames sit on a flat arc from the circle's top outward over the bars.
+## Keys: center, radius, frame, orbit (the arc's height), plate (the bars' Rect2), size, flip.
 static func unit_geometry(k: float, flip: bool = false) -> Dictionary:
 	var r := CardTokens.SQUAD_UNIT_MEDAL * 0.5 * k
 	var frame := CardTokens.SQUAD_SKILL_FRAME * k
@@ -411,9 +406,10 @@ static func unit_geometry(k: float, flip: bool = false) -> Dictionary:
 	var left := maxf(r, -first.x + frame * 0.5) + 2.0 * k  # circle edge or the first frame, whichever reaches further in
 	var top := orbit + frame * 0.5 + 2.0 * k
 	var c := Vector2(left, top)
-	var plate_size := CardTokens.SQUAD_UNIT_PLATE * k
-	var plate := Rect2(Vector2(c.x, c.y + CardTokens.SQUAD_UNIT_PLATE_DROP * k - plate_size.y * 0.5), plate_size)
-	var size := Vector2(plate.end.x, maxf(plate.end.y, c.y + r))
+	var bars_size := CardTokens.SQUAD_UNIT_BARS * k
+	var plate := Rect2(Vector2(c.x + r + CardTokens.SQUAD_UNIT_BARS_GAP * k, c.y + CardTokens.SQUAD_UNIT_BARS_DROP * k - bars_size.y * 0.5), bars_size)
+	var last: Vector2 = Orbit.centers(4, c, orbit, spacing)[3]
+	var size := Vector2(maxf(plate.end.x, last.x + frame * 0.5 + 2.0 * k), maxf(plate.end.y, c.y + r))
 	if flip:
 		c.x = size.x - c.x
 		plate.position.x = size.x - plate.end.x
@@ -466,7 +462,7 @@ func _place_unit(card: Dictionary, g: Dictionary, k: float) -> void:
 	var c: Vector2 = g["center"]
 	var r: float = g["radius"]
 	var plate_rect: Rect2 = g["plate"]
-	var plate: Panel = card["plate"]
+	var plate: Control = card["plate"]
 	plate.position = plate_rect.position
 	plate.size = plate_rect.size
 	var medal := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
@@ -490,31 +486,15 @@ func _place_unit(card: Dictionary, g: Dictionary, k: float) -> void:
 	orbit.queue_redraw()
 	orbit.flip = bool(g["flip"])
 	var flip: bool = g["flip"]
-	var rim := CardTokens.SQUAD_HUD_LEATHER * k
-	var paper: Panel = card["paper"]
-	var paper_w := plate_rect.size.x - r - rim * 2.5
-	paper.position = Vector2(rim if flip else r + rim * 1.5, rim)  # the part of the plate not under the circle
-	paper.size = Vector2(paper_w, plate_rect.size.y - rim * 2.0)
-	var inner := 7.0 * k
-	var name_label: Label = card["name"]
-	name_label.position = Vector2(inner, 1.0 * k)
-	var bar_h := CardTokens.SQUAD_HUD_BAR_H * k
-	var sta_h := CardTokens.SQUAD_HUD_STA_H * k
+	# the bars: HP (the monsters' ink brush bar, client/fighter_view.gd _build_ink_bar "brush") with "hp / max" on it,
+	# and under it the thinner stamina stroke in the same brush; each ink body reaches a little past its fill
 	var grow := CardTokens.SQUAD_HP_BODY_GROW * k
-	name_label.size = Vector2(paper.size.x - inner * 2.0, paper.size.y - bar_h - sta_h - grow.y - (CardTokens.SQUAD_HUD_STA_GAP + CardTokens.SQUAD_HUD_STA_PAD) * k)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if flip else HORIZONTAL_ALIGNMENT_LEFT  # toward the emblem
-	CardTokens.hub_fit(name_label, name_label.text, CardTokens.FONT_SQUAD_HUD_NAME, name_label.size.x, CardTokens.HUB_INK, k)
-	InkPopups.style_name(name_label, name_label.size.x, CardTokens.FONT_SQUAD_HUD_NAME, CardTokens.HUB_INK)
-	var bar_width := paper.size.x - inner * 2.0 - grow.x * 2.0
+	var bar_h := CardTokens.SQUAD_HUD_BAR_H * k
+	var sta_h := CardTokens.SQUAD_STA_BRUSH_H * k
+	var bar_width := plate_rect.size.x - grow.x * 2.0
 	card["bar_width"] = bar_width
-	card["sta_back"].position = Vector2(inner + grow.x, paper.size.y - sta_h - CardTokens.SQUAD_HUD_STA_PAD * k)
-	card["sta_back"].size = Vector2(bar_width, sta_h)  # as wide as the HP fill, under the ink body
 	card["sta_width"] = bar_width
-	card["sta_fill"].position = Vector2.ZERO
-	card["sta_fill"].size = Vector2(float(card["sta_width"]) * float(card["sta_ratio"]), sta_h)
-	# the HP bar: the monsters' ink bar (client/fighter_view.gd _build_ink_bar "brush"): a dry-brush ink body a little
-	# bigger than the bar and a brush-shaped fill from the left; the number on top
-	card["hp_back"].position = Vector2(inner + grow.x, card["sta_back"].position.y - CardTokens.SQUAD_HUD_STA_GAP * k - grow.y - bar_h)
+	card["hp_back"].position = grow
 	card["hp_back"].size = Vector2(bar_width, bar_h)
 	card["hp_body"].position = -grow
 	card["hp_body"].size = Vector2(bar_width, bar_h) + grow * 2.0
@@ -522,14 +502,22 @@ func _place_unit(card: Dictionary, g: Dictionary, k: float) -> void:
 	CardTokens.style_text(card["hp_text"], CardTokens.FONT_SQUAD_HUD_HP, CardTokens.HUB_CREAM, k, CardTokens.OUTLINE_HUB, "medium", CardTokens.HUB_OUTLINE)
 	card["hp_text"].position = Vector2(0.0, -2.0 * k)
 	card["hp_text"].size = Vector2(bar_width, bar_h + 4.0 * k)
-	CardTokens.panel(card["ring"], CardTokens.ring(CardTokens.HUB_CREAM, CardTokens.SQUAD_HUD_SELECT, CardTokens.SQUAD_HUD_RADIUS + 2.0, 1.0))
-	card["ring"].position = Vector2.ZERO
-	card["ring"].size = plate_rect.size
+	var sta_grow := Vector2(grow.x, CardTokens.SQUAD_STA_BODY_GROW_Y * k)
+	card["sta_back"].position = Vector2(grow.x, grow.y + bar_h + grow.y + CardTokens.SQUAD_HUD_STA_GAP * k + sta_grow.y)
+	card["sta_back"].size = Vector2(bar_width, sta_h)
+	card["sta_body"].position = -sta_grow
+	card["sta_body"].size = Vector2(bar_width, sta_h) + sta_grow * 2.0
+	card["sta_fill"].position = Vector2.ZERO
+	card["sta_fill"].size = Vector2(bar_width * float(card["sta_ratio"]), sta_h)
+	CardTokens.panel(card["ring"], CardTokens.ring(CardTokens.HUB_CREAM, CardTokens.SQUAD_HUD_SELECT * 0.5, CardTokens.SQUAD_HUD_RADIUS, 1.0))
+	card["ring"].position = Vector2(-3.0, -3.0) * k
+	card["ring"].size = plate_rect.size + Vector2(6.0, 6.0) * k
 	var badge_w := maxf(PIN_BADGE.x, (card["pin_label"] as Label).get_minimum_size().x + 12.0)
 	card["pin_badge"].size = Vector2(badge_w, PIN_BADGE.y)
-	card["pin_badge"].position = Vector2(6.0 if flip else plate_rect.size.x - badge_w - 6.0, -PIN_BADGE.y * 0.5)  # outer corner
-	# the cast name pill: above the skill frames' row, over the plate
+	card["pin_badge"].position = Vector2(0.0 if flip else plate_rect.size.x - badge_w, -PIN_BADGE.y - 2.0 * k)  # over the bars' outer end (no frames there)
+	# the cast name pill: above the skill frames' row, over the bars
 	var frames_top := c.y - float(g["orbit"]) - float(g["frame"]) * 0.5
-	card["callout"].size = Vector2(plate_rect.size.x - r, CALLOUT_HEIGHT * k)
-	card["callout"].position = Vector2(plate_rect.position.x + (0.0 if flip else r), frames_top - CALLOUT_HEIGHT * k - 4.0 * k)
+	var pill_w := maxf(plate_rect.size.x, CardTokens.SQUAD_UNIT_PILL_W * k)
+	card["callout"].size = Vector2(pill_w, CALLOUT_HEIGHT * k)
+	card["callout"].position = Vector2(plate_rect.end.x - pill_w if flip else plate_rect.position.x, frames_top - CALLOUT_HEIGHT * k - 4.0 * k)
 	card["callout"].pivot_offset = card["callout"].size * 0.5

@@ -151,6 +151,8 @@ func _draw() -> void:
 		return
 	var spacing := frame + CardTokens.SQUAD_SKILL_SPACING * k
 	var points := centers(slots.size(), center, orbit, spacing, flip)
+	if points.size() < slots.size():  # not laid out yet (no orbit size)
+		return
 	var line := PackedVector2Array()
 	var stop := end_angle(slots.size(), orbit, spacing) + 8.0
 	var deg := CardTokens.SQUAD_SKILL_ARC_START - 6.0

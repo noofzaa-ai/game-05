@@ -1760,8 +1760,10 @@ const SQUAD_HUD_STA_BLINK_HZ := 3.0  ## warning blinks per second (steady red wi
 ## emblem with its name / HP / stamina plate on its outer side and one small skill frame per equipped build skill on a
 ## flat arc from the circle's top outward over its own plate (client/squad_panel.gd + client/squad_skill_orbit.gd).
 const SQUAD_UNIT_MEDAL := 76.0  ## the card's circle (card emblem medallion)
-const SQUAD_UNIT_PLATE := Vector2(226.0, 74.0)  ## name + HP + stamina plate; its inner end tucked under the circle
-const SQUAD_UNIT_PLATE_DROP := 6.0  ## the plate's middle sits this far below the circle's centre (frames above it)
+const SQUAD_UNIT_BARS := Vector2(150.0, 36.0)  ## the HP brush bar + stamina stroke beside the circle (no plate, no name; Boss 2026-12-10)
+const SQUAD_UNIT_BARS_GAP := 4.0  ## circle edge to the bars
+const SQUAD_UNIT_BARS_DROP := 14.0  ## the bars' middle sits this far below the circle's centre (frames above them)
+const SQUAD_UNIT_PILL_W := 170.0  ## the cast name pill's least width
 const SQUAD_UNIT_GAP := 6.0  ## between the two emblems of the centred pair (and between units of a longer row)
 const SQUAD_UNIT_COMPACT_H := 560  ## windows shorter than this (real px) are phones
 const SQUAD_UNIT_K_MAX := 1.5  ## how far a unit may grow on a small screen
@@ -1800,6 +1802,10 @@ const CARD_MARK_IN_BADGE := 0.86  ## the card medallion's box, of the card badge
 const SQUAD_HP_INK := Color(0.09, 0.06, 0.04, 0.92)  ## the HP bar's dry-brush body (the monsters' ink bar, fighter_view)
 const SQUAD_HP_BRUSH := "bar_brush"  ## art/ui/ink_popups/bar_brush.png: body and fill of the ink HP bar
 const SQUAD_HP_BODY_GROW := Vector2(6.0, 3.0)  ## the ink body reaches this far past the fill (as the monster bar)
+const SQUAD_STA_BRUSH_H := 7.0  ## the stamina stroke (the HP brush, thinner; >= 3.5 window px on a 844x390 phone)
+const SQUAD_STA_BODY_GROW_Y := 2.0  ## its ink body reaches this far above/below the fill
+const SQUAD_STA_INK := Color(0.09, 0.06, 0.04, 0.88)  ## the stamina stroke's dry-brush body
+const SQUAD_STA_INK_LOW := Color("7A1C14")  ## its body under SQUAD_HUD_STA_LOW: reads red even as a sliver
 ## Battle HUD trip panel and banners (client/hud.gd, auto-battle look).
 const HUD_TRIP_PAD := Vector2(14.0, 6.0)
 const HUD_TRIP_H := 38.0

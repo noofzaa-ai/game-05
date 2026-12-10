@@ -1,5 +1,6 @@
 extends RefCounted
-## The stamina strip on the battle squad cards (client/squad_panel.gd, Boss 2026-11-19): one thin strip per card under
+## The stamina strip on the battle squad cards (client/squad_panel.gd, Boss 2026-11-19; an ink-brush stroke since
+## 2026-12-10): one thin strip per card under
 ## the HP bar, fill = Fighter.energy / max_energy(), hidden on a fallen card, red blink under SQUAD_HUD_STA_LOW (steady
 ## red with reduced motion), thinner than the ult strip, clear of the ult strip and the HP number on a 1280x720 desktop
 ## and on the 844x390 phone canvas (1558x720 logical, scale 0.54), and >= 3 window px tall on that phone.
@@ -103,18 +104,18 @@ func _check_layout(ctx, size: Vector2i) -> void:
 		if sta.intersects(hp) or sta.intersects(hp_text):
 			ok = false; why += " card %d overlaps" % id
 		if not paper.encloses(sta):
-			ok = false; why += " card %d strip off the parchment" % id
+			ok = false; why += " card %d strip off the bars area" % id
 		if sta.position.y < hp.end.y or absf(sta.size.x - hp.size.x) > 0.5:
 			ok = false; why += " card %d strip not under / as wide as the HP bar" % id
 		if not Rect2(Vector2.ZERO, area).encloses(card["panel"].get_global_rect()):
 			ok = false; why += " card %d off screen" % id
 	ctx.check("%s: stamina strip under the HP bar, clear of the HP number%s" % [tag, why], ok)
-	# Per-card units (Boss 2026-12-09): the name/HP plates keep the bottom 13 %; with the skill frames around each
-	# card's circle a unit reaches up to the bottom 20 %.
+	# Per-card units (Boss 2026-12-09/10, no name plates): the HP/stamina bars keep the bottom 10 %; with the skill
+	# frames over each card's circle a unit reaches up to the bottom 20 %.
 	var plates_top := area.y
 	for id in [1, 2, 3]:
 		plates_top = minf(plates_top, (panel.card_rect(id) as Rect2).position.y)
-	ctx.check("%s: the squad plates stay in the bottom 13%% of the screen (top %.0f)" % [tag, plates_top], plates_top >= area.y * 0.87)
+	ctx.check("%s: the squad bars stay in the bottom 10%% of the screen (top %.0f)" % [tag, plates_top], plates_top >= area.y * 0.9)
 	var top: float = panel.tutorial_rect().position.y
 	ctx.check("%s: the squad units (with skill frames) stay in the bottom 20%% (top %.0f)" % [tag, top], top >= area.y * 0.8)
 	panel.queue_free()
