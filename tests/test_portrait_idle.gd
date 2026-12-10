@@ -14,6 +14,14 @@ const ItemSystem := preload("res://logic/item_system.gd")
 const PackLayout := preload("res://client/pack_layout.gd")
 const F := preload("res://tests/online_fixture.gd")
 const FAMILIES := ["blade", "greatsword", "longbow", "magic", "dagger", "spear", "hammer"]
+## The families whose card idles were authored for the classless weapons (Boss 2026-12-11: they looked frozen / turned
+## their back); the four original class idles are the Studio's own and only have to play and move.
+const NEW_FAMILIES := ["dagger", "spear", "hammer", "greatsword"]
+## Card idle liveliness floor: head + hands path per second (model units). Measured 2026-12-11 on the card rest idles:
+## see the "liveliness" print; the breathing-only gs_idle / old sp_idle fall below it.
+const MIN_PATH := 0.06
+## The head never turns further than this from the camera on a card idle (the old dagger idle: ~120 deg, the back of the head).
+const MAX_AWAY := 75.0
 
 
 func run(ctx) -> void:
@@ -47,6 +55,29 @@ static func _moved(a: Array, b: Array) -> float:
 	return d
 
 
+## Head + both hands: how far they travel (sum of their per-frame paths, model units) and the head's widest turn away
+## from the camera (deg, model space), over `seconds` of the portrait's own idle cycle (variants off).
+static func _liveliness(portrait, seconds: float) -> Dictionary:
+	var sk: Skeleton3D = portrait.model._skeleton
+	var bones := [sk.find_bone("mixamorig_Head"), sk.find_bone("mixamorig_LeftHand"), sk.find_bone("mixamorig_RightHand")]
+	var last := []
+	var path := 0.0
+	var away := 0.0
+	for i in int(seconds * 30.0):
+		portrait._process(1.0 / 30.0)
+		var now := []
+		for b in bones:
+			now.append(sk.get_bone_global_pose(b).origin)
+		if not last.is_empty():
+			for k in now.size():
+				path += (now[k] as Vector3).distance_to(last[k])
+		last = now
+		var head_turn: Basis = sk.get_bone_global_pose(bones[0]).basis * sk.get_bone_global_rest(bones[0]).basis.inverse()
+		var across: Vector3 = head_turn * Vector3.RIGHT
+		away = maxf(away, absf(rad_to_deg(atan2(-across.z, across.x))))
+	return {"path": path / seconds, "away": away}
+
+
 ## Steps the portrait like the screen does (LIVE: apply_pose every frame) and returns how far the bones moved.
 static func _motion_over(portrait, seconds: float) -> float:
 	for i in 5:
@@ -70,6 +101,7 @@ func _every_family(ctx) -> void:
 		if not tier.is_empty() and not picks.has(str(e["weapon_type"]) + ":" + tier):
 			picks[str(e["weapon_type"]) + ":" + tier] = str(id)
 	var tree := Engine.get_main_loop() as SceneTree
+	var lively := {}
 	for family in FAMILIES:
 		for tier in ["lv1", "lv15"]:
 			var key: String = family + ":" + tier
@@ -86,7 +118,7 @@ func _every_family(ctx) -> void:
 			tree.root.add_child(portrait)
 			portrait.set_class(card)
 			portrait.model.dress({"weapon": looks["weapon"]})  # (what _card_looks hands dress() on the hub / Equipment tab)
-			portrait.set_idle_variants(true)
+			portrait.set_idle_variants(false)  # (the rest idle alone: the variants are checked to exist above/below)
 			var model = portrait.model
 			var spec: Dictionary = StudioModel.class_data(model.motion())
 			var idle := str(spec.get("states", {}).get("idle", ""))
@@ -95,12 +127,21 @@ func _every_family(ctx) -> void:
 			var variants_ok := true
 			for clip in portrait.idle_variant_clips():
 				variants_ok = variants_ok and lib != null and lib.has_clip(str(clip))
+			var rest: String = model.portrait_idle()
 			var moved := _motion_over(portrait, 0.5)
-			ctx.check("portrait idle %s (%s): plays %s, a looping idle clip in its set (variants exist), and moves (%.3f rad)" % [key, model.motion(), idle, moved],
+			ctx.check("portrait idle %s (%s): rests on %s, a looping idle clip in its set (variants exist), and moves (%.3f rad)" % [key, model.motion(), rest, moved],
 				model.motion() == ItemAssets.motion_for(family) and lib != null and lib.has_clip(idle) and lib.is_looping(idle)
-				and str(active.get("clip", "")) == idle and variants_ok and moved > 0.05)
+				and lib.has_clip(rest) and lib.is_looping(rest) and str(active.get("clip", "")) in [idle, rest] and variants_ok and moved > 0.05)
+			if tier == "lv1" and family in NEW_FAMILIES:
+				var live := _liveliness(portrait, 8.0)
+				lively[family] = live
+				# Boss 2026-12-11: the spear / hammer cards only breathed (head + hands ~0.02/s, the longbow control ~0.04/s)
+				ctx.check("portrait idle %s: head and hands visibly move (%.3f units/s, >= %.3f)" % [family, live["path"], MIN_PATH], float(live["path"]) >= MIN_PATH)
+				ctx.check("portrait idle %s: the head stays within a three-quarter view of the card (%.0f deg, <= %.0f)" % [family, live["away"], MAX_AWAY], float(live["away"]) <= MAX_AWAY)
+				ctx.check("portrait idle %s: the card cycles more than one idle (%s)" % [family, portrait.idle_variant_clips()], not portrait.idle_variant_clips().is_empty())
 			portrait.free()
 			await tree.process_frame
+	print("  portrait idle liveliness: ", lively)
 
 
 ## The split web build before the pack lands: the set's file does not exist yet.

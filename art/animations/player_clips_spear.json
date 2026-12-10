@@ -21,7 +21,15 @@
   "loop": false
  },
  "sp_idle": {
-  "length": 2.0166,
+  "length": 6.0498,
+  "loop": true
+ },
+ "sp_idle_2": {
+  "length": 4.0332,
+  "loop": true
+ },
+ "sp_idle_3": {
+  "length": 5.0332,
   "loop": true
  },
  "sp_jump": {

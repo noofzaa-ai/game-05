@@ -60,6 +60,14 @@
   "length": 9.2083,
   "loop": true
  },
+ "dd_idle_2": {
+  "length": 7.0,
+  "loop": true
+ },
+ "dd_idle_3": {
+  "length": 7.0,
+  "loop": true
+ },
  "dd_jump": {
   "length": 2.125,
   "loop": false

@@ -374,7 +374,38 @@ func _load_library() -> bool:
 	_library = AnimationSet.load_file(body_path(motion), str(spec.get("clip_marks", ""))) if CLASS_FILES.has(motion) else null
 	if _library == null:
 		_library = AnimationSet.load_file(str(spec.get("animations", "")), str(spec.get("clip_marks", "")))
+	if _library != null and not str(spec.get("extra_animations", "")).is_empty():
+		_library = _with_extra(_library, str(spec["extra_animations"]))
 	return _library != null
+
+
+static var _merged := {}  ## "set name|extra file" -> the class clips plus the extra file's clips
+
+
+## The class clips plus the clips of `extra` (a skeleton-only .glb on the same rig, marks in the .json next to it): e.g.
+## the greatsword card idle (data/classes/greatsword.json "extra_animations", Boss 2026-12-11). The Studio class file is not
+## touched. Without the file (its pack not mounted yet) the class clips alone, merged again once it is there.
+static func _with_extra(base: RefCounted, extra: String) -> RefCounted:
+	var key := str(base.set_name) + "|" + extra
+	if _merged.has(key):
+		return _merged[key]
+	var more = AnimationSet.load_file(extra)
+	if more == null:
+		return base
+	var merged = AnimationSet.new()
+	merged.set_name = base.set_name
+	merged._clips = base._clips.duplicate()
+	merged._clips.merge(more._clips)
+	_merged[key] = merged
+	return merged
+
+
+## The idle the card portraits rest on: the set's "portrait_idle" (a livelier card-only idle), else its states.idle.
+func portrait_idle() -> String:
+	var spec := class_data(motion())
+	var main := str(spec.get("states", {}).get("idle", "idle"))
+	var card := str(spec.get("portrait_idle", ""))
+	return card if not card.is_empty() and _library != null and _library.has_clip(card) else main
 
 
 ## The class file whose clips play: the held weapon's motion class, else the card's class.

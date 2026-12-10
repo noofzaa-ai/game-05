@@ -29,7 +29,7 @@
   "launched": "dd_launched",
   "air": "dd_jump"
  },
- "idle_variants": ["dd_idle"],
+ "idle_variants": ["dd_idle", "dd_idle_2", "dd_idle_3"],
  "off_hand": "none",
  "weapon_visible": true,
  "weapon_scale": 1.0

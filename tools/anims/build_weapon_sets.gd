@@ -39,8 +39,43 @@ const SIDES := ["Left", "Right"]
 ## (mirrored) sword arm of the source idle, never the shield brace.
 const GUARD_L := [["ss", "idle", 0.0, 9.2, 1.0, true]]  ## left arm: the source idle's sword arm, mirrored
 const GUARD_R := [["ss", "idle", 0.0, 9.2, 1.0]]
+## Idle facing limits (see _face): [centre, half range] of model-space yaw in degrees per bone.
+const FACE_CARD := {"mixamorig_Hips": [-45.0, 22.0], "mixamorig_Spine2": [-35.0, 25.0], "mixamorig_Head": [-10.0, 38.0]}
+## The portrait idles' shared layers (Boss 2026-12-11: spear / hammer idles were breathing only and looked frozen on a card):
+## a 6.05 s loop over three gs_idle cycles: breathing through the chest, a weight shift left then right (hips roll, spine
+## counter-lean), a look to the side and back with the chest following, a small chin lift. Keys are output seconds.
+const GS3 := [["gs", "gs_idle", 0.0, 2.0166, 1.0], ["gs", "gs_idle", 0.0, 2.0166, 1.0], ["gs", "gs_idle", 0.0, 2.0166, 1.0]]
+const LIVE_LEAN := {
+	"mixamorig_Hips": [[0.0, 0.0, 0.0, 0.0], [1.2, 0.0, -8.0, 5.0], [2.6, 0.0, -5.0, 3.0], [3.4, 0.0, 7.0, -4.5], [4.8, 0.0, 8.0, -5.0], [6.05, 0.0, 0.0, 0.0]],
+	"mixamorig_Spine1": [[0.0, 0.0, 0.0, 0.0], [1.2, 0.0, 0.0, -4.5], [2.6, 0.0, 0.0, -2.5], [3.4, 0.0, 0.0, 4.0], [4.8, 0.0, 0.0, 4.5], [6.05, 0.0, 0.0, 0.0]],
+	"mixamorig_Spine2": [[0.0, 0.0, 0.0, 0.0], [0.9, 6.0, 4.0, 0.0], [1.9, -2.0, -14.0, 0.0], [2.6, 3.0, -20.0, 0.0], [3.2, 0.0, -17.0, 0.0],
+		[4.0, 5.0, 10.0, 0.0], [5.0, -1.0, 14.0, 0.0], [5.5, 2.0, 5.0, 0.0], [6.05, 0.0, 0.0, 0.0]],
+	"mixamorig_Neck": [[0.0, 0.0, 0.0, 0.0], [0.9, -4.0, 0.0, 0.0], [2.0, 0.0, 0.0, 0.0], [6.05, 0.0, 0.0, 0.0]],
+	"mixamorig_Head": [[0.0, 0.0, 0.0, 0.0], [0.8, 2.0, 0.0, 0.0], [1.5, 4.0, -22.0, -5.0], [2.5, 2.0, -24.0, -6.0], [3.1, -6.0, 4.0, 3.0],
+		[3.8, -8.0, 10.0, 5.0], [4.7, -2.0, 8.0, 2.0], [5.4, 3.0, 0.0, 0.0], [6.05, 0.0, 0.0, 0.0]],
+}
+
+## GREATSWORD / HAMMER card idle (data/classes/greatsword.json "portrait_idle"): the Studio gs_idle (the battle idle, kept)
+## barely moves, so the cards (hub, Equipment tab) play this one: the same stance with the live layers above and a hoist of
+## the weapon (chest rocks back and settles, overshooting) at 4 s.
+const GS_CARD := {
+	"gs_card_idle": {"loop": true, "body": GS3, "lean": {
+		"mixamorig_Hips": LIVE_LEAN["mixamorig_Hips"], "mixamorig_Spine1": LIVE_LEAN["mixamorig_Spine1"],
+		"mixamorig_Spine2": [[0.0, 0.0, 0.0, 0.0], [0.9, 6.0, 4.0, 0.0], [1.9, -2.0, -14.0, 0.0], [2.6, 3.0, -20.0, 0.0], [3.2, 0.0, -17.0, 0.0],
+			[3.7, 4.0, -6.0, 0.0], [4.1, -16.0, 8.0, -4.0], [4.45, 8.0, 12.0, 2.0], [4.8, -3.0, 10.0, 0.0], [5.3, 2.0, 4.0, 0.0], [6.05, 0.0, 0.0, 0.0]],
+		"mixamorig_Neck": LIVE_LEAN["mixamorig_Neck"],
+		"mixamorig_Head": [[0.0, 0.0, 0.0, 0.0], [0.8, 2.0, 0.0, 0.0], [1.5, 4.0, -22.0, -5.0], [2.5, 2.0, -24.0, -6.0], [3.1, -6.0, 4.0, 3.0],
+			[3.7, -4.0, 6.0, 2.0], [4.1, 12.0, 0.0, 3.0], [4.45, -6.0, -4.0, 0.0], [5.0, 0.0, -2.0, 0.0], [6.05, 0.0, 0.0, 0.0]]}},
+}
 const DUAL := {
-	"dd_idle": {"loop": true, "body": [["ss", "idle", 0.0, 9.2083, 1.0]], "arm_L": [["ss", "idle", 0.0, 9.2083, 1.0, true]]},
+	## the Studio sword idle looks round over its shoulder (head ~120 deg away: a card showed the back of the head, Boss
+	## 2026-12-11): FACE keeps the hips / chest / head within a three-quarter view of the camera
+	"dd_idle": {"loop": true, "body": [["ss", "idle", 0.0, 9.2083, 1.0]], "arm_L": [["ss", "idle", 0.0, 9.2083, 1.0, true]], "face": FACE_CARD},
+	## card idle variants (data/motions/dual_dagger.json idle_variants; a card shows one for 3-7 s): two parts of the Studio
+	## sword idle_2 (a blade turn and look round; a weight shift with both blades raised), the shield arm replaced by the
+	## mirrored sword arm a beat later. (idle_3 bows the head to the floor: the card showed the crown, not used.)
+	"dd_idle_2": {"loop": true, "body": [["ss", "idle_2", 0.0, 7.0, 1.0]], "arm_L": [["ss", "idle_2", 0.0, 7.0, 1.0, true]], "arm_L_delay": 0.25, "face": FACE_CARD},
+	"dd_idle_3": {"loop": true, "body": [["ss", "idle_2", 7.0, 14.0, 1.0]], "arm_L": [["ss", "idle_2", 7.0, 14.0, 1.0, true]], "arm_L_delay": 0.25, "face": FACE_CARD},
 	"dd_run": {"loop": true, "body": [["ss", "run", 0.0, 1.7916, 1.0]], "arm_L": [["ss", "run", 0.0, 1.7916, 1.0, true]], "arm_L_delay": -0.8958},
 	"dd_guard": {"loop": true, "body": [["ss", "block_idle", 0.0, 3.5, 1.0]]},
 	"dd_stab_r": {"body": [["ss", "slash", 1.0, 2.3, 1.0]], "arm_L": GUARD_L,
@@ -87,8 +122,31 @@ const DUAL := {
 ## Levelled forward at rest; thrusts drive the rear hand forward through the front hand.
 const READY := [0.0, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0]  ## (t replaced) the levelled ready grip
 const SPEAR := {
-	"sp_idle": {"loop": true, "body": [["gs", "gs_idle", 0.0, 2.0166, 1.0]], "spear": {"keys": [
-		[0.0, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0], [1.0, -0.075, 0.362, 0.062, 6.0, -8.0, 0.085, 0.0], [2.0166, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0]]}},
+	## idle (battle and card): the live layers, the spear riding the breath, turned toward the look (shaft rolled in the
+	## hands), then a regrip: the front hand slides up the shaft and back (Boss 2026-12-11: was breathing only)
+	"sp_idle": {"loop": true, "body": GS3, "lean": LIVE_LEAN, "spear": {"keys": [
+		[0.0, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0], [1.0, -0.075, 0.36, 0.062, 4.0, -9.0, 0.085, 0.0],
+		[2.0, -0.07, 0.37, 0.06, -6.0, -4.0, 0.085, -20.0], [2.7, -0.07, 0.372, 0.06, -10.0, -3.0, 0.085, -25.0],
+		[3.4, -0.075, 0.368, 0.062, 10.0, -7.0, 0.085, 5.0], [4.1, -0.075, 0.37, 0.06, 12.0, -5.0, 0.14, 10.0],
+		[4.6, -0.075, 0.365, 0.06, 9.0, -8.0, 0.07, 0.0], [5.1, -0.075, 0.37, 0.06, 7.0, -5.0, 0.09, 0.0], [6.05, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0]]}},
+	## card variant: a show-off sweep: wind the tip across, sweep it wide to the right with the tip up, overshoot back, settle
+	"sp_idle_2": {"loop": true, "body": [["gs", "gs_idle", 0.0, 2.0166, 1.0], ["gs", "gs_idle", 0.0, 2.0166, 1.0]], "lean": {
+		"mixamorig_Hips": [[0.0, 0.0, 0.0, 0.0], [0.6, 0.0, -6.0, 1.0], [1.4, 0.0, 14.0, -2.0], [2.2, 0.0, 16.0, -2.0], [2.9, 0.0, -3.0, 0.0], [4.03, 0.0, 0.0, 0.0]],
+		"mixamorig_Spine2": [[0.0, 0.0, 0.0, 0.0], [0.6, 3.0, -10.0, 0.0], [1.4, -4.0, 18.0, 0.0], [2.2, -3.0, 20.0, 0.0], [2.9, 3.0, -5.0, 0.0], [3.4, 0.0, 2.0, 0.0], [4.03, 0.0, 0.0, 0.0]],
+		"mixamorig_Head": [[0.0, 0.0, 0.0, 0.0], [0.6, 2.0, -12.0, 0.0], [1.4, -3.0, 22.0, 0.0], [2.2, -4.0, 26.0, 2.0], [2.9, 2.0, -6.0, 0.0], [4.03, 0.0, 0.0, 0.0]]},
+		"spear": {"keys": [
+		[0.0, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0], [0.6, -0.07, 0.38, 0.05, -18.0, -2.0, 0.07, 0.0], [1.4, -0.08, 0.4, 0.06, 48.0, 14.0, 0.1, 40.0],
+		[2.2, -0.08, 0.4, 0.06, 56.0, 16.0, 0.1, 60.0], [2.9, -0.075, 0.37, 0.06, -4.0, -9.0, 0.085, 10.0], [3.4, -0.075, 0.37, 0.06, 9.0, -5.0, 0.085, 0.0],
+		[4.03, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0]]}},
+	## card variant: rests the spear tip on the ground and leans on it a moment (weight onto the shaft), then lifts it back
+	## to the levelled ready grip with a small overshoot
+	"sp_idle_3": {"loop": true, "body": [["gs", "gs_idle", 0.0, 2.0166, 1.0], ["gs", "gs_idle", 0.0, 2.0166, 1.0], ["gs", "gs_idle", 0.0, 1.0, 1.0]], "lean": {
+		"mixamorig_Spine1": [[0.0, 0.0, 0.0, 0.0], [0.8, 5.0, 0.0, 0.0], [3.2, 6.0, 0.0, 0.0], [3.9, -2.0, 0.0, 0.0], [5.03, 0.0, 0.0, 0.0]],
+		"mixamorig_Spine2": [[0.0, 0.0, 0.0, 0.0], [0.8, 3.0, 4.0, 0.0], [2.0, 5.0, 8.0, 0.0], [3.2, 4.0, 4.0, 0.0], [3.9, -3.0, 0.0, 0.0], [5.03, 0.0, 0.0, 0.0]],
+		"mixamorig_Head": [[0.0, 0.0, 0.0, 0.0], [0.8, 12.0, 0.0, 0.0], [1.6, 6.0, -18.0, 0.0], [2.6, 2.0, 16.0, 0.0], [3.3, 0.0, 0.0, 0.0], [3.9, -4.0, 0.0, 0.0], [5.03, 0.0, 0.0, 0.0]]},
+		"spear": {"keys": [
+		[0.0, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0], [0.8, -0.07, 0.35, 0.04, 14.0, -22.0, 0.12, 0.0], [3.2, -0.07, 0.346, 0.04, 16.0, -23.0, 0.12, 0.0],
+		[3.9, -0.075, 0.375, 0.065, 4.0, 1.0, 0.085, 0.0], [4.4, -0.075, 0.368, 0.06, 7.0, -8.0, 0.085, 0.0], [5.03, -0.075, 0.37, 0.06, 6.0, -6.0, 0.085, 0.0]]}},
 	"sp_run": {"loop": true, "body": [["gs", "gs_run", 0.0, 0.7333, 1.0]], "spear": {"frame": "hips", "keys": [
 		[0.0, -0.08, 0.37, 0.05, 4.0, -4.0, 0.085, 0.0], [0.3666, -0.08, 0.385, 0.05, 4.0, -8.0, 0.085, 0.0], [0.7333, -0.08, 0.37, 0.05, 4.0, -4.0, 0.085, 0.0]]}},
 	"sp_guard": {"loop": true, "body": [["gs", "gs_blocking_2", 0.0, 0.9666, 1.0]], "spear": {"keys": [
@@ -169,7 +227,7 @@ const SPEAR := {
 	"sp_dodge": {"body": [["gs", "gs_crouching", 0.0, 0.6833, 1.0]]},
 }
 
-const SETS := {"dual_dagger": DUAL, "spear": SPEAR}
+const SETS := {"dual_dagger": DUAL, "spear": SPEAR, "greatsword_card": GS_CARD}
 
 var _players := {}  ## donor key -> AnimationPlayer
 var _donor_roots := []
@@ -492,9 +550,32 @@ func _pose_at(spec: Dictionary, t: float, total: float) -> Dictionary:
 	if spec.has("hips"):
 		var keys: Array = spec["hips"]
 		pose["_hips"] = (pose["_hips"] as Vector3) + Vector3(_ease_keys(keys, t, 1), _ease_keys(keys, t, 2), _ease_keys(keys, t, 3))
+	if spec.has("face"):
+		_face(pose, spec["face"])
 	if spec.has("spear"):
 		_spear(pose, spec["spear"], t)
 	return pose
+
+
+## FACE: keeps the hips / chest / head turned toward the camera (card portraits look straight at the hero's front: the
+## Studio sword idle turns the head ~120 degrees away, so a card showed the back of the head). Per bone [centre, half
+## range] in degrees of model-space yaw (0 = facing the camera, + = to the character's left): the yaw is softly squeezed
+## into centre +- half range (tanh: unchanged near the centre, never past the edge), the children carried along.
+func _face(pose: Dictionary, limits: Dictionary) -> void:
+	for b in ["mixamorig_Hips", "mixamorig_Spine2", "mixamorig_Head"]:
+		if not limits.has(b):
+			continue
+		var g := _global_rots(pose)
+		var d: Quaternion = g[b] * (_rest_grot[b] as Quaternion).inverse()
+		var across: Vector3 = d * Vector3.RIGHT
+		var yaw := rad_to_deg(atan2(-across.z, across.x))
+		var c := float(limits[b][0])
+		var r := float(limits[b][1])
+		var want := c + r * tanh((yaw - c) / r)
+		var turn := Quaternion(Vector3.UP, deg_to_rad(want - yaw))
+		var p: String = _parent[b]
+		var pg: Quaternion = g[p] if p != "" else Quaternion.IDENTITY
+		pose[b] = (pg.inverse() * turn * g[b]).normalized()
 
 
 func _compose(clip: String, spec: Dictionary) -> Dictionary:

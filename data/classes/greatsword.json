@@ -44,6 +44,9 @@
   "gs_idle_4",
   "gs_idle_5"
  ],
+ "extra_animations": "res://art/animations/player_clips_greatsword_card.glb",
+ "portrait_idle": "gs_card_idle",
+ "_portrait_idle": "Card portraits only (hub cards, Equipment tab; client/card_portrait.gd): the idle they rest on between idle_variants. gs_card_idle = gs_idle with a weight shift, a look aside and a hoist of the weapon (Boss 2026-12-11: gs_idle only breathes and the greatsword/hammer card looked frozen). It lives in extra_animations (tools/anims/build_weapon_sets.gd greatsword_card), merged into this set's clips; battle keeps states.idle.",
  "_idle_variants": "Idle clips the card portraits (hub cards, character screen) cycle through: mostly states.idle, now and then another one (client/card_portrait.gd). Display only; battle fighters keep states.idle.",
  "off_hand": "none",
  "weapon_visible": true,

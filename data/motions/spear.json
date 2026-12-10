@@ -29,7 +29,7 @@
   "launched": "sp_launched",
   "air": "sp_jump"
  },
- "idle_variants": ["sp_idle"],
+ "idle_variants": ["sp_idle", "sp_idle_2", "sp_idle_3"],
  "off_hand": "none",
  "weapon_visible": true,
  "weapon_scale": 1.6

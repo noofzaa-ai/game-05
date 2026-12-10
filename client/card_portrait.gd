@@ -204,11 +204,18 @@ func set_idle_variants(on: bool) -> void:
 func idle_variant_clips() -> Array:
 	var spec: Dictionary = CharacterModel.class_data(_motion_class())  # (also the weapon families' own sets, data/motions)
 	var main := str(spec.get("states", {}).get("idle", ""))
+	var rest := _rest_idle()
 	var out := []
 	for clip in spec.get("idle_variants", []):
-		if str(clip) != main and not out.has(str(clip)):
+		if str(clip) != main and str(clip) != rest and not out.has(str(clip)):
 			out.append(str(clip))
 	return out
+
+
+## The idle the card rests on between variants: the set's card idle ("portrait_idle", e.g. the greatsword / hammer card
+## idle; Boss 2026-12-11 the battle gs_idle only breathes) else its states.idle.
+func _rest_idle() -> String:
+	return model.portrait_idle() if model != null and model.has_method("portrait_idle") else ""
 
 
 func is_rendering() -> bool:
@@ -272,7 +279,7 @@ func _restart_variants() -> void:
 	_variant_last = -1
 	_variant_left = _variant_rng.randf_range(CardTokens.PORTRAIT_IDLE_GAP_MIN, CardTokens.PORTRAIT_IDLE_GAP_MAX)
 	if model != null and boss_id.is_empty():
-		model.play_idle_clip("", 0.0 if not _variants_on else CardTokens.PORTRAIT_IDLE_BLEND)
+		model.play_idle_clip(_rest_idle(), 0.0 if not _variants_on else CardTokens.PORTRAIT_IDLE_BLEND)
 
 
 func _step_variants(delta: float) -> void:
@@ -284,7 +291,7 @@ func _step_variants(delta: float) -> void:
 	var clips := idle_variant_clips()
 	if _variant_index >= 0 or clips.is_empty():  # a variant ends (or there is none): back to the class idle
 		_variant_index = -1
-		model.play_idle_clip("", CardTokens.PORTRAIT_IDLE_BLEND)
+		model.play_idle_clip(_rest_idle(), CardTokens.PORTRAIT_IDLE_BLEND)
 		_variant_left = _variant_rng.randf_range(CardTokens.PORTRAIT_IDLE_GAP_MIN, CardTokens.PORTRAIT_IDLE_GAP_MAX)
 		return
 	var pick := _variant_rng.randi_range(0, clips.size() - 1)
