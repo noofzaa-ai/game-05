@@ -140,6 +140,29 @@ func _screen(ctx, tree: SceneTree, gs, size: Vector2i) -> void:
 	tab.close_picker()
 	# reading text (Boss 2026-12-11): the description lines are larger than before and fit their boxes
 	tab.select_skill(0)
+	# Boss 2026-12-11 (option b): on a phone the skill rows are shorter and the actions sit under them, so the details
+	# box is >= 1.4x its old height (131 px at 844x390); every row and action still fits the page and is >= 44 px
+	if size.x < 1000:
+		ctx.check("%s: the phone details box is >= 1.4x its old height (%.0f px)" % [tag, tab._detail_box.size.y], tab._detail_box.size.y >= 131.0 * 1.4)
+		var fits := true
+		var hits: Array = []
+		for row in tab._skill_rows:
+			for b in [row["skill"]] + (row["sockets"] as Array):
+				hits.append(Rect2((b as Control).global_position, (b as Control).size))
+				if (b as Control).size.x < 44.0 or (b as Control).size.y < 44.0:
+					fits = false
+		var page := Rect2(tab._skills_page.global_position, tab._skills_page.size).grow(0.5)
+		for b in [tab._act_main, tab._act_second, tab._act_third]:
+			var r := Rect2((b as Control).global_position, (b as Control).size)
+			if not page.encloses(r) or r.size.y < 44.0:
+				fits = false
+			for h in hits:
+				if r.intersects(h):
+					fits = false
+		for h in hits:
+			if not page.encloses(h):
+				fits = false
+		ctx.check("%s: phone skill rows and actions fit the page, >= 44 px, no overlap" % tag, fits)
 	var body_px: int = tab._detail_body.get_theme_font_size("font_size")
 	ctx.check("%s: the skill description is at least %d px (was 16-18)" % [tag, CardTokens.FONT_BUILD_READ_FLOOR], body_px >= CardTokens.FONT_BUILD_READ_FLOOR)
 	var hdr: Label = tab._detail_note if tab._detail_note.visible else tab._detail_kind

@@ -702,6 +702,7 @@ const FONT_BUILD_READ_FLOOR := 18
 const FONT_BUILD_READ_HEAD_FLOOR := 17
 const FONT_BUILD_TOOLTIP := 26  ## hover tooltips on the Build tab (locked sockets, picker icons)
 const FONT_BUILD_TOOLTIP_FLOOR := 18
+const BUILD_PHONE_COMPACT_SKILLS := true  ## phone Skills view: shorter rows + actions under them, taller details (Boss 2026-12-11 option b)
 const BUILD_DETAIL_NOTE_LINES := 3  ## the cost / lock note wraps to at most this many lines (then shrinks, then "…")
 
 # ------------------------------------------------------------------ 3D portrait (card_portrait.gd)

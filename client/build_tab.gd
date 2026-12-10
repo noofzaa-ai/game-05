@@ -50,6 +50,9 @@ var _text := {}
 var _reset_armed := false
 var _detail_raw := ["", "", ""]  ## title, kind, note before fitting (fit_text adds line breaks)
 var _detail_note_good := false
+var _detail_top := 0.0  ## y of the details box in the right column (under the counters)
+var _counters_top := 0.0  ## y of the Points / Ink row
+var _main_size := Vector2.ZERO  ## the left area (tree / skill rows)
 
 var _side: Control
 var _view_tabs := {}
@@ -402,6 +405,7 @@ func open_card(class_id: String) -> void:
 func show_view(v: String) -> void:
 	view = v
 	close_picker()
+	_layout_view()
 	_refresh_view()
 
 
@@ -458,53 +462,97 @@ func layout_in(rect: Rect2, s: float, phone: bool) -> void:
 		b.position = Vector2(i * (half + gap), y)
 		b.size = Vector2(half, tap)
 		i += 1
-	y += tap + gap * 0.5
-	var count_h := maxf(CardTokens.FONT_BUILD_COUNT * s, CardTokens.FONT_MIN) * 1.45
-	_points.position = Vector2(0.0, y)
-	_points.size = Vector2(half, count_h)
-	_ink_label.position = Vector2(half + gap, y)
-	_ink_label.size = Vector2(half, count_h)
-	y += count_h
-	_ink_bar.position = Vector2(0.0, y)
-	_ink_bar.size = Vector2(side_w, maxf(CardTokens.BUILD_INK_BAR_H * s, 8.0))
-	y += _ink_bar.size.y + gap * 0.6
-	var actions_h := tap
-	_detail_box.position = Vector2(0.0, y)
-	_detail_box.size = Vector2(side_w, maxf(size.y - y - actions_h - gap * 0.6, tap))
-	CarvedLook.inset(_detail_box, s)
+	_counters_top = tap + gap * 0.5
 	theme = CardTokens.tooltip_theme(_px(CardTokens.FONT_BUILD_TOOLTIP, CardTokens.FONT_BUILD_TOOLTIP_FLOOR))
-	_layout_detail()
-	var ay := size.y - actions_h
-	var third := (side_w - gap * 2.0) / 3.0
-	_act_main.position = Vector2(0.0, ay)
-	_act_second.position = Vector2(third + gap, ay)
-	_act_third.position = Vector2((third + gap) * 2.0, ay)
-	for b in [_act_main, _act_second, _act_third]:
-		b.size = Vector2(third, tap)
 	var corner := Vector2(minf(220.0 * s, main.size.x * 0.3), tap)
 	_fit.position = Vector2(gap * 0.6, gap * 0.6)
 	_fit.size = corner
 	_reset.position = Vector2(main.size.x - corner.x - gap * 0.6, gap * 0.6)
 	_reset.size = corner
-	_layout_skills(main.size)
+	_main_size = main.size
+	_layout_view()
 	_layout_picker()
 	_layout_element_picker()
 	_layout_preview()
 	_refresh_view()
 
 
+## True on a phone's Skills view (Boss 2026-12-11): the skill rows are shorter (no hint line, cells at the 44 px tap
+## floor) and the Change / Preview / Remove row sits under them, so the details box gets the whole right column.
+func _compact() -> bool:
+	return _phone and view == "skills" and CardTokens.BUILD_PHONE_COMPACT_SKILLS
+
+
+## The view-dependent part of the layout: the details box, the action row and the skill rows.
+func _layout_view() -> void:
+	if _side == null or _main_size == Vector2.ZERO:
+		return
+	var s := _s
+	var gap := CardTokens.BUILD_GAP * s
+	var tap := CardTokens.BUILD_TAP * s
+	var side_w := _side.size.x
+	var compact := _compact()
+	# counters: Points + Ink over a full-width Ink bar; compact = Ink only (Points are spent on the Tree view) with the
+	# bar beside it on the same line
+	var y := _counters_top
+	var half := (side_w - gap) * 0.5
+	var count_h := maxf(CardTokens.FONT_BUILD_COUNT * s, CardTokens.FONT_MIN) * 1.45
+	var bar_h := maxf(CardTokens.BUILD_INK_BAR_H * s, 8.0)
+	_points.visible = not compact
+	_points.position = Vector2(0.0, y)
+	_points.size = Vector2(half, count_h)
+	if compact:
+		_ink_label.position = Vector2(0.0, y)
+		_ink_label.size = Vector2(half, count_h)
+		_ink_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_ink_bar.position = Vector2(half + gap, y + (count_h - bar_h) * 0.5)
+		_ink_bar.size = Vector2(half, bar_h)
+		y += count_h + gap * 0.4
+	else:
+		_ink_label.position = Vector2(half + gap, y)
+		_ink_label.size = Vector2(half, count_h)
+		_ink_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_ink_bar.position = Vector2(0.0, y + count_h)
+		_ink_bar.size = Vector2(side_w, bar_h)
+		y += count_h + bar_h + gap * 0.6
+	_detail_top = y
+	_detail_box.position = Vector2(0.0, _detail_top)
+	_detail_box.size = Vector2(side_w, maxf(size.y - _detail_top - (0.0 if compact else tap + gap * 0.6), tap))
+	CarvedLook.inset(_detail_box, s)
+	_layout_detail()
+	# the actions: under the details box, or (compact) under the skill rows across the left area
+	var row_x := -_side.position.x if compact else 0.0
+	var row_w := _main_size.x if compact else side_w
+	var third := (row_w - gap * 2.0) / 3.0
+	var ay := size.y - tap
+	_act_main.position = Vector2(row_x, ay)
+	_act_second.position = Vector2(row_x + third + gap, ay)
+	_act_third.position = Vector2(row_x + (third + gap) * 2.0, ay)
+	for b in [_act_main, _act_second, _act_third]:
+		b.size = Vector2(third, tap)
+	_layout_skills(_main_size)
+
+
 func _layout_skills(area: Vector2) -> void:
 	var s := _s
 	var gap := CardTokens.BUILD_GAP * s
-	var hint_h := _fit_into(_skills_hint, CardTokens.t("build_skills_hint"), _px(CardTokens.FONT_BUILD_READ_HEAD, CardTokens.FONT_BUILD_READ_HEAD_FLOOR), area.x, 2, "medium", CardTokens.HUB_INK) + gap * 0.4
+	var compact := _compact()
+	_skills_hint.visible = not compact  # (the same hint is the details text when no skill is chosen)
+	var hint_h := 0.0
+	if not compact:
+		hint_h = _fit_into(_skills_hint, CardTokens.t("build_skills_hint"), _px(CardTokens.FONT_BUILD_READ_HEAD, CardTokens.FONT_BUILD_READ_HEAD_FLOOR), area.x, 2, "medium", CardTokens.HUB_INK) + gap * 0.4
 	_skills_hint.position = Vector2(0.0, 0.0)
 	_skills_hint.size = Vector2(area.x, hint_h)
 	var rows_h := area.y - hint_h - gap
+	if compact:
+		rows_h = area.y - CardTokens.BUILD_TAP * s - gap * 0.6  # (the action row under them)
 	var row_h := minf((rows_h - gap * 3.0) / 4.0, CardTokens.BUILD_SKILL_CELL * s + gap)
 	var cell := maxf(minf(row_h - gap * 0.6, CardTokens.BUILD_SKILL_CELL * s), CardTokens.BUILD_TAP * s * 0.9)
+	if compact:
+		cell = maxf(cell, CardTokens.BUILD_TAP * s)  # (BUILD_TAP is 44 px at the phone scale)
 	for i in _skill_rows.size():
 		var row: Dictionary = _skill_rows[i]
-		var y := hint_h + gap + i * (row_h + gap)
+		var y := (0.0 if compact else hint_h + gap) + i * (row_h + gap)
 		var back: Control = row["back"]
 		back.position = Vector2(0.0, y)
 		back.size = Vector2(area.x, row_h)
@@ -600,9 +648,11 @@ func _refresh_view() -> void:
 		_act_second.size.x = half
 		_act_third.visible = false
 	else:
-		var third := (_side.size.x - CardTokens.BUILD_GAP * s * 2.0) / 3.0
+		var row_w: float = _main_size.x if _compact() else _side.size.x
+		var row_x: float = -_side.position.x if _compact() else 0.0
+		var third := (row_w - CardTokens.BUILD_GAP * s * 2.0) / 3.0
 		_act_main.size.x = third
-		_act_second.position.x = third + CardTokens.BUILD_GAP * s
+		_act_second.position.x = row_x + third + CardTokens.BUILD_GAP * s
 		_act_second.size.x = third
 	for b in [_act_main, _act_second, _act_third, _reset, _fit]:
 		CarvedLook.plate_button(b, s)
