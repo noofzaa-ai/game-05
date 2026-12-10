@@ -15,6 +15,7 @@ extends "res://client/character_model.gd"
 ## the simulation, the hips stay in place (the game moves the body).
 
 const ItemAssets := preload("res://client/item_assets.gd")
+const CardDeck := preload("res://logic/card_deck.gd")
 const ToonShader := preload("res://client/characters/studio05_toon.gdshader")
 const InkShader := preload("res://client/characters/studio05_ink.gdshader")
 const CardInkShader := preload("res://client/characters/card_ink_hull.gdshader")
@@ -121,6 +122,7 @@ var class_id := DEFAULT_CLASS  ## the card's class file: body, outfit (class gea
 ## it; the outfit, hair and body stay the card's.
 var motion_class := ""
 var _weapon_motion := ""  ## the motion the race weapon pieces were last fitted for (_wear_race_weapon)
+var _motion_pending := ""  ## a weapon family's own clip set waiting for its file (set_motion_class), "" = none
 ## Ink-wash look (hub direction 2026-11-14; battle 2026-11-15), set before load_model by client/card_portrait.gd and,
 ## in battle, client/fighter_view.gd (graphics setting drawn_style): flat paper-tinted bands, watercolour palette and
 ## grain in the toon shader, and a dark-brown ink line on every piece (card_ink_hull.gdshader). Off = the Studio
@@ -384,6 +386,14 @@ func motion() -> String:
 ## clip library and the weapon fitting: the body, outfit and hair stay.
 func set_motion_class(id: String) -> void:
 	var wanted := id if not class_data(id).is_empty() else ""
+	_motion_pending = ""
+	if not wanted.is_empty() and not CLASS_FILES.has(wanted) and not ResourceLoader.exists(str(class_data(wanted).get("animations", ""))):
+		# A weapon family's own clip set whose file is not mounted yet (split web build: a content pack still on its
+		# way): play the class set the family's logic belongs to meanwhile (it ships with the class bodies), never a
+		# frozen bind pose, and switch once the file is there (apply_pose). Boss 2026-12-11 frozen dagger/spear card.
+		_motion_pending = wanted
+		var families: Array = class_data(wanted).get("families", [])
+		wanted = CardDeck.motion_class(str(families[0])) if not families.is_empty() else ""
 	if wanted == motion_class:
 		return
 	motion_class = wanted
@@ -1276,6 +1286,8 @@ func blink_value() -> float:
 
 
 func apply_pose(delta: float) -> void:
+	if not _motion_pending.is_empty() and ResourceLoader.exists(str(class_data(_motion_pending).get("animations", ""))):
+		set_motion_class(_motion_pending)  # its content pack has landed
 	super.apply_pose(delta)
 	_update_blink(delta)
 

@@ -31,7 +31,9 @@ static func load_set(name: String) -> RefCounted:
 
 ## The clips inside any .glb (a monster's own model, or a monster set such as art/animations/goblin.glb),
 ## with their marks from `json_path` (default: the .json next to the file). Null when the file does not
-## exist or has no animations. Kept like the named sets (a file that lands later needs a new session).
+## exist or has no animations. A loaded set is kept; a file that is not there yet is NOT remembered as missing
+## (the split web build mounts content packs after boot: a set asked for before its pack lands must load once it
+## does, or the hero stays frozen for the session; Boss 2026-12-11 frozen dagger/spear card).
 static func load_file(glb_path: String, json_path: String = "") -> RefCounted:
 	var key := glb_path + "|" + json_path
 	if _cache.has(key):
@@ -41,7 +43,7 @@ static func load_file(glb_path: String, json_path: String = "") -> RefCounted:
 		var candidate := new()
 		if candidate._load(glb_path.get_file().get_basename(), glb_path, json_path if json_path != "" else glb_path.get_basename() + ".json"):
 			found = candidate
-	_cache[key] = found
+		_cache[key] = found  # (a file that exists but has no clips stays null: no point reading it again)
 	return found
 
 
