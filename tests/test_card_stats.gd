@@ -1,5 +1,5 @@
 extends RefCounted
-## The Stats tab's numbers (logic/build/card_stats.gd, Boss 2026-12-11) are what a REAL fight uses: a Gravestroke card
+## The Stats tab's numbers (logic/card_stats.gd, Boss 2026-12-11) are what a REAL fight uses: a Gravestroke card
 ## (greatsword) at level 30 with 4 crit-rate jewellery pieces, a PEN ring, the Pharaoh card in its weapon, a fire element
 ## node and the two-hand PEN grip on the tree is put in a goblin-wave GameSim; the hero's live attack stats (the same
 ## damage.gd attack_stats the hits use), max HP, DEF are compared with the window's totals, and every breakdown adds up
@@ -7,7 +7,7 @@ extends RefCounted
 
 const F := preload("res://tests/online_fixture.gd")
 const FightTest := preload("res://tests/test_build_fight.gd")
-const CardStats := preload("res://logic/build/card_stats.gd")
+const CardStats := preload("res://logic/card_stats.gd")
 const CardBuild := preload("res://logic/build/card_build.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
 const Damage := preload("res://logic/build/damage.gd")

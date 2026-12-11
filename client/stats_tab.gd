@@ -4,12 +4,12 @@ extends Control
 ## crit rate, crit damage, damage bonus, flat damage, then element damage per element (data/build/rules.json types) with
 ## the element's colour diamond. A crit rate over the cap reads "100% (131)": the capped value, the raw total in
 ## brackets. Desktop: two columns of rows; phone: one scrolling column.
-## Display only: every number comes from logic/build/card_stats.gd (the same code a real fight builds its hero with);
+## Display only: every number comes from logic/card_stats.gd (the same code a real fight builds its hero with);
 ## words and look from client/card_tokens.gd.
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const CarvedLook := preload("res://client/carved_look.gd")
-const CardStats := preload("res://logic/build/card_stats.gd")
+const CardStats := preload("res://logic/card_stats.gd")
 
 var card := ""
 var data: Dictionary = {}  ## CardStats.of result
