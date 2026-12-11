@@ -1,9 +1,9 @@
 extends SceneTree
 ## Evidence shots for the character screen's Stats tab (Boss 2026-12-11). Run windowed (not headless):
-##   godot --path . --script res://tools/shots/stats_tab_shots.gd -- <stat id> <out.png> [WxH] [th]
+##   godot --path . --script res://tools/shots/stats_tab_shots.gd -- <top|scrolled> <out.png> [WxH] [th]
 ## The Great Sword card at level 30 (in-memory profile, never saved): 4 crit-rate jewellery + a PEN ring (level-15 boss
 ## pieces), the Pharaoh card in the weapon, the two-hand PEN grip and fire element nodes (tests/test_card_stats.gd dress),
-## plus a frost element node. <stat id> = the stat whose breakdown is open (crit_rate, pen, element_fire ...).
+## plus a frost element node (crit rate over the cap: "100% (131)"). scrolled = the list scrolled to its end.
 ## `th` = Thai menus and words.
 func _initialize() -> void:
 	call_deferred("run")
@@ -41,7 +41,9 @@ func run() -> void:
 	var ch = screen._character
 	ch.select_tab("stats")
 	await process_frame
-	ch._stats_tab.select_stat(stat)
+	if stat == "scrolled":  # the end of the list (phone: the element rows)
+		var sc: ScrollContainer = ch._stats_tab._scroll
+		sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
 	await create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

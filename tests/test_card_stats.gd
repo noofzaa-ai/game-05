@@ -12,6 +12,7 @@ const CardBuild := preload("res://logic/build/card_build.gd")
 const CardDeck := preload("res://logic/card_deck.gd")
 const Damage := preload("res://logic/build/damage.gd")
 const ItemSystem := preload("res://logic/item_system.gd")
+const CardTokens := preload("res://client/card_tokens.gd")
 
 const CLS := "greatsword"
 const LEVEL := 30
@@ -112,14 +113,29 @@ func _ui(ctx, tree: SceneTree) -> void:
 		ctx.check("%s: the Stats tab shows, the other pages hide" % tag, tab.is_visible_in_tree() and not ch._equip_page.visible and not ch._build_tab.visible)
 		var want := CardStats.of(gs.profile, gs.item_rules, gs.camp_data, "sword_shield")
 		ctx.check("%s: the tab's crit rate / PEN are the logic totals" % tag, want.ok and is_equal_approx(tab.total_of("crit_rate"), float(want.stats.crit_rate.total)) and is_equal_approx(tab.total_of("pen"), float(want.stats.pen.total)))
-		tab.select_stat("pen")
-		ctx.check("%s: tapping PEN shows its breakdown" % tag, tab._detail_body.text.contains("+") and tab._detail_title.text.length() > 0)
+		# a plain list only (Boss 2026-12-11): every stat row in order, no breakdown panel, no group headers
+		ctx.check("%s: one row per stat, in order, nothing else in the list" % tag, tab._rows.size() == tab.all_ids().size() and tab._list.get_child_count() == tab._rows.size()
+			and tab.find_child("StatsDetail", true, false) == null and not tab.has_method("select_stat"))
+		# crit rate over the cap (Boss 2026-12-11 decision 1b): "100% (131)" on the row; <= cap unchanged
+		var Tab = load("res://client/stats_tab.gd")  # (load, not preload: the shot script preloads this test before autoloads exist)
+		ctx.check("%s: crit over the cap reads capped + raw" % tag, Tab.shown_value("crit_rate", 131.0, 100.0) == "100% (131)" and is_equal_approx(Tab.wasted("crit_rate", 131.0, 100.0), 31.0))
+		ctx.check("%s: crit at / under the cap and other stats are unchanged" % tag, Tab.shown_value("crit_rate", 100.0, 100.0) == "100%"
+			and Tab.shown_value("crit_rate", 42.0, 100.0) == "42%" and Tab.wasted("crit_rate", 100.0, 100.0) == 0.0 and Tab.shown_value("pen", 130.2, 100.0) == "130.2")
+		var orig_crit: float = tab.data.stats.crit_rate.total
+		tab.data.stats.crit_rate.total = 131.0
+		tab._refresh_rows()
+		ctx.check("%s: over the cap the crit row shows 100%% (131)" % tag, tab._row_value["crit_rate"].text == "100% (131)")
+		tab.data.stats.crit_rate.total = 42.0
+		tab._refresh_rows()
+		ctx.check("%s: under the cap the crit row shows its plain value" % tag, tab._row_value["crit_rate"].text == "42%")
+		tab.data.stats.crit_rate.total = orig_crit
+		tab._refresh_rows()
 		var small: Array = []
 		for id in tab._rows:
 			var r: Control = tab._rows[id]
 			if r.size.y < 44.0:
 				small.append(id)
-		ctx.check("%s: every stat row is a >= 44 px tap target %s" % [tag, small], small.is_empty())
+		ctx.check("%s: every stat row is >= 44 px tall %s" % [tag, small], small.is_empty())
 		var clipped: Array = []
 		for id in tab._row_value:
 			var l: Label = tab._row_value[id]
