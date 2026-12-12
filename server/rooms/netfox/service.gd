@@ -230,7 +230,7 @@ func _echo(peer:int,fields:Dictionary,probe:Dictionary)->void:
  fields["read_wait_ms"]=snappedf(float(probe.get("read_wait_ms",-1.0)),0.01)
  fields["recv_ref_ms"]=probe.get("recv_ref_ms",-1.0)
  fields["ws_queued_bytes"]=socket.get_current_outbound_buffered_amount() if socket!=null else -1
- var queues:Dictionary=preload("res://server/rooms/netfox/socket_probe.gd").queues(_listen_port,socket.get_connected_port() if socket!=null else -1) if fields.echo_stage=="receipt" else {}
+ var queues:Dictionary=preload("res://server/rooms/netfox/socket_probe.gd").queues(_listen_port,socket.get_connected_port() if socket!=null else -1,socket.get_connected_host() if socket!=null else "") if fields.echo_stage=="receipt" else {}
  fields["tcp_tx_queue"]=int(queues.get("tx_queue",-1));fields["tcp_rx_queue"]=int(queues.get("rx_queue",-1))
  fields["send_ref_ms"]=_ref_ms()
  # Godot's WSLPeer::_send queues and flushes to the kernel in the same call: no extra wait for the next poll.

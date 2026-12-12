@@ -171,8 +171,40 @@ func check(name: String, condition: bool) -> void:
 		print("  FAIL  " + name)
 
 
+## The device-local settings files (graphics, slow-device verdict, language) live in TEST_DIR during the run, so the
+## suite never reads or writes this machine's own user:// files (QA 2026-12-12: 3 failures came from a saved
+## graphics.cfg / device_speed.cfg) and every run starts from the defaults. The folder is emptied before and after.
+const TEST_DIR := "user://test_tmp"
+const Options := preload("res://client/graphics_options.gd")
+const DrawStyle := preload("res://client/draw_style/draw_style.gd")
+const Language := preload("res://client/language_options.gd")
+
+
+static func use_test_files() -> void:
+	_clear_test_dir()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	Options.PATH = TEST_DIR + "/graphics.cfg"
+	DrawStyle.DEVICE_PATH = TEST_DIR + "/device_speed.cfg"
+	Language.PATH = TEST_DIR + "/language.cfg"
+	Options.reload_settings()
+	Options.set_slow(false)
+	Language.reload_settings()
+	DrawStyle._decided = false
+	DrawStyle.slow_device = false
+
+
+static func _clear_test_dir() -> void:
+	var dir := DirAccess.open(TEST_DIR)
+	if dir == null:
+		return
+	for file in dir.get_files():
+		dir.remove(file)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+
+
 func _initialize() -> void:
 	await process_frame  # let the autoloads and the tree finish starting
+	use_test_files()
 	for path in TEST_FILES:
 		print("--- ", path.get_file())
 		var script = load(path)
@@ -182,6 +214,7 @@ func _initialize() -> void:
 		var test = script.new()
 		await test.run(self)
 	print("passed=%d failed=%d" % [passed, failed])
+	_clear_test_dir()
 	var audio := root.get_node_or_null("Audio")
 	if audio != null:
 		audio.release_all()  # (as closing the window does: no sounds left held at exit)

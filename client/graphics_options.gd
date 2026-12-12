@@ -11,7 +11,7 @@ extends RefCounted
 ## Frame cap (Boss 2026-11-19, the iPhone ran 20-30 fps while charging, with stalls that grew as it warmed up): a phone
 ## renders at most PHONE_DEFAULTS.frame_cap (30) frames a second (Engine.max_fps, applied by client/graphics_runtime.gd). The fight's
 ## rules do not depend on it: physics and netfox tick at their own fixed 60 Hz and catch up (2 ticks per 30 fps frame).
-const PATH := "user://graphics.cfg"
+static var PATH := "user://graphics.cfg"  ## a static var so tests/run_all.gd can point it at user://test_tmp/
 const PRESET_VERSION := 5  ## 4: only the player's choices count as fixed (CHOSEN_KEY); 5: drawn_style "on" removed (LEGACY_DRAWN)
 const CHOSEN_KEY := "chosen"  ## [graphics] chosen = the option ids the player picked (the rest follow the device)
 const SCALES := [0.5, 0.75, 1.0]
@@ -241,7 +241,19 @@ static func report() -> Dictionary:
 		"frame_cap": int(effective("frame_cap")), "max_fps": Engine.max_fps, "decorative_lights": enabled("decorative_lights"),
 		"screen_sharpness": str(effective("screen_sharpness")), "dpr_cap": dpr_cap(str(effective("screen_sharpness")), device_class() == "phone")}
 	section["screen"] = screen_report()  # web: real DPR, applied DPR, canvas size (the page's numbers)
+	section["auto_quality"] = _auto_quality_report()
 	return section
+
+
+## The automatic step-down's state (client/graphics_runtime.gd auto_report: level, reason, change count, relapses,
+## browser 30 fps cap); {} when the Graphics autoload is not running (tools, tests).
+static func _auto_quality_report() -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	var runtime: Node = tree.root.get_node_or_null("Graphics") if tree != null else null
+	if runtime == null or not runtime.has_method("auto_report"): return {}
+	var out: Dictionary = runtime.auto_report()
+	out["enabled"] = bool(runtime.get("auto_enabled"))
+	return out
 
 static func _valid(key: String, candidate: Variant) -> bool:
 	if not _values.has(key): return false

@@ -6,10 +6,29 @@ extends SceneTree
 ## Needs a window (no --headless):
 ##   godot --path . --script res://tools/perf/goblin_stage_render_measure.gd [-- [--aa=N] [--no-glow] [--no-outline]
 ##       [--spot=start|north|south_west|east] [--frames=N] [--shots=<dir>] [--breakdown] [map_id ...]]
-## It writes user://graphics.cfg (the chosen setup): delete it afterwards to get the defaults back.
+## It sets the chosen setup through user://graphics.cfg and puts the file back as it was on exit.
 const MAPS := ["goblin_base_gate", "goblin_base_courtyard", "goblin_base_quarry"]
 const Options := preload("res://client/graphics_options.gd")
 const MapLoader := preload("res://logic/map_loader.gd")
+
+
+## The device-local files this tool writes, as they were before it ran (path -> text, or null = did not exist);
+## _finalize puts them back on every exit path (QA 2026-12-12: a tool run must not leave this machine's settings changed).
+var _backup := {}
+
+func _backup_files(paths: Array) -> void:
+	for path in paths:
+		_backup[path] = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else null
+
+
+func _finalize() -> void:
+	for path in _backup:
+		if _backup[path] == null:
+			if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		else:
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_string(_backup[path])
+			file.close()
 
 
 func _initialize() -> void:
@@ -32,6 +51,7 @@ func _initialize() -> void:
 		elif a.begins_with("--shots="): shots = a.substr(8)
 		else: ids.append(a)
 	if ids.is_empty(): ids = MAPS
+	_backup_files([Options.PATH])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	DisplayServer.window_set_size(Vector2i(1920, 912))
 	root.size = Vector2i(1920, 912)

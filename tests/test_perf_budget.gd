@@ -77,10 +77,11 @@ func _scale_penalty(ctx) -> void:
 	ctx.check("ANGLE on OpenGL, Mac Metal and phones are not", not Options.adapter_has_scale_penalty("ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3070 Ti/PCIe/SSE2, OpenGL 4.5.0)") \
 		and not Options.adapter_has_scale_penalty("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)") \
 		and not Options.adapter_has_scale_penalty("Adreno (TM) 740") and not Options.adapter_has_scale_penalty("Apple GPU"))
-	var had := FileAccess.file_exists(Options.PATH)
 	Options.force_device("desktop")
 	Options.scale_penalty_override = 1
-	# (the panel value comes from user://graphics.cfg when one exists on this machine: 0.5 default or whatever a tool saved)
+	Options._load_once()
+	var saved_scale = Options._values["render_scale"]
+	Options._values["render_scale"] = 0.5  # (in memory only: never the saved graphics.cfg of this machine)
 	ctx.check("full-size path: 3D drawn at 1.0 whatever the panel says (%s)" % Options.value("render_scale"), is_equal_approx(float(Options.effective("render_scale")), 1.0) and float(Options.value("render_scale")) < 1.0)
 	DrawStyle._override = ""
 	DrawStyle._decided = true
@@ -89,6 +90,5 @@ func _scale_penalty(ctx) -> void:
 	Options.scale_penalty_override = 0
 	ctx.check("elsewhere the panel scale is applied as before", is_equal_approx(float(Options.effective("render_scale")), float(Options.value("render_scale"))))
 	Options.scale_penalty_override = -1
-	if not had and FileAccess.file_exists(Options.PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Options.PATH))
+	Options._values["render_scale"] = saved_scale
 	Options.force_device("")

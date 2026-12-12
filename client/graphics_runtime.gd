@@ -99,6 +99,7 @@ func _show_toast() -> void:
 		_toast = InkUi.hud_text("prompt", InkUi.HUD_TEXT, 4)
 		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH  # (a longer text widens both ways: stays centred)
 		_toast.offset_top = 64.0
 		layer.add_child(_toast)
 	_toast.text = CardTokens.dt("gfx_auto_lowered")
@@ -107,7 +108,7 @@ func _show_toast() -> void:
 	_toast_left = TOAST_SECONDS
 
 
-## The automatic step-down's state for the lag report (graphics section).
+## The automatic step-down's state for the lag report (graphics_options.gd report() "auto_quality").
 func auto_report() -> Dictionary:
 	return _auto.report()
 

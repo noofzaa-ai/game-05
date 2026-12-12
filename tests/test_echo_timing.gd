@@ -30,6 +30,14 @@ func run(ctx) -> void:
 	var row := Socket.parse(proc, 8061, 54321)
 	ctx.check("/proc/net/tcp: ESTABLISHED row by ports, hex queues", row.get("tx_queue") == 2400 and row.get("rx_queue") == 12)
 	ctx.check("/proc/net/tcp: listening row / other peer ignored", Socket.parse(proc, 8061, 1).is_empty())
+	ctx.check("/proc/net/tcp: the peer's address must match too (192.168.0.1 yes, 192.168.0.9 no)", Socket.parse(proc, 8061, 54321, "192.168.0.1").get("tx_queue") == 2400 and Socket.parse(proc, 8061, 54321, "192.168.0.9").is_empty())
+	ctx.check("address hex: IPv4 as the kernel prints it, plus its ::ffff: tcp6 form", Socket.address_hex("192.168.0.1") == ["0100A8C0", "0000000000000000FFFF00000100A8C0"])
+	ctx.check("address hex: IPv6 words in host order, :: expanded", Socket.address_hex("2001:db8::1") == ["B80D0120000000000000000001000000"] and Socket.address_hex("[::1]") == ["00000000000000000000000001000000"])
+	ctx.check("address hex: ::ffff:a.b.c.d also matches the tcp row; junk gives nothing", Socket.address_hex("::ffff:192.168.0.1").has("0100A8C0") and Socket.address_hex("not.an.ip").is_empty() and Socket.address_hex("1::2::3").is_empty())
+	var proc6 := "  sl  local_address                         remote_address                        st tx_queue rx_queue\n" + \
+		"   0: 0000000000000000FFFF00000200A8C0:1F7D 0000000000000000FFFF00000100A8C0:D431 01 00000010:00000000\n" + \
+		"   1: B80D0120000000000000000002000000:1F7D B80D0120000000000000000001000000:D431 01 00000020:00000000\n"
+	ctx.check("/proc/net/tcp6: a dual-stack IPv4 peer and an IPv6 peer on the same ports are told apart", Socket.parse(proc6, 8061, 54321, "192.168.0.1").get("tx_queue") == 16 and Socket.parse(proc6, 8061, 54321, "2001:db8::1").get("tx_queue") == 32)
 	ctx.check("no /proc on this platform -> -1, never an error", OS.get_name() == "Linux" or Socket.queues(8061, 54321).tx_queue == -1)
 	var Probe2 := preload("res://tests/net_ping_probe.gd")
 	var summary: Dictionary = Probe2.summarize([{"rtt_ms": 10}, {"rtt_ms": 30}, {"rtt_ms": 20, "up_ms": 5.0}])

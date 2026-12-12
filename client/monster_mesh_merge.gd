@@ -7,7 +7,7 @@ extends RefCounted
 ## vertex lands exactly where the BoneAttachment3D put it), a skinned piece keeps its own weights, remapped into the
 ## body's skin. The skeleton, bones, rests and every source weight are untouched; only the instance's mesh / skin
 ## references change, and the merged mesh + skin are built once per model file and shared by every instance.
-## Skipped: pieces with another material, blend shapes, a piece named `keep` (the archer's nocked arrow, which is
+## Skipped: pieces with another material, blend shapes, attributes that do not fit the body's (_compatible), a piece named `keep` (the archer's nocked arrow, which is
 ## shown and hidden), unskinned pieces not under a BoneAttachment3D, a body without a skin.
 
 static var _cache: Dictionary = {}  ## model path -> {"mesh": ArrayMesh, "skin": Skin, "merged": [node paths]} or {}
@@ -73,6 +73,8 @@ static func _build(model: Node, body: MeshInstance3D, keep: String) -> Dictionar
 		var piece: Array = mi.mesh.surface_get_arrays(0)
 		if piece[Mesh.ARRAY_INDEX] == null:
 			continue
+		if not _compatible(arrays, piece, format, mi.mesh.surface_get_format(0)):
+			continue  # (checked before the skin gets any bind for it: a skipped piece leaves no trace)
 		var bones := PackedInt32Array()
 		var weights := PackedFloat32Array()
 		var count: int = (piece[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
@@ -110,7 +112,10 @@ static func _build(model: Node, body: MeshInstance3D, keep: String) -> Dictionar
 				weights[i * 4] = 1.0
 		piece[Mesh.ARRAY_BONES] = bones
 		piece[Mesh.ARRAY_WEIGHTS] = weights
-		arrays = _appended(arrays, piece)
+		var joined = _appended(arrays, piece)
+		if joined == null:
+			continue  # (cannot happen after _compatible; never fold away a piece that was not drawn into the body)
+		arrays = joined
 		merged.append(model.get_path_to(mi))
 	if merged.is_empty():
 		return {}
@@ -170,20 +175,51 @@ static func _transformed(arrays: Array, xform: Transform3D) -> Array:
 	return out
 
 
+## A piece can join the body only when every attribute it has, the body has too (none would be dropped: a vertex
+## colour or a second UV on the weapon only), every attribute the body has that the piece lacks can be filled with a
+## neutral value (normal, tangent, colour, UVs; bones / weights are always set by _build), the types match, and any
+## custom channels have the same format. Otherwise the piece stays its own mesh (QA 2026-12-12).
+const FILLABLE := [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
+const CUSTOM_FORMAT_MASK := (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM_BASE) | \
+	(Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + Mesh.ARRAY_FORMAT_CUSTOM_BITS)) | \
+	(Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + Mesh.ARRAY_FORMAT_CUSTOM_BITS * 2)) | \
+	(Mesh.ARRAY_FORMAT_CUSTOM_MASK << (Mesh.ARRAY_FORMAT_CUSTOM_BASE + Mesh.ARRAY_FORMAT_CUSTOM_BITS * 3))
+
+static func _compatible(body: Array, piece: Array, body_format: int, piece_format: int) -> bool:
+	if (body_format & CUSTOM_FORMAT_MASK) != (piece_format & CUSTOM_FORMAT_MASK):
+		return false
+	for slot in Mesh.ARRAY_MAX:
+		if slot in [Mesh.ARRAY_INDEX, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+			continue
+		var has_body: bool = body[slot] != null
+		var has_piece: bool = piece[slot] != null
+		if has_piece and not has_body:
+			return false
+		if has_body and not has_piece and not slot in FILLABLE:
+			return false
+		if has_body and has_piece and typeof(body[slot]) != typeof(piece[slot]):
+			return false
+	return true
+
+
 ## `a` + `b` as one surface: the attributes of `a` (missing ones in `b` filled with neutral values), b's indices
-## shifted by a's vertex count.
-static func _appended(a: Array, b: Array) -> Array:
+## shifted by a's vertex count. null when they do not fit together (see _compatible; nothing is dropped silently).
+static func _appended(a: Array, b: Array):
 	var out := a.duplicate()
 	var na: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var nb: int = (b[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	for slot in Mesh.ARRAY_MAX:
-		if a[slot] == null or slot == Mesh.ARRAY_INDEX:
+		if slot == Mesh.ARRAY_INDEX:
+			continue
+		if a[slot] == null:
+			if b[slot] != null:
+				return null  # (b has an attribute the body lacks)
 			continue
 		var extra = b[slot]
 		if extra == null:
 			extra = _filler(slot, a[slot], nb)
 		if typeof(extra) != typeof(a[slot]):
-			return a  # (mismatched attribute types: leave the body alone)
+			return null
 		var joined = a[slot].duplicate()
 		joined.append_array(extra)
 		out[slot] = joined

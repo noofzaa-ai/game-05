@@ -17,11 +17,31 @@ var windows := 12
 var spikes := false
 
 
+## The device-local files this tool writes, as they were before it ran (path -> text, or null = did not exist);
+## _finalize puts them back on every exit path (QA 2026-12-12: a tool run must not leave this machine's settings changed).
+var _backup := {}
+
+func _backup_files(paths: Array) -> void:
+	for path in paths:
+		_backup[path] = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else null
+
+
+func _finalize() -> void:
+	for path in _backup:
+		if _backup[path] == null:
+			if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		else:
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_string(_backup[path])
+			file.close()
+
+
 func _initialize() -> void:
 	call_deferred("run")
 
 
 func run() -> void:
+	_backup_files([Options.PATH, DrawStyle.DEVICE_PATH])  # (--slow=1 and the render scale write them)
 	for a in OS.get_cmdline_user_args():
 		if a == "--online": online = true
 		elif a.begins_with("--size="): size = Vector2i(int(a.substr(7).split("x")[0]), int(a.substr(7).split("x")[1]))
@@ -124,7 +144,6 @@ func run() -> void:
 		var parts := []
 		for k in marks: parts.append("%s=%.1f" % [k, marks[k] / 1000.0 / secs])
 		print(line, " | stage_ms_per_s ", " ".join(parts))
-	if FileAccess.file_exists(DrawStyle.DEVICE_PATH): DirAccess.remove_absolute(ProjectSettings.globalize_path(DrawStyle.DEVICE_PATH))
 	if gs.remote_session != null: gs.stop_online_room()
 	await create_timer(1.0).timeout
 	quit()

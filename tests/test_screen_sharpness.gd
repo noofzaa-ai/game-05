@@ -96,6 +96,10 @@ func _template(ctx) -> void:
 	ctx.check("the template reads the same storage key", page.contains("'%s'" % Options.SHARPNESS_STORAGE_KEY))
 	ctx.check("the template has the live setter Godot calls", page.contains("window.zorxSetScreenSharpness = function"))
 	ctx.check("the template keeps the ?dpr= override", page.contains("get('dpr')"))
+	var phone_js := "const phone = mobileUa && (shortSide < %s || longSide / Math.max(shortSide, 1) >= %s);" % [_js(Options.PHONE_MAX_SHORT_SIDE), _js(Options.PHONE_ASPECT)]
+	ctx.check("the template's phone test is graphics_options.gd is_phone_screen (%s)" % phone_js, page.contains(phone_js) and page.contains("const mobileUa = /Android|iPhone|iPad|iPod/i.test(ua)"))
+	ctx.check("is_phone_screen: phone portrait/landscape yes, iPad and desktop no", Options.is_phone_screen(true, Vector2(390, 844)) and Options.is_phone_screen(true, Vector2(915, 412))
+		and not Options.is_phone_screen(true, Vector2(820, 1180)) and not Options.is_phone_screen(false, Vector2(390, 844)))
 	ctx.check("the template guards localStorage", page.contains("try { const saved = localStorage.getItem(SHARPNESS_KEY)"))
 
 

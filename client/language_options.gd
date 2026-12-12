@@ -6,7 +6,7 @@ extends RefCounted
 ## CardTokens.language, which this setting never changes. Read through CardTokens.desc_language() / CardTokens.desc().
 ## A change applies to what is drawn next (a screen redraws its text when it is opened or refreshed); `revision`
 ## goes up so an open screen can poll it.
-const PATH := "user://language.cfg"
+static var PATH := "user://language.cfg"  ## a static var so tests/run_all.gd can point it at user://test_tmp/
 const LANGUAGES := ["en", "th"]
 const DEFAULT := "en"
 static var revision := 0

@@ -398,7 +398,13 @@ window.ZORX_PACK_BASE = window.ZORX_PACK_BASE || '__PACK_BASE__';
     const SHARPNESS_KEY = 'zorxScreenSharpness';
     const DPR_CAPS = { normal: [1, 1.5], high: [2, 2], max: [0, 0] };  // [desktop, phone]; 0 = no cap
     const want = parseFloat(new URLSearchParams(location.search).get('dpr') || '');
-    const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    // The same phone test as graphics_options.gd device_class / is_phone_screen: a mobile platform (Godot's web_android /
+    // web_ios features come from the user agent; iPadOS reports a Mac with touch) whose screen's short side is under
+    // PHONE_MAX_SHORT_SIDE CSS px or whose long side is at least PHONE_ASPECT times it. Tablets keep the desktop cap.
+    const ua = navigator.userAgent || '';
+    const mobileUa = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const shortSide = Math.min(screen.width, screen.height), longSide = Math.max(screen.width, screen.height);
+    const phone = mobileUa && (shortSide < 600 || longSide / Math.max(shortSide, 1) >= 2);
     const desc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
     const first = window.devicePixelRatio || 1;
     function realDpr() { try { return (desc && desc.get ? desc.get.call(window) : first) || 1; } catch (_) { return first; } }

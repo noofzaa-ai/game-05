@@ -138,7 +138,7 @@ static func _row(column: VBoxContainer, row: Array, s: float, phone: bool) -> Bu
 
 ## Shows which plate holds the saved value: a check mark, the display face and the dark ring (shape, not colour).
 static func _mark(chips: Array[Button], key: String, words: Array, s: float) -> void:
-	var current: Variant = Language.value() if key == "language" else Options.effective(key)  # what is applied (phone default, slow-device cut or the player's pick)
+	var current: Variant = marked_value(key)
 	for index in chips.size():
 		var b := chips[index]
 		var value: Variant = b.get_meta("value")
@@ -150,11 +150,19 @@ static func _mark(chips: Array[Button], key: String, words: Array, s: float) -> 
 		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_LINE, b.custom_minimum_size.x - 14.0 * s, CardTokens.HUB_INK, s, 0, "display" if on else "medium")
 
 
+## The value a row marks: the player's pick, the phone default or the slow-device cut, but never the automatic
+## step-down (client/auto_quality.gd): marking that would make a temporary "Off" look chosen, and tapping it would
+## save it for good (QA 2026-12-12).
+static func marked_value(key: String) -> Variant:
+	return Language.value() if key == "language" else Options.base_effective(key)
+
+
 ## The hub service panel holding the rows (in a scroll box when they don't fit, e.g. a phone).
 class SettingsPanel extends "res://client/hub_service_panel.gd":
 	var _scroll: ScrollContainer
 	var _first: Control
 	var _built := ""  ## the layout the rows were built for
+	var _opening := false
 
 	func _init() -> void:
 		service = "settings"
@@ -192,7 +200,12 @@ class SettingsPanel extends "res://client/hub_service_panel.gd":
 			_focus_first.call_deferred()
 
 	func open() -> void:
+		# The base open() binds first_focus() now and grabs it deferred; a re-layout before then rebuilds the rows and
+		# that plate leaves the tree ("grab_focus: !is_inside_tree"). It gets the close button (always there) and
+		# _focus_first, queued after it, moves the focus to the first plate of the rows built by then.
+		_opening = true
 		super()
+		_opening = false
 		_focus_first.call_deferred()
 
 	## Gives the first plate the focus once it is in the tree (keyboard / gamepad start here).
@@ -202,6 +215,8 @@ class SettingsPanel extends "res://client/hub_service_panel.gd":
 			target.grab_focus()
 
 	func first_focus() -> Control:
+		if _opening:
+			return _close
 		return _first if _first != null and is_instance_valid(_first) and _first.is_inside_tree() else _close
 
 	func currency_text(_p) -> String:

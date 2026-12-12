@@ -11,9 +11,15 @@ extends RefCounted
 ## slow-device cuts in graphics_options.gd SLOW_OFF). Sustained low frame rate (LOW_SECONDS of one-second windows
 ## below the low bar) steps down one level, then waits SETTLE_SECONDS before judging again. Recovery (hysteresis):
 ## RECOVER_SECONDS in a row at or above the recover bar steps up one level; a recovery that is undone within
-## RELAPSE_SECONDS doubles the next recovery wait (no flip-flop on a device sitting at the edge).
+## RELAPSE_SECONDS doubles the next recovery wait, and the MAX_RELAPSES-th such relapse stops recovery above the level
+## it fell back to for the rest of the session (QA 2026-12-12: a device at 35 fps on L0-1 and 60 fps on L2 flipped
+## L1<->L2 every ~170 s forever). Battery floors still lift when the device is plugged in, down to that level.
 ## A frame cap (phone 30 fps, graphics_options.gd frame_cap) scales the bars: a capped device is "low" only below
 ## CAP_LOW_SHARE of the cap and recovers at CAP_RECOVER_SHARE of it.
+## A browser-imposed cap (Chrome Energy Saver, Safari Low Power Mode: rAF held at 30 fps with no frame_cap set) looks
+## like a steady plateau of ~33.3 ms frames: a window where at least PLATEAU_SHARE of the frames are within
+## PLATEAU_TOLERANCE_S of 1/30 s and the rate is 30 +- PLATEAU_FPS_SLACK is judged with cap-30 bars (cutting quality
+## cannot raise a cap). A device that is really slow jitters around its average and is judged with the normal bars.
 ## Frames longer than HITCH_IGNORE_S (scene loads, a tab switch) end the current window without counting it.
 
 const STEPS: Array[String] = ["shadows", "antialiasing", "decorative_lights", "render_scale"]
@@ -26,7 +32,12 @@ const LOW_SECONDS := 4  ## one-second windows in a row below the low bar before 
 const SETTLE_SECONDS := 4  ## windows ignored after any level change (the new level's own frame rate)
 const RECOVER_SECONDS := 20  ## windows in a row at or above the recover bar before a step up
 const RELAPSE_SECONDS := 15.0  ## a step down this soon after a step up doubles the next recovery wait
+const MAX_RELAPSES := 2  ## this many relapses: no more recovery above the level it fell back to (this session)
 const MAX_RECOVER_SECONDS := 160
+const PLATEAU_CAP := 30  ## the browser throttle rate (Energy Saver / Low Power Mode)
+const PLATEAU_TOLERANCE_S := 0.003  ## a frame within 3 ms of 33.3 ms counts as "on the plateau"
+const PLATEAU_SHARE := 0.9
+const PLATEAU_FPS_SLACK := 1.5
 const BATTERY_LEVEL := 2
 const HITCH_IGNORE_S := 1.0
 const SCALES: Array[float] = [0.5, 0.75, 1.0]  ## graphics_options.gd SCALES (render scale never goes below 0.5)
@@ -36,9 +47,13 @@ var on_battery := false
 var reason := ""  ## why the level last went down: "battery" / "low_fps" ("" at 0)
 var lowered_once := false  ## a step down happened this session (the one-time toast)
 var changes := 0  ## level changes so far (tests, report)
+var relapses := 0  ## step-ups undone within RELAPSE_SECONDS (report)
+var locked_level := 0  ## recovery never goes above quality of this level any more (0 = no lock)
+var browser_cap := false  ## the last judged window was a ~30 fps plateau with no frame cap set (report)
 
 var _window_time := 0.0
 var _window_frames := 0
+var _window_plateau := 0  ## frames of the window within PLATEAU_TOLERANCE_S of 1 / PLATEAU_CAP
 var _low_run := 0
 var _high_run := 0
 var _settle := 0
@@ -61,15 +76,23 @@ func frame(delta: float, battery: bool, base: Dictionary, chosen: Array, cap: in
 	if delta > HITCH_IGNORE_S:
 		_window_time = 0.0
 		_window_frames = 0
+		_window_plateau = 0
 		return changed
 	_clock += delta
 	_window_time += delta
 	_window_frames += 1
+	if absf(delta - 1.0 / PLATEAU_CAP) <= PLATEAU_TOLERANCE_S:
+		_window_plateau += 1
 	if _window_time < 1.0:
 		return changed
 	var fps := float(_window_frames) / _window_time
+	if cap <= 0:
+		browser_cap = absf(fps - PLATEAU_CAP) <= PLATEAU_FPS_SLACK and _window_plateau >= _window_frames * PLATEAU_SHARE
+		if browser_cap:
+			cap = PLATEAU_CAP
 	_window_time = 0.0
 	_window_frames = 0
+	_window_plateau = 0
 	return _judge(fps, base, chosen, cap) or changed
 
 
@@ -90,11 +113,14 @@ func _judge(fps: float, base: Dictionary, chosen: Array, cap: int) -> bool:
 		var next := _next_level(level, base, chosen, 1)
 		if next != level:
 			if _clock - _last_up_at < RELAPSE_SECONDS:
+				relapses += 1
 				_recover_need = mini(_recover_need * 2, MAX_RECOVER_SECONDS)
+				if relapses >= MAX_RELAPSES:
+					locked_level = maxi(locked_level, next)
 			return _set_level(next, base, chosen, "low_fps")
 	if _high_run >= _recover_need:
 		_high_run = 0
-		var floor_level := _battery_floor(base, chosen) if on_battery else 0
+		var floor_level := maxi(_battery_floor(base, chosen) if on_battery else 0, locked_level)
 		var up := _next_level(level, base, chosen, -1)
 		if level > 0 and up >= floor_level:
 			_last_up_at = _clock
@@ -169,4 +195,5 @@ func cuts(base: Dictionary, chosen: Array) -> Dictionary:
 
 
 func report() -> Dictionary:
-	return {"level": level, "reason": reason, "battery": on_battery, "changes": changes}
+	return {"level": level, "reason": reason, "battery": on_battery, "changes": changes, "relapses": relapses,
+		"locked_level": locked_level, "browser_cap": browser_cap}

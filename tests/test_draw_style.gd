@@ -15,6 +15,10 @@ func run(ctx) -> void:
 	var saved_scale = Options.value("render_scale")
 	var had_config := FileAccess.file_exists(Options.PATH)
 	var config_text := FileAccess.get_file_as_string(Options.PATH) if had_config else ""
+	# The remembered slow-device verdict is put back only at the very end: restoring it mid-run made the checks below
+	# depend on this machine's own verdict (QA 2026-12-12).
+	var had_speed := FileAccess.file_exists(DrawStyle.DEVICE_PATH)
+	var speed_text := FileAccess.get_file_as_string(DrawStyle.DEVICE_PATH) if had_speed else ""
 	DrawStyle._override = ""  # (ignore any --style= on the test command line)
 
 	ctx.check("drawn_style is a graphics setting: off / lite only (On removed 2026-11-30)", Options.DRAWN_STYLES == ["off", "lite"] and Options._values.has("drawn_style"))
@@ -103,6 +107,11 @@ func run(ctx) -> void:
 	ctx.check("the mummy maps use their painted floor GLBs", maps_ok)
 
 	DrawStyle._override = "?"
+	DrawStyle.forget_slow()
+	if had_speed:
+		var speed := FileAccess.open(DrawStyle.DEVICE_PATH, FileAccess.WRITE)
+		speed.store_string(speed_text)
+		speed.close()
 	# Restore the in-memory values, then the file exactly as it was (set_value saves the file each time).
 	Options._values["drawn_style"] = saved_style
 	Options._values["render_scale"] = saved_scale
@@ -156,9 +165,8 @@ func _soft_ink_checks(ctx) -> void:
 
 ## PO 2026-11-15: the slow-device verdict is made once when a battle loads, from a remembered earlier battle (or a
 ## software renderer), never mid-battle; a battle only records its median for the next one.
+## The caller (run) puts the device's own verdict file back at the end; this leaves the device "not slow".
 func _slow_device_checks(ctx) -> void:
-	var had := FileAccess.file_exists(DrawStyle.DEVICE_PATH)
-	var saved := FileAccess.get_file_as_string(DrawStyle.DEVICE_PATH) if had else ""
 	DrawStyle.forget_slow()
 	DrawStyle.begin_battle()
 	ctx.check("a device with no slow battle on record starts a battle with the full look", not DrawStyle.slow_device and DrawStyle.hero_ink())
@@ -173,9 +181,3 @@ func _slow_device_checks(ctx) -> void:
 	DrawStyle.forget_slow()
 	DrawStyle.begin_battle()
 	ctx.check("forgetting the verdict restores the full look", not DrawStyle.slow_device and DrawStyle.hero_ink())
-	if had:
-		var file := FileAccess.open(DrawStyle.DEVICE_PATH, FileAccess.WRITE)
-		file.store_string(saved)
-		file.close()
-	DrawStyle._decided = false
-	DrawStyle.slow_device = false

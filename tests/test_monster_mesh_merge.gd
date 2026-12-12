@@ -11,6 +11,7 @@ const Merge := preload("res://client/monster_mesh_merge.gd")
 func run(ctx) -> void:
 	_goblin(ctx)
 	_archer(ctx)
+	_mismatch(ctx)
 	lod_checks(ctx)
 
 
@@ -71,6 +72,39 @@ func _archer(ctx) -> void:
 	var before := _tris(b)
 	var folded := Merge.merge(b, path, "arrow")
 	ctx.check("monster merge: the archer's skinned bow joins the body, the nocked arrow stays its own node", folded == 1 and b.find_child("arrow", true, false) != null and b.find_child("bow", true, false) == null and _tris(b) == before)
+	b.free()
+
+
+## QA 2026-12-12: a piece whose attributes do not fit the body (one the body lacks, a type mismatch) is skipped: it
+## stays its own node, and the shared skin gets no socket bind for it.
+func _mismatch(ctx) -> void:
+	var path := "res://art/monsters/goblin/goblin.glb"
+	var b: Node3D = load(path).instantiate()
+	var body: MeshInstance3D = b.find_child("goblin", true, false)
+	var binds_before := body.skin.get_bind_count()
+	var dagger: MeshInstance3D = b.find_child("dagger_R", true, false)
+	var arrays: Array = dagger.mesh.surface_get_arrays(0)
+	var body_arrays: Array = body.mesh.surface_get_arrays(0)
+	var n: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var extra_slot := Mesh.ARRAY_TEX_UV2 if body_arrays[Mesh.ARRAY_TEX_UV2] == null else Mesh.ARRAY_COLOR
+	ctx.check("monster merge (mismatch): the goblin body lacks a vertex channel to test with", body_arrays[extra_slot] == null)
+	if extra_slot == Mesh.ARRAY_TEX_UV2:
+		var uv := PackedVector2Array(); uv.resize(n); arrays[extra_slot] = uv
+	else:
+		var c := PackedColorArray(); c.resize(n); arrays[extra_slot] = c
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, dagger.mesh.surface_get_material(0))
+	dagger.mesh = mesh
+	var key := path + "#mismatch"
+	var folded := Merge.merge(b, key)
+	var merged: Dictionary = Merge._cache[key + "|"]  # (cache key: model path + "|" + keep)
+	ctx.check("monster merge (mismatch): the dagger with a channel the body lacks stays its own node, the other one folds",
+		folded == 1 and b.find_child("dagger_R", true, false) != null and b.find_child("dagger_L", true, false) == null)
+	ctx.check("monster merge (mismatch): the skin got a bind for the folded dagger only (no orphan socket bind)", (merged["skin"] as Skin).get_bind_count() <= binds_before + 1)
+	ctx.check("monster merge (mismatch): _appended refuses an attribute the body lacks and a type mismatch (null)",
+		Merge._appended(body_arrays, arrays) == null and not Merge._compatible(body_arrays, arrays, body.mesh.surface_get_format(0), mesh.surface_get_format(0)))
+	Merge._cache.erase(key + "|")
 	b.free()
 
 
