@@ -103,7 +103,7 @@ func run(ctx) -> void:
 	ctx.check("the crit mark lasts 0.3-0.5 s (%.2f)" % crit_sec, crit_sec >= 0.3 and crit_sec <= 0.5)
 	ctx.check("no vermilion crit wash", not vermilion)
 	ctx.check("ink flips are on for every build skill", bool(ink.pilot.get("enabled", false)) and ink.pilot.get("skills", {}).size() == 50)
-	ctx.check("the paper flash stays 2 frames at strength 0.7 with no fade", int(ink.pilot.get("flash_frames", 0)) == 2 and absf(float(ink.pilot.get("flash_strength", 0.0)) - 0.7) < 0.001 and absf(float(ink.pilot.get("flash_fade", 1.0))) < 0.001 and str(ink.pilot.get("flash_color", "")) == "#f7f1e4")
+	ctx.check("no full-screen paper flash (Boss 2026-12-12: flicker hurts the eyes)", absf(float(ink.pilot.get("flash_strength", 1.0))) < 0.001)
 	ctx.check("wide_reap swing keeps its trail and gains the gesture", reap["layers"].any(func(l): return str(l.get("type")) == "trail") and reap["layers"].any(func(l): return str(l.get("book", "")) == "wide_reap_gesture"))
 	var pilot_swing: Dictionary = ink.compose("wide_reap", "swing", {"pilot": true})
 	var gesture: Dictionary = {}

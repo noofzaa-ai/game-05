@@ -194,6 +194,8 @@ static func pose(frames: int) -> void:
 ## Paper-white full-screen flash for the ink pilot. frames and strength are the caller's knobs.
 ## Phones get it. There is no shockwave. Boss and combo flashes stay on fire().
 func paper(frames: int, strength: float, fade_seconds: float, color: Color) -> void:
+	if strength <= 0.001:
+		return  # (Boss 2026-12-12: no full-screen flash; data/vfx/ink_recipes.json flash_strength 0)
 	_ensure_paper()
 	_paper_frames = clampi(frames, 1, 8)
 	_paper_strength = clampf(strength, 0.0, 1.0)

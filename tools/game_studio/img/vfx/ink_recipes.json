@@ -8,11 +8,11 @@
 	"_mute_comment": "violent/ looks (client/vfx/violent_vfx.gd) NOT played for these keys because an ink recipe replaces them (the L3 glow + white flash fought the ink). status_markers: statuses draw as ink glyphs (client/status_vfx.gd) instead of the daiyooo loops; false = the old loops.",
 
 	"ink_pilot": {
-		"_comment": "Painted ink flipbooks for every build skill. On. Books live in art/vfx/ink/books/. Skills that share a shape share a book; size, element tint and the measured weapon path keep each move its own. flash_frames, flash_strength, flash_fade and flash_color are the paper-flash knobs and stay as approved. A caller may override the first three with compose opts. Boss telegraph stays the brush sigil. No crit mark.",
+		"_comment": "Painted ink flipbooks for every build skill. On. Books live in art/vfx/ink/books/. Skills that share a shape share a book; size, element tint and the measured weapon path keep each move its own. Full-screen paper flash OFF (flash_strength 0): Boss 2026-12-12: the screen flickers too often and hurts the eyes, remove it. The white core on the impact stamp stays. A caller may override the first three with compose opts. Boss telegraph stays the brush sigil. No crit mark.",
 		"enabled": true,
 		"hold_frames": 2,
 		"flash_frames": 2,
-		"flash_strength": 0.7,
+		"flash_strength": 0.0,
 		"flash_fade": 0.0,
 		"flash_color": "#f7f1e4",
 		"shake_strength": 0.05,
