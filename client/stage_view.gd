@@ -95,6 +95,7 @@ var _hud: CanvasLayer
 var _fight_overlay: CanvasLayer  ## client/fight_overlay.gd: status icons and the fighters' floating words
 var _event_trigger: Node
 var _party_hud
+var _fight_menu: CanvasLayer  ## client/fight_menu.gd: the gear (volume, graphics, retreat)
 var _party_camera
 var _zone_triggers: Array[Node] = []
 var _is_pve := true
@@ -819,6 +820,11 @@ func _build_effects_and_hud() -> void:
 		network_status.session = _session
 		network_status.hud = _hud
 		add_child(network_status)
+	if _journey != null:  # the fight's gear: volume + retreat (beta feedback 2026-12-12, client/fight_menu.gd)
+		_fight_menu = preload("res://client/fight_menu.gd").new()
+		_fight_menu.session = _session
+		_fight_menu.hud = _hud
+		add_child(_fight_menu)
 	_fight_overlay = preload("res://client/fight_overlay.gd").new()  # clean fight screen: status icons, floating words
 	_fight_overlay.fighter_ids = func() -> Array: return _session.fighters.keys().filter(func(id): return _session.fighters[id].is_alive() and _views.has(id))
 	_fight_overlay.fighter_of = func(id): return _session.fighters.get(id)

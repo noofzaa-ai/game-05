@@ -103,6 +103,12 @@ var auto_battle := false:
 	set(value):
 		auto_battle = value
 		_layout()
+## Real px kept free at the top right for the fight menu's gear (client/fight_menu.gd sets it).
+var menu_reserve := 0.0:
+	set(value):
+		if is_equal_approx(value, menu_reserve): return
+		menu_reserve = value
+		_layout()
 var _boss: Dictionary = {}  ## the boss bar (a bar dictionary plus "name"), hidden while there is no boss
 var _boss_name: Label
 ## Auto-battle look (Boss 2026-11-12, the approved hub look): leather + parchment plates behind the trip line, the
@@ -623,11 +629,11 @@ func _layout() -> void:
 		_loot_feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if compact:
 			var left := (area.x + COMPACT_AUTO_BOSS_WIDTH) * 0.5 + 12.0
-			_loot_feed.size = Vector2(area.x - 12.0 - left, 40.0 * COMPACT_LOOT_LINES)
+			_loot_feed.size = Vector2(area.x - 12.0 - menu_reserve / ui_scale - left, 40.0 * COMPACT_LOOT_LINES)
 			_loot_feed.position = Vector2(left, 8.0)
 		else:
 			_loot_feed.size = Vector2(LOOT_FEED_WIDTH, 44.0 * LOOT_LINES)
-			_loot_feed.position = Vector2(area.x - MARGIN - LOOT_FEED_WIDTH, 16.0 + CardTokens.HUD_TRIP_H + 12.0)
+			_loot_feed.position = Vector2(area.x - MARGIN - menu_reserve / ui_scale - LOOT_FEED_WIDTH, 16.0 + CardTokens.HUD_TRIP_H + 12.0)
 	else:
 		_loot_feed.alignment = BoxContainer.ALIGNMENT_END
 
@@ -697,7 +703,7 @@ func _place_leather() -> void:
 		_leather_trip.size = Vector2(text_w + pad.x * 2.0, text_h + pad.y * 2.0)
 		_leather_trip.position = _trip.position - pad
 	else:
-		var right := _root.size.x - MARGIN
+		var right := _root.size.x - MARGIN - menu_reserve / ui_scale  # (clear of the fight menu's gear)
 		_trip.size.x = maxf(_trip.size.x, text_w)
 		_trip.position.x = right - _trip.size.x
 		_leather_trip.size = Vector2(text_w + pad.x * 2.0, CardTokens.HUD_TRIP_H)

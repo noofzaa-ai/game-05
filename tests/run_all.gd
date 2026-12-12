@@ -11,6 +11,7 @@ const TEST_FILES := [
 	"res://tests/test_snapshot_cache.gd",
 	"res://tests/test_battle_card_looks.gd",
 	"res://tests/test_feedback_panel.gd",
+	"res://tests/test_fight_menu.gd",
 	"res://tests/test_party_online.gd",
 	"res://tests/test_netcode.gd",
 	"res://tests/test_skill_net.gd",

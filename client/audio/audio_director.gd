@@ -59,6 +59,7 @@ func _ready() -> void:
 	for line in errors:
 		push_warning("audio data: " + str(line))
 	_ensure_buses()
+	preload("res://client/audio_options.gd").apply_all()  # the player's saved Master / Music / Effects volumes
 	var pools: Dictionary = data.get("pools", {"SFX": 24, "UI": 6, "Music": 2})
 	for bus in pools:
 		var list: Array[AudioStreamPlayer] = []
