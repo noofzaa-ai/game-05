@@ -13,6 +13,10 @@ var _probes:Dictionary={}
 var _last_process_ms:=-1
 var _recorders:Dictionary={}
 var base_transport
+## App ping diagnostics (2026-12-12): end of the latest multiplayer poll (process_frame fires right after it), so a ping
+## read in this poll waited in the socket at most now - _mp_poll_us. Port for the /proc TCP queue lookup.
+var _mp_poll_us:=-1
+var _listen_port:=0
 func configure(tree:SceneTree,room_manager,existing_transport)->void:
  manager=room_manager;base_transport=existing_transport
  endpoint=preload("res://server/rooms/netfox/endpoint.gd").new();endpoint.name="Endpoint";endpoint.scope_root=false;add_child(endpoint)
@@ -28,6 +32,8 @@ func start(port:int,address:String="0.0.0.0")->Error:
  # Netfox singletons use the process multiplayer API; all rooms are isolated by peer visibility.
  get_node("/root/NetworkTime").on_tick.connect(_tick)
  get_node("/root/NetworkTime").start()
+ get_tree().process_frame.connect(func():_mp_poll_us=Time.get_ticks_usec())
+ _listen_port=port
  return OK
 func _admitted(id:int,_binding:Dictionary,result:Dictionary)->void:
  var proxy=preload("res://server/rooms/netfox/socket_proxy.gd").new();proxy.peer_id=id;proxy.endpoint=endpoint;proxy.bus=bus
@@ -117,8 +123,7 @@ func _tick(_dt:float,tick:int)->void:
  for peer in _probes.keys():
   if peer in endpoint.api.get_peers():
    var probe:Dictionary=_probes[peer]
-   var echo=preload("res://logic/net_wire.gd").packet(6,1,{"nonce":probe.nonce,"echo_stage":"after_tick","worker_wait_ms":maxi(0,Time.get_ticks_msec()-int(probe.at)),"worker_tick":tick})
-   bus.reply.rpc_id(peer,echo)
+   _echo(peer,{"nonce":probe.nonce,"echo_stage":"after_tick","worker_wait_ms":maxi(0,Time.get_ticks_msec()-int(probe.at)),"worker_tick":tick},probe)
   _probes.erase(peer)
 ## Events (small, reliable; they carry the fight's end: team_wiped / stage_cleared) get their own, higher cap than
 ## snapshots. With one shared 64 KiB cap a late-fight snapshot kept the buffer over it on a slow link, so events never
@@ -197,9 +202,9 @@ func _control(peer:int,value:Dictionary)->void:
  budget.count+=1;_control_rates[peer]=budget
  if budget.count>60:endpoint.api.disconnect_peer(peer);return
  if value.size()==2 and value.get("netfox_ping")==true and value.get("nonce") is int:
-  _probes[peer]={"nonce":value.nonce,"at":now}
-  var echo=preload("res://logic/net_wire.gd").packet(6,1,{"nonce":value.nonce,"echo_stage":"receipt","worker_tick":get_node("/root/NetworkTime").tick})
-  bus.reply.rpc_id(peer,echo);return
+  var probe:Dictionary={"nonce":value.nonce,"at":now,"read_wait_ms":float(Time.get_ticks_usec()-_mp_poll_us)/1000.0 if _mp_poll_us>=0 else -1.0,"recv_ref_ms":_ref_ms()}
+  _probes[peer]=probe
+  _echo(peer,{"nonce":value.nonce,"echo_stage":"receipt","worker_tick":get_node("/root/NetworkTime").tick},probe);return
  if value.size()==1 and value.get("diagnostic_capture") is String:
   var id:String=value.diagnostic_capture
   if RegEx.create_from_string("^[a-f0-9]{32}$").search(id)!=null and now-int(_capture_at.get(peer,-5000))>=5000:
@@ -213,3 +218,22 @@ func _control(peer:int,value:Dictionary)->void:
  var wire=preload("res://logic/net_wire.gd")
  var packet:PackedByteArray=wire.packet(wire.CONTROL,sequence,value)
  if not packet.is_empty():lease._receive(peer,packet,Time.get_ticks_msec())
+
+## Pong = the given fields + where the server side may have held it (diagnostics only, Lag Report app_echo rows):
+## read_wait_ms   upper bound of the time the ping sat unread in the socket (since the previous multiplayer poll)
+## recv_ref_ms / send_ref_ms   netfox reference clock (ms) at ping read / pong send; the client's synced clock turns
+##                these into one-way up/down estimates (offset error is about half the path asymmetry)
+## ws_queued_bytes  WebSocket bytes still queued in Godot ahead of this pong (0 = all handed to the kernel)
+## tcp_tx_queue / tcp_rx_queue  kernel bytes not yet acknowledged / not yet read on this socket (Linux only, else -1)
+func _echo(peer:int,fields:Dictionary,probe:Dictionary)->void:
+ var socket:WebSocketPeer=endpoint.peer.get_peer(peer)
+ fields["read_wait_ms"]=snappedf(float(probe.get("read_wait_ms",-1.0)),0.01)
+ fields["recv_ref_ms"]=probe.get("recv_ref_ms",-1.0)
+ fields["ws_queued_bytes"]=socket.get_current_outbound_buffered_amount() if socket!=null else -1
+ var queues:Dictionary=preload("res://server/rooms/netfox/socket_probe.gd").queues(_listen_port,socket.get_connected_port() if socket!=null else -1) if fields.echo_stage=="receipt" else {}
+ fields["tcp_tx_queue"]=int(queues.get("tx_queue",-1));fields["tcp_rx_queue"]=int(queues.get("rx_queue",-1))
+ fields["send_ref_ms"]=_ref_ms()
+ # Godot's WSLPeer::_send queues and flushes to the kernel in the same call: no extra wait for the next poll.
+ bus.reply.rpc_id(peer,preload("res://logic/net_wire.gd").packet(6,1,fields))
+func _ref_ms()->float:
+ return snappedf(get_node("/root/NetworkTimeSynchronizer").get_time()*1000.0,0.01)

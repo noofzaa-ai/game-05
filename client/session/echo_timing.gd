@@ -23,3 +23,20 @@ static func split(sent_ms: int, processed_ms: int, poll_floor_ms: int, arrival_a
 	var net := rtt - stall
 	var hold := maxi(0, int(worker_wait_ms)) if worker_wait_ms != null else 0
 	return {"rtt_ms": rtt, "frame_stall_ms": stall, "net_rtt_ms": maxi(0, net - hold), "server_hold_ms": mini(hold, net), "source": source}
+
+
+## Pure. The server-side fields of one pong (server/rooms/netfox/service.gd _echo) plus one-way legs on the netfox
+## reference clock: up = ping send -> server read, down = pong send -> client arrival. The clock offset error is about
+## half the path asymmetry, so up/down are estimates; up+down+server hold always equals the measured network part.
+## client_sent_ref / client_arrival_ref < 0 (unknown) or an old server without the fields -> legs omitted.
+const SERVER_FIELDS := ["read_wait_ms", "ws_queued_bytes", "tcp_tx_queue", "tcp_rx_queue"]
+static func server_legs(pong: Dictionary, client_sent_ref: float, client_arrival_ref: float) -> Dictionary:
+	var out := {}
+	for key in SERVER_FIELDS:
+		if pong.get(key) is int or pong.get(key) is float: out[key] = pong[key]
+	var recv = pong.get("recv_ref_ms"); var sent = pong.get("send_ref_ms")
+	if (recv is float or recv is int) and (sent is float or sent is int) and float(recv) > 0.0 and client_sent_ref > 0.0 and client_arrival_ref > 0.0:
+		out["up_ms"] = snappedf(float(recv) - client_sent_ref, 0.1)
+		out["server_ms"] = snappedf(float(sent) - float(recv), 0.1)
+		out["down_ms"] = snappedf(client_arrival_ref - float(sent), 0.1)
+	return out

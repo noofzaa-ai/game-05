@@ -8,6 +8,10 @@ var api:=SceneMultiplayer.new()
 var redeem:Callable
 var active:=false
 var scope_root:=true
+## TCP_NODELAY on every game socket (app ping, 2026-12-12). Godot 4.7.2 WSLPeer::accept_stream already sets it;
+## setting it again keeps small pongs/inputs from waiting behind Nagle if an engine update changes that default.
+## Diagnostics A/B only: tests/net_ping_probe.gd sets it false to measure what Nagle would cost.
+var no_delay:=true
 func listen(port:int,address:String="127.0.0.1")->Error:
  if active or not redeem.is_valid() or not is_inside_tree():return ERR_UNCONFIGURED
  peer.inbound_buffer_size=1048576;peer.outbound_buffer_size=1048576
@@ -30,6 +34,8 @@ func _process(_delta:float)->void:
  for id in gate.expired(Time.get_ticks_msec()):
   api.disconnect_peer(id);gate.drop(id)
 func _begin(id:int)->void:
+ var ws:WebSocketPeer=peer.get_peer(id)
+ if ws!=null:ws.set_no_delay(no_delay)
  if not gate.begin(id,Time.get_ticks_msec()):api.disconnect_peer(id)
 func _authenticate(id:int,bytes:PackedByteArray)->void:
  var request:Dictionary=gate.request(id,bytes)

@@ -14,6 +14,7 @@ var metadata_apply_us:=0
 var _last_metadata_record:=-250
 var _diagnostic_hooked:=false
 var _pending_pings:Dictionary={}
+var _ping_ref_ms:Dictionary={} ## nonce -> netfox reference clock (ms) at send, for the one-way legs (EchoTiming.server_legs)
 const EchoTiming=preload("res://client/session/echo_timing.gd")
 var _mp_poll_ms:=-1 ## end of the latest multiplayer poll (process_frame): a pong read in the next poll arrived after it
 var _mp_hooked:=false
@@ -210,7 +211,8 @@ func poll(delta:float)->void:
   if ready and _presented_epoch==_epoch and now-_last_scene_ack>=1000 and server_state.get("meta",{}).get("scene_waiting",[]).has(_player_id):
    _last_scene_ack=now;_send(Wire.CONTROL,{"scene_ready":_epoch})
   if now-_last_ping>=1000:
-   _last_ping=now;_ping_nonce=now;_pending_pings[now]=now
+   _last_ping=now;_ping_nonce=now;_pending_pings[now]=now;_ping_ref_ms[now]=_ref_ms()
+   while _ping_ref_ms.size()>16:_ping_ref_ms.erase(_ping_ref_ms.keys()[0])
    while _pending_pings.size()>16:_pending_pings.erase(_pending_pings.keys()[0])
    net_bus.control.rpc_id(1,{"nonce":now,"netfox_ping":true})
   if event_ack>_sent_event_ack:
@@ -261,8 +263,13 @@ func _bus_reply(bytes:PackedByteArray)->void:
    var split:=EchoTiming.split(int(_pending_pings[value.nonce]),now_ms,_mp_poll_ms,age,value.get("worker_wait_ms"))
    var rtt:int=split.rtt_ms
    frame_stall_ms=split.frame_stall_ms;net_rtt_ms=float(split.net_rtt_ms);echo_source=split.source
-   diagnostics.recorder.record("app_echo",{"nonce":value.nonce,"stage":value.get("echo_stage","receipt"),"rtt_ms":rtt,"net_rtt_ms":int(net_rtt_ms),"frame_stall_ms":frame_stall_ms,"echo_source":echo_source,"worker_wait_ms":value.get("worker_wait_ms"),"worker_tick":value.get("worker_tick")})
+   var row:Dictionary={"nonce":value.nonce,"stage":value.get("echo_stage","receipt"),"rtt_ms":rtt,"net_rtt_ms":int(net_rtt_ms),"frame_stall_ms":frame_stall_ms,"echo_source":echo_source,"worker_wait_ms":value.get("worker_wait_ms"),"worker_tick":value.get("worker_tick")}
+   row.merge(EchoTiming.server_legs(value,float(_ping_ref_ms.get(value.nonce,-1.0)),_ref_ms()-float(frame_stall_ms)))
+   diagnostics.recorder.record("app_echo",row)
  _receive(bytes,Time.get_ticks_msec())
+func _ref_ms()->float:
+ var sync=net_root.get_node_or_null("/root/NetworkTimeSynchronizer") if net_root!=null else null
+ return sync.get_time()*1000.0 if sync!=null else -1.0
 func diagnostic_report()->Dictionary:
  return await diagnostics.report()
 
