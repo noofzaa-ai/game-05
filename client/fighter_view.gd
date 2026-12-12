@@ -17,6 +17,10 @@ const Fighter := preload("res://logic/fighter.gd")
 const Movement := preload("res://logic/movement.gd")
 const SimBody := preload("res://logic/sim_body.gd")
 const ClassSkillMotion := preload("res://client/skills/class_skill_motion.gd")
+const MonsterMeshMerge := preload("res://client/monster_mesh_merge.gd")
+## Monster weapons that share the body's material are drawn with the body (client/monster_mesh_merge.gd, tech-artist
+## 2026-12-12): fewer fill, light, shadow and ink-hull draws per monster, same look. Tools switch it off for A/B shots.
+static var merge_monster_meshes := true
 
 ## Which stand-in pose each kind of move uses until real animations exist (client-side look only).
 ## A move id is "<weapon>_<kind>", so every weapon shares these.
@@ -359,6 +363,8 @@ func _build_monster_model() -> bool:
 	if scene == null:
 		return false
 	var model := scene.instantiate() as Node3D
+	if merge_monster_meshes:  # weapons with the body's material join the body's skinned surface (fewer draws, same look)
+		MonsterMeshMerge.merge(model, monster_model_path, monster_nock_mesh)
 	var meshes := model.find_children("*", "MeshInstance3D", true, false)
 	var textured := _is_textured(meshes)
 	if not textured:

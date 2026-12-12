@@ -3,12 +3,30 @@ extends Node
 ## Reads the APPLIED values (graphics_options.gd effective/enabled): phone defaults, the player's choices and the
 ## slow-device cuts (shadows, MSAA) all arrive through Options.revision.
 const Options := preload("res://client/graphics_options.gd")
+const AutoQuality := preload("res://client/auto_quality.gd")
+const InkUi := preload("res://client/ink_ui.gd")
+const CardTokens := preload("res://client/card_tokens.gd")
+## Automatic step-down (client/auto_quality.gd, Boss 2026-12-12): off for tools and tests (`-- --no-auto-quality`,
+## or set auto_enabled = false), headless runs and the perf benches; the ink look is never part of it.
+static var auto_enabled := true
+static var battery_override := -1  ## tools/tests: 1 = on battery, 0 = plugged in, -1 = ask the browser (web only)
+const BATTERY_JS := "(function(){var b=window.zorxBattery;return b?(b.charging?'ac':'battery'):'';})()"
+const TOAST_SECONDS := 3.0
+var _auto := AutoQuality.new()
+var _battery := false
+var _battery_clock := 0.0
+var _toast: Label
+var _toast_left := 0.0
 var _revision := -1
 var _lights: Array[WeakRef] = []
 var _environments: Array[WeakRef] = []
 var _applied_cap := -1  ## the Engine.max_fps this node last set (-1: none yet)
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--no-auto-quality") or DisplayServer.get_name() == "headless":
+		auto_enabled = false
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval(preload("res://client/lag_cost.gd").DEVICE_HOOK_JS, true)  # (navigator.getBattery -> window.zorxBattery)
 	Options.snapshot()
 	get_tree().node_added.connect(_added)
 	_scan(get_tree().root)
@@ -38,8 +56,59 @@ func _register(reference: WeakRef) -> void:
 			_environments.append(weakref(env))
 		_apply_environment(env)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_watch_quality(delta)
 	if _revision != Options.revision: _apply_all()
+	if _toast_left > 0.0:
+		_toast_left -= delta
+		_toast.modulate.a = clampf(_toast_left / 0.5, 0.0, 1.0)
+		if _toast_left <= 0.0: _toast.get_parent().visible = false
+
+
+## Feeds client/auto_quality.gd one frame and puts its cuts on graphics_options.gd (applied by _apply_all next).
+func _watch_quality(delta: float) -> void:
+	if not auto_enabled:
+		if not Options.auto_cuts().is_empty(): Options.set_auto_cuts({})
+		return
+	_battery_clock -= delta
+	if battery_override >= 0:
+		_battery = battery_override == 1
+	elif _battery_clock <= 0.0 and OS.has_feature("web"):
+		_battery_clock = 2.0
+		_battery = str(JavaScriptBridge.eval(BATTERY_JS, true)) == "battery"
+	var base := {}
+	for key in AutoQuality.STEPS: base[key] = Options.base_effective(key)
+	if Options.scale_penalty(): base["render_scale"] = AutoQuality.SCALES[0]  # (ANGLE/D3D: a lower scale is slower there, never step it)
+	var chosen: Array = []
+	for key in AutoQuality.STEPS:
+		if Options.is_chosen(key): chosen.append(key)
+	var was_lowered := _auto.lowered_once
+	if _auto.frame(delta, _battery, base, chosen, int(Options.effective("frame_cap"))):
+		Options.set_auto_cuts(_auto.cuts(base, chosen))
+		print("graphics: auto quality level %d (%s) cuts=%s" % [_auto.level, _auto.reason, Options.auto_cuts()])
+		if _auto.lowered_once and not was_lowered: _show_toast()
+
+
+## The once-per-session notice that the graphics went down by themselves (data: CardTokens "gfx_auto_lowered").
+func _show_toast() -> void:
+	if _toast == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 90
+		add_child(layer)
+		_toast = InkUi.hud_text("prompt", InkUi.HUD_TEXT, 4)
+		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		_toast.offset_top = 64.0
+		layer.add_child(_toast)
+	_toast.text = CardTokens.dt("gfx_auto_lowered")
+	_toast.get_parent().visible = true
+	_toast.modulate.a = 1.0
+	_toast_left = TOAST_SECONDS
+
+
+## The automatic step-down's state for the lag report (graphics section).
+func auto_report() -> Dictionary:
+	return _auto.report()
 
 func _apply_all() -> void:
 	_revision = Options.revision

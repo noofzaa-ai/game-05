@@ -1133,6 +1133,7 @@ const STRINGS := {
 	"gfx_aa_4": ["4×", "4×"],
 	"gfx_on": ["เปิด", "On"],
 	"gfx_off": ["ปิด", "Off"],
+	"gfx_auto_lowered": ["ลดกราฟิกอัตโนมัติ", "Graphics lowered automatically"],  ## client/graphics_runtime.gd toast (auto quality, once)
 	"gfx_drawn_style": ["ลายเส้นวาดมือ", "Drawn style"],
 	"gfx_frame_cap": ["อัตราเฟรม", "Frame rate"],
 	"gfx_fps_30": ["30", "30"],

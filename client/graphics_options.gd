@@ -30,6 +30,9 @@ static var _loaded := false
 static var _values := DESKTOP_DEFAULTS.duplicate()
 static var _chosen: Array = []  ## option ids the player picked (survive a device-default change)
 static var _slow := false  ## set by draw_style.gd begin_battle (the slow-device verdict for this battle)
+## Automatic step-down (client/auto_quality.gd via graphics_runtime.gd, Boss 2026-12-12): option id -> value that is
+## applied on top of the rest while the device is on battery or running slow. Never an ink option, never a chosen one.
+static var _auto_cuts: Dictionary = {}
 static var device_override := ""  ## "phone" / "desktop" for tests and tools; native `-- --device=phone|desktop`
 static var _device := ""
 ## Drawn (ink-and-wash) battle look, client/draw_style/draw_style.gd: "lite" = stage ink materials + model ink
@@ -53,9 +56,35 @@ static func effective(key: String) -> Variant:
 	_load_once()
 	if key == "render_scale" and scale_penalty():
 		return 1.0  # (see scale_penalty: a lower 3D resolution is SLOWER there, so it is drawn at full size)
+	if _auto_cuts.has(key) and not _chosen.has(key):
+		return _auto_cuts[key]
+	return base_effective(key)
+
+
+## effective() without the automatic step-down: what client/auto_quality.gd steps down from.
+static func base_effective(key: String) -> Variant:
+	_load_once()
+	if key == "render_scale" and scale_penalty():
+		return 1.0
 	if _slow and SLOW_OFF.has(key) and not _chosen.has(key):
 		return SLOW_OFF[key]
 	return _values.get(key, true)
+
+
+## client/graphics_runtime.gd: the automatic step-down's cuts (client/auto_quality.gd cuts()). The ink options are
+## refused here as a second guard (Boss: the ink style is never traded for frame rate).
+static func set_auto_cuts(cuts: Dictionary) -> void:
+	var clean := {}
+	for key in cuts:
+		if key in ["outline", "drawn_style"] or not DESKTOP_DEFAULTS.has(key): continue
+		clean[key] = cuts[key]
+	if clean == _auto_cuts: return
+	_auto_cuts = clean
+	revision += 1
+
+
+static func auto_cuts() -> Dictionary:
+	return _auto_cuts.duplicate()
 
 ## Web on Windows (Chrome/Edge draw WebGL through ANGLE on Direct3D 11): a 3D render scale below 1.0 costs ~7 ms a
 ## frame on its own (tech-artist 2026-11-27, fight_bench --floor in Chrome, RTX 3070 Ti: empty 3D frame 8.7 ms at 0.75,
@@ -181,8 +210,9 @@ static func report() -> Dictionary:
 	section["device_class"] = device_class()
 	section["slow_device"] = _slow
 	section["chosen"] = _chosen.duplicate()
+	section["auto_cuts"] = _auto_cuts.duplicate()
 	section["applied"] = {"render_scale": float(effective("render_scale")), "full_size_web": scale_penalty(), "shadows": enabled("shadows"), "antialiasing": int(effective("antialiasing")), "drawn_style": str(effective("drawn_style")),
-		"frame_cap": int(effective("frame_cap")), "max_fps": Engine.max_fps}
+		"frame_cap": int(effective("frame_cap")), "max_fps": Engine.max_fps, "decorative_lights": enabled("decorative_lights")}
 	return section
 
 static func _valid(key: String, candidate: Variant) -> bool:

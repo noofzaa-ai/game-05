@@ -53,6 +53,7 @@ func run() -> void:
 		elif a.begins_with("--shots="): shots = a.substr(8)
 		elif a.begins_with("--hero-ink="): hero = a.substr(11) == "1"
 	var had_config := FileAccess.file_exists(Options.PATH)
+	preload("res://client/graphics_runtime.gd").auto_enabled = false  # (measure the setup asked for: no automatic step-down)
 	Options.set_value("render_scale", scale)
 	DrawStyle.heroes_inked = hero
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

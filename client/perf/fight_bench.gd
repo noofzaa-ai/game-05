@@ -73,6 +73,7 @@ func run() -> void:
 	var journey := _arg("journey", "goblin_waves")
 	_shots = _arg("shots", "")
 	var had_config := FileAccess.file_exists(Options.PATH)
+	preload("res://client/graphics_runtime.gd").auto_enabled = false  # (measure the setup asked for: no automatic step-down)
 	if _arg("device", "") == "phone": Options.force_device("phone")
 	if _arg("penalty", "") != "": Options.scale_penalty_override = int(_arg("penalty", "-1"))  # 0 = render at render_scale like Safari/Metal
 	Options.set_value("render_scale", float(_arg("scale", "0.75")))

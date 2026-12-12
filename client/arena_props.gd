@@ -188,12 +188,15 @@ static func _kit(root: Node, node_name: String) -> Mesh:
 	return null
 
 
+const MeshLod := preload("res://client/mesh_lod.gd")
+
+
 static func _place(parent: Node3D, mesh: Mesh, transforms: Array) -> void:
 	if mesh == null or transforms.is_empty():
 		return
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = mesh
+	multimesh.mesh = MeshLod.with_lods(mesh)  # (tech-artist 2026-12-12: far kit pieces draw fewer triangles; full detail up close)
 	multimesh.instance_count = transforms.size()
 	for i in transforms.size():
 		multimesh.set_instance_transform(i, transforms[i])

@@ -50,7 +50,9 @@ static func outline_mesh(mesh: Mesh) -> Mesh:
 			arrays[Mesh.ARRAY_NORMAL] = smooth
 		arrays[Mesh.ARRAY_TANGENT] = null
 		var flags: int = mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		result.add_surface_from_arrays(mesh.surface_get_primitive_type(surface), arrays, [], {}, flags)
+		# A stage mesh with LOD levels (client/mesh_lod.gd): the hull has the same vertices, so it takes the same levels.
+		var lods: Dictionary = mesh.get_meta("zorx_lods", {}) if surface == 0 else {}
+		result.add_surface_from_arrays(mesh.surface_get_primitive_type(surface), arrays, [], lods, flags)
 	mesh.set_meta("outline_mesh", result)
 	return result
 

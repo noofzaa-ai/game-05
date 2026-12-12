@@ -12,9 +12,9 @@ Both need a window. The measure script writes `user://graphics.cfg`: delete it a
 | Web desktop | 60 fps target, 30 fps floor (frame p50 <= 33 ms) at render scale 1.0 |
 | Web mobile | 30 fps at render scale 0.5, outline/glow allowed off |
 | Goblin_base stage scene (static art, `art/maps/goblin_base/manifest.json`) | <= 60k instanced tris, <= 16 surfaces (test_goblin_base_render_budget.gd) |
-| Map art actually drawn per camera spot | <= 50k prims, <= 15 draw calls |
-| Regular monster (complete, with weapon) | <= 4.5k tris target (current goblins 8.6-10.6k, see goblin_wave_gpu_audit.md) |
-| Player character | <= 60 draw calls with outline (currently ~192, OPEN) |
+| Map art actually drawn per camera spot | <= 50k prims, <= 15 draw calls (arena camp kit: LOD levels from client/mesh_lod.gd, full mesh up close) |
+| Regular monster (complete, with weapon) | <= 5k tris hard (tests), 4.5k target; goblins 4.5-4.9k since 5999d1d8 (2026-11-17). Weapons that share the body material are merged into the body at load (client/monster_mesh_merge.gd): goblin <= 6 draws incl. light/shadow/ink |
+| Player character | <= 60 draw calls with outline. Quarry 2026-12-12: 31 + 10 ink (sword_shield), 25 + 8 (greatsword), incl. light and shadow passes. MET |
 | Materials per prop model | 1 (shared kit atlas or vertex colours) |
 | Effect nodes per hit | pooled; prewarmed at load (Effects.prewarm, presenter.warm_build, telegraph quad) |
 | Class skill VFX (art/vfx/class_skills, daiyooo-vfx GLB) | <= 300 draw calls per effect instance; pooled + prewarmed (client/skills/class_skill_vfx.gd). MET 2026-11-13: worst is arcane_orb ~97 per copy, crater_leap ~77 (was 2264) |
@@ -382,3 +382,42 @@ OPEN: real-phone fps after the DPR cap (needs Boss's phone, Lag Report after the
   To confirm it, the slow-frame rows now record `vfx_live` (effect quads alive) and `vfx_new` (pool misses that
   frame). OPEN until a phone report shows them: if `vfx_live` is high in slow frames, the next step is a phone cap on
   live effect quads (an effect budget, needs the PO's OK because it changes the look).
+
+
+## Goblin quarry stutter, 2026-12-12 (tech-artist; Lag Reports 2026-12-09..11)
+
+Reports: desktop on battery (charging false, 39-46%), 2880x1492 canvas (DPR 2), desktop preset (scale 0.5, MSAA 2x,
+sun shadow, drawn style lite): 20-29 fps median, slow frames busiest = draw (200-380 ms), 379-467k primitives,
+200-327 draw calls. Benchmark: `tools/perf/quarry_fight_bench.gd` (windowed, off-screen `--position -3000,0`; the
+quarry arena, 2 cards, the map's 8 spawns: 6 goblins, knight, archer, unkillable; live fight + frozen per-contributor
+A/B; `--probe` pass structure, `--lod_ab` LOD vs source pixels, `--battery_toast`). Native RTX 3070 Ti, opengl3,
+1440x746, 2 runs each, mean:
+
+| | before | after |
+|---|---|---|
+| live fight draw calls / primitives | 270 / 356k | 220 / 252k |
+| frozen frame draw calls / primitives | 255 / 353k | 209 / 256k |
+| goblin (fill+light+shadow) / its ink hull, draws | 11 / 3 | 5.5 / 1 |
+| all monster ink hulls, draws | 22 | 8 |
+| camp art prims (fill + light + shadow) / its ink brush | 159k / 51k | 46k / 13k |
+| sun shadow pass, draws / prims | 61 / 119k | 47 / 86k |
+| on battery (auto: no shadow, no MSAA) | - | 168 / 163k |
+
+Pass structure in GL Compatibility (probe): every lit opaque mesh is drawn once for the fill and once more for the
+sun (directional light with shadow = extra pass), plus once into the shadow map; omni lights add nothing measurable
+here. So one source triangle in the camp costs ~3 primitives, and the sun shadow alone is ~1/3 of all primitives.
+Frame time on this GPU is ~4 ms either way (noise): the win must be confirmed on the reporting laptop / web build.
+
+Changes: (1) `client/monster_mesh_merge.gd` folds same-material weapons into the skinned body at load (rigid
+socket pieces become 100% bound to the socket bone with bind = inverse rest; the archer's nocked arrow stays);
+pixel A/B `tools/perf/monster_merge_check.gd`: 0 differing px over 5 poses x 4 goblin types (1 px at 0.13 on one
+archer pose). (2) `client/mesh_lod.gd`: index-only LOD levels (Godot's simplifier) for the arena camp kit, shared
+with the ink brush hull; up close 0 px change, game camera 0.7% px change (sub-pixel kit edges), prims 353k -> 244k
+on the same frozen frame. (3) `client/auto_quality.gd` + graphics_runtime/graphics_options: automatic step-down
+(battery -> shadow + MSAA off at once; < 40 fps for 4 s -> shadow, MSAA, decorative lights, render scale one step;
+recovery after 20 s >= 55 fps, doubled after a relapse; a frame cap scales the bars; the player's picks and the ink
+options are never cut), one toast per session ("gfx_auto_lowered"). Tests: tests/test_auto_quality.gd,
+tests/test_monster_mesh_merge.gd.
+
+OPEN: web/battery confirmation on the reporting laptop; hero draw calls (10 surfaces = 10 Studio materials, kept
+for Character Studio parity; merging needs an atlas = a Boss decision); the hero ink hulls (+18 draws, ~30k prims).
