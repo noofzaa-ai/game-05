@@ -1907,6 +1907,8 @@ const STRINGS_HUB_LOOK := {
 	"online_online": ["ออนไลน์", "Online"],
 	"online_reconnect": ["ออฟไลน์ · เชื่อมต่อใหม่", "Offline · Reconnect"],  ## boot sign-in failed (Boss 2026-11-13)
 	"online_sign_in": ["ออฟไลน์ · เข้าสู่ระบบ", "Offline · Sign in"],  ## the page's sign-in is gone: back to the website
+	"online_banner_offline": ["เล่นออฟไลน์อยู่: ยังไม่ได้โหลดตัวละครออนไลน์ของคุณ (ข้อมูลในบัญชียังอยู่ครบ) กดปุ่มเชื่อมต่อใหม่ด้านบน", "Playing offline: your online heroes are not loaded (your account progress is safe). Tap Reconnect above."],
+	"online_banner_no_server": ["เกมรุ่นนี้เชื่อมเซิร์ฟเวอร์ไม่ได้: ตัวละครออนไลน์ของคุณยังอยู่ครบในบัญชี กรุณารีเฟรชหน้าภายหลัง", "This game build cannot reach the server: your online heroes are safe in your account. Please reload the page later."],
 	"online_reconnect_hint": ["เล่นแบบออฟไลน์อยู่ กดเพื่อเชื่อมต่อบัญชีอีกครั้ง", "Playing offline. Tap to sign in to your account again."],
 	"squad_down": ["ล้ม", "DOWN"],
 }

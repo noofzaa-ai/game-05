@@ -6,6 +6,7 @@ extends RefCounted
 
 const VersionInfo := preload("res://client/version_info.gd")
 const PackLoader := preload("res://client/pack_loader.gd")
+const HubLook := preload("res://client/hub_look.gd")
 const OnlineAccount := preload("res://client/online/online_account.gd")
 const CardTokens := preload("res://client/card_tokens.gd")
 
@@ -43,10 +44,20 @@ func _check_reconnect(ctx) -> void:
 	ctx.check("no Reconnect offer before a failure", not account.reconnect_offered and account.pill_text() == "Offline")
 	account.offer_reconnect("authentication_unavailable")
 	ctx.check("a failed sign-in offers Reconnect on the hub pill", account.reconnect_offered and account.pill_text() == "Offline · Reconnect" and account.reason == "authentication_unavailable")
+	ctx.check("the offline hub says the online heroes are not loaded but safe", account.banner_text() == HubLook.t("online_banner_offline") and "safe" in account.banner_text())
 	CardTokens.language = "th"
 	ctx.check("the Reconnect words have Thai", account.pill_text() == "ออฟไลน์ · เชื่อมต่อใหม่")
+	ctx.check("the offline notice has Thai", account.banner_text() == HubLook.t("online_banner_offline") and account.banner_text() != "")
+	CardTokens.language = "en"
+	account.offer_reconnect("not_configured")
+	ctx.check("a build with no server settings says so (Reconnect cannot help)", account.banner_text() == HubLook.t("online_banner_no_server"))
+	account.status = account.Status.AUTHENTICATED
+	ctx.check("no offline notice once signed in", account.banner_text() == "")
 	CardTokens.language = language
 	account.free()
+	var fresh = OnlineAccount.new()
+	ctx.check("no offline notice when offline by choice (dev machine)", fresh.banner_text() == "")
+	fresh.free()
 
 
 func _check_versions(ctx) -> void:

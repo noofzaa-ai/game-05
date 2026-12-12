@@ -11,9 +11,16 @@
 # write packs.json (the manifest) and play.html -> size table (fails at 15 MB per file, the artifact
 # host's limit; warns at 12 MB). Publishing itself is done by Claude ("อัป artifact"), on Boss's order only.
 
-param([switch]$SkipTests, [string]$PackBase = "")
+param([switch]$SkipTests, [string]$PackBase = "", [switch]$AllowOffline)
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
+# 2026-12-12: builds without the git-ignored data/online.local.json boot every player offline (level-1 local profile).
+# Same guard as pipeline/build_web.py check_online_config; -AllowOffline only for local test builds.
+$onlineLocal = Join-Path $root "data\online.local.json"
+$onlineOk = $false
+if (Test-Path $onlineLocal) { try { $cfg = Get-Content $onlineLocal -Raw | ConvertFrom-Json; $onlineOk = ($cfg.version -eq 1 -and $cfg.enabled -eq $true -and $cfg.host -and $cfg.client_key) } catch {} }
+if (-not $onlineOk -and -not $AllowOffline) { throw "data/online.local.json is missing or not enabled: the game would boot offline for every player (copy it in, or -AllowOffline for a local test build)." }
+if (-not $onlineOk) { Write-Warning "OFFLINE-ONLY build (no data/online.local.json): do not deploy it." }
 $out = Join-Path $root "build\web"
 $limitMB = 15
 $warnMB = 12

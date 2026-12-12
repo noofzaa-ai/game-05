@@ -28,6 +28,8 @@ def arguments():
     parser.add_argument('--timeout', type=int, default=600, help='Timeout in seconds per Godot step (default: 600)')
     parser.add_argument('--max-file-mb', type=float, default=15, help='Reject files at/above this MiB size; 0 disables the artifact-host limit')
     parser.add_argument('--no-sw', action='store_true', help='Kill-switch build: play.html unregisters the service worker instead of registering it')
+    parser.add_argument('--allow-offline', action='store_true',
+                        help='Build without data/online.local.json (offline-only test build; never deploy it to staging)')
     args = parser.parse_args()
     if args.timeout <= 0 or not math.isfinite(args.max_file_mb) or args.max_file_mb < 0:
         parser.error('timeout must be positive and max-file-mb must be finite and nonnegative')
@@ -53,6 +55,33 @@ def godot_binary(value):
         raise RuntimeError(f'Expected Godot 4.7.2 to match the team; found {version!r}')
     print(f'Godot: {candidate} ({version})', flush=True)
     return candidate
+
+
+def check_online_config(root=ROOT, allow_offline=False):
+    """2026-12-12: three staging web builds shipped without the git-ignored data/online.local.json (fresh release
+    worktree), the export fell back to data/online.json (enabled: false) and every player booted offline on a
+    level-1 local profile. Refuse to build unless the enabled public config is present (or --allow-offline)."""
+    path = root / 'data/online.local.json'
+    problem = ''
+    if not path.is_file():
+        problem = 'data/online.local.json is missing (git-ignored: copy it into this worktree)'
+    else:
+        try:
+            config = json.loads(path.read_text(encoding='utf-8-sig'))
+        except ValueError:
+            config = None
+        if not isinstance(config, dict) or config.get('version') != 1 or config.get('enabled') is not True                 or not config.get('host') or not config.get('client_key'):
+            problem = 'data/online.local.json is not an enabled online config'
+    if problem and not allow_offline:
+        raise RuntimeError(problem + '; the game would boot offline for every player. Use --allow-offline only for local test builds.')
+    if problem:
+        print(f'WARNING: {problem}: OFFLINE-ONLY build, do not deploy it.', file=sys.stderr, flush=True)
+    return not problem
+
+
+def core_has_online_config(core_pck):
+    """True when the exported core pack carries data/online.local.json (checked after the split)."""
+    return b'data/online.local.json' in Path(core_pck).read_bytes()
 
 
 def invoke(binary, name, argv, logs, timeout):
@@ -212,6 +241,7 @@ def package(stage, args):
 
 def main():
     args = arguments()
+    online = check_online_config(ROOT, args.allow_offline)
     binary = godot_binary(args.godot_bin)
     build = ROOT / 'build'
     build.mkdir(exist_ok=True)
@@ -243,6 +273,8 @@ def main():
         split.mkdir()
         invoke(binary, 'split', ['--script', 'res://tools/web/pck_split.gd', '--', str(stage / 'index.pck'),
                                 str(ROOT / 'tools/web/pack_layout.json'), str(split)], logs, args.timeout)
+        if online and not core_has_online_config(split / 'core.pck'):
+            raise RuntimeError('data/online.local.json is not inside core.pck (export filter?): the build would boot offline')
         print('5/6 Compress and hash packs\n6/6 Write manifest and play.html', flush=True)
         build_id = package(stage, args)
         destination = build / 'web'

@@ -32,6 +32,10 @@ var _shown := ""
 var reconnect_offered := false
 var _reconnecting := false
 var _reconnect: Button  ## invisible tap area over the pill (>= the phone tap minimum), only while reconnect_offered
+## 2026-12-12 (Boss saw a level-1 hero after a web build shipped without data/online.local.json): while the hub runs on
+## the local profile after a failed sign-in, a plain sentence under the top bar says the online hero is NOT shown and
+## is safe on the server, so an offline level-1 profile is never mistaken for a lost account.
+var _banner: Label
 
 
 func _ready() -> void:
@@ -53,8 +57,9 @@ func _process(delta: float) -> void:
 		if _pill.visible and _hub_overlay_open(scene):
 			_pill.visible = false  # a hub panel / the character screen covers the top bar: the pill would sit on its header
 		_reconnect.visible = _pill.visible and reconnect_offered
+		_banner.visible = _pill.visible and banner_text() != ""
 		_pill.self_modulate = CardTokens.HUB_HOVER if _reconnect.visible and not _reconnect.disabled and (_reconnect.is_hovered() or _reconnect.has_focus()) else Color.WHITE
-		var key := "%s|%s|%s" % [pill_text(), get_viewport().get_visible_rect().size, _reconnect.disabled]
+		var key := "%s|%s|%s|%s" % [pill_text(), banner_text(), get_viewport().get_visible_rect().size, _reconnect.disabled]
 		if _pill.visible and key != _shown:
 			_shown = key
 			_layout_pill()
@@ -89,6 +94,14 @@ func pill_text() -> String:
 	return status_text()
 
 
+## The offline notice under the top bar, or "" when none is needed (signed in, or offline by choice / dev machine).
+## "not_configured" = this game build has no server settings: Reconnect cannot help, so say so instead.
+func banner_text() -> String:
+	if not reconnect_offered or status == Status.AUTHENTICATED:
+		return ""
+	return HubLook.t("online_banner_no_server" if reason == "not_configured" else "online_banner_offline")
+
+
 ## True when only the website can give a new session (the page's sign-in token is gone or refused).
 func needs_website_sign_in() -> bool:
 	return OS.has_feature("web") and reason == "google_login_required"
@@ -104,6 +117,8 @@ func offer_reconnect(why: String) -> void:
 		reason = why
 	reconnect_offered = true
 	print("online account: offline on the hub, reconnect offered (", reason, ")")
+	if OS.has_feature("web"):  # token-free, so a player's console / Lag Report shows why the hero is not loaded
+		JavaScriptBridge.eval("console.error('[zorx auth] offline on the hub: reason=%s')" % reason.validate_filename(), true)
 	changed.emit()
 
 
@@ -309,6 +324,13 @@ func _build_badge() -> void:
 	_reconnect.focus_mode = Control.FOCUS_ALL
 	_reconnect.pressed.connect(reconnect)
 	layer.add_child(_reconnect)
+	_banner = Label.new()
+	_banner.name = "OfflineBanner"
+	_banner.visible = false
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layer.add_child(_banner)
 	_layout_pill()
 
 
@@ -350,6 +372,10 @@ func _layout_pill() -> void:
 	_reconnect.position = _pill.position + (_pill.size - tap) * 0.5
 	_reconnect.disabled = connecting
 	_reconnect.tooltip_text = HubLook.t("online_reconnect_hint")
+	_banner.text = banner_text()
+	CardTokens.style_text(_banner, CardTokens.CARVED_FONT_ONLINE, CardTokens.HUB_CREAM, s, 6)
+	_banner.size = Vector2(minf(screen.x - 32.0, 1100.0 * s), 0.0)
+	_banner.position = Vector2((screen.x - _banner.size.x) * 0.5, _pill.position.y + h + 10.0 * s)
 	CardTokens.bare_button(_reconnect, s, CardTokens.ONLINE_PILL_H * 0.5)
 
 
