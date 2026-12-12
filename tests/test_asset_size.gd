@@ -16,6 +16,9 @@ const LOSSLESS_ALLOW := {
 	"res://art/armor/race_shared/race_wardrobe_atlas_lv15_metal.png": "lv15 metal mask, read exactly by the metal shader",
 	"res://art/weapons/race_shared/weapon_metal_lv15_*.png": "lv15 weapon metal masks (4), read exactly by the metal shader",
 	"res://art/ui/combat_numbers/digits.png": "damage-number glyph sheet, small UI piece (~0.11 MB packed), crisp edges",
+	"res://art/vfx/ink/books/wide_reap_gesture.png": "approved wide-reap flipbook, alpha-tested brush cells",
+	"res://art/vfx/ink/books/thunder_seal_gesture.png": "approved thunder-seal flipbook, alpha-tested brush cells",
+	"res://art/vfx/ink/books/crater_drop_gesture.png": "approved crater-drop flipbook, alpha-tested brush cells",
 }
 ## Lossy atlases of this set must not be flipped to VRAM compression by the editor.
 const LV15_LOSSY_ATLASES := ["res://art/armor/race_shared/*lv15*.png", "res://art/weapons/race_shared/*lv15*.png"]
@@ -77,7 +80,7 @@ func run(ctx) -> void:
 	ctx.check("no colour texture over 64 KB / 512 px is imported lossless (%d violations, see VIOLATION lines)" % violations.size(), violations.is_empty())
 	ctx.check("lv15 lossy atlases have detect_3d/compress_to=0 (%d bad)" % lv15_bad.size(), lv15_bad.is_empty())
 	ctx.check("lossless allowlist stays small (under 2 MB packed estimate)", allowed_bytes < 2.0 * 1048576.0)
-	ctx.check("the 5 lv15 metal masks (1 armour + 4 weapon) and the digit sheet are allowlisted lossless", allowed.size() == 6)
+	ctx.check("the 5 lv15 metal masks (1 armour + 4 weapon), the digit sheet and the 3 ink-pilot gestures are allowlisted lossless", allowed.size() == 9)
 
 
 func _estimate_packed(src: String, bytes: int, dims: Vector2i) -> float:

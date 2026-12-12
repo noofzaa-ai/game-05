@@ -427,10 +427,23 @@ func _build_stage(map) -> void:
 	preload("res://client/fight_light.gd").apply(self, str(map.id))  # (readable fighters per zone: data/render/fight_light.json)
 
 
+## A capture passes --fight-seed=N after -- so two launches play one fight. A normal game returns -1.
+func _capture_fight_seed() -> int:
+	for arg in OS.get_cmdline_user_args():
+		var text := str(arg)
+		if text.begins_with("--fight-seed="):
+			return int(text.trim_prefix("--fight-seed="))
+	return -1
+
+
 func _build_session(map) -> bool:
 	_session = GameState.get_session()
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	var fight_seed := _capture_fight_seed()
+	if fight_seed >= 0:
+		rng.seed = fight_seed
+	else:
+		rng.randomize()
 	var started: Dictionary = _session.begin_stage(map, _combat_data, _journey, _local_player_id, FIRST_ENEMY_ID, rng)
 	if started.has("error"):
 		_build_error_hud([str(started.error)])
@@ -774,6 +787,7 @@ func _build_effects_and_hud() -> void:
 	_build_vfx = preload("res://client/vfx/build_skill_vfx.gd").new()  # build-system skills: ink recipes per cast (step 2)
 	_build_vfx.effects = _effects
 	_build_vfx.bodies_of = func() -> Dictionary: return _session.bodies
+	_build_vfx.fighters_of = func() -> Dictionary: return _session.fighters
 	add_child(_build_vfx)
 	_class_vfx = preload("res://client/skills/class_skill_vfx.gd").new()
 	_class_vfx.session = _session

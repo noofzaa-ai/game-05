@@ -102,6 +102,75 @@ func run(ctx) -> void:
 	ctx.check("a player crit draws one dark cut, no red star (Boss 2026-12-09) (%s)" % [crit_names], crit_drawn.size() == 1 and "cut" in crit_names and not "star" in crit_names)
 	ctx.check("the crit mark lasts 0.3-0.5 s (%.2f)" % crit_sec, crit_sec >= 0.3 and crit_sec <= 0.5)
 	ctx.check("no vermilion crit wash", not vermilion)
+	ctx.check("ink flips are on for every build skill", bool(ink.pilot.get("enabled", false)) and ink.pilot.get("skills", {}).size() == 50)
+	ctx.check("the paper flash stays 2 frames at strength 0.7 with no fade", int(ink.pilot.get("flash_frames", 0)) == 2 and absf(float(ink.pilot.get("flash_strength", 0.0)) - 0.7) < 0.001 and absf(float(ink.pilot.get("flash_fade", 1.0))) < 0.001 and str(ink.pilot.get("flash_color", "")) == "#f7f1e4")
+	ctx.check("wide_reap swing keeps its trail and gains the gesture", reap["layers"].any(func(l): return str(l.get("type")) == "trail") and reap["layers"].any(func(l): return str(l.get("book", "")) == "wide_reap_gesture"))
+	var pilot_swing: Dictionary = ink.compose("wide_reap", "swing", {"pilot": true})
+	var gesture: Dictionary = {}
+	for l in pilot_swing["layers"]:
+		if str(l.get("type")) == "flip":
+			gesture = l
+	ctx.check("pilot wide_reap swing is an 8-frame gesture", int(gesture.get("frames", 0)) == 8 and str(gesture.get("book", "")) == "wide_reap_gesture" and int(gesture.get("cols", 0)) == 8)
+	var pilot_hit: Dictionary = ink.compose("wide_reap", "hit", {"pilot": true, "flash_frames": 4, "flash_fade": 0.065, "flash_strength": 0.7})
+	var paper: Dictionary = {}
+	var pilot_shakes: Array = []
+	for l in pilot_hit["layers"]:
+		if str(l.get("type")) == "paper":
+			paper = l
+		if str(l.get("type")) == "shake":
+			pilot_shakes.append(l)
+	ctx.check("pilot paper flash frames, strength and fade are knobs", int(paper.get("frames", 0)) == 4 and absf(float(paper.get("fade", -1.0)) - 0.065) < 0.0001 and absf(float(paper.get("strength", 0.0)) - 0.7) < 0.001)
+	ctx.check("pilot paper holds the pose for 2 frames", int(paper.get("hold", 0)) == 2)
+	ctx.check("wide reap's pilot shake is the one small shake", pilot_shakes.size() == 1 and absf(float(pilot_shakes[0].get("strength", 0.0)) - 0.05) < 0.001)
+	var crater_pilot: Dictionary = ink.compose("crater_drop", "hit", {"pilot": true})
+	var crater_shakes: Array = crater_pilot["layers"].filter(func(l): return str(l.get("type")) == "shake")
+	ctx.check("crater drop keeps its one authored shake", crater_shakes.size() == 1 and absf(float(crater_shakes[0].get("strength", 0.0)) - 0.045) < 0.001)
+	var frost_pilot: Dictionary = ink.compose("frost_lance", "all")
+	ctx.check("frost lance plays its own bolt flipbook", frost_pilot["layers"].any(func(l): return str(l.get("book", "")) == "bolt_gesture"))
+	var bolt_swing: Dictionary = ink.compose("ember_bolt", "swing")
+	var bolt_flip: Dictionary = {}
+	for l in bolt_swing["layers"]:
+		if str(l.get("book", "")) == "bolt_gesture":
+			bolt_flip = l
+	ctx.check("ember bolt takes the fire colour and keeps a white core", float(bolt_flip.get("tint_on", 0.0)) > 0.5 and bolt_flip.get("tint") is Color and (bolt_flip["tint"] as Color).is_equal_approx(ink.elements["fire"]["main"]))
+	var spark: Dictionary = ink.compose("chain_spark", "swing")
+	var spark_tint: Color = Color.BLACK
+	for l in spark["layers"]:
+		if str(l.get("book", "")) == "fork_gesture" and l.get("tint") is Color:
+			spark_tint = l["tint"]
+	ctx.check("chain spark is storm yellow", spark_tint.is_equal_approx(ink.elements["storm"]["main"]))
+	var bare := true
+	for bare_name in ["basic_melee", "player_crit", "warden_stomp", "bolt_ctx"]:
+		if ink.compose(bare_name, "all")["layers"].any(func(l): return str(l.get("type")) == "flip"):
+			bare = false
+	ctx.check("basic hits, crits and boss slams stay without flipbooks", bare)
+	var booked := true
+	for skill_name in ink.pilot["skills"]:
+		var spec: Dictionary = ink.pilot["skills"][skill_name]
+		var g_part := str(spec.get("gesture_part", "swing"))
+		var s_part := str(spec.get("stamp_part", "hit"))
+		var g_ok: bool = ink.compose(str(skill_name), g_part)["layers"].any(func(l): return str(l.get("type")) == "flip" and str(l.get("book", "")).contains("gesture"))
+		var s_ok: bool = ink.compose(str(skill_name), s_part)["layers"].any(func(l): return str(l.get("type")) == "flip" and str(l.get("book", "")).contains("stamp"))
+		if not g_ok or not s_ok:
+			booked = false
+	ctx.check("every build skill plays a gesture and a stamp", booked)
+	var seal_wind: Dictionary = ink.compose("thunder_seal", "windup", {"pilot": true})
+	ctx.check("thunder seal keeps its sigil and gains no flip during the wind-up", seal_wind["layers"].any(func(l): return str(l.get("brush", "")) == "sigil") and not seal_wind["layers"].any(func(l): return str(l.get("type")) == "flip"))
+	var seal_swing: Dictionary = ink.compose("thunder_seal", "swing", {"pilot": true})
+	ctx.check("thunder seal's mark is the yellow flipbook drawn with the swing", seal_swing["layers"].any(func(l): return str(l.get("book", "")) == "thunder_seal_gesture"))
+	var seal_tint := 1.0
+	for l in seal_swing["layers"]:
+		if str(l.get("book", "")) == "thunder_seal_gesture":
+			seal_tint = float(l.get("tint_on", 1.0))
+	ctx.check("thunder seal's painted gold is not dyed again", seal_tint < 0.01)
+	var seal_hit: Dictionary = ink.compose("thunder_seal", "hit", {"pilot": true})
+	ctx.check("thunder seal's detonation does not play a second gesture", not seal_hit["layers"].any(func(l): return str(l.get("type")) == "flip"))
+	ctx.check("flip frame index walks the cells", InkRecipe.flip_frame(0.0, 8) == 0 and InkRecipe.flip_frame(0.125, 8) == 1 and InkRecipe.flip_frame(1.0, 8) == 7)
+	for name in ["wide_reap", "thunder_seal", "crater_drop"]:
+		var cap_w: Dictionary = ink.weights[str(ink.recipes[name]["weight"])]
+		var phone_pilot: Dictionary = ink.compose(str(name), "all", {"phone": true, "pilot": true, "runes": ["fork", "lingering_ink", "echo"]})
+		var pilot_drawn: int = phone_pilot["layers"].filter(func(l): return str(l.get("type")) in InkRecipe.DRAWN_TYPES and not bool(l.get("telegraph", false))).size()
+		ctx.check("%s pilot on a phone stays within %d drawn layers (%d)" % [name, int(cap_w["phone_max_layers"]), pilot_drawn], pilot_drawn <= int(cap_w["phone_max_layers"]))
 	# plays replace real keys
 	var lib = VfxLibrary.load_default()
 	for key in ink.plays:
@@ -145,6 +214,31 @@ func _effects_checks(ctx, ink, lib) -> void:
 	for i in 30:
 		effects._process(0.1)
 	ctx.check("ink effects end and go back to the pool", effects.live_count() == 0)
+	preload("res://client/vfx/impact_frame.gd").reset()
+	var flip_layer := {"type": "flip", "book": "wide_reap_gesture", "frames": 8, "cols": 8, "rows": 1, "size": [1.0, 1.0], "seconds": 1.0, "anchor": "at"}
+	effects.play_layers([flip_layer], c)
+	var flip_mat: ShaderMaterial = null
+	for node in effects.get_children():
+		if node is MeshInstance3D and str(node.get_meta("vfx_type", "")) == "flip" and node.visible:
+			flip_mat = node.material_override
+	ctx.check("a flip quad shows frame 0", flip_mat != null and int(flip_mat.get_shader_parameter("frame")) == 0)
+	effects._process(0.2)
+	ctx.check("the flip frame index steps with age", flip_mat != null and int(flip_mat.get_shader_parameter("frame")) == 1)
+	effects._process(0.8)
+	ctx.check("the flip frame index ends on the last cell", flip_mat != null and int(flip_mat.get_shader_parameter("frame")) == 7)
+	var imp = preload("res://client/vfx/impact_frame.gd").new()
+	tree.root.add_child(imp)
+	effects.play_layers([{"type": "paper", "frames": 4, "strength": 0.7, "fade": 0.065, "color": "#f7f1e4", "hold": 2, "delay": 0.0}], c)
+	ctx.check("a paper layer holds two frames and shows the flash", preload("res://client/vfx/impact_frame.gd").hold_left() == 2 and imp._paper != null and imp._paper.visible and absf(imp._paper.color.a - 0.7) < 0.02)
+	for step_i in 4:
+		imp.step(0.016)
+	ctx.check("the paper flash starts its fade after its frames", imp._paper_fading and imp._paper.visible)
+	imp.step(0.04)
+	ctx.check("the paper flash fades", imp._paper.visible and imp._paper.color.a < 0.5)
+	imp.step(0.04)
+	ctx.check("the paper flash ends after the fade", not imp._paper.visible)
+	preload("res://client/vfx/impact_frame.gd").reset()
+	imp.queue_free()
 	effects.free()
 	var shots := BuildVfx.new()
 	tree.root.add_child(shots)

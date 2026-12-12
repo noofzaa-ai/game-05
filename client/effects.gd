@@ -32,6 +32,51 @@ const ImpactFrame := preload("res://client/vfx/impact_frame.gd")
 ## draws the composed recipe instead of its vfx.json layers (remove the play line to roll that effect back).
 const InkRecipe := preload("res://client/vfx/ink_recipe.gd")
 const BRUSH_SHADER := preload("res://client/vfx/ink_brush.gdshader")
+const PILOT_SHADER := preload("res://client/vfx/ink_pilot.gdshader")
+const GESTURE_ATLAS := preload("res://art/vfx/ink/books/gesture_atlas.png")
+const SHARED_STAMP := preload("res://art/vfx/ink/books/wide_reap_stamp.png")
+const PILOT_BOOKS := {
+	"wide_reap_gesture": preload("res://art/vfx/ink/books/wide_reap_gesture.png"),
+	"wide_reap_stamp": SHARED_STAMP,
+	"thunder_seal_gesture": preload("res://art/vfx/ink/books/thunder_seal_gesture.png"),
+	"thunder_seal_stamp": preload("res://art/vfx/ink/books/thunder_seal_stamp.png"),
+	"crater_drop_gesture": preload("res://art/vfx/ink/books/crater_drop_gesture.png"),
+	"crater_drop_stamp": preload("res://art/vfx/ink/books/crater_drop_stamp.png"),
+	"cut_gesture": GESTURE_ATLAS,
+	"cut_stamp": SHARED_STAMP,
+	"flurry_gesture": GESTURE_ATLAS,
+	"flurry_stamp": SHARED_STAMP,
+	"rise_gesture": GESTURE_ATLAS,
+	"rise_stamp": SHARED_STAMP,
+	"line_gesture": GESTURE_ATLAS,
+	"line_stamp": SHARED_STAMP,
+	"bolt_gesture": GESTURE_ATLAS,
+	"bolt_stamp": SHARED_STAMP,
+	"fan_gesture": GESTURE_ATLAS,
+	"fan_stamp": SHARED_STAMP,
+	"nova_gesture": GESTURE_ATLAS,
+	"nova_stamp": SHARED_STAMP,
+	"well_gesture": GESTURE_ATLAS,
+	"well_stamp": SHARED_STAMP,
+	"bloom_gesture": GESTURE_ATLAS,
+	"bloom_stamp": SHARED_STAMP,
+	"orb_gesture": GESTURE_ATLAS,
+	"orb_stamp": SHARED_STAMP,
+	"spin_gesture": GESTURE_ATLAS,
+	"spin_stamp": SHARED_STAMP,
+	"ward_gesture": GESTURE_ATLAS,
+	"ward_stamp": SHARED_STAMP,
+	"mend_gesture": GESTURE_ATLAS,
+	"mend_stamp": SHARED_STAMP,
+	"cry_gesture": GESTURE_ATLAS,
+	"cry_stamp": SHARED_STAMP,
+	"trap_gesture": GESTURE_ATLAS,
+	"trap_stamp": SHARED_STAMP,
+	"fork_gesture": GESTURE_ATLAS,
+	"fork_stamp": SHARED_STAMP,
+	"charge_gesture": GESTURE_ATLAS,
+	"charge_stamp": SHARED_STAMP,
+}
 const INK_ATLAS := preload("res://art/vfx/ink/ink_atlas.png")
 const GLYPH_ATLAS := preload("res://art/vfx/ink/glyphs.png")
 const BRUSH_LIFT := 0.05  ## ground brushes float this far above the feet
@@ -94,6 +139,12 @@ func play(key: String, ctx: Dictionary) -> bool:
 		return false
 	if recipes != null and _play_recipe(key, ctx):
 		return true
+	# Death splats and heavy cracks take the fighter colour ("weapon"). On a goblin that is a
+	# lime slab on the dirt (the green blobs in the wide-reap still). Ink draws just those two
+	# marks in pen colour. A key an ink recipe already replaced returned above.
+	if _ink_pen_mark(key):
+		ctx = ctx.duplicate()
+		ctx["color"] = recipes.palette.get("ink", Color.html("1a1612"))
 	var glow_keep := int(ctx.get("glow_keep", 99))  # (large additive layers allowed this play: client/vfx/violent_vfx.gd)
 	var phone := Violence.phone()
 	for layer in library.layers(key):
@@ -105,6 +156,16 @@ func play(key: String, ctx: Dictionary) -> bool:
 			glow_keep -= 1
 		_play_layer(layer, ctx, false)
 	return true
+
+
+## True when ink is on and this legacy key paints a body-coloured slab (death, heavy crack).
+func _ink_pen_mark(key: String) -> bool:
+	if recipes == null or not recipes.enabled:
+		return false
+	var pilot = recipes.pilot
+	if typeof(pilot) != TYPE_DICTIONARY or not bool(pilot.get("enabled", false)):
+		return false
+	return key == "death" or key == "hit/heavy"
 
 
 ## Draws the ink recipe that replaces `key` ("plays" in data/vfx/ink_recipes.json). keep_camera also plays the old key's
@@ -129,8 +190,12 @@ func _play_recipe(key: String, ctx: Dictionary) -> bool:
 ## Plays already-composed layers (an ink recipe: client/vfx/ink_recipe.gd compose()).
 func play_layers(layers: Array, ctx: Dictionary, instant: bool = false) -> void:
 	for layer in layers:
-		if str(layer.get("type")) == "brush":
-			_brush(layer, ctx, 0.0 if instant else float(layer.get("delay", 0.0)))
+		var kind := str(layer.get("type"))
+		var delay := 0.0 if instant else float(layer.get("delay", 0.0))
+		if kind == "brush":
+			_brush(layer, ctx, delay)
+		elif kind == "flip":
+			_flip(layer, ctx, delay)
 		else:
 			_play_layer(layer, ctx, instant)
 
@@ -163,6 +228,7 @@ func prewarm(hidden: Vector3) -> void:
 			play_layers(recipes.compose(str(name), "all")["layers"], ctx, true)
 		for extra in ["glyph", "comet", "wash"]:  # (drawn by status_vfx / projectile_view / Lingering Ink: same shader, warmed here too)
 			_brush({"brush": extra, "billboard": "camera", "size": [0.5, 0.5], "seconds": 0.3}, ctx, 0.0)
+		_flip({"book": "wide_reap_gesture", "frames": 8, "cols": 8, "rows": 1, "size": [0.4, 0.4], "seconds": 0.2, "anchor": "at"}, ctx, 0.0)
 
 
 ## Prewarm draws every entry except the violent skill looks of the levels / device variant this battle cannot play
@@ -242,6 +308,9 @@ func _play_layer(layer: Dictionary, ctx: Dictionary, instant: bool) -> void:
 			if calm:
 				color.a *= 0.33
 			_later(delay, func() -> void: screen_flash.emit(color, float(layer.get("seconds", 0.2))))
+		"paper":
+			if not instant:
+				_later(delay, func() -> void: _pilot_paper(layer))
 
 
 ## An ink brush quad (client/vfx/ink_brush.gdshader): splash, enso, sigil, wash, glyph, comet, pillar or cut.
@@ -289,6 +358,85 @@ func _brush(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
 			if not fx["shown"]:
 				_start(fx)
 			_animate(fx, clampf(float(fx["age"]) / float(fx["seconds"]), 0.0, 1.0))
+
+
+## A pilot flipbook quad (client/vfx/ink_pilot.gdshader). One pooled camera-facing card, frame index from age.
+func _flip(layer: Dictionary, ctx: Dictionary, delay: float) -> void:
+	var book := str(layer.get("book", ""))
+	if not PILOT_BOOKS.has(book):
+		return
+	var node := _take("flip", PILOT_SHADER)
+	node.mesh = _quad
+	node.position = _point(layer, ctx, "chest")
+	node.rotation = Vector3.ZERO
+	node.scale = Vector3.ONE
+	node.sorting_offset = 2.0
+	var mat: ShaderMaterial = node.material_override
+	mat.set_shader_parameter("atlas", PILOT_BOOKS[book])
+	var atlas_pos: Array = layer.get("atlas_pos", [0.0, 0.0])
+	var atlas_size: Array = layer.get("atlas_size", [1.0, 1.0])
+	mat.set_shader_parameter("atlas_pos", Vector2(float(atlas_pos[0]), float(atlas_pos[1])))
+	mat.set_shader_parameter("atlas_size", Vector2(float(atlas_size[0]), float(atlas_size[1])))
+	mat.set_shader_parameter("frame", 0.0)
+	mat.set_shader_parameter("cols", float(layer.get("cols", 8)))
+	mat.set_shader_parameter("rows", float(layer.get("rows", 1)))
+	mat.set_shader_parameter("opacity", 1.0)
+	mat.set_shader_parameter("spin", float(layer.get("spin", 0.0)))
+	mat.set_shader_parameter("mirror", float(layer.get("mirror", 1.0)))
+	var tint := Color.WHITE
+	var raw_tint = layer.get("tint", Color.WHITE)
+	if raw_tint is Color:
+		tint = raw_tint
+	elif raw_tint is Array and (raw_tint as Array).size() >= 3:
+		tint = Color(float(raw_tint[0]), float(raw_tint[1]), float(raw_tint[2]))
+	mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	mat.set_shader_parameter("tint_on", float(layer.get("tint_on", 0.0)))
+	mat.set_shader_parameter("pull", float(layer.get("pull", 1.2)))
+	var raw: Array = layer.get("size", [2.0, 2.0])
+	_add(node, layer, delay, {"flip_size": Vector2(float(raw[0]), float(raw[1])), "frames": int(layer.get("frames", 1))})
+
+
+func _animate_flip(fx: Dictionary, node: MeshInstance3D, mat: ShaderMaterial, p: float) -> void:
+	var frames_n := int(fx.get("frames", 1))
+	mat.set_shader_parameter("frame", float(InkRecipe.flip_frame(p, frames_n)))
+	var fade_from := 0.72
+	var op := 1.0 if p <= fade_from else clampf((1.0 - p) / maxf(0.001, 1.0 - fade_from), 0.0, 1.0)
+	mat.set_shader_parameter("opacity", op)
+	var sz: Vector2 = fx["flip_size"]
+	node.scale = Vector3(sz.x, sz.y, 1.0)
+
+
+## Paper flash + pose hold for a pilot impact. Phones included. No shockwave. Skipped when nothing has built the frame.
+func _pilot_paper(layer: Dictionary) -> void:
+	# The hold freezes every effect until an impact frame steps it. With no frame in the
+	# tree nothing would ever step it, so a cast in a test would freeze the pool.
+	var node = _impact_node()
+	if node == null:
+		return
+	var calm := Violence.reduced_motion()
+	var hold := 0 if calm else int(layer.get("hold", 2))
+	if hold > 0:
+		ImpactFrame.pose(hold)
+	var strength := float(layer.get("strength", 0.7)) * (0.33 if calm else 1.0)
+	var color := Color.html(str(layer.get("color", "#f7f1e4"))) if Color.html_is_valid(str(layer.get("color", ""))) else Color(0.97, 0.945, 0.89)
+	node.paper(int(layer.get("frames", 2)), strength, float(layer.get("fade", 0.0)), color)
+
+
+func _impact_node():
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return _find_impact(tree.root)
+
+
+func _find_impact(n: Node):
+	if n.get_script() == ImpactFrame:
+		return n
+	for child in n.get_children():
+		var found = _find_impact(child)
+		if found != null:
+			return found
+	return null
 
 
 ## A brush colour: a Color, "weapon" (+ _light / _dark: the caller's colour and its tones), a palette name or #hex.
@@ -450,6 +598,9 @@ func _animate(fx: Dictionary, p: float) -> void:
 	var node: MeshInstance3D = fx["node"]
 	var mat: ShaderMaterial = node.material_override
 	mat.set_shader_parameter("progress", p)
+	if fx["type"] == "flip":
+		_animate_flip(fx, node, mat, p)
+		return
 	if fx.has("dry"):
 		var dry: Vector2 = fx["dry"]
 		mat.set_shader_parameter("dissolve", dissolve_at(p, dry.x))
@@ -479,8 +630,8 @@ func _take(type: String, shader: Shader) -> MeshInstance3D:
 	node.set_meta("vfx_type", type)
 	if type.begins_with("burst"):
 		node.custom_aabb = AABB(Vector3(-12.0, -12.0, -12.0), Vector3(24.0, 24.0, 24.0))  # (the shader moves the sparks)
-	elif type.begins_with("sprite") or type == "brush":
-		node.extra_cull_margin = 4.0  # (billboards turn after culling)
+	elif type.begins_with("sprite") or type == "brush" or type == "flip":
+		node.extra_cull_margin = 16.0 if type == "flip" else 4.0  # (billboards turn after culling; a pilot quad is several metres)
 	add_child(node)
 	return node
 

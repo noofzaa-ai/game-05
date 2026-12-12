@@ -16,7 +16,7 @@ const BEATS: Array[String] = ["anticipation", "telegraph", "impact", "payload", 
 const BRUSHES: Array[String] = ["splash", "enso", "sigil", "wash", "glyph", "comet", "pillar", "cut", "star"]  ## index = shader brush (star is 8; do not insert before cut)
 const BILLBOARDS: Array[String] = ["ground", "camera", "y", "axis"]  ## index = shader billboard
 const ANCHOR_OF := {"target": "at", "feet": "feet", "caster": "chest", "hitbox": "hitbox", "end": "end", "point": "at"}
-const DRAWN_TYPES: Array[String] = ["brush", "trail", "burst", "sprite", "ground"]
+const DRAWN_TYPES: Array[String] = ["brush", "trail", "burst", "sprite", "ground", "flip"]
 const RUNE_ORDER: Array[String] = ["shape", "element", "power", "tempo", "affliction", "ward", "trigger"]
 const MAX_RUNES := 3
 const TWIN_OF := {"fire": "frost", "frost": "storm", "storm": "blight", "blight": "fire", "neutral": "fire", "heal": "frost"}
@@ -36,6 +36,10 @@ var projectiles: Dictionary = {}
 var areas: Dictionary = {}
 var mute_violent: Array = []
 var status_markers := false
+## Painted ink flipbooks for every build skill (art/vfx/ink/books/). On when data says enabled, unless a caller
+## passes opts.pilot. Shared books; size, element tint and the measured swing keep each skill its own move.
+## The web preview ignores this block.
+var pilot: Dictionary = {}
 var errors: Array[String] = []
 
 static var _default = null
@@ -83,6 +87,7 @@ static func parse(text: String):
 	r.plays = _strip(root.get("plays", {}))
 	r.projectiles = _strip(root.get("projectiles", {}))
 	r.areas = _strip(root.get("areas", {}))
+	r.pilot = _strip(root.get("ink_pilot", {}))
 	r._validate()
 	return r
 
@@ -360,12 +365,23 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 					layers.append(r2)
 					break
 		if not echo.is_empty():
-			for l in layers.duplicate():
+			var echoed: Array = []
+			for l in layers:
 				if str(l.get("type")) == "brush":
 					var e: Dictionary = l.duplicate(true)
 					e["delay"] = float(e["delay"]) + float(echo.get("delay", 0.4))
 					e["opacity"] = float(e.get("opacity", 1.0)) * float(echo.get("opacity", 0.6))
-					layers.append(e)
+					echoed.append(e)
+			# The cap keeps the front of the list and drops the tail. Sit the replay
+			# ahead of payload bursts so a full skill still echoes and sheds chunks first.
+			var at := layers.size()
+			for i in layers.size():
+				if str(layers[i].get("type")) == "burst":
+					at = i
+					break
+			for e in echoed:
+				layers.insert(at, e)
+				at += 1
 		if trigger and shapes.has("trigger_flash"):
 			for layer in shapes["trigger_flash"].get("layers", []):
 				var l := _layer(layer, colors, w, 1.0, 0.0)
@@ -373,7 +389,8 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 				layers.append(l)
 		# Weight camera: shake / punch of the tier (boss / ult) when the shape has none of its own.
 		if not layers.any(func(l): return str(l.get("type")) == "shake") and float(w.get("shake", 0.0)) > 0.02:
-			layers.append({"type": "shake", "strength": float(w["shake"]), "seconds": 0.18, "delay": 0.0})
+			layers.append({"type": "shake", "strength": float(w["shake"]), "seconds": 0.18, "delay": 0.0, "from_weight": true})
+	_append_pilot(layers, recipe_name, part, opts)
 	# Phone: the tier's layer cap, payload (bursts, late layers) dropped first.
 	var cap := int(w.get("phone_max_layers" if bool(opts.get("phone", false)) else "max_layers", 99))
 	var drawn := 0
@@ -387,6 +404,109 @@ func compose(recipe_name: String, part: String, opts: Dictionary = {}) -> Dictio
 	out["layers"] = kept
 	out["summary"] = summary(recipe_name, runes, out)
 	return out
+
+
+## Which atlas cell is showing. progress 0 is the first cell; progress 1 stays on the last.
+static func flip_frame(progress: float, frames: int) -> int:
+	var n := maxi(frames, 1)
+	var p := clampf(progress, 0.0, 1.0)
+	if p >= 1.0:
+		return n - 1
+	return mini(n - 1, int(floor(p * float(n))))
+
+
+func _pilot_on(opts: Dictionary) -> bool:
+	if opts.has("pilot"):
+		return bool(opts["pilot"])
+	return bool(pilot.get("enabled", false))
+
+
+## Gesture, stamp, paper flash, hold and the small shake. Flips go in first so a phone cap keeps the gesture.
+## A shape that already shakes (Crater Drop) keeps that shake. Thunder's ring stays on the swing.
+func _append_pilot(layers: Array, recipe_name: String, part: String, opts: Dictionary) -> void:
+	if not _pilot_on(opts):
+		return
+	var skills = pilot.get("skills", {})
+	if typeof(skills) != TYPE_DICTIONARY or not (skills as Dictionary).has(recipe_name):
+		return
+	var spec: Dictionary = skills[recipe_name]
+	var books = pilot.get("books", {})
+	if typeof(books) != TYPE_DICTIONARY:
+		return
+	var book: Dictionary = (books as Dictionary).get(str(spec.get("book", "")), {})
+	if book.is_empty():
+		return
+	var gesture_part := str(spec.get("gesture_part", "swing"))
+	var stamp_part := str(spec.get("stamp_part", "hit"))
+	var tint_on := 0.0 if not bool(book.get("tint", true)) else 1.0
+	var element := str(recipes.get(recipe_name, {}).get("element", "neutral"))
+	var main: Color = elements.get(element, {}).get("main", Color(0.431, 0.4, 0.361))
+	var at := 0
+	if part == "all" or part == gesture_part:
+		layers.insert(at, _pilot_flip(str(book.get("gesture", "")), 8, spec.get("gesture", [3.0, 3.0]), 0.5, 1.4, main, tint_on, book))
+		at += 1
+	# Thunder's ring is drawn with the staff at the cast. The zone still detonates on its telegraph.
+	if recipe_name == "thunder_seal" and part == "hit":
+		return
+	if part != "all" and part != stamp_part:
+		return
+	layers.insert(at, _pilot_flip(str(book.get("stamp", "")), 4, spec.get("stamp", [2.0, 2.0]), 0.28, 1.5, main, tint_on))
+	layers.append({
+		"type": "paper",
+		"frames": int(opts.get("flash_frames", pilot.get("flash_frames", 2))),
+		"strength": float(opts.get("flash_strength", pilot.get("flash_strength", 0.7))),
+		"fade": float(opts.get("flash_fade", pilot.get("flash_fade", 0.0))),
+		"color": str(pilot.get("flash_color", "#f7f1e4")),
+		"hold": int(pilot.get("hold_frames", 2)),
+		"delay": 0.0,
+	})
+	if int(spec.get("streaks", 0)) > 0:
+		layers.append({
+			"type": "burst", "style": "streak", "count": mini(8, int(spec["streaks"])),
+			"speed": 6.5, "spread": 48.0, "dir": "up", "gravity": 8.0, "drag": 1.3,
+			"size": 0.07, "streak": 0.12, "seconds": 0.34, "color": "#ece2cc",
+			"anchor": "chest", "delay": 0.0,
+		})
+	var shaped := false
+	for l in layers:
+		if str(l.get("type")) == "shake" and not bool(l.get("from_weight", false)):
+			shaped = true
+	if shaped:
+		return
+	var i := layers.size() - 1
+	while i >= 0:
+		if str(layers[i].get("type")) == "shake" and bool(layers[i].get("from_weight", false)):
+			layers.remove_at(i)
+		i -= 1
+	layers.append({
+		"type": "shake",
+		"strength": float(pilot.get("shake_strength", 0.05)),
+		"seconds": float(pilot.get("shake_seconds", 0.14)),
+		"delay": 0.0,
+	})
+
+
+func _pilot_flip(book_name: String, frames: int, size: Array, seconds: float, pull: float, tint: Color, tint_on: float, rect: Dictionary = {}) -> Dictionary:
+	# A shared atlas stores several books. cols is the cells in that book, not the animation length.
+	var cols := int(rect.get("cols", frames))
+	var pos: Array = rect.get("atlas_pos", [0.0, 0.0])
+	var span: Array = rect.get("atlas_size", [1.0, 1.0])
+	return {
+		"type": "flip",
+		"book": book_name,
+		"frames": frames,
+		"cols": cols,
+		"rows": 1,
+		"size": [float(size[0]), float(size[1])],
+		"seconds": seconds,
+		"anchor": "chest",
+		"pull": pull,
+		"delay": 0.0,
+		"tint": tint,
+		"tint_on": tint_on,
+		"atlas_pos": [float(pos[0]), float(pos[1])],
+		"atlas_size": [float(span[0]), float(span[1])],
+	}
 
 
 ## Visual flight of a shot: width and length in metres (weight already applied), linger seconds, reach metres (0 = fly to the target).

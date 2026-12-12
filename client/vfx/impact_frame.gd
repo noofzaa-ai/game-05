@@ -29,6 +29,12 @@ var _wave_age := -1.0
 var _wave_seconds := 0.2
 var _gap := 0.0
 var _warm_frames := 0
+var _paper: ColorRect
+var _paper_frames := 0
+var _paper_fade := 0.0
+var _paper_fade_left := 0.0
+var _paper_strength := 0.0
+var _paper_fading := false
 
 
 ## True while effects must hold their pose (an impact frame is on).
@@ -146,6 +152,21 @@ func step(delta: float) -> void:
 		_flash_frames -= 1
 		if _flash_frames <= 0:
 			_flash.visible = false
+	if _paper != null and _paper.visible:
+		if not _paper_fading:
+			_paper_frames -= 1
+			if _paper_frames <= 0:
+				if _paper_fade <= 0.001:
+					_paper.visible = false
+				else:
+					_paper_fading = true
+					_paper_fade_left = _paper_fade
+		else:
+			_paper_fade_left = maxf(0.0, _paper_fade_left - delta)
+			var u := 0.0 if _paper_fade <= 0.001 else _paper_fade_left / _paper_fade
+			_paper.color.a = _paper_strength * clampf(u, 0.0, 1.0)
+			if _paper_fade_left <= 0.0:
+				_paper.visible = false
 	if _wave_age >= 0.0:
 		_wave_age += delta
 		var t := _wave_age / _wave_seconds
@@ -163,3 +184,32 @@ static func hold_left() -> int:
 
 static func reset() -> void:
 	_hold_left = 0
+
+
+## Holds effect ages for a few rendered frames. No flash, no ripple, and the sim clock is left alone.
+static func pose(frames: int) -> void:
+	_hold_left = maxi(_hold_left, clampi(frames, 0, 3))
+
+
+## Paper-white full-screen flash for the ink pilot. frames and strength are the caller's knobs.
+## Phones get it. There is no shockwave. Boss and combo flashes stay on fire().
+func paper(frames: int, strength: float, fade_seconds: float, color: Color) -> void:
+	_ensure_paper()
+	_paper_frames = clampi(frames, 1, 8)
+	_paper_strength = clampf(strength, 0.0, 1.0)
+	_paper_fade = maxf(fade_seconds, 0.0)
+	_paper_fading = false
+	_paper_fade_left = 0.0
+	_paper.color = Color(color.r, color.g, color.b, _paper_strength)
+	_paper.visible = true
+
+
+func _ensure_paper() -> void:
+	if _paper != null:
+		return
+	_paper = ColorRect.new()
+	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_paper.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_paper.color = Color(0.97, 0.945, 0.89, 0.0)
+	_paper.visible = false
+	add_child(_paper)

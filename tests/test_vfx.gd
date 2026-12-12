@@ -126,7 +126,7 @@ func _check_player(ctx, lib) -> void:
 		if child is MeshInstance3D:
 			shaders[((child as MeshInstance3D).material_override as ShaderMaterial).shader.resource_path] = true
 	var ink_on: bool = effects.recipes != null and effects.recipes.enabled  # (+ the ink brush shader, client/vfx/ink_recipe.gd)
-	ctx.check("prewarm uses all four effect shaders (+ the 2 additive twins while violent looks are on, + the ink brush) %s" % [shaders.keys()], shaders.size() == (6 if Effects.Violence.level() != "current" else 4) + (1 if ink_on else 0))
+	ctx.check("prewarm uses all four effect shaders (+ the 2 additive twins while violent looks are on, + the ink brush and the pilot flipbook) %s" % [shaders.keys()], shaders.size() == (6 if Effects.Violence.level() != "current" else 4) + (2 if ink_on else 0))
 	ctx.check("unknown keys play nothing", not effects.play("swing/not_a_move", Effects.context(Vector3.ZERO, Vector3.ZERO, Vector2.RIGHT, Color.WHITE)))
 	await ctx.process_frame  # (one real frame: the renderer draws them)
 	var waited := 0.0  # then step the clock by hand past the longest effect

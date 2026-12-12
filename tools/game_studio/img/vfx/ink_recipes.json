@@ -7,6 +7,884 @@
 	"mute_violent": ["monster/grove_warden_stomp"],
 	"_mute_comment": "violent/ looks (client/vfx/violent_vfx.gd) NOT played for these keys because an ink recipe replaces them (the L3 glow + white flash fought the ink). status_markers: statuses draw as ink glyphs (client/status_vfx.gd) instead of the daiyooo loops; false = the old loops.",
 
+	"ink_pilot": {
+		"_comment": "Painted ink flipbooks for every build skill. On. Books live in art/vfx/ink/books/. Skills that share a shape share a book; size, element tint and the measured weapon path keep each move its own. flash_frames, flash_strength, flash_fade and flash_color are the paper-flash knobs and stay as approved. A caller may override the first three with compose opts. Boss telegraph stays the brush sigil. No crit mark.",
+		"enabled": true,
+		"hold_frames": 2,
+		"flash_frames": 2,
+		"flash_strength": 0.7,
+		"flash_fade": 0.0,
+		"flash_color": "#f7f1e4",
+		"shake_strength": 0.05,
+		"shake_seconds": 0.14,
+		"books": {
+			"arc": {
+				"gesture": "wide_reap_gesture",
+				"stamp": "wide_reap_stamp",
+				"tint": false,
+				"sign": -1,
+				"start": -0.733,
+				"origin": "sweep"
+			},
+			"cut": {
+				"gesture": "cut_gesture",
+				"stamp": "cut_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 1.391,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.000000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"flurry": {
+				"gesture": "flurry_gesture",
+				"stamp": "flurry_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.0,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.000000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"rise": {
+				"gesture": "rise_gesture",
+				"stamp": "rise_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": -1.694,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.666667, 0.000000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"line": {
+				"gesture": "line_gesture",
+				"stamp": "line_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": -0.028,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.166667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"slam": {
+				"gesture": "crater_drop_gesture",
+				"stamp": "crater_drop_stamp",
+				"tint": false,
+				"sign": 1,
+				"start": 0.0,
+				"origin": "sweep"
+			},
+			"nova": {
+				"gesture": "nova_gesture",
+				"stamp": "nova_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": -1.955,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.666667, 0.333333],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"seal": {
+				"gesture": "thunder_seal_gesture",
+				"stamp": "thunder_seal_stamp",
+				"tint": false,
+				"sign": -1,
+				"start": 0.69,
+				"origin": "tip"
+			},
+			"bolt": {
+				"gesture": "bolt_gesture",
+				"stamp": "bolt_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.016,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.166667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"fan": {
+				"gesture": "fan_gesture",
+				"stamp": "fan_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.666667, 0.166667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"well": {
+				"gesture": "well_gesture",
+				"stamp": "well_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.500000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"bloom": {
+				"gesture": "bloom_gesture",
+				"stamp": "bloom_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.500000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"orb": {
+				"gesture": "orb_gesture",
+				"stamp": "orb_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": -2.001,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.666667, 0.500000],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"spin": {
+				"gesture": "spin_gesture",
+				"stamp": "spin_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.0,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.666667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"ward": {
+				"gesture": "ward_gesture",
+				"stamp": "ward_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": -1.976,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.666667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"mend": {
+				"gesture": "mend_gesture",
+				"stamp": "mend_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": -0.354,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.666667, 0.666667],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"cry": {
+				"gesture": "cry_gesture",
+				"stamp": "cry_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.833333],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"trap": {
+				"gesture": "trap_gesture",
+				"stamp": "trap_stamp",
+				"tint": true,
+				"sign": -1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.833333],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"fork": {
+				"gesture": "fork_gesture",
+				"stamp": "fork_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": 0.0,
+				"origin": "tip",
+				"cols": 3,
+				"atlas_pos": [0.000000, 0.333333],
+				"atlas_size": [0.333333, 0.166667]
+			},
+			"charge": {
+				"gesture": "charge_gesture",
+				"stamp": "charge_stamp",
+				"tint": true,
+				"sign": 1,
+				"start": 0.376,
+				"origin": "sweep",
+				"cols": 3,
+				"atlas_pos": [0.333333, 0.333333],
+				"atlas_size": [0.333333, 0.166667]
+			}
+		},
+		"skills": {
+			"clean_stroke": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.6,
+					3.2
+				],
+				"stamp": [
+					2.0,
+					2.0
+				]
+			},
+			"stroke_flurry": {
+				"book": "flurry",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.2,
+					3.6
+				],
+				"stamp": [
+					2.0,
+					2.0
+				]
+			},
+			"rising_stroke": {
+				"book": "rise",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.8,
+					4.2
+				],
+				"stamp": [
+					2.1,
+					2.1
+				]
+			},
+			"ebb_cut": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.31,
+					2.94
+				],
+				"stamp": [
+					1.84,
+					1.84
+				]
+			},
+			"drawn_line": {
+				"book": "line",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					5.2,
+					2.2
+				],
+				"stamp": [
+					2.0,
+					2.0
+				]
+			},
+			"crater_drop": {
+				"book": "slam",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.4,
+					3.6
+				],
+				"stamp": [
+					2.6,
+					2.6
+				]
+			},
+			"rending_cut": {
+				"book": "arc",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.82,
+					4.13
+				],
+				"stamp": [
+					2.06,
+					2.06
+				]
+			},
+			"riposte": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.81,
+					2.5
+				],
+				"stamp": [
+					1.56,
+					1.56
+				]
+			},
+			"tidal_sweep": {
+				"book": "nova",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.4,
+					4.4
+				],
+				"stamp": [
+					2.4,
+					2.4
+				]
+			},
+			"dash_cut": {
+				"book": "line",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.68,
+					1.98
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"mountain_fall": {
+				"book": "slam",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.25,
+					4.5
+				],
+				"stamp": [
+					3.25,
+					3.25
+				]
+			},
+			"wide_reap": {
+				"book": "arc",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					5.6,
+					4.8
+				],
+				"stamp": [
+					2.4,
+					2.4
+				],
+				"streaks": 8
+			},
+			"ink_cyclone": {
+				"book": "spin",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.2,
+					4.2
+				],
+				"stamp": [
+					2.2,
+					2.2
+				]
+			},
+			"twin_flick": {
+				"book": "flurry",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.15,
+					2.7
+				],
+				"stamp": [
+					1.5,
+					1.5
+				]
+			},
+			"feint_step": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.52,
+					2.24
+				],
+				"stamp": [
+					1.4,
+					1.4
+				]
+			},
+			"bulwark_charge": {
+				"book": "charge",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.4,
+					2.4
+				],
+				"stamp": [
+					2.2,
+					2.2
+				]
+			},
+			"holding_stance": {
+				"book": "ward",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.2,
+					3.2
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"skipping_shield": {
+				"book": "bolt",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.24,
+					1.12
+				],
+				"stamp": [
+					1.44,
+					1.44
+				]
+			},
+			"venom_nick": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.3,
+					2.05
+				],
+				"stamp": [
+					1.28,
+					1.28
+				]
+			},
+			"vein_needle": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.59,
+					2.3
+				],
+				"stamp": [
+					1.44,
+					1.44
+				]
+			},
+			"long_thrust": {
+				"book": "line",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					5.82,
+					2.46
+				],
+				"stamp": [
+					2.24,
+					2.24
+				]
+			},
+			"vaulting_spear": {
+				"book": "nova",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.18,
+					4.18
+				],
+				"stamp": [
+					2.28,
+					2.28
+				]
+			},
+			"anvil_toll": {
+				"book": "nova",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.84,
+					4.84
+				],
+				"stamp": [
+					2.64,
+					2.64
+				]
+			},
+			"sundering_peal": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.14,
+					3.68
+				],
+				"stamp": [
+					2.3,
+					2.3
+				]
+			},
+			"scatter_fan": {
+				"book": "fan",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.4,
+					3.2
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"quill_rain": {
+				"book": "well",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.88,
+					4.14
+				],
+				"stamp": [
+					1.98,
+					1.98
+				]
+			},
+			"tracer_shot": {
+				"book": "bolt",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.38,
+					1.19
+				],
+				"stamp": [
+					1.53,
+					1.53
+				]
+			},
+			"snap_shot": {
+				"book": "bolt",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.1,
+					1.05
+				],
+				"stamp": [
+					1.35,
+					1.35
+				]
+			},
+			"heavy_draw": {
+				"book": "line",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					6.24,
+					2.64
+				],
+				"stamp": [
+					2.4,
+					2.4
+				]
+			},
+			"ember_bolt": {
+				"book": "bolt",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.8,
+					1.4
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"cinder_field": {
+				"book": "well",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.2,
+					4.6
+				],
+				"stamp": [
+					2.2,
+					2.2
+				]
+			},
+			"frost_lance": {
+				"book": "bolt",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.22,
+					1.61
+				],
+				"stamp": [
+					2.07,
+					2.07
+				]
+			},
+			"hail_well": {
+				"book": "well",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.36,
+					4.83
+				],
+				"stamp": [
+					2.31,
+					2.31
+				]
+			},
+			"chain_spark": {
+				"book": "fork",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.4,
+					4.4
+				],
+				"stamp": [
+					2.0,
+					2.0
+				]
+			},
+			"thunder_seal": {
+				"book": "seal",
+				"gesture_part": "swing",
+				"stamp_part": "swing",
+				"gesture": [
+					3.6,
+					3.6
+				],
+				"stamp": [
+					2.2,
+					2.2
+				]
+			},
+			"rot_bloom": {
+				"book": "bloom",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.0,
+					4.0
+				],
+				"stamp": [
+					2.4,
+					2.4
+				]
+			},
+			"withering_word": {
+				"book": "bloom",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					4.4,
+					4.4
+				],
+				"stamp": [
+					2.64,
+					2.64
+				]
+			},
+			"ink_orb": {
+				"book": "orb",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.6,
+					3.6
+				],
+				"stamp": [
+					2.0,
+					2.0
+				]
+			},
+			"sumi_burst": {
+				"book": "nova",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.62,
+					4.62
+				],
+				"stamp": [
+					2.52,
+					2.52
+				]
+			},
+			"shatter_word": {
+				"book": "cut",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.17,
+					2.82
+				],
+				"stamp": [
+					1.76,
+					1.76
+				]
+			},
+			"mending_ink": {
+				"book": "mend",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.0,
+					2.6
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"ink_veil": {
+				"book": "ward",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.52,
+					3.52
+				],
+				"stamp": [
+					1.98,
+					1.98
+				]
+			},
+			"rallying_cry": {
+				"book": "cry",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.0,
+					4.0
+				],
+				"stamp": [
+					2.2,
+					2.2
+				]
+			},
+			"lantern_ground": {
+				"book": "orb",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					3.24,
+					3.24
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"taunting_gong": {
+				"book": "cry",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					4.4,
+					4.4
+				],
+				"stamp": [
+					2.42,
+					2.42
+				]
+			},
+			"binding_thread": {
+				"book": "mend",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					2.55,
+					2.21
+				],
+				"stamp": [
+					1.53,
+					1.53
+				]
+			},
+			"ink_step": {
+				"book": "ward",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.56,
+					2.56
+				],
+				"stamp": [
+					1.44,
+					1.44
+				]
+			},
+			"brushwind_leap": {
+				"book": "mend",
+				"gesture_part": "hit",
+				"stamp_part": "hit",
+				"gesture": [
+					3.15,
+					2.73
+				],
+				"stamp": [
+					1.89,
+					1.89
+				]
+			},
+			"snare_seal": {
+				"book": "trap",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.6,
+					2.6
+				],
+				"stamp": [
+					1.8,
+					1.8
+				]
+			},
+			"spark_mine": {
+				"book": "trap",
+				"gesture_part": "swing",
+				"stamp_part": "hit",
+				"gesture": [
+					2.21,
+					2.21
+				],
+				"stamp": [
+					1.53,
+					1.53
+				]
+			}
+		}
+	},
+
 	"palette": {"ink": "#1a1612", "paper": "#f2e6d0", "dust": "#b8a888"},
 
 	"elements": {
