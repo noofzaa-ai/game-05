@@ -111,6 +111,7 @@ const TEST_FILES := [
 	"res://tests/test_draw_style.gd",
 	"res://tests/test_phone_graphics.gd",
 	"res://tests/test_frame_cap.gd",
+	"res://tests/test_screen_sharpness.gd",
 	"res://tests/test_auto_quality.gd",
 	"res://tests/test_monster_mesh_merge.gd",
 	"res://tests/test_echo_timing.gd",

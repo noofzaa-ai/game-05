@@ -17,7 +17,7 @@ const CHOSEN_KEY := "chosen"  ## [graphics] chosen = the option ids the player p
 const SCALES := [0.5, 0.75, 1.0]
 const DESKTOP_DEFAULTS := {"combat_vfx": true,
 	"outline": true, "metal_glint": true, "shadows": true, "decorative_lights": true, "fog": true, "glow": true,
-	"render_scale": 0.5, "antialiasing": 2, "drawn_style": "lite", "frame_cap": 0}
+	"render_scale": 0.5, "antialiasing": 2, "drawn_style": "lite", "frame_cap": 0, "screen_sharpness": "normal"}
 const PHONE_DEFAULTS := {"shadows": false, "antialiasing": 0, "drawn_style": "lite", "frame_cap": 30}  ## over DESKTOP_DEFAULTS
 const FRAME_CAPS := [30, 0]  ## frames per second; 0 = unlimited (the display's own rate)
 const SLOW_OFF := {"shadows": false, "antialiasing": 0}  ## a slow device, for the options the player did not pick
@@ -41,6 +41,15 @@ static var _device := ""
 const DRAWN_STYLES := ["off", "lite"]
 const LEGACY_DRAWN := {"on": "lite", "ink_c": "lite", "ink_b": "lite", "ink_a": "lite"}
 const OLD_DESKTOP_DRAWN := "on"  ## the desktop default before version 5 (pre-4 files: equal to it = never picked)
+## Screen sharpness (Boss 2026-12-12, "lowering the resolution helped; lower it further"): how many canvas pixels the
+## web page gives one CSS pixel (window.devicePixelRatio cap, tools/web/play_template.html). The whole frame (3D and
+## UI) is drawn at that size, so on a DPR 2 laptop "normal" draws 1/4 of the pixels. Per level [desktop, phone] caps;
+## 0 = the screen's own ratio. The template keeps the same table (tests/test_screen_sharpness.gd compares them) and
+## reads the level from localStorage[SHARPNESS_STORAGE_KEY] before the engine starts (graphics_runtime.gd writes it).
+## Applied live: the page changes the cap at once and Godot resizes the canvas on its next frame.
+const SHARPNESS_LEVELS := ["normal", "high", "max"]
+const DPR_CAPS := {"normal": [1.0, 1.5], "high": [2.0, 2.0], "max": [0.0, 0.0]}
+const SHARPNESS_STORAGE_KEY := "zorxScreenSharpness"
 
 static func enabled(key: String) -> bool:
 	return bool(effective(key))
@@ -105,6 +114,23 @@ static func web_renderer() -> String:
 	var js := "(function(){try{var g=document.createElement('canvas').getContext('webgl2');var e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';}catch(x){return '';}})()"
 	var found = JavaScriptBridge.eval(js, true)
 	return str(found) if found != null else ""
+
+## Pure: the canvas pixel-per-CSS-pixel cap for a sharpness level (0.0 = none, the screen's own ratio).
+static func dpr_cap(level: String, phone: bool) -> float:
+	var row: Array = DPR_CAPS.get(level, DPR_CAPS["normal"])
+	return float(row[1 if phone else 0])
+
+## Pure: the ratio the canvas gets on a screen whose own ratio is `real` (a cap never raises it).
+static func applied_dpr(level: String, phone: bool, real: float) -> float:
+	var cap := dpr_cap(level, phone)
+	return minf(real, cap) if cap > 0.0 else real
+
+## Web: what the page applied (real ratio, cap, ratio Godot sees, canvas size, level); {} elsewhere.
+static func screen_report() -> Dictionary:
+	if not OS.has_feature("web"): return {}
+	var js := "(function(){try{var c=document.getElementById('canvas');return JSON.stringify({real_dpr:window.zorxRealDpr||window.devicePixelRatio,dpr_cap:window.zorxDprCap||0,dpr:window.devicePixelRatio,level:window.zorxScreenSharpness||'',canvas:c?c.width+'x'+c.height:'',css:c?c.clientWidth+'x'+c.clientHeight:''});}catch(e){return '{}';}})()"
+	var parsed = JSON.parse_string(str(JavaScriptBridge.eval(js, true)))
+	return parsed if parsed is Dictionary else {}
 
 ## Pure: the WebGL renderer string of ANGLE on Direct3D (e.g. "ANGLE (NVIDIA, ... Direct3D11 vs_5_0 ps_5_0, D3D11)").
 static func adapter_has_scale_penalty(adapter: String) -> bool:
@@ -212,7 +238,9 @@ static func report() -> Dictionary:
 	section["chosen"] = _chosen.duplicate()
 	section["auto_cuts"] = _auto_cuts.duplicate()
 	section["applied"] = {"render_scale": float(effective("render_scale")), "full_size_web": scale_penalty(), "shadows": enabled("shadows"), "antialiasing": int(effective("antialiasing")), "drawn_style": str(effective("drawn_style")),
-		"frame_cap": int(effective("frame_cap")), "max_fps": Engine.max_fps, "decorative_lights": enabled("decorative_lights")}
+		"frame_cap": int(effective("frame_cap")), "max_fps": Engine.max_fps, "decorative_lights": enabled("decorative_lights"),
+		"screen_sharpness": str(effective("screen_sharpness")), "dpr_cap": dpr_cap(str(effective("screen_sharpness")), device_class() == "phone")}
+	section["screen"] = screen_report()  # web: real DPR, applied DPR, canvas size (the page's numbers)
 	return section
 
 static func _valid(key: String, candidate: Variant) -> bool:
@@ -221,6 +249,7 @@ static func _valid(key: String, candidate: Variant) -> bool:
 	if key == "antialiasing": return candidate is int and candidate in [0, 2, 4]
 	if key == "drawn_style": return candidate is String and candidate in DRAWN_STYLES
 	if key == "frame_cap": return candidate is int and candidate in FRAME_CAPS
+	if key == "screen_sharpness": return candidate is String and candidate in SHARPNESS_LEVELS
 	return candidate is bool
 
 static func _save() -> void:

@@ -385,18 +385,44 @@ window.ZORX_PACK_BASE = window.ZORX_PACK_BASE || '__PACK_BASE__';
     sessionStorage.removeItem('zorxPendingRealRoomProbe');
     sessionStorage.removeItem('zorxPendingReplayProbe');
   } catch (_) {}
-  // Phones (tech-artist 2026-11-27, Lag Report 11:35): at devicePixelRatio 3 the canvas is 2796x1290 (3.6 Mpx) and the
-  // GPU cannot keep up (one ~200 ms 'draw' stall a second, 19-24 fps). Cap the canvas at 2 px per CSS px on touch
-  // phones (0.44x the pixels; the 3D at render scale 0.5 is then the CSS size). ?dpr=<n> overrides for measuring.
+  // Canvas pixels per CSS pixel (tech-artist 2026-11-27 phones at DPR 3; Boss 2026-12-12 "lower the resolution further":
+  // Lag Report desktop at DPR 2 = 2880x1492 canvas, 20 fps, stalls in draw). Godot sizes the canvas from
+  // window.devicePixelRatio (canvas_resize_policy 2), so a getter here caps it. The cap is the player's "Screen
+  // sharpness" (client/graphics_options.gd screen_sharpness, mirrored into localStorage[SHARPNESS_KEY] by
+  // client/graphics_runtime.gd because user:// is not readable before the engine starts):
+  //   normal = 1 on desktop / 1.5 on phones (default), high = 2, max = the screen's own ratio.
+  // The numbers must stay equal to graphics_options.gd DPR_CAPS (tests/test_screen_sharpness.gd checks this file).
+  // zorxSetScreenSharpness(level) is called by Godot: it stores the level and changes the cap at once (Godot reads
+  // devicePixelRatio every frame and resizes the canvas). ?dpr=<n> overrides everything for measuring.
   (function () {
+    const SHARPNESS_KEY = 'zorxScreenSharpness';
+    const DPR_CAPS = { normal: [1, 1.5], high: [2, 2], max: [0, 0] };  // [desktop, phone]; 0 = no cap
     const want = parseFloat(new URLSearchParams(location.search).get('dpr') || '');
     const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-    const cap = want > 0 ? want : (phone ? 2 : 0);
-    const real = window.devicePixelRatio || 1;
-    window.zorxRealDpr = real;
-    if (cap > 0 && real > cap) {
-      try { Object.defineProperty(window, 'devicePixelRatio', { get: function () { return cap; }, configurable: true }); } catch (_) {}
-    }
+    const desc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+    const first = window.devicePixelRatio || 1;
+    function realDpr() { try { return (desc && desc.get ? desc.get.call(window) : first) || 1; } catch (_) { return first; } }
+    function capFor(level) { const row = DPR_CAPS[level] || DPR_CAPS.normal; return row[phone ? 1 : 0]; }
+    let level = 'normal';
+    try { const saved = localStorage.getItem(SHARPNESS_KEY); if (saved && DPR_CAPS[saved]) level = saved; } catch (_) {}
+    let cap = want > 0 ? want : capFor(level);
+    window.zorxRealDpr = first;
+    window.zorxDprCap = cap;
+    window.zorxScreenSharpness = level;
+    try {
+      Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () {
+        const real = realDpr();
+        window.zorxRealDpr = real;
+        return cap > 0 && real > cap ? cap : real;
+      } });
+    } catch (_) {}
+    window.zorxSetScreenSharpness = function (next) {
+      if (!DPR_CAPS[next]) return false;
+      try { localStorage.setItem(SHARPNESS_KEY, next); } catch (_) {}
+      window.zorxScreenSharpness = next;
+      if (!(want > 0)) { cap = capFor(next); window.zorxDprCap = cap; }
+      return true;
+    };
   })();
   const GODOT_CONFIG = __GODOT_CONFIG__;
   const engine = new Engine(GODOT_CONFIG);

@@ -14,7 +14,8 @@ const CardTokens := preload("res://client/card_tokens.gd")
 const CarvedLook := preload("res://client/carved_look.gd")
 
 ## The rows: [option key, word key, values, value word keys]. Sections are [title word key, rows].
-const QUALITY := [["render_scale", "gfx_render_scale", [0.5, 0.75, 1.0], ["gfx_scale_normal", "gfx_scale_high", "gfx_scale_ultra"]],
+const QUALITY := [["screen_sharpness", "gfx_sharpness", ["normal", "high", "max"], ["gfx_sharp_normal", "gfx_sharp_high", "gfx_sharp_max"]],
+	["render_scale", "gfx_render_scale", [0.5, 0.75, 1.0], ["gfx_scale_normal", "gfx_scale_high", "gfx_scale_ultra"]],
 	["antialiasing", "gfx_aa", [0, 2, 4], ["gfx_off", "gfx_aa_2", "gfx_aa_4"]],
 	["frame_cap", "gfx_frame_cap", [30, 0], ["gfx_fps_30", "gfx_fps_60"]]]
 ## Drawn style: On (the "lite" look: stage ink materials + model ink outlines) / Off. Boss 2026-11-30 removed the
@@ -39,7 +40,7 @@ func _ready() -> void:
 ## `s` is the layout scale (CardTokens.scale_for), `phone` gives every plate the 96 px phone tap height.
 ## Returns the content; its first plate is in meta "first_focus".
 static func contents(two_columns: bool = false, s: float = 0.8, phone: bool = false) -> Control:
-	var sections := [["gfx_sec_quality", QUALITY, "gfx_scale_hint"], ["gfx_sec_drawn", DRAWN, "gfx_drawn_hint"],
+	var sections := [["gfx_sec_quality", QUALITY, ["gfx_sharp_hint", "gfx_scale_hint"]], ["gfx_sec_drawn", DRAWN, "gfx_drawn_hint"],
 		["gfx_sec_scene", SCENE, ""], ["gfx_sec_effects", EFFECTS, ""], ["lang_row", LANGUAGE, "lang_hint"]]
 	var root := HBoxContainer.new()
 	root.name = "Settings"
@@ -63,8 +64,9 @@ static func contents(two_columns: bool = false, s: float = 0.8, phone: bool = fa
 			var b := _row(column, row, s, phone)
 			if not root.has_meta("first_focus"):
 				root.set_meta("first_focus", b)
-		if not str(section[2]).is_empty():
-			_note(column, CardTokens.t(section[2]), s)
+		for hint in (section[2] if section[2] is Array else [section[2]]):
+			if not str(hint).is_empty():
+				_note(column, CardTokens.t(hint), s)
 	_note(right, CardTokens.t("gfx_note"), s)
 	return root
 

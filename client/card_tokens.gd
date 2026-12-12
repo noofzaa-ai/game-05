@@ -1123,6 +1123,11 @@ const STRINGS := {
 	"gfx_sec_drawn": ["ลายเส้น", "Drawn look"],
 	"gfx_sec_scene": ["ฉาก", "Scene"],
 	"gfx_sec_effects": ["เอฟเฟกต์", "Effects"],
+	"gfx_sharpness": ["ความคมชัดหน้าจอ", "Screen sharpness"],  ## graphics_options.gd screen_sharpness (web canvas DPR cap)
+	"gfx_sharp_normal": ["ปกติ", "Normal"],
+	"gfx_sharp_high": ["สูง", "High"],
+	"gfx_sharp_max": ["สุด", "Max"],
+	"gfx_sharp_hint": ["ความคมชัดหน้าจอ: ปกติลื่นที่สุด · สูง/สุด คมขึ้นบนจอความละเอียดสูงแต่หนักเครื่อง", "Screen sharpness: Normal runs smoothest; High / Max are crisper on high-res screens but heavier"],
 	"gfx_render_scale": ["ความละเอียด 3D", "3D resolution"],
 	"gfx_scale_normal": ["ปกติ 50%", "Normal 50%"],
 	"gfx_scale_high": ["สูง 75%", "High 75%"],

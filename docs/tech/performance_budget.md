@@ -421,3 +421,26 @@ tests/test_monster_mesh_merge.gd.
 
 OPEN: web/battery confirmation on the reporting laptop; hero draw calls (10 surfaces = 10 Studio materials, kept
 for Character Studio parity; merging needs an atlas = a Boss decision); the hero ink hulls (+18 draws, ~30k prims).
+
+## Screen sharpness: canvas DPR cap, 2026-12-12 (tech-artist; Boss: "lowering the resolution helped, lower it further")
+
+Default web canvas is now 1 canvas px per CSS px on desktop and 1.5 on phones (was: desktop uncapped, phones 2).
+Player option "Screen sharpness" / "ความคมชัดหน้าจอ" (graphics_options.gd `screen_sharpness`, DPR_CAPS):
+normal = 1 / 1.5, high = 2, max = the screen's own ratio. The page reads `localStorage.zorxScreenSharpness` before the
+engine starts (tools/web/play_template.html); graphics_runtime.gd writes it through `zorxSetScreenSharpness`, which
+also changes the cap at once (Godot resizes the canvas on its next frame: live, no reload). `?dpr=<n>` still overrides.
+Lag Report graphics section: `applied.screen_sharpness`, `applied.dpr_cap`, `screen` {real_dpr, dpr, dpr_cap, canvas, css}.
+
+Chrome on this PC (RTX 3070 Ti, ANGLE D3D11, vsync + frame-rate limit off), viewport 1440x746 CSS at device scale 2
+(the Lag Report laptop's screen), goblin_base_quarry, 2 runs each, live windows 1-5 (window 0 = warm-up):
+`play.html?bench=fight&journey=goblin_waves&map=goblin_base_quarry&live&scale=0.5&aa=2&shadows=1&style=lite&frames=400&dpr=<1|2>`
+
+| | DPR 2 (2880x1492) | DPR 1 (1440x746) |
+|---|---|---|
+| frame ms (mean of windows 1-5) | 11.6 / 11.9 | 10.8 / 11.1 |
+| render-thread draw ms | 7.7 / 8.0 | 7.4 / 7.6 |
+| primitives (LOD picks by pixel size) | 210-235k | 175-196k |
+| frames > 50 ms in the live windows | 3 / 4 | 0 / 1 (fight end) |
+
+On this fast GPU the gain is small (~5-8%): it is not fill-bound here. The reporting laptop (20 fps, draw stalls at
+4.3 Mpx) is where 1/4 of the pixels should matter; confirm with its next Lag Report (dpr_cap 1, canvas ~1440x746).

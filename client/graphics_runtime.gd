@@ -21,6 +21,7 @@ var _revision := -1
 var _lights: Array[WeakRef] = []
 var _environments: Array[WeakRef] = []
 var _applied_cap := -1  ## the Engine.max_fps this node last set (-1: none yet)
+var _applied_sharpness := ""  ## the screen_sharpness level last handed to the web page
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--no-auto-quality") or DisplayServer.get_name() == "headless":
@@ -123,10 +124,19 @@ func _apply_all() -> void:
 		get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED if aa == 0 else (Viewport.MSAA_2X if aa == 2 else Viewport.MSAA_4X)
 	_apply_frame_cap(int(Options.effective("frame_cap")))
+	_apply_sharpness(str(Options.effective("screen_sharpness")))
 	_lights = _lights.filter(func(ref: WeakRef): return is_instance_valid(ref.get_ref()))
 	_environments = _environments.filter(func(ref: WeakRef): return is_instance_valid(ref.get_ref()))
 	for ref in _lights: _apply_light(ref.get_ref())
 	for ref in _environments: _apply_environment(ref.get_ref())
+
+## Screen sharpness (graphics_options.gd DPR_CAPS): the web page caps window.devicePixelRatio and Godot resizes the
+## canvas on its next frame (live). The level is also stored in localStorage so the page applies it before the
+## engine starts on the next load. Native builds: nothing to do (the window is drawn at its own size).
+func _apply_sharpness(level: String) -> void:
+	if level == _applied_sharpness or not OS.has_feature("web"): return
+	_applied_sharpness = level
+	JavaScriptBridge.eval("window.zorxSetScreenSharpness && window.zorxSetScreenSharpness(%s)" % JSON.stringify(level), true)
 
 ## The render frame cap (graphics_options.gd frame_cap: 30 on a phone, 0 = unlimited). Only the drawing slows down:
 ## physics (60 Hz, up to 8 steps a frame) and netfox (its own 60 Hz clock, up to 8 ticks a frame) catch up, so the

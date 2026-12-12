@@ -82,8 +82,9 @@ func run() -> void:
 	if _arg("style", "") != "": Options.set_value("drawn_style", _arg("style", "on"))
 	if _arg("cap", "") != "": Options.set_value("frame_cap", int(_arg("cap", "0")))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	DisplayServer.window_set_size(size)
-	root.size = size
+	if not OS.has_feature("web") or _arg("size", "") != "":  # web: the page's canvas size (CSS size x the DPR cap) unless asked
+		DisplayServer.window_set_size(size)
+		root.size = size
 	await process_frame
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
@@ -96,8 +97,9 @@ func run() -> void:
 	for i in 6000:  # web: the battle packs (maps, monsters, vfx) download in the background; wait for them
 		if PackFetcher.battle_ready(get_tree()): break
 		await process_frame
-	seed(7)
-	if not gs.start_journey(journey, 7):
+	var seed_value := _seed_for_map(journey, _arg("map", ""))  # --map=goblin_base_quarry: a seed whose fights use that map
+	seed(seed_value)
+	if not gs.start_journey(journey, seed_value):
 		print("COST cannot start ", journey)
 		quit(1)
 		return
@@ -129,6 +131,7 @@ func run() -> void:
 		if sim.fighters[id].team == "enemy": hp_sum += sim.fighters[id].hp
 	print("COST state frame=%s enemy_hp=%.1f" % [sim.get("frame"), hp_sum])
 	print("COST setup journey=%s size=%s scale=%s aa=%s style=%s device=%s alive=%d views=%d" % [journey, size, Options.value("render_scale"), Options.value("antialiasing"), DrawStyle.mode(), Options.device_class(), alive, stage.get("_views").size()])
+	print("COST screen map=%s window=%s screen=%s" % [stage.get("_map_id"), root.size, Options.screen_report()])
 	print("COST applied adapter=%s penalty=%s vp_scale=%.2f msaa=%d ssaa=%d screen_pass=%s" % [Options.web_renderer(), Options.scale_penalty(), root.scaling_3d_scale, root.msaa_3d, root.screen_space_aa, _nodes(func(n): return n.name == "InkScreenPass" and n.visible).size()])
 	if _args().has("--gate"):  # live: the fight keeps running so the window covers the VFX peaks, not one frozen frame
 		var ok := await _gate(journey, frames)
@@ -185,6 +188,16 @@ func run() -> void:
 		await _toggles(stage, frames)
 	if not had_config: DirAccess.remove_absolute(ProjectSettings.globalize_path(Options.PATH))
 	quit()
+
+
+## A seed whose wave journey plays its fights on `map_id` (logic/journey.gd: pool[seed % pool size]); 7 otherwise.
+func _seed_for_map(journey: String, map_id: String) -> int:
+	if map_id.is_empty(): return 7
+	var data = load("res://logic/journey_data.gd").load_by_id(journey, load("res://logic/combat_data_loader.gd").load_default().enemies.keys())
+	var pool: Array = data.fight_map_pool()
+	for s in range(7, 200):
+		if pool[s % pool.size()] == map_id: return s
+	return 7
 
 
 func _nodes(pred: Callable) -> Array:
