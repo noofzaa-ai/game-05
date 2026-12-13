@@ -60,6 +60,11 @@ var starter_shield_kit_version := 0  ## 1 = the offhand starter shield was grant
 var starter_kit_version := 0
 const STARTER_KIT_VERSION := 3
 var beta_kit_version := 0
+## 1 = the test diamonds every account started with (9999) were reset to 0, once (Boss 2026-12-14). Diamonds earned
+## after the reset are never touched again. Any profile made in code starts at the current version; only a SAVE without
+## the field (from_dict reads 0) is reset.
+const DIAMOND_RESET_VERSION := 1
+var diamond_reset_version := DIAMOND_RESET_VERSION
 ## 2 = the old per-run skill tree was turned into card levels (migrate_old_builds below, skill-tree.md 5).
 var tree_migration_version := 0
 ## One-time migration flags {id: true} and their compact removal logs (logic/gear_purge.gd). A missing key = not run yet.
@@ -106,6 +111,7 @@ static func new_player(item_rules: ItemRules, camp: CampData, rng: RandomNumberG
 	profile.legacy_item_version = preload("res://logic/legacy_items.gd").VERSION  # a new player owns no legacy item
 	profile.migrations[preload("res://logic/gear_purge.gd").KEY] = true  # a new player owns no old level-15 drop: never purged later
 	profile.tree_migration_version = 2  # a new player has no old tree to convert
+	profile.diamond_reset_version = DIAMOND_RESET_VERSION  # a new player starts at mall.json initial_diamonds (0), never reset
 	profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}  # tutorial.md 2: a new account
 	profile.unlocks = {preload("res://logic/unlocks.gd").flag(): false}
 	# Boss 2026-11-13: each new card gets its own eyes and makeup. A child RNG seeded from the creation RNG's
@@ -485,7 +491,7 @@ func to_dict() -> Dictionary:
 		"v": 1, "stash": stash.to_dict(), "vault": vault.to_dict(), "loadout": loadout.to_dict(),
 		"diamonds": diamonds, "mall_owned": mall_owned.duplicate(), "farm": farm.duplicate(true), "camp_level": camp_level, "facility_levels": facility_levels.duplicate(),
 		"appearance": saved_appearance, "name": name, "created": created,
-		"armor_migration_version": armor_migration_version, "legacy_item_version": legacy_item_version, "starter_armor_kit_version": starter_armor_kit_version, "starter_weapon_kit_version": starter_weapon_kit_version, "starter_shield_kit_version": starter_shield_kit_version, "starter_kit_version": starter_kit_version, "beta_kit_version": beta_kit_version, "tree_migration_version": tree_migration_version, "bonus_stash_slots": bonus_stash_slots, "migrations": migrations.duplicate(true), "migrations_log": migrations_log.duplicate(true),
+		"armor_migration_version": armor_migration_version, "legacy_item_version": legacy_item_version, "starter_armor_kit_version": starter_armor_kit_version, "starter_weapon_kit_version": starter_weapon_kit_version, "starter_shield_kit_version": starter_shield_kit_version, "starter_kit_version": starter_kit_version, "beta_kit_version": beta_kit_version, "diamond_reset_version": diamond_reset_version, "tree_migration_version": tree_migration_version, "bonus_stash_slots": bonus_stash_slots, "migrations": migrations.duplicate(true), "migrations_log": migrations_log.duplicate(true),
 		"card_deck": card_deck.duplicate(true), "tutorial": tutorial.duplicate(true), "unlocks": unlocks.duplicate(true)}
 	if not daily.is_empty():  # (daily quests: only once a run or claim wrote it, so older saves round-trip unchanged)
 		out["daily"] = daily.duplicate(true)
@@ -553,6 +559,12 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 	var refund: Dictionary = preload("res://logic/mall.gd").refund_legacy(d.get("mall_owned",[]))
 	p.mall_owned.assign(refund["kept"])
 	p.diamonds += int(refund["diamonds"])
+	# Boss 2026-12-14: the test diamonds are deleted once. AFTER the legacy refund, so an old save keeps neither its
+	# 9999 nor a refund of fashion bought with them; a save already at the version keeps what it earned since.
+	p.diamond_reset_version = maxi(0, int(d.get("diamond_reset_version", 0)))
+	if p.diamond_reset_version < DIAMOND_RESET_VERSION:
+		p.diamonds = 0
+		p.diamond_reset_version = DIAMOND_RESET_VERSION
 	for part in LEGACY_FASHION_PARTS:
 		p.appearance.erase(part)
 	# Relics were removed (Boss 2026-11-14): an older save may still hold a "relics" field; it is ignored (and dropped on the next save).

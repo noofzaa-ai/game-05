@@ -74,10 +74,10 @@ var profileGet: nkruntime.RpcFunction = function(ctx, _logger, nk, payload): str
                 legacyChestIds[item.id] = true;
             }
         });
-        if (!current.active_room && (duplicateChest || typeof current.profile.diamonds !== "number" || !Array.isArray(current.profile.mall_owned) || current.profile.beta_kit_version === 1 || !(current.profile.starter_weapon_kit_version >= 1) || !(current.profile.starter_armor_kit_version >= 1) || !(current.profile.armor_migration_version >= 2))) {
+        if (!current.active_room && (duplicateChest || typeof current.profile.diamonds !== "number" || !Array.isArray(current.profile.mall_owned) || current.profile.beta_kit_version === 1 || !(current.profile.diamond_reset_version >= 1) || !(current.profile.starter_weapon_kit_version >= 1) || !(current.profile.starter_armor_kit_version >= 1) || !(current.profile.armor_migration_version >= 2))) {
             var refreshed = profileWorker(ctx, nk, current, name ? name.name : "", null);
             if (!refreshed.ok) { return nameResult("unavailable"); }
-            if (refreshed.profile.starter_weapon_kit_version >= 1 && refreshed.profile.starter_armor_kit_version >= 1 && refreshed.profile.armor_migration_version >= 2) {
+            if (refreshed.profile.starter_weapon_kit_version >= 1 && refreshed.profile.starter_armor_kit_version >= 1 && refreshed.profile.armor_migration_version >= 2 && refreshed.profile.diamond_reset_version >= 1) {
                 current.profile = refreshed.profile; current.rng_state = refreshed.rng_state;
                 current.revision += 1;
                 try { profileWrite(nk, uid, current, object || nameObject(nk, PROFILE_COLLECTION, PROFILE_KEY, uid)); }

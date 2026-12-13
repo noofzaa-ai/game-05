@@ -144,7 +144,7 @@ func _accept_metadata(state:Dictionary)->void:
    if profile==null:
     adopt_cards(decoded,card_source,profiles[_player_id],rules)  # the snapshot has no cards (see online_session.card_source)
     profile=decoded
-   else:copy_fields(decoded,profile,["stash","vault","loadout","camp_level","facility_levels","farm","appearance","name","created","beta_kit_version","diamonds", "mall_owned", "bonus_stash_slots"])
+   else:copy_fields(decoded,profile,["stash","vault","loadout","camp_level","facility_levels","farm","appearance","name","created","beta_kit_version","diamond_reset_version","diamonds", "mall_owned", "bonus_stash_slots"])
    preload("res://client/lag_cost.gd").note_profile(Time.get_ticks_usec()-cost_started,false)
   else:preload("res://client/lag_cost.gd").note_profile(0,true)
   var trip=Run.from_dict(state.meta.run,rules,camp,profile)
