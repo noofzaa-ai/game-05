@@ -72,7 +72,7 @@ func run(ctx) -> void:
 		ctx.check("hub home: closing %s returns to the bare island" % expect[id], not home.cards.visible and home.world.process_mode != Node.PROCESS_MODE_DISABLED)
 	home.open_building("gacha")
 	await _frames(ctx, 2)
-	ctx.check("hub home: the gacha building opens the coming-soon stub", home.cards._service_layer.visible and home.cards._service_open == "gacha")
+	ctx.check("hub home: the gacha building opens Banner Press", home.cards._panels.has("gacha") and home.cards._panels["gacha"].visible and home.cards.panel_mode())
 	await _back(ctx, home)
 	home.open_building("gate")
 	await _frames(ctx, 2)

@@ -66,6 +66,13 @@ var _target_frames := 0
 var _shown_gold := -1
 var _shown_coins := -1
 var _shown_fight := ""
+var _banner_offered := false
+var _banner_popup: Control
+var _banner_box: Panel
+var _banner_title: Label
+var _banner_body: Label
+var _banner_go: Button
+var _banner_close: Button
 
 
 ## A round carved medallion button with an icon and a name pill under it (the dock, My Cards).
@@ -120,6 +127,13 @@ class DockButton extends Button:
 		_label.size = Vector2(label_w - label_h * 0.24, label_h)
 		CardTokens.hub_fit(_label, _label.text, font, _label.size.x, CardTokens.HUB_CREAM, s, 0, "medium")
 		_medal.material = CardTokens.grey_material() if locked else null
+
+	## The last dock name ("Banner Press") is wider than the shared pill. Grow to the right, into the gap before My Cards.
+	func grow_label_right(extra: float, font: int, s: float) -> void:
+		size.x += extra
+		_pill.size.x += extra
+		_label.size.x += extra
+		CardTokens.hub_fit(_label, _label.text, font, _label.size.x, CardTokens.HUB_CREAM, s, 0, "medium")
 		_icon.material = _medal.material
 		_tint()
 
@@ -292,6 +306,7 @@ func show_island() -> void:
 	_set_world_active(not cards.visible)
 	_shown_gold = -1
 	_shown_fight = ""
+	_offer_banner()
 
 
 func _set_world_active(on: bool) -> void:
@@ -302,6 +317,7 @@ func _set_world_active(on: bool) -> void:
 ## Opens what a building / button stands for: a service of the card hub, "cards", "fight" or "map".
 func open_target(what: String) -> void:
 	target = ""
+	_hide_banner()
 	match what:
 		"cards":
 			show_cards()
@@ -672,6 +688,7 @@ func _layout() -> void:
 		b.locked = cards != null and cards.locked_services.has(b.id)
 		b.place(Vector2(x, dock_y), medal, label_h, label_w, s, font)
 		x += medal + step
+	(_dock["gacha"] as DockButton).grow_label_right(56.0 * s, font, s)
 	var dock_right := x - step + (label_w - medal) * 0.5
 	# FIGHT, bottom right: a compact plaque as tall as a dock button with its name pill, on the dock's bottom line
 	# (Boss 2026-12-15: My Cards and FIGHT balance the dock); the zone strip is tucked above it
@@ -733,6 +750,7 @@ func _layout() -> void:
 	_shown_fight = ""
 	_prompt_for = ""
 	_refresh_bar()
+	_layout_banner()
 
 
 ## Gold, gacha coins, the squad leader's emblem on My Cards and FIGHT's state (redrawn only when they change).
@@ -793,6 +811,101 @@ func _place_prompt(id: String) -> void:
 	var bottom: float = (_dock.values()[0] as Control).position.y - _prompt.size.y - 8.0 * _s
 	_prompt.position = Vector2(clampf(at.x, 8.0, screen.x - _prompt.size.x - 8.0), clampf(at.y, top, maxf(top, bottom)))
 	_prompt.visible = true
+
+
+## Once a session, after the tutorial, a small note points at Banner Press. A new player does not see it.
+func _offer_banner() -> void:
+	if _banner_offered or view != "island" or not tutorial_done():
+		return
+	if cards != null and cards.overlay_open():
+		return
+	_banner_offered = true
+	_build_banner()
+	_banner_popup.visible = true
+	_layout_banner()
+
+
+func _hide_banner() -> void:
+	if _banner_popup != null:
+		_banner_popup.visible = false
+
+
+func _build_banner() -> void:
+	if _banner_popup != null:
+		return
+	_banner_popup = Control.new()
+	_banner_popup.name = "BannerPopup"
+	_banner_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui.add_child(_banner_popup)
+	var shade := Panel.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_popup.add_child(shade)
+	CardTokens.panel(shade, CardTokens.hub_shade(CardTokens.HUB_DIM))
+	_banner_box = Panel.new()
+	_banner_popup.add_child(_banner_box)
+	_banner_title = CardTokens.hub_label(CardTokens.t("svc_gacha"), CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_INK, 1.0)
+	_banner_box.add_child(_banner_title)
+	_banner_body = CardTokens.hub_label(CardTokens.t("banner_line"), CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_banner_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_box.add_child(_banner_body)
+	_banner_go = Button.new()
+	_banner_go.name = "BannerGo"
+	_banner_go.focus_mode = Control.FOCUS_ALL
+	_banner_go.text = CardTokens.t("banner_go")
+	_banner_go.pressed.connect(func() -> void:
+		_hide_banner()
+		open_building("gacha"))
+	_banner_box.add_child(_banner_go)
+	_banner_close = Button.new()
+	_banner_close.name = "BannerClose"
+	_banner_close.focus_mode = Control.FOCUS_ALL
+	_banner_close.text = CardTokens.t("close")
+	_banner_close.pressed.connect(_hide_banner)
+	_banner_box.add_child(_banner_close)
+
+
+func _layout_banner() -> void:
+	if _banner_popup == null or _ui == null or _banner_box == null:
+		return
+	var screen := _ui.get_viewport_rect().size
+	_banner_popup.position = Vector2.ZERO
+	_banner_popup.size = screen
+	var m := CarvedLook.board_frame(_s) + 10.0 * _s
+	var gap := 10.0 * _s
+	var title_h := 52.0 * _s
+	var btn_h := CardTokens.tap(56.0, _phone) * _s
+	# One full line, even when the phone font floor is taller than title_h * scale.
+	var body_px := float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, _phone)) * _s
+	if _phone:
+		body_px = maxf(body_px, float(CardTokens.PHONE_TEXT_FLOOR))
+	# Two lines: the phone floor is too wide for this sentence on one line.
+	var body_h := body_px * 2.8
+	var box := Vector2(minf(maxf(760.0 * _s, screen.x * 0.62), screen.x - 24.0), m * 2.0 + title_h + body_h + gap * 3.0 + btn_h * 2.0)
+	box.x = minf(box.x, screen.x - 24.0)
+	box.y = minf(box.y, screen.y - 24.0)
+	_banner_box.position = (screen - box) * 0.5
+	_banner_box.size = box
+	CarvedLook.board(_banner_box, _s)
+	var inner_w := maxf(box.x - m * 2.0, 1.0)
+	_banner_title.position = Vector2(m, m)
+	_banner_title.size = Vector2(inner_w, title_h)
+	CardTokens.hub_fit(_banner_title, _banner_title.text, CardTokens.FONT_HUB_PANEL_TITLE, inner_w, CardTokens.HUB_INK, _s, 0, "display", _phone)
+	var body_top := m + title_h + gap * 0.4
+	_banner_body.position = Vector2(m, body_top)
+	_banner_body.size = Vector2(inner_w, body_h)
+	_banner_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner_body.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_banner_body.clip_text = true
+	CardTokens.hub_fit(_banner_body, _banner_body.text, CardTokens.FONT_CHAR_LINE, inner_w, CardTokens.HUB_INK, _s, 0, "medium", _phone)
+	_banner_go.position = Vector2(m, body_top + body_h + gap)
+	_banner_go.size = Vector2(inner_w, btn_h)
+	_banner_close.position = Vector2(m, _banner_go.position.y + btn_h + gap)
+	_banner_close.size = Vector2(inner_w, btn_h)
+	CarvedLook.plate_button(_banner_go, _s)
+	CarvedLook.plate_button(_banner_close, _s)
+	CardTokens.hub_fit(_banner_go, _banner_go.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(_banner_go.size), CardTokens.HUB_INK, _s, 0, "display", _phone)
+	CardTokens.hub_fit(_banner_close, _banner_close.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(_banner_close.size), CardTokens.HUB_INK, _s, 0, "display", _phone)
 
 
 func toast(text: String) -> void:

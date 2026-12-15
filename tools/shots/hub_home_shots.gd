@@ -76,7 +76,7 @@ func _run() -> void:
 	await _shot("panel_quests")
 	await _close()
 	await _open("gacha")
-	await _shot("panel_gacha_stub")
+	await _shot("panel_gacha")
 	await _close()
 	await _open("fight", 30)
 	await _shot("fight_map")

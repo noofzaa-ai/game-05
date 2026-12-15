@@ -26,6 +26,7 @@ const HubStoragePanel := preload("res://client/hub_storage_panel.gd")
 const HubTailorPanel := preload("res://client/hub_tailor_panel.gd")
 const HubShopPanel := preload("res://client/hub_shop_panel.gd")
 const HubQuestsPanel := preload("res://client/hub_quests_panel.gd")  ## the side menu's Quests (Boss 2026-11-18)
+const HubGachaPanel := preload("res://client/hub_gacha_panel.gd")  ## Banner Press (Boss 2026-12-15)
 const ItemAssets := preload("res://client/item_assets.gd")
 const CampScreen := preload("res://client/camp_screen.gd")
 const GraphicsPanel := preload("res://client/graphics_panel.gd")
@@ -1848,7 +1849,7 @@ func _on_menu(entry: MenuEntry) -> void:
 func open_service(service: String) -> void:
 	tutorial_event.emit({"event": "panel_open", "panel": service})
 	match service:
-		"blacksmith", "storage", "shop":
+		"blacksmith", "storage", "shop", "gacha":
 			_service_panel(service).open()
 		"tailor":
 			var squad := _squad()
@@ -1933,6 +1934,7 @@ func _service_panel(service: String) -> Control:
 			"blacksmith": panel = HubBlacksmithPanel.new()
 			"tailor": panel = HubTailorPanel.new()
 			"shop": panel = HubShopPanel.new()
+			"gacha": panel = HubGachaPanel.new()
 			"quests":
 				panel = HubQuestsPanel.new()
 				panel.zone_requested.connect(func(zone: String) -> void:

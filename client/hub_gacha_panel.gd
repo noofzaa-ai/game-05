@@ -1,0 +1,646 @@
+extends "res://client/hub_service_panel.gd"
+## Banner Press (Boss 2026-12-15). Two cosmetic boxes: Summoner outfits and Card looks.
+## Display only. A pull is the server command gacha_pull; this screen never rolls or grants.
+## The Card box is empty until its pool has entries (the command returns box_empty).
+## Shards are shown. Turning 20 shards into a chosen outfit is not a command yet (listed as open).
+## The diamonds-to-coins exchange stays a hidden stub while data/cosmetics/gacha.json keeps it off.
+
+const Gacha := preload("res://logic/gacha.gd")
+const STAMP_S := 0.8
+const HOLD_S := 1.7
+
+var current_box := "summoner"
+var last_result: Dictionary = {}
+var _tabs := {}
+var _banner: Control
+var _pull1: Button
+var _pull10: Button
+var _rates_button: Button
+var _pity_label: Label
+var _shard_label: Label
+var _open_label: Label
+var _empty: Label
+var _owned_scroll: ScrollContainer
+var _owned: VBoxContainer
+var _sheet: Control
+var _sheet_body: Label
+var _reveal: Control
+var _stamp: Panel
+var _sheet_card: Panel
+var _card_name: Label
+var _card_note: Label
+var _card_bar: ColorRect
+var _ring: Panel
+var _summary: Label
+var _summary_paper: Panel
+var _exchange: Button
+var _pulls: Array = []
+var _index := 0
+var _phase := ""
+var _phase_t := 0.0
+var _names := {}
+
+
+func _init() -> void:
+	service = "gacha"
+
+
+func build() -> void:
+	_load_names()
+	for id in ["summoner", "card"]:
+		var b := plate(CardTokens.t("gacha_tab_" + id), select_box.bind(id))
+		b.name = "Tab_" + id
+		body.add_child(b)
+		_tabs[id] = b
+	_banner = PressBanner.new()
+	_banner.name = "Banner"
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(_banner)
+	_pull1 = _pull_button("gacha_pull_1", 1)
+	_pull10 = _pull_button("gacha_pull_10", 10)
+	_rates_button = plate(CardTokens.t("gacha_rates"), _toggle_rates)
+	_rates_button.name = "RatesButton"
+	body.add_child(_rates_button)
+	_pity_label = _line("PityLabel")
+	_shard_label = _line("ShardLabel")
+	_open_label = _line("ShardOpen")
+	_empty = _line("BoxEmpty")
+	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_owned_scroll = ScrollContainer.new()
+	_owned_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_owned_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	body.add_child(_owned_scroll)
+	_owned = VBoxContainer.new()
+	_owned.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_owned_scroll.add_child(_owned)
+	_sheet = Control.new()
+	_sheet.name = "RatesSheet"
+	_sheet.visible = false
+	_sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	body.add_child(_sheet)
+	var paper := Panel.new()
+	paper.name = "RatesPaper"
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.add_child(paper)
+	_sheet_body = CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_sheet_body.name = "RatesBody"
+	_sheet_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sheet_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_sheet.add_child(_sheet_body)
+	var sheet_close := plate(CardTokens.t("close"), _toggle_rates)
+	sheet_close.name = "RatesClose"
+	_sheet.add_child(sheet_close)
+	_exchange = Button.new()
+	_exchange.name = "DiamondExchange"
+	_exchange.visible = false
+	_exchange.disabled = true
+	_exchange.focus_mode = Control.FOCUS_NONE
+	body.add_child(_exchange)
+	_build_reveal()
+
+
+func _pull_button(key: String, count: int) -> Button:
+	var b := Button.new()
+	b.name = "Pull%d" % count
+	b.text = CardTokens.t(key)
+	b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(_pull.bind(count))
+	body.add_child(b)
+	return b
+
+
+func _line(node_name: String) -> Label:
+	var label := CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	label.name = node_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(label)
+	return label
+
+
+func _build_reveal() -> void:
+	_reveal = Control.new()
+	_reveal.name = "Reveal"
+	_reveal.visible = false
+	_reveal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_reveal.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			skip_reveal())
+	add_child(_reveal)
+	var shade := Panel.new()
+	shade.name = "RevealShade"
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(shade)
+	CardTokens.panel(shade, CardTokens.hub_shade(CardTokens.HUB_DIM))
+	_stamp = Panel.new()
+	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(_stamp)
+	_sheet_card = Panel.new()
+	_sheet_card.name = "ResultCard"
+	_sheet_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(_sheet_card)
+	_card_bar = ColorRect.new()
+	_card_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet_card.add_child(_card_bar)
+	_ring = Panel.new()
+	_ring.name = "LegendaryRing"
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.visible = false
+	_sheet_card.add_child(_ring)
+	_card_name = CardTokens.hub_label("", CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_INK, 1.0)
+	_card_name.name = "ResultName"
+	_card_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sheet_card.add_child(_card_name)
+	_card_note = CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_card_note.name = "ResultNote"
+	_card_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sheet_card.add_child(_card_note)
+	_summary_paper = Panel.new()
+	_summary_paper.name = "SummaryPaper"
+	_summary_paper.visible = false
+	_summary_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(_summary_paper)
+	_summary = CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_summary.name = "PullSummary"
+	_summary.visible = false
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.clip_text = true
+	_reveal.add_child(_summary)
+	# The press plate stays above the sheet so the sheet slides out from under it.
+	_reveal.move_child(_stamp, _summary_paper.get_index())
+
+
+func layout_body(area: Vector2) -> void:
+	var gap := CardTokens.SVC_PAD * s
+	var tab_h := CardTokens.tap(56.0, phone) * s
+	var tab_w := (area.x - gap) * 0.5
+	var x := 0.0
+	for id in ["summoner", "card"]:
+		var b: Button = _tabs[id]
+		b.position = Vector2(x, 0.0)
+		b.size = Vector2(tab_w, tab_h)
+		style_plate(b, id == current_box)
+		x += tab_w + gap
+	var y := tab_h + gap * 0.6
+	var banner_h := clampf(area.y * (0.16 if phone else 0.22), (56.0 if phone else 72.0) * s, (110.0 if phone else 180.0) * s)
+	_banner.position = Vector2(0.0, y)
+	_banner.size = Vector2(area.x, banner_h)
+	_banner.queue_redraw()
+	y += banner_h + gap * 0.5
+	var btn_h := CardTokens.tap(64.0, phone) * s
+	var btn_w := (area.x - gap) * 0.5
+	_pull1.position = Vector2(0.0, y)
+	_pull1.size = Vector2(btn_w, btn_h)
+	_pull10.position = Vector2(btn_w + gap, y)
+	_pull10.size = Vector2(btn_w, btn_h)
+	for b in [_pull1, _pull10]:
+		CarvedLook.plate_button(b, s)
+		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.size), CardTokens.HUB_INK, s, 0, "display", phone)
+		CardTokens.readable_disabled(b)
+	y += btn_h + gap * 0.4
+	var line_h := float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone)) * s * 1.35
+	var rates_w := minf(area.x * 0.34, 220.0 * s)
+	_rates_button.position = Vector2(0.0, y)
+	_rates_button.size = Vector2(rates_w, line_h * 1.3)
+	style_plate(_rates_button, _sheet.visible)
+	_pity_label.position = Vector2(rates_w + gap, y)
+	_pity_label.size = Vector2(area.x - rates_w - gap, line_h * 1.3)
+	y += line_h * 1.45
+	_shard_label.position = Vector2(0.0, y)
+	_shard_label.size = Vector2(area.x * 0.42, line_h)
+	_open_label.position = Vector2(area.x * 0.42, y)
+	_open_label.size = Vector2(area.x * 0.58, line_h)
+	y += line_h + gap * 0.3
+	_empty.position = Vector2(0.0, y)
+	_empty.size = Vector2(area.x, line_h * 2.0)
+	_owned_scroll.position = Vector2(0.0, y)
+	_owned_scroll.size = Vector2(area.x, maxf(area.y - y, line_h))
+	_sheet.position = Vector2.ZERO
+	_sheet.size = area
+	var paper: Panel = _sheet.get_node("RatesPaper")
+	paper.position = Vector2.ZERO
+	paper.size = area
+	CardTokens.panel(paper, CardTokens.hub_paper(s))
+	var close_b: Button = _sheet.get_node("RatesClose")
+	close_b.size = Vector2(minf(area.x * 0.4, 240.0 * s), btn_h)
+	close_b.position = Vector2((area.x - close_b.size.x) * 0.5, area.y - btn_h - gap)
+	style_plate(close_b, true)
+	_sheet_body.position = Vector2(gap, gap)
+	_sheet_body.size = Vector2(area.x - gap * 2.0, close_b.position.y - gap * 2.0)
+	_place_reveal()
+
+
+func refresh() -> void:
+	super.refresh()
+	if _pity_label == null:
+		return
+	var p = _profile()
+	var cfg := Gacha.config()
+	var pity_at := int(cfg.get("pity_pulls", 60))
+	var since := Gacha.pity(p, current_box) if p != null else 0
+	_pity_label.text = CardTokens.t("gacha_pity") % [since, pity_at]
+	_fit(_pity_label, CardTokens.FONT_CHAR_LINE)
+	var n := Gacha.shards(p, current_box) if p != null else 0
+	_shard_label.text = CardTokens.t("gacha_shards") % n
+	_fit(_shard_label, CardTokens.FONT_CHAR_LINE)
+	_open_label.text = CardTokens.t("gacha_shard_open")
+	_fit(_open_label, CardTokens.FONT_CHAR_SLOT)
+	var pool: Array = Gacha.pool(current_box)
+	var empty := pool.is_empty()
+	_empty.visible = empty
+	_empty.text = CardTokens.t("gacha_empty") if empty else ""
+	_fit(_empty, CardTokens.FONT_CHAR_LINE)
+	_owned_scroll.visible = not empty
+	if not empty:
+		_fill_owned(p, pool)
+	_apply_pull_buttons(p, empty)
+	_fill_rates(cfg, since, pity_at)
+	_place_reveal()
+
+
+func currency_text(p) -> String:
+	return "%s  %d" % [CardTokens.t("gacha_coins"), Gacha.coins(p)]
+
+
+func select_box(id: String) -> void:
+	if id != "summoner" and id != "card":
+		return
+	current_box = id
+	_sheet.visible = false
+	if is_inside_tree():
+		_layout()
+
+
+func first_focus() -> Control:
+	return _pull1 if _pull1 != null and not _pull1.disabled else _close
+
+
+func _apply_pull_buttons(p, empty: bool) -> void:
+	var have := Gacha.coins(p) if p != null else 0
+	var cost := Gacha.cost()
+	for pair in [[_pull1, 1], [_pull10, 10]]:
+		var b: Button = pair[0]
+		var count: int = pair[1]
+		var reason := ""
+		if empty:
+			reason = "box_empty"
+		elif have < cost * count:
+			reason = "not_enough_coins"
+		b.disabled = not reason.is_empty() or _reveal.visible
+		b.tooltip_text = CardTokens.error_text(reason) if not reason.is_empty() else b.text
+
+
+func _fill_owned(p, pool: Array) -> void:
+	for child in _owned.get_children():
+		child.free()
+	CardTokens.gap(_owned, 4.0, s)
+	var line_h := float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone)) * s * 1.25
+	for entry in pool:
+		if not entry is Dictionary:
+			continue
+		var id := str(entry.get("id", ""))
+		var rarity := str(entry.get("rarity", ""))
+		var owned := p != null and Gacha.owns(p, current_box, id)
+		var mark := CardTokens.t("gacha_owned") if owned else ""
+		var ink: Color = CardTokens.HUB_INK if owned else CardTokens.HUB_SLOT_TEXT
+		var row := CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, ink, s, 0, "medium")
+		row.text = "%s   %s   %s" % [_item_name(id), CardTokens.t("rarity_" + rarity) if CardTokens.STRINGS.has("rarity_" + rarity) else rarity, mark]
+		row.custom_minimum_size = Vector2(_owned_scroll.size.x, line_h)
+		row.size = row.custom_minimum_size
+		_owned.add_child(row)
+		CardTokens.hub_fit(row, row.text, CardTokens.FONT_CHAR_LINE, maxf(row.size.x - 8.0 * s, 1.0), ink, s, 0, "medium", phone)
+
+
+func _fill_rates(cfg: Dictionary, since: int, pity_at: int) -> void:
+	var lines: PackedStringArray = []
+	lines.append(CardTokens.t("gacha_rates"))
+	var rates: Dictionary = cfg.get("rates", {})
+	for rarity in Gacha.rarities(cfg):
+		var key := "rarity_" + str(rarity)
+		var name := CardTokens.t(key) if CardTokens.STRINGS.has(key) else str(rarity)
+		lines.append(CardTokens.t("gacha_rate_line") % [name, int(rates.get(rarity, 0))])
+	lines.append(CardTokens.t("gacha_pity") % [since, pity_at])
+	lines.append(CardTokens.t("gacha_pity_note"))
+	_sheet_body.text = "\n".join(lines)
+	_fit(_sheet_body, CardTokens.FONT_CHAR_LINE)
+
+
+func _toggle_rates() -> void:
+	_sheet.visible = not _sheet.visible
+	_layout()
+
+
+func _pull(count: int) -> void:
+	if _busy or _reveal.visible:
+		return
+	var p = _profile()
+	var empty := Gacha.pool(current_box).is_empty()
+	var have := Gacha.coins(p) if p != null else 0
+	if empty:
+		say(CardTokens.error_text("box_empty"), false)
+		return
+	if have < Gacha.cost() * count:
+		say(CardTokens.error_text("not_enough_coins"), false)
+		return
+	var result: Dictionary = await run({"type": "gacha_pull", "box": current_box, "count": count})
+	if not result.get("ok", false):
+		return
+	last_result = result
+	var pulls := _pulls_of(result)
+	if pulls.is_empty():
+		return
+	start_reveal(pulls)
+
+
+func _pulls_of(result: Dictionary) -> Array:
+	if result.get("pulls") is Array:
+		return result["pulls"]
+	var inner = result.get("result", {})
+	if inner is Dictionary and inner.get("pulls") is Array:
+		return inner["pulls"]
+	return []
+
+
+## Plays the press. `pulls` is the server result, never a client roll.
+func start_reveal(pulls: Array) -> void:
+	_pulls = pulls
+	_index = 0
+	_reveal.visible = true
+	_summary.visible = false
+	if _summary_paper != null:
+		_summary_paper.visible = false
+	_stamp.visible = true
+	if reduced_motion:
+		if pulls.size() > 1:
+			_show_summary()
+		else:
+			_show_card(0)
+			_phase = "hold"
+		_apply_pull_buttons(_profile(), Gacha.pool(current_box).is_empty())
+		return
+	_fill_card(0)
+	_phase = "stamp"
+	_phase_t = 0.0
+	_place_press(0.0)
+	_apply_pull_buttons(_profile(), Gacha.pool(current_box).is_empty())
+
+
+func skip_reveal() -> void:
+	if not _reveal.visible:
+		return
+	if _phase == "summary":
+		_end_reveal()
+		return
+	if _phase == "stamp":
+		_show_card(_index)
+		_phase = "hold"
+		_phase_t = 0.0
+		return
+	_index += 1
+	if _index >= _pulls.size():
+		if _pulls.size() > 1:
+			_show_summary()
+		else:
+			_end_reveal()
+		return
+	_show_card(_index)
+	_phase = "hold"
+	_phase_t = 0.0
+
+
+func reveal_tick(delta: float) -> void:
+	if _phase != "stamp" and _phase != "hold":
+		return
+	if reduced_motion:
+		return
+	_phase_t += delta
+	if _phase == "stamp":
+		_place_press(clampf(_phase_t / STAMP_S, 0.0, 1.0))
+		if _phase_t >= STAMP_S:
+			_show_card(_index)
+			_phase = "hold"
+			_phase_t = 0.0
+	elif _phase_t >= HOLD_S:
+		skip_reveal()
+	else:
+		_place_flourish()
+
+
+func _process(delta: float) -> void:
+	reveal_tick(delta)
+
+
+func _fill_card(index: int) -> void:
+	if index < 0 or index >= _pulls.size():
+		return
+	var row: Dictionary = _pulls[index]
+	var rarity := str(row.get("rarity", "common"))
+	_summary.visible = false
+	_summary_paper.visible = false
+	_sheet_card.visible = true
+	_stamp.visible = true
+	_card_name.text = _item_name(str(row.get("id", "")))
+	if bool(row.get("new", false)):
+		_card_note.text = CardTokens.t("gacha_new")
+	else:
+		_card_note.text = CardTokens.t("gacha_dup") % int(row.get("shards", 0))
+	_card_bar.color = _rarity_color(rarity)
+	_ring.visible = rarity == "legendary"
+
+
+func _show_card(index: int) -> void:
+	_fill_card(index)
+	_phase = "hold"
+	_place_press(1.0)
+	_fit_card()
+
+
+func _show_summary() -> void:
+	_phase = "summary"
+	_sheet_card.visible = false
+	_stamp.visible = false
+	_summary_paper.visible = true
+	_summary.visible = true
+	var lines: PackedStringArray = [CardTokens.t("gacha_summary") % _pulls.size()]
+	for i in _pulls.size():
+		var row: Dictionary = _pulls[i]
+		var note := CardTokens.t("gacha_new") if bool(row.get("new", false)) else CardTokens.t("gacha_dup") % int(row.get("shards", 0))
+		lines.append("%d. %s  %s" % [i + 1, _item_name(str(row.get("id", ""))), note])
+	_summary.text = "\n".join(lines)
+	_place_reveal()
+
+
+## A still of the press for screenshots. `at` is seconds into the stamp (0 = press up, STAMP_S = sheet out).
+func show_pull_frame(pulls: Array, at: float) -> void:
+	reduced_motion = false
+	_pulls = pulls
+	_index = 0
+	_reveal.visible = true
+	_summary.visible = false
+	if at < STAMP_S:
+		_fill_card(0)
+		_phase = "stamp"
+		_phase_t = at
+		_place_press(clampf(at / STAMP_S, 0.0, 1.0))
+	else:
+		_show_card(0)
+		_phase_t = at - STAMP_S
+		_place_flourish()
+
+
+func show_summary_frame(pulls: Array) -> void:
+	_pulls = pulls
+	_reveal.visible = true
+	_show_summary()
+
+
+func _end_reveal() -> void:
+	_phase = ""
+	_reveal.visible = false
+	_summary.visible = false
+	_summary_paper.visible = false
+	_sheet_card.visible = false
+	if is_inside_tree():
+		refresh()
+
+
+func close() -> void:
+	_end_reveal()
+	super.close()
+
+
+func _place_reveal() -> void:
+	if _reveal == null or _box == null:
+		return
+	_reveal.position = Vector2.ZERO
+	_reveal.size = size
+	var shade := _reveal.get_node_or_null("RevealShade") as Control
+	if shade != null:
+		shade.position = Vector2.ZERO
+		shade.size = size
+	if _summary.visible and _summary_paper != null:
+		_place_summary()
+
+
+## The ×10 page keeps every pull on its own line. The font shrinks to the page, not the other way around.
+func _place_summary() -> void:
+	var pad := 18.0 * s
+	var rows := maxi(_summary.text.count("\n") + 1, 1)
+	var paper_w := minf(size.x * 0.9, 960.0 * s)
+	var text_w := maxf(paper_w - pad * 2.0, 1.0)
+	var paper_h := maxf(size.y * 0.86, 120.0 * s)
+	var inner_h := maxf(paper_h - pad * 2.0, 1.0)
+	CardTokens.hub_fit(_summary, _summary.text, CardTokens.FONT_CHAR_LINE, text_w, CardTokens.HUB_INK, s, 0, "medium", phone)
+	var fitted := maxi(_summary.get_theme_font_size("font_size"), 1)
+	# 1.7 leaves room for the font's real line gap, so the last pull is not cut to "…".
+	var height_px := int(floor(inner_h / (float(rows) * 1.7)))
+	var px := mini(fitted, maxi(height_px, 14))
+	CardTokens.set_font_px(_summary, px)
+	_summary.clip_text = true
+	_summary.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var paper_size := Vector2(paper_w, paper_h)
+	_summary_paper.position = (size - paper_size) * 0.5
+	_summary_paper.size = paper_size
+	CardTokens.panel(_summary_paper, CardTokens.hub_paper(s))
+	_summary.position = _summary_paper.position + Vector2(pad, pad)
+	_summary.size = Vector2(text_w, inner_h)
+
+
+func _place_press(along: float) -> void:
+	_place_reveal()
+	if _reveal == null:
+		return
+	var w := size.x * 0.46
+	var h := size.y * 0.34
+	var cx := (size.x - w) * 0.5
+	_stamp.size = Vector2(w * 0.72, h * 0.28)
+	_stamp.position = Vector2((size.x - _stamp.size.x) * 0.5, size.y * 0.16)
+	CardTokens.panel(_stamp, CardTokens.flat(CardTokens.HUB_PAPER_EDGE, CardTokens.HUB_INK, 2.0, 6.0, s))
+	_sheet_card.size = Vector2(w, h)
+	var rest := Vector2(cx, size.y * 0.38)
+	var tucked := Vector2(cx, _stamp.position.y + _stamp.size.y * 0.45)
+	_sheet_card.position = tucked.lerp(rest, along)
+	CardTokens.panel(_sheet_card, CardTokens.hub_paper(s))
+	_fit_card()
+
+
+func _fit_card() -> void:
+	if not _sheet_card.visible:
+		return
+	var pad := 12.0 * s
+	_card_bar.position = Vector2(0.0, 0.0)
+	_card_bar.size = Vector2(_sheet_card.size.x, maxf(8.0 * s, _sheet_card.size.y * 0.08))
+	_ring.position = Vector2(pad * 0.4, pad * 0.4)
+	_ring.size = _sheet_card.size - Vector2(pad, pad) * 0.8
+	if _ring.visible:
+		CardTokens.panel(_ring, CardTokens.ring(_rarity_color("legendary"), 3.0, 10.0, s))
+	_card_name.position = Vector2(pad, _sheet_card.size.y * 0.28)
+	_card_name.size = Vector2(_sheet_card.size.x - pad * 2.0, _sheet_card.size.y * 0.28)
+	_card_note.position = Vector2(pad, _card_name.position.y + _card_name.size.y)
+	_card_note.size = Vector2(_card_name.size.x, _sheet_card.size.y * 0.22)
+	CardTokens.hub_fit(_card_name, _card_name.text, CardTokens.FONT_HUB_PANEL_TITLE, _card_name.size.x, CardTokens.HUB_INK, s, 0, "display", phone)
+	var rarity := "common"
+	if _index >= 0 and _index < _pulls.size():
+		rarity = str(_pulls[_index].get("rarity", "common"))
+	CardTokens.hub_fit(_card_note, _card_note.text, CardTokens.FONT_CHAR_LINE, _card_note.size.x, _rarity_color(rarity), s, 0, "medium", phone)
+	_place_flourish()
+
+
+func _place_flourish() -> void:
+	if not _ring.visible:
+		_sheet_card.scale = Vector2.ONE
+		return
+	var k := 1.0
+	if _phase == "hold" and not reduced_motion:
+		k = 1.0 + 0.04 * sin(_phase_t * 8.0)
+	_sheet_card.scale = Vector2(k, k)
+	_sheet_card.pivot_offset = _sheet_card.size * 0.5
+
+
+func _fit(label: Label, token: int) -> void:
+	if label == null:
+		return
+	CardTokens.hub_fit(label, label.text, token, maxf(label.size.x, 1.0), CardTokens.HUB_INK, s, 0, "medium", phone)
+
+
+func _item_name(id: String) -> String:
+	return str(_names.get(id, id.capitalize()))
+
+
+func _load_names() -> void:
+	_names = {}
+	var text := FileAccess.get_file_as_string(Gacha.SUMMONER_PATH) if FileAccess.file_exists(Gacha.SUMMONER_PATH) else ""
+	var data = JSON.parse_string(text) if not text.is_empty() else null
+	if not data is Dictionary:
+		return
+	for outfit in data.get("outfits", []):
+		if outfit is Dictionary:
+			_names[str(outfit.get("id", ""))] = str(outfit.get("name", outfit.get("id", "")))
+
+
+func _rarity_color(rarity: String) -> Color:
+	var axis: Dictionary = CardTokens.BUILD_AXIS
+	if rarity == "rare":
+		return axis["arcana"]
+	if rarity == "legendary":
+		return axis["grace"]
+	return CardTokens.HUB_INK
+
+
+class PressBanner extends Control:
+	const Tokens := preload("res://client/card_tokens.gd")
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Tokens.HUB_PAPER)
+		var axis: Dictionary = Tokens.BUILD_AXIS
+		var keys: Array = ["might", "arcana", "spirit", "grace"]
+		var w := size.x / float(keys.size())
+		var lip := maxf(6.0, size.y * 0.1)
+		for i in keys.size():
+			draw_rect(Rect2(w * float(i), 0.0, w, lip), axis[keys[i]])
+		var plate := Vector2(size.x * 0.46, size.y * 0.52)
+		var at := (size - plate) * 0.5 + Vector2(0.0, lip)
+		draw_rect(Rect2(at, plate), Tokens.HUB_PAPER_EDGE)
+		var inner := plate * 0.62
+		draw_rect(Rect2(at + (plate - inner) * 0.5, inner), Tokens.HUB_BOSS_TEXT)

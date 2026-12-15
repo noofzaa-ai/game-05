@@ -1,0 +1,119 @@
+extends RefCounted
+## Banner Press (Boss 2026-12-15): opens from the building and the dock, sends gacha_pull (never rolls locally),
+## disables pulls at 0 coins, shows the empty Card box, and offers the login popup once after the tutorial.
+
+const CardTokens := preload("res://client/card_tokens.gd")
+const Profile := preload("res://logic/profile.gd")
+const HOME := "res://scenes/hub_home.tscn"
+
+
+func _frames(ctx, count: int) -> void:
+	for i in count:
+		await ctx.process_frame
+
+
+func _ready_home(ctx, tree: SceneTree):
+	var home = load(HOME).instantiate()
+	tree.root.add_child(home)
+	for i in 400:
+		if home.world.ready_to_walk:
+			break
+		await ctx.physics_frame
+	await _frames(ctx, 3)
+	return home
+
+
+func run(ctx) -> void:
+	var tree: SceneTree = ctx
+	CardTokens.language = "en"
+	var account := FileAccess.get_file_as_string("res://client/session/account_session.gd")
+	var netfox := FileAccess.get_file_as_string("res://client/session/netfox_session.gd")
+	ctx.check("account session copies gacha", "\"gacha\"" in account and "\"gacha_version\"" in account)
+	ctx.check("netfox session copies gacha", "\"gacha\"" in netfox and "\"gacha_version\"" in netfox)
+	var gs = tree.root.get_node("GameState")
+	gs.ensure_profile()
+	var saved_tutorial: Dictionary = gs.profile.tutorial.duplicate(true)
+	var saved_gacha: Dictionary = gs.profile.gacha.duplicate(true)
+	gs.hub_spot = {}
+	gs.profile.tutorial = Profile.done_tutorial()
+	gs.profile.gacha["coins"] = 0
+	gs.profile.gacha["owned"] = {}
+	gs.profile.gacha["pity"] = {}
+	gs.profile.gacha["shards"] = {}
+	var home = await _ready_home(ctx, tree)
+	home.cards.reduced_motion = true
+	ctx.check("banner popup shows once the tutorial is done", home._banner_popup != null and home._banner_popup.visible)
+	ctx.check("banner popup offers Banner Press and Close", home._banner_go.text == CardTokens.t("banner_go") and home._banner_close.text == CardTokens.t("close"))
+	home._banner_go.pressed.emit()
+	await _frames(ctx, 2)
+	var panel = home.cards._panels.get("gacha")
+	ctx.check("Go to Banner Press opens the panel", panel != null and panel.visible and not home._banner_popup.visible)
+	home.cards.tutorial_close_panels()
+	await _frames(ctx, 2)
+	home.show_island()
+	await _frames(ctx, 2)
+	ctx.check("popup is not shown a second time", not home._banner_popup.visible)
+	home.open_building("gacha")
+	await _frames(ctx, 2)
+	panel = home.cards._panels["gacha"]
+	ctx.check("the gacha building opens Banner Press", panel.visible and home.view == "island")
+	home.cards.tutorial_close_panels()
+	await _frames(ctx, 2)
+	home._dock["gacha"].pressed.emit()
+	await _frames(ctx, 2)
+	ctx.check("the dock Gacha button opens Banner Press", home.cards._panels["gacha"].visible)
+	panel = home.cards._panels["gacha"]
+	panel.reduced_motion = true
+	ctx.check("diamond exchange stays hidden", not panel._exchange.visible and panel._exchange.disabled)
+	panel._rates_button.pressed.emit()
+	await _frames(ctx, 2)
+	var paper: Control = panel._sheet.get_node("RatesPaper")
+	ctx.check("the rates sheet shows the published rates", panel._sheet.visible and panel._sheet_body.text.contains("80") and panel._sheet_body.text.contains("60"))
+	ctx.check("the rates sheet has a page", paper.size.x > 10.0 and paper.size.y > 10.0)
+	panel._rates_button.pressed.emit()
+	await _frames(ctx, 1)
+	ctx.check("the rates sheet closes", not panel._sheet.visible)
+	panel.select_box("card")
+	await _frames(ctx, 2)
+	ctx.check("the empty Card box is shown", panel._empty.visible and panel._empty.text == CardTokens.t("gacha_empty"))
+	ctx.check("Card pulls are disabled", panel._pull1.disabled and panel._pull10.disabled)
+	ctx.check("Card pulls say the box is empty", panel._pull1.tooltip_text == CardTokens.error_text("box_empty"))
+	var coins_before := int(gs.profile.gacha["coins"])
+	panel._pull1.pressed.emit()
+	await _frames(ctx, 2)
+	ctx.check("an empty Card pull spends nothing", int(gs.profile.gacha["coins"]) == coins_before and not panel._reveal.visible)
+	panel.select_box("summoner")
+	await _frames(ctx, 2)
+	ctx.check("Summoner pulls are disabled at 0 coins", panel._pull1.disabled and panel._pull10.disabled)
+	ctx.check("0 coins says why", panel._pull1.tooltip_text == CardTokens.error_text("not_enough_coins"))
+	panel._pull1.pressed.emit()
+	await _frames(ctx, 2)
+	ctx.check("a disabled pull does not spend", int(gs.profile.gacha["coins"]) == 0 and not panel._reveal.visible)
+	gs.profile.gacha["coins"] = 3
+	panel.refresh()
+	ctx.check("x1 is enabled with 3 coins", not panel._pull1.disabled)
+	ctx.check("x10 stays disabled when short", panel._pull10.disabled and panel._pull10.tooltip_text == CardTokens.error_text("not_enough_coins"))
+	panel._pull1.pressed.emit()
+	await _frames(ctx, 3)
+	ctx.check("x1 sent the pull and rendered it", panel._reveal.visible and panel._card_note.text == CardTokens.t("gacha_new") and int(gs.profile.gacha["coins"]) == 2)
+	ctx.check("the result names an outfit", panel._card_name.text != "")
+	panel.skip_reveal()
+	gs.profile.gacha["coins"] = 10
+	panel.refresh()
+	panel._pull10.pressed.emit()
+	await _frames(ctx, 3)
+	var lines: PackedStringArray = panel._summary.text.split("\n")
+	ctx.check("x10 rendered a summary of 10", panel._summary.visible and lines.size() == 11 and int(gs.profile.gacha["coins"]) == 0)
+	ctx.check("the summary counts the pulls", lines[0] == CardTokens.t("gacha_summary") % 10)
+	panel.skip_reveal()
+	home.queue_free()
+	await _frames(ctx, 2)
+	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
+	gs.hub_spot = {}
+	var fresh = await _ready_home(ctx, tree)
+	ctx.check("a new player does not get the banner popup", fresh._banner_popup == null or not fresh._banner_popup.visible)
+	ctx.check("a new player still sees the tap-to-begin line", fresh._cards_hint.visible)
+	fresh.queue_free()
+	await _frames(ctx, 2)
+	gs.profile.tutorial = saved_tutorial
+	gs.profile.gacha = saved_gacha

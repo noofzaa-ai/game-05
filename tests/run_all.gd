@@ -7,6 +7,7 @@ extends SceneTree
 const TEST_FILES := [
 	"res://tests/test_hub_sky.gd",
 	"res://tests/test_hub_home.gd",
+	"res://tests/test_hub_gacha.gd",
 	"res://tests/test_hub_card_orbit.gd",
 	"res://tests/test_boss_cards.gd",
 	"res://tests/test_beta_cleanup.gd",
