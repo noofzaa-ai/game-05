@@ -72,6 +72,9 @@ var last_trip := {}  ## what the last trip brought back to camp (for the camp sc
 ## {"items": [{"item_id", "tier", "slot"}], "gold": int, "materials": {id: count}, "wave": wave reached}.
 var run_loot := {}
 var journey  ## the PvE journey being played (logic/journey.gd), null when none
+## Where the Summoner stood on the Sky Island hub when the player left it (client/hub_home.gd, Boss 2026-12-15):
+## {"position": Vector3, "facing": Vector2}; {} = the dock spawn. Client session only (not saved, not sent).
+var hub_spot := {}
 
 
 ## The mode's name as written in map files ("pve" / "pvp").

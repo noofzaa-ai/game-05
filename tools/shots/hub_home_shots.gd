@@ -6,6 +6,7 @@ extends SceneTree
 const OUT := "res://art_source/hub_sky/ui/"
 var home
 var tag := ""
+var gs
 
 
 func _initialize() -> void:
@@ -39,7 +40,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var size := DisplayServer.window_get_size()
 	tag = "%dx%d" % [size.x, size.y]
-	var gs = root.get_node("GameState")
+	gs = root.get_node("GameState")
+	gs.hub_spot = {}
 	gs.ensure_profile()
 	gs.profile.tutorial = preload("res://logic/profile.gd").done_tutorial()
 	home = load("res://scenes/hub_home.tscn").instantiate()
@@ -76,4 +78,38 @@ func _run() -> void:
 	await _open("cards", 40)
 	await _shot("my_cards")
 	await _close()
+	# back from a fight: a new home scene puts the Summoner on the spot they left (here: by the shop, facing west)
+	home.world.path.clear()
+	home.world.player.position = home.sites["shop"].door + Vector3(0.5, 0, 0.5)
+	home.world.facing = Vector2.LEFT
+	for i in 4:
+		await process_frame
+	home.queue_free()
+	await process_frame
+	home = load("res://scenes/hub_home.tscn").instantiate()
+	root.add_child(home)
+	current_scene = home
+	while not home.world.ready_to_walk:
+		await physics_frame
+	for i in 30:
+		await process_frame
+	print("HUBHOME back at ", home.world.player.position, " facing ", home.world.facing)
+	await _shot("back_from_fight")
+	# a new player: the island first, My Cards pulsing with its line
+	home.queue_free()
+	await process_frame
+	gs.hub_spot = {}
+	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
+	home = load("res://scenes/hub_home.tscn").instantiate()
+	root.add_child(home)
+	current_scene = home
+	while not home.world.ready_to_walk:
+		await physics_frame
+	for i in 40:
+		await process_frame
+	await _shot("new_player")
+	home._cards_button.pressed.emit()
+	for i in 40:
+		await process_frame
+	await _shot("new_player_cards_tutorial")
 	quit()

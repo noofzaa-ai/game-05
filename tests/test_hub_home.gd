@@ -2,8 +2,9 @@ extends RefCounted
 ## Sky Island hub home (Boss 2026-12-15, client/hub_home.gd, scenes/hub_home.tscn): boot and every way home land on the
 ## island; the Summoner spawns at the airship dock; each building marker opens the screen it stands for (the card
 ## hub's own panels); My Cards, Island back, FIGHT, Settings and the dock work without walking; a tapped building
-## walks there and opens on arrival; standing at a door shows the Enter plate; locked / no-squad states refuse with
-## a toast; an unfinished tutorial opens on My Cards with no Island button.
+## walks there and never opens by itself (the Enter plate does); locked / no-squad states refuse with a toast.
+## Boss 2026-12-15 rules: (1) the island is first for new players too, My Cards pulses with a "tap to begin" line and
+## the tutorial starts when My Cards opens; (3) home again = the exact spot + facing the Summoner left from.
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const PackLoader := preload("res://client/pack_loader.gd")
@@ -43,6 +44,8 @@ func run(ctx) -> void:
 	ctx.check("hub home: back from a fight / room goes to the island (no scene change to the card deck left)", not routes.contains("change_scene_to_file(CARD_DECK_SCENE)") and not routes.contains("\"change_scene_to_file\", CARD_DECK_SCENE"))
 	gs.ensure_profile()
 	var saved_tutorial: Dictionary = gs.profile.tutorial.duplicate(true)
+	var saved_spot: Dictionary = gs.hub_spot
+	gs.hub_spot = {}
 	gs.profile.tutorial = Profile.done_tutorial()
 	var home = await _ready_home(ctx, tree)
 	ctx.check("hub home: the island is the first screen", home.view == "island" and home._ui.visible and not home.cards.visible)
@@ -122,9 +125,17 @@ func run(ctx) -> void:
 	home.opened.connect(func(what: String) -> void: opened.append(what))
 	home.select_building("smith")
 	ctx.check("hub home: tapping a building selects it as the walk target", home.target == "smith")
+	await _frames(ctx, 2)
+	ctx.check("hub home: the selected building shows its Enter plate while walking", home._prompt.visible and home._prompt_for == "smith")
+	home.world.path.clear()  # (the test jumps to the door instead of walking)
 	home.world.player.position = smith.door
 	await _frames(ctx, 4)
-	ctx.check("hub home: arriving at the door opens the blacksmith %s" % [opened], opened.has("blacksmith") and home.cards._panels["blacksmith"].visible and home.target == "")
+	ctx.check("hub home: arriving at the door never opens the blacksmith by itself %s" % [opened], not opened.has("blacksmith") and not home.cards.visible and home.target == "")
+	ctx.check("hub home: at the door the Enter plate waits for a press", home.near == "smith" and home._prompt.visible)
+	home.select_building("smith")
+	await _frames(ctx, 2)
+	ctx.check("hub home: tapping the building again at its door still does not open it", not home.cards.visible)
+	ctx.check("hub home: pressing the plate opens the blacksmith", home.press_prompt() and home.cards._panels["blacksmith"].visible)
 	await _back(ctx, home)
 	# standing at a door (no target): the Enter plate shows; it (or E / Enter) opens the building
 	home.world.player.position = home.sites["shop"].door + Vector3(0.5, 0, 0.5)
@@ -135,13 +146,54 @@ func run(ctx) -> void:
 	home.world.player.position = spawn
 	await _frames(ctx, 4)
 	ctx.check("hub home: no plate away from the doors", not home._prompt.visible)
-	home.queue_free()
+	# (3) the spot the Summoner leaves from is kept (session state) and restored with its facing
+	var shop_spot: Vector3 = home.sites["shop"].door + Vector3(0.6, 0, 0.4)
+	home.world.path.clear()
+	home.world.player.position = shop_spot
+	home.world.facing = Vector2(-1, 0)
+	await _frames(ctx, 3)
+	ctx.check("hub home: the Summoner's spot is kept in the session (%s)" % [gs.hub_spot], gs.hub_spot.get("position") is Vector3 and (gs.hub_spot.position as Vector3).distance_to(shop_spot) < 0.05 and gs.hub_spot.get("facing") == Vector2(-1, 0))
+	home.queue_free()  # leaving for a fight / an online room
 	await _frames(ctx, 2)
-	# a player still in the tutorial: My Cards first (the tour is built on it), no Island button until it is done
+	var back = await _ready_home(ctx, tree)
+	ctx.check("hub home: back from a fight the Summoner stands where they left (%s)" % back.world.player.position, back.world.player.position.distance_to(shop_spot) < 0.05)
+	ctx.check("hub home: and faces the same way", back.world.facing.is_equal_approx(Vector2(-1, 0)))
+	ctx.check("hub home: the restored spot is on the navmesh", back.on_navmesh(back.world.player.position))
+	ctx.check("hub home: a returning player gets the settled camera (no dock establishing shot)", not ("departure" in back.world) or back.world.departure >= 1.0)
+	back.queue_free()
+	await _frames(ctx, 2)
+	gs.hub_spot = {"position": Vector3(200, 0, 200), "facing": Vector2.RIGHT}  # off the island (a stale / broken spot)
+	var lost = await _ready_home(ctx, tree)
+	await _frames(ctx, 3)
+	ctx.check("hub home: a spot off the navmesh falls back to the dock spawn (%s)" % lost.world.player.position, lost.world.player.position.distance_to(spawn) < 0.2)
+	lost.queue_free()
+	await _frames(ctx, 2)
+	# (1) a new player: the island first; My Cards pulses with its line; the tutorial starts when My Cards opens
+	gs.hub_spot = {}
 	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
 	var fresh = await _ready_home(ctx, tree)
-	ctx.check("hub home: during the tutorial the home opens on My Cards", fresh.view == "cards" and fresh.cards.visible and not fresh.cards.panel_mode())
-	ctx.check("hub home: during the tutorial there is no Island button", not fresh.cards._home_button.visible)
+	await _frames(ctx, 2)
+	ctx.check("hub home: a new player starts on the island too", fresh.view == "island" and not fresh.cards.visible and fresh._ui.visible)
+	ctx.check("hub home: a new player spawns at the dock", fresh.world.player.position.distance_to(spawn) < 0.2)
+	ctx.check("hub home: the tutorial waits for My Cards (not attached on the island)", fresh.cards.tutorial == null and fresh.tutorial == null)
+	ctx.check("hub home: My Cards pulses for a new player", fresh._cards_glow.visible)
+	ctx.check("hub home: a line says to tap My Cards (%s)" % fresh._cards_hint_label.text, fresh._cards_hint.visible and fresh._cards_hint_label.text == CardTokens.t("hub_start_cards"))
+	CardTokens.language = "th"
+	ctx.check("hub home: the line has Thai", CardTokens.t("hub_start_cards") != "" and CardTokens.t("hub_start_cards") != CardTokens.STRINGS["hub_start_cards"][1])
+	CardTokens.language = "en"
+	fresh.open_target("fight")
+	await _frames(ctx, 2)
+	ctx.check("hub home: FIGHT before the tutorial's fight step opens My Cards", fresh.view == "cards" and fresh.cards.visible and not fresh.cards.panel_mode())
+	ctx.check("hub home: opening My Cards starts the tutorial", fresh.cards.tutorial != null and fresh.tutorial == fresh.cards.tutorial)
+	ctx.check("hub home: no Island button while the tutorial runs", not fresh.cards._home_button.visible)
+	ctx.check("hub home: no pulse once My Cards is open", not fresh._cards_glow.visible)
 	fresh.queue_free()
 	await _frames(ctx, 2)
+	var again = await _ready_home(ctx, tree)
+	again._cards_button.pressed.emit()
+	await _frames(ctx, 2)
+	ctx.check("hub home: the Cards medallion opens My Cards and starts the tutorial", again.view == "cards" and again.cards.tutorial != null)
+	again.queue_free()
+	await _frames(ctx, 2)
 	gs.profile.tutorial = saved_tutorial
+	gs.hub_spot = saved_spot

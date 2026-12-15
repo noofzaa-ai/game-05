@@ -64,6 +64,8 @@ var locked_classes: Array = []
 var service_badges := {}  ## service id -> "2" / "!"
 ## Sky Island hub (Boss 2026-12-15, client/hub_home.gd): set before add_child to show the Island button at the top left.
 var home_button := false
+## Sky Island hub: set before add_child to attach the tutorial only when My Cards is opened (start_tutorial()).
+var defer_tutorial := false
 var _home_button: Button
 var _panel_mode := false  ## true: the island shows instead of the deck; only the panels opened over it draw
 
@@ -2640,7 +2642,7 @@ func _wire_game() -> void:
 		show_deck(GameState.profile.card_deck, ItemAssets.cosmetics())
 		set_gold(GameState.profile.stash.gold)
 		_intro()
-		if "tutorial" in GameState.profile:
+		if "tutorial" in GameState.profile and not defer_tutorial:
 			tutorial = preload("res://client/tutorial_driver.gd").attach_hub(self)
 
 
@@ -2904,6 +2906,19 @@ func press_fight() -> bool:
 		return false
 	_on_fight_button()
 	return true
+
+
+## The deferred tutorial (defer_tutorial): attaches its driver the first time My Cards opens. Idempotent.
+func start_tutorial() -> void:
+	if tutorial != null or not auto_wire or GameState.profile == null or not "tutorial" in GameState.profile:
+		return
+	tutorial = preload("res://client/tutorial_driver.gd").attach_hub(self)
+
+
+## True once the profile's tutorial is past step `id` (or has none).
+func tutorial_past(id: String) -> bool:
+	var p = GameState.profile
+	return p == null or not "tutorial" in p or not (p.tutorial is Dictionary) or Tutorial.past(p, id)
 
 
 func fight_disabled() -> bool:

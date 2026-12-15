@@ -567,7 +567,13 @@ const HUB_HOME_FIGHT_W := 470.0
 const HUB_HOME_PROMPT := Vector2(330.0, 84.0)  ## the "Enter <building>" plate over a building
 const HUB_HOME_PROMPT_LIFT := 3.2  ## metres above the building's door marker
 const HUB_HOME_NEAR := 3.2  ## metres from a door marker: the Enter prompt shows
-const HUB_HOME_ARRIVE := 1.4  ## metres: a tapped building opens when the Summoner reaches its door
+const HUB_HOME_ARRIVE := 1.4  ## metres: a tapped building's walk ends at its door (its Enter plate shows; never opens itself)
+const HUB_HOME_SPOT_SNAP := 0.3  ## metres: a saved Summoner spot must be this close to the walkable navmesh, else the dock spawn
+const HUB_HOME_PULSE_SPEED := 3.2  ## new player: My Cards glow pulse (radians per second)
+const HUB_HOME_PULSE_ALPHA := Vector2(0.35, 1.0)  ## glow alpha low / high
+const HUB_HOME_PULSE_GROW := 0.18  ## glow grows up to this share of the medallion
+const HUB_HOME_PULSE_SPREAD := 26.0
+const HUB_HOME_HINT_W := 460.0  ## the "Tap My Cards to begin" ribbon
 const HUB_HOME_TOAST_SECONDS := 2.4
 const FONT_HUB_HOME_DOCK := 21
 const FONT_HUB_HOME_DOCK_PHONE := 30  ## phones: about 11 real px at 844x390 (21 would draw at the 14 px floor, ~7 real px)
@@ -957,6 +963,7 @@ const STRINGS := {
 	"hub_cards": ["การ์ดของฉัน", "My Cards"],
 	"hub_enter": ["เข้า%s", "Enter %s"],
 	"hub_board": ["ขึ้นเรือเหาะ", "Board the airship"],
+	"hub_start_cards": ["แตะ การ์ดของฉัน เพื่อเริ่ม", "Tap My Cards to begin"],
 	"svc_gacha": ["กาชา", "Gacha"],
 	"svc_cards": ["การ์ดของฉัน", "My Cards"],
 	"gacha_coins": ["เหรียญกาชา", "Gacha coins"],

@@ -1,15 +1,19 @@
 extends Node
 ## The home screen (Boss 2026-12-15): the walkable Sky Island hub (client/hub_sky/hub_sky_scene.tscn) with a light
 ## on-screen layer over it. Display + input only; every rule stays where it was.
-##  - The island: the Summoner spawns at the airship dock; a tap on the ground walks (hub_sky_view.gd), a tap on a
-##    building walks to its door and opens it on arrival; standing near a door shows an "Enter <building>" plate.
+##  - The island: the Summoner spawns at the airship dock on first boot, and comes back to the exact spot (position and
+##    facing) they left from (GameState.hub_spot, client session only); a tap on the ground walks (hub_sky_view.gd), a tap
+##    on a building walks to its door; standing near a door shows an "Enter <building>" plate. A building never opens by
+##    itself: only the plate (or E / Enter), the dock or My Cards open a screen (Boss 2026-12-15).
 ##  - Buildings are shortcuts to the screens the card hub already had (CardTokens.HUB_HOME_BUILDINGS): the panels are
 ##    the card deck screen's own (client/card_deck_screen.gd, embedded below in "panel mode"), opened as they are.
 ##  - On screen, no walking needed: the currencies (gold, gacha coins placeholder) and Settings on top, the building
 ##    dock bottom left, the floating My Cards button and FIGHT bottom right.
 ##  - My Cards = the whole card deck screen over the island, with an Island button back.
-## While the new-player tutorial is not finished the home opens on My Cards (the tutorial is built on that screen)
-## and the Island button stays hidden; once it is done the island is the first screen.
+## The island is the first screen for everyone (Boss 2026-12-15). The new-player tutorial lives on My Cards: it starts
+## when the player first opens My Cards (its driver is attached then), and until it is done My Cards pulses with a
+## "Tap My Cards to begin" line. While it runs the Island button stays hidden; FIGHT before the tutorial's fight step
+## opens My Cards (the tutorial's FIGHT is spotlit there).
 ## Sizes, words and art names come from client/card_tokens.gd (HUB_HOME_*), like the rest of the hub.
 
 const CardTokens := preload("res://client/card_tokens.gd")
@@ -25,7 +29,7 @@ signal opened(what: String)  ## a building / button opened `what`: a service id,
 var world: Node3D  ## the island (client/hub_sky/hub_sky_view.gd)
 var cards: Control  ## client/card_deck_screen.gd: My Cards, and the host of every panel
 var view := "island"  ## island | cards
-var target := ""  ## the building the Summoner walks to (opens on arrival)
+var target := ""  ## the building the Summoner walks to (selected: its Enter plate shows; never opens by itself)
 var near := ""  ## the building whose door the Summoner stands at ("" none)
 var reduced_motion := false
 var sites := {}  ## building id -> {"door": Vector3, "centre": Vector3, "radius": float, "height": float}
@@ -43,6 +47,9 @@ var _gacha_label: Label
 var _settings: Button
 var _dock := {}  ## service id -> DockButton
 var _cards_button: DockButton
+var _cards_glow: Panel
+var _cards_hint: Control
+var _cards_hint_label: Label
 var _fight: Button
 var _fight_art: TextureRect
 var _fight_label: Label
@@ -86,6 +93,10 @@ class DockButton extends Button:
 		_pill.add_child(_label)
 		for sig in [mouse_entered, mouse_exited, focus_entered, focus_exited, button_down, button_up]:
 			sig.connect(_tint)
+
+	## (x of the medallion inside the button, medallion side)
+	func medal_rect() -> Vector2:
+		return Vector2(_medal.position.x, _medal.size.x)
 
 	func set_icon(icon: String) -> void:
 		_icon.texture = CardTokens.carved(CardTokens.CARVED_ICON_PREFIX + icon)
@@ -162,6 +173,7 @@ func _ready() -> void:
 	add_child(cards_layer)
 	cards = DECK_SCENE.instantiate()
 	cards.home_button = true
+	cards.defer_tutorial = true  # the tutorial starts when My Cards opens (show_cards)
 	cards_layer.add_child(cards)
 	cards.home_pressed.connect(func() -> void:
 		if tutorial_done():
@@ -172,13 +184,62 @@ func _ready() -> void:
 	add_child(picker)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
-	if tutorial_done():
-		show_island()
-	else:
-		show_cards()
+	_restore_spot()
+	show_island()
 
 
-## The tutorial (design/gdd/tutorial.md) is built on the My Cards screen: until it is done the home opens there.
+# ------------------------------------------------------------------ where the Summoner stands (session only)
+## Remembers the Summoner's spot (position + facing) in GameState for this run, every frame they stand on the
+## island (a scene change frees the island before this node could read it): leaving for a fight or an online room
+## and coming home puts them back there. Only a spot on the walkable island is kept.
+func save_spot() -> void:
+	if world == null or not world.ready_to_walk or not world.is_inside_tree() or _spot_pending:
+		return
+	var at: Vector3 = world.player.position
+	var spot: Dictionary = GameState.hub_spot
+	if spot.get("position") == at and spot.get("facing") == world.facing:
+		return
+	if not on_navmesh(at):
+		return
+	GameState.hub_spot = {"position": at, "facing": world.facing}
+
+
+func on_navmesh(at: Vector3, tolerance: float = CardTokens.HUB_HOME_SPOT_SNAP) -> bool:
+	var map := world.get_world_3d().navigation_map
+	return NavigationServer3D.map_get_closest_point(map, at).distance_to(Vector3(at.x, 0.0, at.z)) <= tolerance
+
+
+## Back home: the saved spot (checked on the navmesh once it is ready, see _check_spot), else the dock spawn.
+func _restore_spot() -> void:
+	var spot: Dictionary = GameState.hub_spot
+	if not (spot.get("position") is Vector3):
+		return
+	var at: Vector3 = spot.position
+	world.player.position = Vector3(at.x, 0.0, at.z)
+	if spot.get("facing") is Vector2 and (spot.facing as Vector2).length() > 0.01:
+		world.facing = (spot.facing as Vector2).normalized()
+	if "departure" in world:
+		world.departure = 1.0  # a returning player gets the settled camera, not the dock establishing shot
+	world._pose(0.0, 0.0)
+	world._follow(0.0)
+	_spot_pending = true
+
+
+var _spot_pending := false
+
+
+## Once the navmesh is up: a restored spot off the walkable island goes back to the dock spawn.
+func _check_spot() -> void:
+	if not _spot_pending or not world.ready_to_walk:
+		return
+	_spot_pending = false
+	var at: Vector3 = world.player.position
+	if not on_navmesh(at):
+		world.player.position = world.get_node("Markers/hub_spawn").position
+		world._follow(0.0)
+
+
+## The tutorial (design/gdd/tutorial.md) is built on the My Cards screen; it runs there until done.
 func tutorial_done() -> bool:
 	return HubQuestTracker.tutorial_done(GameState.profile)
 
@@ -211,7 +272,9 @@ var _character: Control:
 func show_cards() -> void:
 	view = "cards"
 	target = ""
+	save_spot()
 	cards.set_panel_mode(false)
+	cards.start_tutorial()
 	cards.set_home_button(tutorial_done())
 	cards.visible = true
 	_ui.visible = false
@@ -244,6 +307,9 @@ func open_target(what: String) -> void:
 			show_cards()
 			return
 		"fight":
+			if not tutorial_done() and not cards.tutorial_past("fight"):
+				show_cards()  # the tutorial's first fight starts from My Cards (its FIGHT step)
+				return
 			cards.visible = true
 			if not cards.press_fight():
 				toast(CardTokens.t("fight_need"))
@@ -323,12 +389,12 @@ func building_at(pixel: Vector2) -> String:
 	return best
 
 
-## A tap on a building: walk to its door; it opens on arrival (or at once when already there).
+## A tap on a building: select it and walk to its door; its Enter plate shows (it never opens by itself).
 func select_building(id: String) -> void:
 	if not sites.has(id):
 		return
 	if near == id:
-		open_building(id)
+		target = ""  # already at the door: the plate is up
 		return
 	target = id
 	_target_frames = 0
@@ -374,8 +440,12 @@ func _process(delta: float) -> void:
 			_shown_gold = -1
 			_shown_fight = ""
 		if not over:
+			_check_spot()
+			save_spot()
 			_walk_and_prompt()
 		_refresh_bar()
+	elif view == "cards":
+		cards.set_home_button(tutorial_done())  # the Island button comes back as the tutorial ends
 	if _toast != null and _toast.visible:
 		_toast_left -= delta
 		_toast.modulate.a = clampf(_toast_left / 0.3, 0.0, 1.0)
@@ -383,6 +453,33 @@ func _process(delta: float) -> void:
 			_toast.visible = false
 	if _cards_button != null and not reduced_motion and _ui.visible:
 		_cards_button.position.y = _cards_y + sin(_time * 1.6) * CardTokens.HUB_HOME_CARDS_BOB * _s
+	_pulse_cards()
+
+
+## Until the tutorial is done: My Cards glows (a pulse, steady with reduced motion) and a line says to tap it.
+func _pulse_cards() -> void:
+	if _cards_glow == null:
+		return
+	var on := view == "island" and _ui.visible and not tutorial_done()
+	_cards_glow.visible = on
+	_cards_hint.visible = on
+	if not on:
+		return
+	var k := 0.5 + 0.5 * sin(_time * CardTokens.HUB_HOME_PULSE_SPEED) if not reduced_motion else 1.0
+	_cards_glow.modulate.a = lerpf(CardTokens.HUB_HOME_PULSE_ALPHA.x, CardTokens.HUB_HOME_PULSE_ALPHA.y, k)
+	var grow := 1.0 + CardTokens.HUB_HOME_PULSE_GROW * k
+	_cards_glow.scale = Vector2(grow, grow)
+	var medal: Vector2 = _cards_button.medal_rect()
+	_cards_glow.size = Vector2(medal.y, medal.y)
+	_cards_glow.pivot_offset = _cards_glow.size * 0.5
+	_cards_glow.position = _cards_button.position + Vector2(medal.x, 0.0)
+	var screen_w := _ui.get_viewport_rect().size.x
+	var hint_x := _cards_button.position.x + medal.x + medal.y * 0.5 - _cards_hint.size.x * 0.5
+	var hint_y := _cards_button.position.y - _cards_hint.size.y - 10.0 * _s
+	var right := screen_w - 8.0
+	if hint_y + _cards_hint.size.y > _stage_strip.position.y and hint_y < _stage_strip.position.y + _stage_strip.size.y:
+		right = minf(right, _stage_strip.position.x - 8.0 * _s)  # never over the zone strip above FIGHT
+	_cards_hint.position = Vector2(clampf(hint_x, 8.0, maxf(8.0, right - _cards_hint.size.x)), hint_y)
 
 
 func _walk_and_prompt() -> void:
@@ -399,11 +496,8 @@ func _walk_and_prompt() -> void:
 		var gap := Vector2(at.x, at.z).distance_to(Vector2(door.x, door.z))
 		var stopped: bool = _target_frames > 3 and world.cursor >= world.path.size()
 		if gap <= CardTokens.HUB_HOME_ARRIVE or (stopped and near == target):
-			var id := target
-			target = ""
-			open_building(id)
-			return
-		if stopped:
+			target = ""  # arrived: the Enter plate of the door shows (near)
+		elif stopped:
 			target = ""  # the door could not be reached: keep the selection off
 	var show := target if not target.is_empty() else near
 	_place_prompt(show)
@@ -470,7 +564,23 @@ func _build_ui() -> void:
 	_cards_button.build("cards", "sword_shield", CardTokens.t("hub_cards"))
 	_cards_button.name = "CardsButton"
 	_cards_button.pressed.connect(open_target.bind("cards"))
+	_cards_glow = Panel.new()  # the new-player pulse behind My Cards
+	_cards_glow.name = "CardsPulse"
+	_cards_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards_glow.visible = false
+	_ui.add_child(_cards_glow)
 	_ui.add_child(_cards_button)
+	_cards_hint = Control.new()
+	_cards_hint.name = "CardsHint"
+	_cards_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards_hint.visible = false
+	_ui.add_child(_cards_hint)
+	var hint_strip := CarvedStrip.new(CardTokens.CARVED_HINT, CardTokens.CARVED_RIBBON_CAP)
+	hint_strip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cards_hint.add_child(hint_strip)
+	_cards_hint_label = CardTokens.hub_label(CardTokens.t("hub_start_cards"), CardTokens.FONT_HUB_HINT, CardTokens.HUB_INK, 1.0, 0, "medium")
+	_cards_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cards_hint.add_child(_cards_hint_label)
 	# FIGHT (the card hub's carved plaque) and the zone strip over it (opens the world map)
 	_fight = Button.new()
 	_fight.name = "FightButton"
@@ -590,6 +700,15 @@ func _layout() -> void:
 	var cards_label := label_h * 1.1
 	_cards_y = _fight.position.y + fight_h * 0.5 - (cards_medal + cards_label * 0.8) * 0.5
 	_cards_button.place(Vector2(_fight.position.x - step * 1.5 - cards_medal - (cards_medal * 0.2), _cards_y), cards_medal, cards_label, cards_medal * 1.4, s, font)
+	# the new-player pulse and its line (placed each frame in _pulse_cards)
+	CardTokens.panel(_cards_glow, CardTokens.hub_glow(CardTokens.HUB_GLOW, CardTokens.HUB_HOME_PULSE_SPREAD, cards_medal * 0.5 / maxf(s, 0.01), s))
+	var hint_font := CardTokens.FONT_HUB_HOME_PROMPT_PHONE if _phone else CardTokens.FONT_HUB_HINT
+	var hint_h := CardTokens.CARVED_HINT_H * s * float(hint_font) / float(CardTokens.FONT_HUB_HINT)
+	var hint_w := minf(CardTokens.HUB_HOME_HINT_W * s * float(hint_font) / float(CardTokens.FONT_HUB_HINT), screen.x * 0.5)
+	_cards_hint.size = Vector2(hint_w, hint_h)
+	_cards_hint_label.position = Vector2(CardTokens.CARVED_HINT_PAD * s * 0.6, 0.0)
+	_cards_hint_label.size = Vector2(hint_w - CardTokens.CARVED_HINT_PAD * s * 1.2, hint_h)
+	CardTokens.hub_fit(_cards_hint_label, _cards_hint_label.text, hint_font, _cards_hint_label.size.x, CardTokens.HUB_INK, s, 0, "medium")
 	# prompt and toast sizes (placed when shown)
 	var prompt := CardTokens.HUB_HOME_PROMPT * s * (1.35 if _phone else 1.0)
 	_prompt.size = prompt
