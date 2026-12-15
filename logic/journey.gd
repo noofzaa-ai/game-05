@@ -53,6 +53,9 @@ var card_xp: Dictionary = {}
 ## Boss loot (design/gdd/boss-loot.md 2): what each account got from the boss at run end (BossLoot.grant summaries,
 ## key = boss_loot_targets() key). Paid with the card XP (once, card_xp_paid), only on a WON run.
 var boss_loot: Dictionary = {}
+## Gacha coins (Boss 2026-12-15, logic/gacha.gd): coins each account got for the zone bosses of a WON run, key =
+## boss_loot_targets() key. Paid with the card XP (once), on the authority only.
+var gacha_coins: Dictionary = {}
 
 
 ## Starts a journey and lays out every stage's choices from `seed`.
@@ -482,6 +485,7 @@ func pay_card_xp() -> void:
 	card_xp_paid = true
 	if state == WON:
 		pay_boss_loot()
+		pay_gacha_coins()
 	var amount := CardProgress.run_xp(xp_waves_cleared(), state == WON, state == WON)
 	# Daily quests (Boss 2026-11-21): one finished fight per account, its cleared waves, a boss when won (server clock).
 	var counted: Array = []
@@ -519,6 +523,17 @@ func pay_boss_loot() -> void:
 			float(target["factor"]), rng, "boss-%d-%s" % [seed_value, target["key"]])
 		if not summary.is_empty():
 			boss_loot[str(target["key"])] = summary
+
+
+## Run end of a WON run (authority, from pay_card_xp): every account gets coins_per_boss_kill gacha coins per zone boss of
+## this journey (Gacha.boss_kills: the Pyramid pair = 2, a mini-boss = 0). A lost run pays none.
+func pay_gacha_coins() -> void:
+	var Gacha = load("res://logic/gacha.gd")
+	var kills: int = Gacha.boss_kills(data)
+	for target in boss_loot_targets():
+		var added: int = Gacha.award_boss_kills(target["profile"], kills)
+		if added > 0:
+			gacha_coins[str(target["key"])] = added
 
 
 ## Run end (GDD races 3.10.2): the carried ultimate gauge goes back to 0.
@@ -608,7 +623,7 @@ func to_dict() -> Dictionary:
 		"state": state, "hp_fraction": StateCodec.float_text(hp_fraction), "gauge": StateCodec.float_text(gauge),
 		"path": path.duplicate(), "last_reward": reward, "treasure_pending": treasure_pending,
 		"waves_cleared": waves_cleared, "card_xp_paid": card_xp_paid, "card_xp": card_xp.duplicate(true),
-		"boss_loot": _boss_loot_dict()}
+		"boss_loot": _boss_loot_dict()}.merged({"gacha_coins": gacha_coins.duplicate()} if not gacha_coins.is_empty() else {})
 
 
 func _boss_loot_dict() -> Dictionary:
@@ -662,6 +677,10 @@ static func from_dict(d: Dictionary, journey_data: JourneyData, rules, camp_data
 		for key in paid_boss:
 			if paid_boss[key] is Dictionary:
 				j.boss_loot[str(key)] = load("res://logic/boss_loot.gd").summary_from_dict(paid_boss[key])
+	j.gacha_coins = {}
+	if d.get("gacha_coins") is Dictionary:
+		for key in d["gacha_coins"]:
+			j.gacha_coins[str(key)] = maxi(0, int(d["gacha_coins"][key]))
 	j.last_reward = d["last_reward"].duplicate(true)
 	if j.last_reward.has("gold"):
 		j.last_reward["gold"] = int(j.last_reward["gold"])

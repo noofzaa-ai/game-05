@@ -1,0 +1,36 @@
+{
+  "_comment": "Gacha (Boss 2026-12-15; numbers = PO defaults in docs/po_defaults.md, PLACEHOLDERS until the Boss plays). Read by logic/gacha.gd. Cosmetic only: nothing here carries stats. coins_per_boss_kill = gacha coins each account gets per zone boss killed on a WON run (a boss = an enemy entry with boss: true whose type is in data/combat/enemy_ranks.json boss_types; the Bramble Knight mini-boss is not one; the Pyramid pair counts 2). cost_per_pull = coins per pull. rates = rarity weights (percent). pity_pulls = the Nth pull since the last legendary is forced legendary (per box counter, needs a legendary in the pool). duplicate_shards = shards a duplicate turns into, per rarity, kept per box. A rolled rarity with no item in the box falls to the nearest lower rarity that has one, else the nearest higher. starter_owned = ids every account owns without pulling. exchange = the future diamonds -> coins exchange (payment is NOT built; refused while enabled is false).",
+  "version": 1,
+  "coins_per_boss_kill": 1,
+  "cost_per_pull": 1,
+  "max_pulls_per_command": 10,
+  "rarities": ["common", "rare", "legendary"],
+  "rates": {"common": 80, "rare": 17, "legendary": 3},
+  "pity_pulls": 60,
+  "pity_rarity": "legendary",
+  "duplicate_shards": {"common": 1, "rare": 5, "legendary": 20},
+  "exchange": {
+    "_comment": "Future: diamonds bought with real money exchange for gacha coins. Off until the Boss sets a price; no payment code exists.",
+    "enabled": false,
+    "diamonds_per_coin": 0
+  },
+  "boxes": {
+    "summoner": {
+      "_comment": "Summoner outfits (data/cosmetics/summoner.json outfits). Rarity per outfit = PLACEHOLDER (PO pick), Boss to confirm.",
+      "kind": "summoner_outfit",
+      "starter_owned": [],
+      "pool": [
+        {"id": "academy", "rarity": "common"},
+        {"id": "ranger", "rarity": "common"},
+        {"id": "royal", "rarity": "rare"},
+        {"id": "alchemist", "rarity": "legendary"}
+      ]
+    },
+    "card": {
+      "_comment": "Hero card looks. No content yet: the box exists, a pull is refused (box_empty) and costs nothing until the pool has entries {id, rarity}.",
+      "kind": "card_look",
+      "starter_owned": [],
+      "pool": []
+    }
+  }
+}
