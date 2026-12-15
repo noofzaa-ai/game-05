@@ -673,13 +673,12 @@ func _layout() -> void:
 		b.place(Vector2(x, dock_y), medal, label_h, label_w, s, font)
 		x += medal + step
 	var dock_right := x - step + (label_w - medal) * 0.5
-	# FIGHT, bottom right; its zone strip over the plaque
-	var fight_w := CardTokens.HUB_HOME_FIGHT_W * s
+	# FIGHT, bottom right: a compact plaque as tall as a dock button with its name pill, on the dock's bottom line
+	# (Boss 2026-12-15: My Cards and FIGHT balance the dock); the zone strip is tucked above it
+	var dock_h := medal + label_h * 0.8
 	var fight_right := screen.x - side - edge.x
-	var cards_medal := (CardTokens.HUB_HOME_CARDS * (1.2 if _phone else 1.0)) * s
-	var room := fight_right - dock_right - cards_medal - step * 3.0
-	fight_w = clampf(room, CardTokens.HUB_FIGHT_MIN_W * s, fight_w)
-	var fight_h := fight_w * CardTokens.carved_aspect(CardTokens.CARVED_FIGHT, 0.52)
+	var fight_h := dock_h * CardTokens.HUB_HOME_FIGHT_H
+	var fight_w := fight_h / CardTokens.carved_aspect(CardTokens.CARVED_FIGHT, 0.52)
 	_fight.size = Vector2(fight_w, fight_h)
 	_fight.position = Vector2(fight_right - fight_w, screen.y - edge.y - fight_h)
 	CardTokens.bare_button(_fight, s, CardTokens.HUB_RADIUS)
@@ -687,22 +686,26 @@ func _layout() -> void:
 	var text_w := fight_w * CardTokens.HUB_FIGHT_TEXT_W
 	_fight_label.size = Vector2(text_w, fight_h * 0.42)
 	_fight_label.position = Vector2(fight_w * CardTokens.HUB_FIGHT_TEXT.x - text_w * 0.5, fight_h * CardTokens.HUB_FIGHT_TEXT.y - _fight_label.size.y * 0.5)
-	var stage_w := minf(CardTokens.CARVED_STAGE_W * s, fight_w * 0.9)
-	var stage_h := CardTokens.CARVED_STAGE_H * s
+	var stage_h := CardTokens.CARVED_STAGE_H * s * CardTokens.HUB_HOME_STAGE_SCALE * float(font) / float(CardTokens.FONT_HUB_HOME_DOCK)
+	var stage_w := fight_w * CardTokens.HUB_HOME_STAGE_W
 	_stage_strip.size = Vector2(stage_w, stage_h)
-	_stage_strip.position = Vector2(_fight.position.x + (fight_w - stage_w) * 0.5, _fight.position.y - stage_h * 0.5)
+	# centred over the plaque, but never past the right margin (it may be wider than the compact plaque)
+	_stage_strip.position = Vector2(minf(_fight.position.x + (fight_w - stage_w) * 0.5, fight_right - stage_w), _fight.position.y - stage_h * 0.75)
 	_stage_label.position = Vector2(stage_w * 0.07, 0.0)
 	_stage_label.size = Vector2(stage_w * 0.86, stage_h)
-	var map_h := maxf(stage_h, (CardTokens.tap(0.0, _phone) * 0.6) * s)
+	var map_h := maxf(stage_h, (CardTokens.tap(0.0, _phone) * 0.5) * s)
 	_map_button.size = Vector2(stage_w, map_h)
 	_map_button.position = _stage_strip.position - Vector2(0.0, (map_h - stage_h) * 0.5)
-	# My Cards: left of FIGHT, level with its middle
-	var cards_label := label_h * 1.1
-	_cards_y = _fight.position.y + fight_h * 0.5 - (cards_medal + cards_label * 0.8) * 0.5
-	_cards_button.place(Vector2(_fight.position.x - step * 1.5 - cards_medal - (cards_medal * 0.2), _cards_y), cards_medal, cards_label, cards_medal * 1.4, s, font)
+	# My Cards: left of FIGHT, the dock's medallion size (x HUB_HOME_CARDS_SCALE), on the same bottom line
+	var cards_medal := medal * CardTokens.HUB_HOME_CARDS_SCALE
+	var cards_label := label_h
+	var cards_label_w := maxf(label_w, cards_medal + step * 0.96)
+	_cards_y = screen.y - edge.y - cards_label * 0.8 - cards_medal
+	var cards_w := maxf(cards_medal, cards_label_w)
+	_cards_button.place(Vector2(_fight.position.x - step - cards_w + (cards_w - cards_medal) * 0.5, _cards_y), cards_medal, cards_label, cards_label_w, s, font)
 	# the new-player pulse and its line (placed each frame in _pulse_cards)
 	CardTokens.panel(_cards_glow, CardTokens.hub_glow(CardTokens.HUB_GLOW, CardTokens.HUB_HOME_PULSE_SPREAD, cards_medal * 0.5 / maxf(s, 0.01), s))
-	var hint_font := CardTokens.FONT_HUB_HOME_PROMPT_PHONE if _phone else CardTokens.FONT_HUB_HINT
+	var hint_font := CardTokens.FONT_HUB_HOME_DOCK_PHONE if _phone else CardTokens.FONT_HUB_HINT
 	var hint_h := CardTokens.CARVED_HINT_H * s * float(hint_font) / float(CardTokens.FONT_HUB_HINT)
 	var hint_w := minf(CardTokens.HUB_HOME_HINT_W * s * float(hint_font) / float(CardTokens.FONT_HUB_HINT), screen.x * 0.5)
 	_cards_hint.size = Vector2(hint_w, hint_h)
@@ -753,7 +756,11 @@ func _refresh_bar() -> void:
 	_fight_art.material = CardTokens.grey_material() if off else null
 	CardTokens.hub_fit(_fight_label, _fight_label.text, CardTokens.FONT_HUB_FIGHT, _fight_label.size.x, CardTokens.HUB_INK if not off else CardTokens.HUB_SLOT_TEXT, _s)
 	_stage_label.text = CardTokens.t("fight_need") if off else cards.stage_text()
-	CardTokens.hub_fit(_stage_label, _stage_label.text, CardTokens.CARVED_FONT_STAGE, _stage_label.size.x, CardTokens.HUB_CREAM, _s)
+	CardTokens.hub_fit(_stage_label, _stage_label.text, _stage_font(), _stage_label.size.x, CardTokens.HUB_CREAM, _s)
+
+
+func _stage_font() -> int:
+	return CardTokens.FONT_HUB_HOME_STAGE_PHONE if _phone else CardTokens.FONT_HUB_HOME_STAGE
 
 
 ## The Enter plate over building `id` ("" hides it), kept on screen and above the dock.
