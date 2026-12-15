@@ -83,7 +83,7 @@ func setup(player_profile, item_rules, combat_data, command_session = null) -> v
 	header.add_child(title)
 	InkUi.add_close(header, func():
 		if _name_pending: return
-		get_tree().change_scene_to_file("res://scenes/card_deck_screen.tscn")  # the hub (no title screen, Boss 2026-11-13)
+		get_tree().change_scene_to_file("res://scenes/hub_home.tscn")  # the Sky Island hub (Boss 2026-12-15)
 		queue_free())
 	column.add_child(header)
 

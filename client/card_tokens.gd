@@ -544,6 +544,36 @@ const HUB_RADIUS := 28.0
 const HUB_LINE := 4.0
 const HUB_TAP_MIN_PHONE := 96.0  ## every tap target on a phone (Boss 2026-11-11)
 
+# Sky Island hub home (Boss 2026-12-15, client/hub_home.gd), at the 1920x1080 reference like the rest of the hub.
+## Building on the island -> what it opens: a service of the card hub, "cards" (My Cards) or "fight" (FIGHT / world map).
+const HUB_HOME_BUILDINGS := {
+	"smith": "blacksmith", "shop": "shop", "tailor": "tailor", "vault": "storage", "quests": "quests",
+	"gacha": "gacha", "cards": "cards", "gate": "fight",
+}
+## The bottom dock (every building reachable without walking), left to right; icon = CARVED_ICON_PREFIX + icon.
+const HUB_HOME_DOCK: Array[Dictionary] = [
+	{"id": "blacksmith", "icon": "blacksmith"}, {"id": "shop", "icon": "shop"}, {"id": "tailor", "icon": "tailor"},
+	{"id": "storage", "icon": "storage"}, {"id": "quests", "icon": "quest"}, {"id": "gacha", "icon": "relics"},
+]
+const HUB_GACHA_ICON := "relics"  ## placeholder crystal until the gacha has its own icon art
+const HUB_HOME_DOCK_MEDAL := 112.0  ## dock medallion (desktop)
+const HUB_HOME_DOCK_MEDAL_PHONE := 136.0  ## phones: about 48 real px at 844x390
+const HUB_HOME_DOCK_STEP := 30.0  ## gap between dock buttons
+const HUB_HOME_DOCK_LABEL := 34.0  ## the name pill under each medallion
+const HUB_HOME_EDGE := Vector2(43.0, 30.0)  ## dock / FIGHT distance from the side and bottom edges
+const HUB_HOME_CARDS := 160.0  ## the floating My Cards medallion
+const HUB_HOME_CARDS_BOB := 6.0  ## px of its idle float (0 with reduced motion)
+const HUB_HOME_FIGHT_W := 470.0
+const HUB_HOME_PROMPT := Vector2(330.0, 84.0)  ## the "Enter <building>" plate over a building
+const HUB_HOME_PROMPT_LIFT := 3.2  ## metres above the building's door marker
+const HUB_HOME_NEAR := 3.2  ## metres from a door marker: the Enter prompt shows
+const HUB_HOME_ARRIVE := 1.4  ## metres: a tapped building opens when the Summoner reaches its door
+const HUB_HOME_TOAST_SECONDS := 2.4
+const FONT_HUB_HOME_DOCK := 21
+const FONT_HUB_HOME_DOCK_PHONE := 30  ## phones: about 11 real px at 844x390 (21 would draw at the 14 px floor, ~7 real px)
+const FONT_HUB_HOME_PROMPT := 28
+const FONT_HUB_HOME_PROMPT_PHONE := 40
+
 # Character screen (spec §4)
 const CHAR_PANEL_Y := 140.0
 const CHAR_PANEL_ART := Vector2(1486.0, 971.0)
@@ -922,6 +952,15 @@ const STRINGS := {
 	"svc_locked_line": ["ทำเควสต์ 3 เพื่อปลดล็อก", "Quest 3 to unlock"],
 	"soon_body": ["ส่วนนี้ยังไม่เปิด", "This service is not open yet."],
 	"close": ["ปิด", "Close"],
+	# Sky Island hub home (Boss 2026-12-15, client/hub_home.gd)
+	"hub_island": ["กลับเกาะ", "Back to the island"],
+	"hub_cards": ["การ์ดของฉัน", "My Cards"],
+	"hub_enter": ["เข้า%s", "Enter %s"],
+	"hub_board": ["ขึ้นเรือเหาะ", "Board the airship"],
+	"svc_gacha": ["กาชา", "Gacha"],
+	"svc_cards": ["การ์ดของฉัน", "My Cards"],
+	"gacha_coins": ["เหรียญกาชา", "Gacha coins"],
+	"gacha_coins_soon": ["เหรียญกาชา (เร็วๆ นี้)", "Gacha coins (coming soon)"],
 	"account": ["บัญชี", "Account"],
 	# card character screen
 	"tab_equipment": ["อุปกรณ์", "Equipment"],
