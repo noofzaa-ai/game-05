@@ -14,12 +14,15 @@ Placement transforms match the first bank (prepare_tripo_preview.py + build_hub_
 and markers are unchanged. Output front is +Z in Godot.
 """
 import math
+import os
+import subprocess
 import sys
 from pathlib import Path
 from statistics import median
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -200,6 +203,20 @@ def paint_material(tag, width, height, pixels, folder):
     image = bpy.data.images.new(tag, width, height, alpha=False)
     image.pixels.foreach_set(pixels)
     image.update()
+    if PAINT:
+        # Storybook paint-over (paint_over.py, system Python with OpenCV): raw bake PNG in, painted PNG back.
+        raw = folder / f'{tag}_raw.png'
+        painted = folder / f'{tag}_painted.png'
+        image.filepath_raw = str(raw)
+        image.file_format = 'PNG'
+        image.save()
+        subprocess.run([PAINT_PYTHON, str(Path(__file__).with_name('paint_over.py')), str(raw), str(painted)], check=True)
+        done = bpy.data.images.load(str(painted))
+        buffer = np.empty(width * height * 4, dtype=np.float32)
+        done.pixels.foreach_get(buffer)
+        image.pixels.foreach_set(buffer)
+        image.update()
+        bpy.data.images.remove(done)
     image.filepath_raw = str(folder / f'{tag}.jpg')
     image.file_format = 'JPEG'
     image.save()
@@ -287,7 +304,9 @@ def card_hall(tripo, art, work):
         export_image_format='JPEG', export_jpeg_quality=90)
 
 
-args = sys.argv[sys.argv.index('--')+1:]
+args = [a for a in sys.argv[sys.argv.index('--')+1:] if not a.startswith('--')]
+PAINT = '--no-paint' not in sys.argv
+PAINT_PYTHON = os.environ.get('HUB_PAINT_PYTHON', 'python')
 tripo, art = Path(args[0]), Path(args[1])
 work = Path(args[2]) if len(args) > 2 else art
 work.mkdir(parents=True, exist_ok=True)
