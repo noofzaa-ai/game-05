@@ -230,6 +230,7 @@ const FIGHT_LOAD_CONNECT_SECONDS := 20.0  ## online: give up waiting for the roo
 # ------------------------------------------------------------------ hub (docs/ui/hub_layout_spec.md, Boss 2026-11-11)
 ## Leather / parchment palette of the approved v10 art.
 const HUB_INK := Color("3A2414")  ## dark brown text on parchment
+const HUB_SILHOUETTE := Color("24180F")  ## an unowned gacha portrait, crushed to a dark shape
 const HUB_CREAM := Color("F0E2C4")  ## light text over the night scene
 const HUB_MUTED := Color("D9C8A6")  ## secondary light text
 const HUB_SLOT_TEXT := Color("8C7458")  ## empty slot names on dark leather
@@ -559,9 +560,9 @@ const HUB_HOME_BUILDINGS := {
 ## The bottom dock (every building reachable without walking), left to right; icon = CARVED_ICON_PREFIX + icon.
 const HUB_HOME_DOCK: Array[Dictionary] = [
 	{"id": "blacksmith", "icon": "blacksmith"}, {"id": "shop", "icon": "shop"}, {"id": "tailor", "icon": "tailor"},
-	{"id": "storage", "icon": "storage"}, {"id": "quests", "icon": "quest"}, {"id": "gacha", "icon": "relics"},
+	{"id": "storage", "icon": "storage"}, {"id": "quests", "icon": "quest"}, {"id": "gacha", "icon": "gacha"},
 ]
-const HUB_GACHA_ICON := "relics"  ## placeholder crystal until the gacha has its own icon art
+const HUB_GACHA_ICON := "relics"  ## the gacha-coin mark (the press itself is icon_gacha)
 const HUB_HOME_DOCK_MEDAL := 112.0  ## dock medallion (desktop)
 const HUB_HOME_DOCK_MEDAL_PHONE := 136.0  ## phones: about 48 real px at 844x390
 const HUB_HOME_DOCK_STEP := 30.0  ## gap between dock buttons

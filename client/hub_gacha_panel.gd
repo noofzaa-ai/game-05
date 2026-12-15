@@ -6,6 +6,7 @@ extends "res://client/hub_service_panel.gd"
 ## The diamonds-to-coins exchange stays a hidden stub while data/cosmetics/gacha.json keeps it off.
 
 const Gacha := preload("res://logic/gacha.gd")
+const ART_DIR := "res://art/ui/gacha/"
 const STAMP_S := 0.8
 const HOLD_S := 1.7
 
@@ -21,15 +22,18 @@ var _shard_label: Label
 var _open_label: Label
 var _empty: Label
 var _owned_scroll: ScrollContainer
-var _owned: VBoxContainer
+var _owned: Control
 var _sheet: Control
 var _sheet_body: Label
 var _reveal: Control
+var _clip: Control
 var _stamp: Panel
+var _stamp_lip: ColorRect
 var _sheet_card: Panel
+var _card_art: TextureRect
+var _name_plate: ColorRect
 var _card_name: Label
 var _card_note: Label
-var _card_bar: ColorRect
 var _ring: Panel
 var _summary: Label
 var _summary_paper: Panel
@@ -39,6 +43,7 @@ var _index := 0
 var _phase := ""
 var _phase_t := 0.0
 var _names := {}
+var _outfit_ids: Array = []
 
 
 func _init() -> void:
@@ -70,8 +75,8 @@ func build() -> void:
 	_owned_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_owned_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	body.add_child(_owned_scroll)
-	_owned = VBoxContainer.new()
-	_owned.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_owned = Control.new()
+	_owned.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_owned_scroll.add_child(_owned)
 	_sheet = Control.new()
 	_sheet.name = "RatesSheet"
@@ -131,21 +136,30 @@ func _build_reveal() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reveal.add_child(shade)
 	CardTokens.panel(shade, CardTokens.hub_shade(CardTokens.HUB_DIM))
-	_stamp = Panel.new()
-	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reveal.add_child(_stamp)
+	_clip = Control.new()
+	_clip.name = "PressClip"
+	_clip.clip_contents = true
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(_clip)
 	_sheet_card = Panel.new()
 	_sheet_card.name = "ResultCard"
 	_sheet_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reveal.add_child(_sheet_card)
-	_card_bar = ColorRect.new()
-	_card_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sheet_card.add_child(_card_bar)
+	_clip.add_child(_sheet_card)
+	_card_art = TextureRect.new()
+	_card_art.name = "ResultArt"
+	_card_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_card_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_card_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet_card.add_child(_card_art)
 	_ring = Panel.new()
 	_ring.name = "LegendaryRing"
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ring.visible = false
 	_sheet_card.add_child(_ring)
+	_name_plate = ColorRect.new()
+	_name_plate.color = CardTokens.HUB_PAPER
+	_name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet_card.add_child(_name_plate)
 	_card_name = CardTokens.hub_label("", CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_INK, 1.0)
 	_card_name.name = "ResultName"
 	_card_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -154,6 +168,13 @@ func _build_reveal() -> void:
 	_card_note.name = "ResultNote"
 	_card_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sheet_card.add_child(_card_note)
+	_stamp = Panel.new()
+	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reveal.add_child(_stamp)
+	_stamp_lip = ColorRect.new()
+	_stamp_lip.color = CardTokens.HUB_INK
+	_stamp_lip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamp.add_child(_stamp_lip)
 	_summary_paper = Panel.new()
 	_summary_paper.name = "SummaryPaper"
 	_summary_paper.visible = false
@@ -167,8 +188,6 @@ func _build_reveal() -> void:
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.clip_text = true
 	_reveal.add_child(_summary)
-	# The press plate stays above the sheet so the sheet slides out from under it.
-	_reveal.move_child(_stamp, _summary_paper.get_index())
 
 
 func layout_body(area: Vector2) -> void:
@@ -186,7 +205,8 @@ func layout_body(area: Vector2) -> void:
 	var banner_h := clampf(area.y * (0.16 if phone else 0.22), (56.0 if phone else 72.0) * s, (110.0 if phone else 180.0) * s)
 	_banner.position = Vector2(0.0, y)
 	_banner.size = Vector2(area.x, banner_h)
-	_banner.queue_redraw()
+	if _banner.has_method("set_box"):
+		_banner.set_box(current_box)
 	y += banner_h + gap * 0.5
 	var btn_h := CardTokens.tap(64.0, phone) * s
 	var btn_w := (area.x - gap) * 0.5
@@ -294,22 +314,92 @@ func _apply_pull_buttons(p, empty: bool) -> void:
 func _fill_owned(p, pool: Array) -> void:
 	for child in _owned.get_children():
 		child.free()
-	CardTokens.gap(_owned, 4.0, s)
-	var line_h := float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone)) * s * 1.25
-	for entry in pool:
+	var rows := _catalog(pool)
+	if rows.is_empty() or _owned_scroll == null:
+		return
+	var gap := 8.0 * s
+	var width := maxf(_owned_scroll.size.x, 1.0)
+	var cols := rows.size()
+	var cell_h := minf(maxf(_owned_scroll.size.y, 1.0), 300.0 * s)
+	var cell_w := cell_h / 1.34
+	var row_w := cell_w * float(cols) + gap * float(maxi(cols - 1, 0))
+	if row_w > width:
+		cell_w = (width - gap * float(maxi(cols - 1, 0))) / float(cols)
+		cell_h = cell_w * 1.34
+	var x0 := maxf((width - (cell_w * float(cols) + gap * float(maxi(cols - 1, 0)))) * 0.5, 0.0)
+	var i := 0
+	for entry in rows:
 		if not entry is Dictionary:
 			continue
 		var id := str(entry.get("id", ""))
 		var rarity := str(entry.get("rarity", ""))
-		var owned := p != null and Gacha.owns(p, current_box, id)
-		var mark := CardTokens.t("gacha_owned") if owned else ""
-		var ink: Color = CardTokens.HUB_INK if owned else CardTokens.HUB_SLOT_TEXT
-		var row := CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, ink, s, 0, "medium")
-		row.text = "%s   %s   %s" % [_item_name(id), CardTokens.t("rarity_" + rarity) if CardTokens.STRINGS.has("rarity_" + rarity) else rarity, mark]
-		row.custom_minimum_size = Vector2(_owned_scroll.size.x, line_h)
-		row.size = row.custom_minimum_size
-		_owned.add_child(row)
-		CardTokens.hub_fit(row, row.text, CardTokens.FONT_CHAR_LINE, maxf(row.size.x - 8.0 * s, 1.0), ink, s, 0, "medium", phone)
+		var have := _is_owned(p, id)
+		var root := Control.new()
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.position = Vector2(x0 + float(i) * (cell_w + gap), 0.0)
+		root.size = Vector2(cell_w, cell_h)
+		root.tooltip_text = _item_name(id) if have else "?"
+		var frame := Panel.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.position = Vector2.ZERO
+		frame.size = root.size
+		var edge: Color = _rarity_color(rarity) if have and not rarity.is_empty() else CardTokens.HUB_INK
+		CardTokens.panel(frame, CardTokens.flat(CardTokens.HUB_PAPER, edge, 6.0, 8.0, s))
+		root.add_child(frame)
+		var art := TextureRect.new()
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var inset := 8.0 * s
+		art.position = Vector2(inset, inset)
+		art.size = root.size - Vector2(inset, inset) * 2.0
+		art.texture = _portrait_tex(id)
+		if not have:
+			art.modulate = CardTokens.HUB_SILHOUETTE
+		root.add_child(art)
+		if not have:
+			var mark := CardTokens.hub_label("?", CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_CREAM, s, 3)
+			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mark.position = Vector2.ZERO
+			mark.size = root.size
+			mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			root.add_child(mark)
+			CardTokens.hub_fit(mark, "?", CardTokens.FONT_HUB_PANEL_TITLE, cell_w * 0.62, CardTokens.HUB_CREAM, s, 3, "display", phone)
+			var cap := int(cell_h * 0.46)
+			if mark.get_theme_font_size("font_size") > cap:
+				CardTokens.set_font_px(mark, maxi(cap, 14))
+		_owned.add_child(root)
+		i += 1
+	_owned.custom_minimum_size = Vector2(width, cell_h)
+	_owned.size = _owned.custom_minimum_size
+
+
+func _catalog(pool: Array) -> Array:
+	var rarity_of := {}
+	for entry in pool:
+		if entry is Dictionary:
+			rarity_of[str(entry.get("id", ""))] = str(entry.get("rarity", ""))
+	if current_box == "summoner" and not _outfit_ids.is_empty():
+		var out: Array = []
+		for id in _outfit_ids:
+			out.append({"id": str(id), "rarity": str(rarity_of.get(str(id), ""))})
+		return out
+	return pool
+
+
+func _is_owned(p, id: String) -> bool:
+	if p == null:
+		return false
+	if current_box == "summoner":
+		return Gacha.summoner_outfits(p).has(id)
+	return Gacha.owns(p, current_box, id)
+
+
+func _portrait_tex(id: String) -> Texture2D:
+	var path := ART_DIR + "portrait_%s.png" % id
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _fill_rates(cfg: Dictionary, since: int, pity_at: int) -> void:
@@ -440,12 +530,13 @@ func _fill_card(index: int) -> void:
 	_summary_paper.visible = false
 	_sheet_card.visible = true
 	_stamp.visible = true
-	_card_name.text = _item_name(str(row.get("id", "")))
+	var pulled := str(row.get("id", ""))
+	_card_name.text = _item_name(pulled)
+	_card_art.texture = _portrait_tex(pulled)
 	if bool(row.get("new", false)):
 		_card_note.text = CardTokens.t("gacha_new")
 	else:
 		_card_note.text = CardTokens.t("gacha_dup") % int(row.get("shards", 0))
-	_card_bar.color = _rarity_color(rarity)
 	_ring.visible = rarity == "legendary"
 
 
@@ -549,40 +640,61 @@ func _place_summary() -> void:
 
 func _place_press(along: float) -> void:
 	_place_reveal()
-	if _reveal == null:
+	if _reveal == null or _clip == null:
 		return
-	var w := size.x * 0.46
-	var h := size.y * 0.34
-	var cx := (size.x - w) * 0.5
-	_stamp.size = Vector2(w * 0.72, h * 0.28)
-	_stamp.position = Vector2((size.x - _stamp.size.x) * 0.5, size.y * 0.16)
-	CardTokens.panel(_stamp, CardTokens.flat(CardTokens.HUB_PAPER_EDGE, CardTokens.HUB_INK, 2.0, 6.0, s))
-	_sheet_card.size = Vector2(w, h)
-	var rest := Vector2(cx, size.y * 0.38)
-	var tucked := Vector2(cx, _stamp.position.y + _stamp.size.y * 0.45)
-	_sheet_card.position = tucked.lerp(rest, along)
-	CardTokens.panel(_sheet_card, CardTokens.hub_paper(s))
+	var card_w := minf(size.x * 0.30, size.y * 0.40)
+	var card_h := card_w * 1.38
+	if card_h > size.y * 0.62:
+		card_h = size.y * 0.62
+		card_w = card_h / 1.38
+	# The slot sits below centre so the plate has a long drop from the top of the screen.
+	var slot := Vector2((size.x - card_w) * 0.5, (size.y - card_h) * 0.58)
+	# The sheet stays top-aligned and the clip grows downward, so the portrait comes out from under the plate.
+	var slide_t := clampf((along - 0.08) / 0.92, 0.0, 1.0)
+	slide_t = slide_t * slide_t * (3.0 - 2.0 * slide_t)
+	var shown := lerpf(card_h * 0.04, card_h, slide_t)
+	_clip.position = slot
+	_clip.size = Vector2(card_w, shown)
+	_sheet_card.position = Vector2.ZERO
+	_sheet_card.size = Vector2(card_w, card_h)
+	var bar_h := maxf(48.0 * s, card_h * 0.18)
+	var bar_w := card_w * 1.16
+	_stamp.size = Vector2(bar_w, bar_h)
+	var down_y := slot.y - bar_h * 0.62
+	var up_y := 6.0 * s
+	var press_t := clampf(along / 0.42, 0.0, 1.0)
+	press_t = press_t * press_t * (3.0 - 2.0 * press_t)
+	_stamp.position = Vector2((size.x - bar_w) * 0.5, lerpf(up_y, down_y, press_t))
+	CardTokens.panel(_stamp, CardTokens.flat(CardTokens.HUB_PAPER_EDGE, CardTokens.HUB_INK, 3.0, 3.0, s))
+	var lip_h := maxf(5.0 * s, bar_h * 0.2)
+	_stamp_lip.position = Vector2(bar_w * 0.08, (bar_h - lip_h) * 0.55)
+	_stamp_lip.size = Vector2(bar_w * 0.84, lip_h)
 	_fit_card()
 
 
 func _fit_card() -> void:
 	if not _sheet_card.visible:
 		return
-	var pad := 12.0 * s
-	_card_bar.position = Vector2(0.0, 0.0)
-	_card_bar.size = Vector2(_sheet_card.size.x, maxf(8.0 * s, _sheet_card.size.y * 0.08))
-	_ring.position = Vector2(pad * 0.4, pad * 0.4)
-	_ring.size = _sheet_card.size - Vector2(pad, pad) * 0.8
-	if _ring.visible:
-		CardTokens.panel(_ring, CardTokens.ring(_rarity_color("legendary"), 3.0, 10.0, s))
-	_card_name.position = Vector2(pad, _sheet_card.size.y * 0.28)
-	_card_name.size = Vector2(_sheet_card.size.x - pad * 2.0, _sheet_card.size.y * 0.28)
-	_card_note.position = Vector2(pad, _card_name.position.y + _card_name.size.y)
-	_card_note.size = Vector2(_card_name.size.x, _sheet_card.size.y * 0.22)
-	CardTokens.hub_fit(_card_name, _card_name.text, CardTokens.FONT_HUB_PANEL_TITLE, _card_name.size.x, CardTokens.HUB_INK, s, 0, "display", phone)
 	var rarity := "common"
 	if _index >= 0 and _index < _pulls.size():
 		rarity = str(_pulls[_index].get("rarity", "common"))
+	var frame := 16.0 * s
+	CardTokens.panel(_sheet_card, CardTokens.flat(CardTokens.HUB_PAPER, _rarity_color(rarity), 16.0, 10.0, s))
+	var foot := _sheet_card.size.y * 0.24
+	_card_art.position = Vector2(frame, frame)
+	_card_art.size = Vector2(_sheet_card.size.x - frame * 2.0, maxf(_sheet_card.size.y - foot - frame, frame))
+	_name_plate.position = Vector2(frame * 0.35, _sheet_card.size.y - foot)
+	_name_plate.size = Vector2(_sheet_card.size.x - frame * 0.7, foot - frame * 0.35)
+	var inset := frame * 0.45
+	_ring.position = Vector2(inset, inset)
+	_ring.size = _sheet_card.size - Vector2(inset, inset) * 2.0
+	if _ring.visible:
+		CardTokens.panel(_ring, CardTokens.ring(_rarity_color("legendary"), 3.0, 10.0, s))
+	_card_name.position = _name_plate.position + Vector2(inset, inset * 0.2)
+	_card_name.size = Vector2(_name_plate.size.x - inset * 2.0, foot * 0.46)
+	_card_note.position = Vector2(_card_name.position.x, _card_name.position.y + _card_name.size.y)
+	_card_note.size = Vector2(_card_name.size.x, foot * 0.38)
+	CardTokens.hub_fit(_card_name, _card_name.text, CardTokens.FONT_HUB_PANEL_TITLE, _card_name.size.x, CardTokens.HUB_INK, s, 0, "display", phone)
 	CardTokens.hub_fit(_card_note, _card_note.text, CardTokens.FONT_CHAR_LINE, _card_note.size.x, _rarity_color(rarity), s, 0, "medium", phone)
 	_place_flourish()
 
@@ -610,13 +722,17 @@ func _item_name(id: String) -> String:
 
 func _load_names() -> void:
 	_names = {}
+	_outfit_ids = []
 	var text := FileAccess.get_file_as_string(Gacha.SUMMONER_PATH) if FileAccess.file_exists(Gacha.SUMMONER_PATH) else ""
 	var data = JSON.parse_string(text) if not text.is_empty() else null
 	if not data is Dictionary:
 		return
 	for outfit in data.get("outfits", []):
 		if outfit is Dictionary:
-			_names[str(outfit.get("id", ""))] = str(outfit.get("name", outfit.get("id", "")))
+			var id := str(outfit.get("id", ""))
+			_names[id] = str(outfit.get("name", id))
+			if not id.is_empty():
+				_outfit_ids.append(id)
 
 
 func _rarity_color(rarity: String) -> Color:
@@ -628,19 +744,18 @@ func _rarity_color(rarity: String) -> Color:
 	return CardTokens.HUB_INK
 
 
-class PressBanner extends Control:
-	const Tokens := preload("res://client/card_tokens.gd")
+class PressBanner extends TextureRect:
+	const BANNERS := "res://art/ui/gacha/"
+	var box_id := ""
 
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Tokens.HUB_PAPER)
-		var axis: Dictionary = Tokens.BUILD_AXIS
-		var keys: Array = ["might", "arcana", "spirit", "grace"]
-		var w := size.x / float(keys.size())
-		var lip := maxf(6.0, size.y * 0.1)
-		for i in keys.size():
-			draw_rect(Rect2(w * float(i), 0.0, w, lip), axis[keys[i]])
-		var plate := Vector2(size.x * 0.46, size.y * 0.52)
-		var at := (size - plate) * 0.5 + Vector2(0.0, lip)
-		draw_rect(Rect2(at, plate), Tokens.HUB_PAPER_EDGE)
-		var inner := plate * 0.62
-		draw_rect(Rect2(at + (plate - inner) * 0.5, inner), Tokens.HUB_BOSS_TEXT)
+	func _init() -> void:
+		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_box(id: String) -> void:
+		if id == box_id and texture != null:
+			return
+		box_id = id
+		var path := BANNERS + "banner_%s.png" % id
+		texture = load(path) as Texture2D if ResourceLoader.exists(path) else null

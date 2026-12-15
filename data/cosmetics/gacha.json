@@ -16,11 +16,10 @@
   },
   "boxes": {
     "summoner": {
-      "_comment": "Summoner outfits (data/cosmetics/summoner.json outfits). Rarity per outfit = PLACEHOLDER (PO pick), Boss to confirm.",
+      "_comment": "Summoner outfits (data/cosmetics/summoner.json). Arcane Academy is the default everyone already wears, so it is not in the pool (PO 2026-12-15). Wandering Ranger common, Royal Court rare, Night Alchemist legendary.",
       "kind": "summoner_outfit",
       "starter_owned": [],
       "pool": [
-        {"id": "academy", "rarity": "common"},
         {"id": "ranger", "rarity": "common"},
         {"id": "royal", "rarity": "rare"},
         {"id": "alchemist", "rarity": "legendary"}

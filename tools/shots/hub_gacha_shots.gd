@@ -93,6 +93,7 @@ func _run() -> void:
 	gs.profile.gacha["coins"] = 11
 	panel.refresh()
 	var one: Dictionary = gs.session.command({"type": "gacha_pull", "box": "summoner", "count": 1})
+	panel.set_process(false)
 	panel.show_pull_frame(one.get("pulls", []), 0.45)
 	for i in 3:
 		await process_frame

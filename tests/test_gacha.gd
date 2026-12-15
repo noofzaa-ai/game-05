@@ -32,7 +32,11 @@ func _data(ctx) -> void:
 	ctx.check("gacha: two boxes, summoner and card", Gacha.box_ids() == ["card", "summoner"])
 	var ids: Array = Gacha.pool("summoner").map(func(e): return str(e.id))
 	ids.sort()
-	ctx.check("gacha: the summoner box holds the 4 summoner outfits (%s)" % [ids], ids == ["academy", "alchemist", "ranger", "royal"])
+	ctx.check("gacha: the summoner box holds the 3 pullable outfits, not the default Academy (%s)" % [ids], ids == ["alchemist", "ranger", "royal"])
+	var rarity_of := {}
+	for entry in Gacha.pool("summoner"):
+		rarity_of[str(entry.id)] = str(entry.rarity)
+	ctx.check("gacha: ranger common, royal rare, alchemist legendary", rarity_of == {"ranger": "common", "royal": "rare", "alchemist": "legendary"})
 	ctx.check("gacha: the card box exists with no content yet", Gacha.pool("card").is_empty())
 	var stat_free := true
 	for b in Gacha.box_ids():
@@ -214,7 +218,7 @@ func _duplicates(ctx) -> void:
 				ok = ok and int(one.shards) == by_rarity[one.rarity]
 	ctx.check("gacha: each outfit is new once, then duplicates give shards by rarity", ok and duplicates == 400 - Gacha.owned(holder, "summoner").size())
 	ctx.check("gacha: shards add up per box (%d)" % shards, Gacha.shards(holder, "summoner") == shards and Gacha.shards(holder, "card") == 0)
-	ctx.check("gacha: an owned id is listed once", Gacha.owned(holder, "summoner").size() == 4)
+	ctx.check("gacha: an owned id is listed once", Gacha.owned(holder, "summoner").size() == 3)
 
 
 func _migration(ctx) -> void:

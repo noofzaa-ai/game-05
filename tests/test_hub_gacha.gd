@@ -30,6 +30,9 @@ func run(ctx) -> void:
 	var netfox := FileAccess.get_file_as_string("res://client/session/netfox_session.gd")
 	ctx.check("account session copies gacha", "\"gacha\"" in account and "\"gacha_version\"" in account)
 	ctx.check("netfox session copies gacha", "\"gacha\"" in netfox and "\"gacha_version\"" in netfox)
+	for art in ["banner_summoner", "banner_card", "portrait_academy", "portrait_ranger", "portrait_royal", "portrait_alchemist"]:
+		ctx.check("banner press art %s" % art, ResourceLoader.exists("res://art/ui/gacha/%s.png" % art))
+	ctx.check("banner press icon", ResourceLoader.exists("res://art/ui/hub_carved/icon_gacha.png"))
 	var gs = tree.root.get_node("GameState")
 	gs.ensure_profile()
 	var saved_tutorial: Dictionary = gs.profile.tutorial.duplicate(true)
