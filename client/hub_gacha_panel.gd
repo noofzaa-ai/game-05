@@ -2,7 +2,8 @@ extends "res://client/hub_service_panel.gd"
 ## Banner Press (Boss 2026-12-15). Two cosmetic boxes: Summoner outfits and Card looks.
 ## Display only. A pull is the server command gacha_pull; this screen never rolls or grants.
 ## The Card box is empty until its pool has entries (the command returns box_empty).
-## Shards are shown. Turning 20 shards into a chosen outfit is not a command yet (listed as open).
+## Shards buy one chosen outfit of that box (command gacha_shard_exchange, 20 shards). Owned outfits are greyed out.
+## Choosing one asks first. Confirm sends the command, and the status line shows the server's answer.
 ## The diamonds-to-coins exchange stays a hidden stub while data/cosmetics/gacha.json keeps it off.
 
 const Gacha := preload("res://logic/gacha.gd")
@@ -19,7 +20,9 @@ var _pull10: Button
 var _rates_button: Button
 var _pity_label: Label
 var _shard_label: Label
-var _open_label: Label
+var _shard_button: Button
+var _picker: Control
+var _pending_id := ""
 var _empty: Label
 var _owned_scroll: ScrollContainer
 var _owned: Control
@@ -70,7 +73,10 @@ func build() -> void:
 	body.add_child(_rates_button)
 	_pity_label = _line("PityLabel")
 	_shard_label = _line("ShardLabel")
-	_open_label = _line("ShardOpen")
+	_shard_button = plate(CardTokens.t("gacha_shard_open") % 20, _toggle_picker)
+	_shard_button.name = "ShardExchange"
+	body.add_child(_shard_button)
+	_build_picker()
 	_empty = _line("BoxEmpty")
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_owned_scroll = ScrollContainer.new()
@@ -229,11 +235,15 @@ func layout_body(area: Vector2) -> void:
 	_pity_label.position = Vector2(rates_w + gap, y)
 	_pity_label.size = Vector2(area.x - rates_w - gap, line_h * 1.3)
 	y += line_h * 1.45
-	_shard_label.position = Vector2(0.0, y)
-	_shard_label.size = Vector2(area.x * 0.42, line_h)
-	_open_label.position = Vector2(area.x * 0.42, y)
-	_open_label.size = Vector2(area.x * 0.58, line_h)
-	y += line_h + gap * 0.3
+	var exchange_h := maxf(line_h, CardTokens.tap(52.0, phone) * s)
+	_shard_label.position = Vector2(0.0, y + (exchange_h - line_h) * 0.5)
+	_shard_label.size = Vector2(area.x * 0.40, line_h)
+	_shard_button.position = Vector2(area.x * 0.42, y)
+	_shard_button.size = Vector2(area.x * 0.58, exchange_h)
+	CarvedLook.plate_button(_shard_button, s)
+	CardTokens.hub_fit(_shard_button, _shard_button.text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(_shard_button.size), CardTokens.HUB_INK, s, 0, "display", phone)
+	CardTokens.readable_disabled(_shard_button)
+	y += exchange_h + gap * 0.3
 	_empty.position = Vector2(0.0, y)
 	_empty.size = Vector2(area.x, line_h * 2.0)
 	_owned_scroll.position = Vector2(0.0, y)
@@ -250,6 +260,7 @@ func layout_body(area: Vector2) -> void:
 	style_plate(close_b, true)
 	_sheet_body.position = Vector2(gap, gap)
 	_sheet_body.size = Vector2(area.x - gap * 2.0, close_b.position.y - gap * 2.0)
+	_place_picker(area, btn_h, gap)
 	_place_reveal()
 
 
@@ -266,8 +277,16 @@ func refresh() -> void:
 	var n := Gacha.shards(p, current_box) if p != null else 0
 	_shard_label.text = CardTokens.t("gacha_shards") % n
 	_fit(_shard_label, CardTokens.FONT_CHAR_LINE)
-	_open_label.text = CardTokens.t("gacha_shard_open")
-	_fit(_open_label, CardTokens.FONT_CHAR_SLOT)
+	var offer: Dictionary = Gacha.shard_offer(p, current_box) if p != null else {}
+	var price := Gacha.shard_cost(current_box)
+	if not offer.is_empty():
+		price = int(offer.get("cost", price))
+	_shard_button.text = CardTokens.t("gacha_shard_open") % price
+	var items: Array = offer.get("items", []) if not offer.is_empty() else []
+	_shard_button.disabled = items.is_empty() or _reveal.visible
+	_shard_button.tooltip_text = CardTokens.error_text("box_empty") if items.is_empty() else _shard_button.text
+	if _picker != null and _picker.visible:
+		_fill_picker(offer)
 	var pool: Array = Gacha.pool(current_box)
 	var empty := pool.is_empty()
 	_empty.visible = empty
@@ -290,6 +309,9 @@ func select_box(id: String) -> void:
 		return
 	current_box = id
 	_sheet.visible = false
+	if _picker != null:
+		_picker.visible = false
+		_pending_id = ""
 	if is_inside_tree():
 		_layout()
 
@@ -458,6 +480,9 @@ func _pulls_of(result: Dictionary) -> Array:
 func start_reveal(pulls: Array) -> void:
 	_pulls = pulls
 	_index = 0
+	if _picker != null:
+		_picker.visible = false
+		_pending_id = ""
 	_reveal.visible = true
 	_summary.visible = false
 	if _summary_paper != null:
@@ -747,6 +772,202 @@ func _fit(label: Label, token: int) -> void:
 	if label == null:
 		return
 	CardTokens.hub_fit(label, label.text, token, maxf(label.size.x, 1.0), CardTokens.HUB_INK, s, 0, "medium", phone)
+
+
+func _build_picker() -> void:
+	_picker = Control.new()
+	_picker.name = "ShardPicker"
+	_picker.visible = false
+	_picker.mouse_filter = Control.MOUSE_FILTER_STOP
+	body.add_child(_picker)
+	var paper := Panel.new()
+	paper.name = "ShardPaper"
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picker.add_child(paper)
+	var title := CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	title.name = "ShardTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picker.add_child(title)
+	var list := Control.new()
+	list.name = "ShardList"
+	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picker.add_child(list)
+	var ask := CardTokens.hub_label("", CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, 1.0, 0, "medium")
+	ask.name = "ShardAsk"
+	ask.visible = false
+	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picker.add_child(ask)
+	var yes := plate(CardTokens.t("gacha_shard_yes"), _exchange_confirm)
+	yes.name = "ShardConfirm"
+	yes.visible = false
+	_picker.add_child(yes)
+	var back := plate(CardTokens.t("gacha_shard_back"), _exchange_back)
+	back.name = "ShardBack"
+	back.visible = false
+	_picker.add_child(back)
+	var close := plate(CardTokens.t("close"), _toggle_picker)
+	close.name = "ShardClose"
+	_picker.add_child(close)
+
+
+func _place_picker(area: Vector2, btn_h: float, gap: float) -> void:
+	if _picker == null:
+		return
+	_picker.position = Vector2.ZERO
+	_picker.size = area
+	var paper: Panel = _picker.get_node("ShardPaper")
+	paper.position = Vector2.ZERO
+	paper.size = area
+	CardTokens.panel(paper, CardTokens.hub_paper(s))
+	var title: Label = _picker.get_node("ShardTitle")
+	title.position = Vector2(gap, gap)
+	title.size = Vector2(area.x - gap * 2.0, btn_h * 0.7)
+	_fit(title, CardTokens.FONT_CHAR_LINE)
+	var close: Button = _picker.get_node("ShardClose")
+	close.size = Vector2(minf(area.x * 0.4, 240.0 * s), btn_h)
+	close.position = Vector2((area.x - close.size.x) * 0.5, area.y - btn_h - gap)
+	style_plate(close, true)
+	var ask: Label = _picker.get_node("ShardAsk")
+	var yes: Button = _picker.get_node("ShardConfirm")
+	var back: Button = _picker.get_node("ShardBack")
+	var showing := not _pending_id.is_empty()
+	ask.visible = showing
+	yes.visible = showing
+	back.visible = showing
+	var list_bottom := close.position.y
+	if showing:
+		var half := (area.x - gap * 3.0) * 0.5
+		back.size = Vector2(half, btn_h)
+		yes.size = Vector2(half, btn_h)
+		back.position = Vector2(gap, close.position.y - btn_h - gap * 0.4)
+		yes.position = Vector2(gap * 2.0 + half, back.position.y)
+		style_plate(back, true)
+		style_plate(yes, true)
+		ask.position = Vector2(gap, back.position.y - btn_h * 0.8 - gap * 0.25)
+		ask.size = Vector2(area.x - gap * 2.0, btn_h * 0.8)
+		_fit(ask, CardTokens.FONT_CHAR_LINE)
+		list_bottom = ask.position.y
+	var list: Control = _picker.get_node("ShardList")
+	list.position = Vector2(gap, title.position.y + title.size.y + gap * 0.4)
+	list.size = Vector2(area.x - gap * 2.0, list_bottom - list.position.y - gap)
+	var y := 0.0
+	var row_h := maxf(btn_h * 0.85, CardTokens.tap(48.0, phone) * s)
+	for child in list.get_children():
+		if not child is Button:
+			continue
+		var b := child as Button
+		b.position = Vector2(0.0, y)
+		b.size = Vector2(list.size.x, row_h)
+		style_plate(b, not b.disabled)
+		if b.disabled:
+			CardTokens.readable_disabled(b, CardTokens.HUB_SLOT_TEXT)
+		y += row_h + gap * 0.35
+
+
+func _toggle_picker() -> void:
+	if _picker == null or (_shard_button.disabled and not _picker.visible):
+		return
+	_picker.visible = not _picker.visible
+	if not _picker.visible:
+		_pending_id = ""
+	if _picker.visible:
+		var p = _profile()
+		var offer: Dictionary = Gacha.shard_offer(p, current_box) if p != null else {}
+		_fill_picker(offer)
+	if is_inside_tree():
+		_layout()
+
+
+func _exchange_label(item: Dictionary) -> String:
+	var label := _item_name(str(item.get("id", "")))
+	if bool(item.get("owned", false)):
+		label = "%s · %s" % [label, CardTokens.t("gacha_owned")]
+	return label
+
+
+## Updates the rows in place. refresh() runs from inside a buy, so freeing the pressed button here
+## would drop the signal that is still on the stack. A new id list is the only time rows are rebuilt.
+func _fill_picker(offer: Dictionary) -> void:
+	if _picker == null:
+		return
+	var title: Label = _picker.get_node("ShardTitle")
+	title.text = _shard_button.text
+	var list: Control = _picker.get_node("ShardList")
+	var wanted: Array = []
+	for item in offer.get("items", []):
+		if item is Dictionary and not str(item.get("id", "")).is_empty():
+			wanted.append(item)
+	var same := list.get_child_count() == wanted.size()
+	if same:
+		for i in wanted.size():
+			var child := list.get_child(i)
+			if not child is Button or str(child.name) != "Exchange_%s" % str(wanted[i].get("id", "")):
+				same = false
+				break
+	if not same:
+		for child in list.get_children():
+			list.remove_child(child)
+			child.queue_free()
+		for item in wanted:
+			var id := str(item.get("id", ""))
+			var made := plate(_exchange_label(item), _exchange_ask.bind(id))
+			made.name = "Exchange_%s" % id
+			made.disabled = bool(item.get("owned", false))
+			list.add_child(made)
+	else:
+		for i in wanted.size():
+			var row := list.get_child(i) as Button
+			row.text = _exchange_label(wanted[i])
+			row.disabled = bool(wanted[i].get("owned", false))
+	if is_inside_tree() and body != null:
+		_place_picker(body.size, CardTokens.tap(64.0, phone) * s, CardTokens.SVC_PAD * s)
+
+
+func _offer_now() -> Dictionary:
+	var p = _profile()
+	if p == null:
+		return {}
+	return Gacha.shard_offer(p, current_box)
+
+
+func _exchange_ask(id: String) -> void:
+	if _busy or _reveal.visible:
+		return
+	var offer := _offer_now()
+	for item in offer.get("items", []):
+		if item is Dictionary and str(item.get("id", "")) == id and bool(item.get("owned", false)):
+			say(CardTokens.t("gacha_have_outfit"), false)
+			return
+	var price := int(offer.get("cost", Gacha.shard_cost(current_box)))
+	if int(offer.get("shards", 0)) < price:
+		say(CardTokens.error_text("not_enough_shards"), false)
+		return
+	_pending_id = id
+	var ask: Label = _picker.get_node("ShardAsk")
+	ask.text = CardTokens.t("gacha_shard_ask") % [price, _item_name(id)]
+	if is_inside_tree() and body != null:
+		_place_picker(body.size, CardTokens.tap(64.0, phone) * s, CardTokens.SVC_PAD * s)
+
+
+func _exchange_back() -> void:
+	_pending_id = ""
+	if is_inside_tree() and body != null:
+		_place_picker(body.size, CardTokens.tap(64.0, phone) * s, CardTokens.SVC_PAD * s)
+
+
+func _exchange_confirm() -> void:
+	if _busy or _pending_id.is_empty() or _reveal.visible:
+		return
+	var id := _pending_id
+	_pending_id = ""
+	var result: Dictionary = await run({"type": "gacha_shard_exchange", "box": current_box, "id": id})
+	if is_inside_tree() and body != null:
+		_place_picker(body.size, CardTokens.tap(64.0, phone) * s, CardTokens.SVC_PAD * s)
+	if not result.get("ok", false):
+		if str(result.get("error", "")) == "already_owned":
+			say(CardTokens.t("gacha_have_outfit"), false)
+		return
+	say(CardTokens.t("gacha_exchanged") % _item_name(str(result.get("id", id))), true)
 
 
 func _item_name(id: String) -> String:

@@ -4,6 +4,7 @@ extends RefCounted
 
 const CardTokens := preload("res://client/card_tokens.gd")
 const Profile := preload("res://logic/profile.gd")
+const Gacha := preload("res://logic/gacha.gd")
 const HOME := "res://scenes/hub_home.tscn"
 
 
@@ -110,6 +111,35 @@ func run(ctx) -> void:
 	ctx.check("x10 rendered a summary of 10", panel._summary.visible and lines.size() == 11 and int(gs.profile.gacha["coins"]) == 0)
 	ctx.check("the summary counts the pulls", lines[0] == CardTokens.t("gacha_summary") % 10)
 	panel.skip_reveal()
+	gs.profile.gacha["shards"] = {"summoner": 40}
+	gs.profile.gacha["owned"] = {"summoner": ["royal"]}
+	panel.refresh()
+	await _frames(ctx, 1)
+	ctx.check("shard exchange replaces the closed note", panel.find_child("ShardOpen", true, false) == null and panel._shard_button.text == CardTokens.t("gacha_shard_open") % 20)
+	panel.select_box("card")
+	await _frames(ctx, 1)
+	ctx.check("an empty box cannot exchange shards", panel._shard_button.disabled and not panel._picker.visible)
+	panel.select_box("summoner")
+	await _frames(ctx, 1)
+	panel._shard_button.pressed.emit()
+	await _frames(ctx, 2)
+	var royal: Button = panel._picker.get_node("ShardList/Exchange_royal")
+	var ranger: Button = panel._picker.get_node("ShardList/Exchange_ranger")
+	ctx.check("an owned outfit is greyed out", royal.disabled and royal.get_theme_color("font_disabled_color") == CardTokens.HUB_SLOT_TEXT)
+	ctx.check("an unowned outfit stays selectable", not ranger.disabled)
+	ranger.pressed.emit()
+	await _frames(ctx, 2)
+	var confirm: Button = panel._picker.get_node("ShardConfirm")
+	ctx.check("choosing asks before it spends", confirm.visible and confirm.text == CardTokens.t("gacha_shard_yes") and Gacha.shards(gs.profile, "summoner") == 40 and not Gacha.owns(gs.profile, "summoner", "ranger"))
+	panel._picker.get_node("ShardBack").pressed.emit()
+	await _frames(ctx, 1)
+	ctx.check("backing out of the exchange spends nothing", not confirm.visible and Gacha.shards(gs.profile, "summoner") == 40)
+	ranger.pressed.emit()
+	await _frames(ctx, 1)
+	confirm.pressed.emit()
+	await _frames(ctx, 4)
+	ctx.check("20 shards buy the chosen outfit", Gacha.owns(gs.profile, "summoner", "ranger") and Gacha.shards(gs.profile, "summoner") == 20 and Gacha.owns(gs.profile, "summoner", "royal"))
+	ctx.check("the server result is shown", panel._status.text == CardTokens.t("gacha_exchanged") % "Wandering Ranger")
 	home.queue_free()
 	await _frames(ctx, 2)
 	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
