@@ -8,6 +8,7 @@ const Repair := preload("res://logic/repair.gd")
 const Unlocks := preload("res://logic/unlocks.gd")
 const Tutorial := preload("res://logic/tutorial.gd")
 const BossLoot := preload("res://logic/boss_loot.gd")
+const SummonerLook := preload("res://logic/summoner_look.gd")
 
 
 static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGenerator) -> Dictionary:
@@ -233,10 +234,15 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 				randomized["blink_mode"]="auto"
 				p.appearance = randomized
 			else:
-				var cosmetics = state.get("cosmetics")
-				if command.part=="blink_mode" and command.choice!="auto":return _error("invalid_appearance")
-				if cosmetics == null or not cosmetics.choose(p.appearance, command["part"], command["choice"]):
-					return _error("invalid_appearance")
+				# Summoner look (hair, colour, eyes, skin, outfit). An outfit the account does not own is refused.
+				if str(command.part).begins_with("summoner_"):
+					if not SummonerLook.choose(p, str(command.part), str(command.choice)):
+						return _error("invalid_appearance")
+				else:
+					var cosmetics = state.get("cosmetics")
+					if command.part=="blink_mode" and command.choice!="auto":return _error("invalid_appearance")
+					if cosmetics == null or not cosmetics.choose(p.appearance, command["part"], command["choice"]):
+						return _error("invalid_appearance")
 		_:
 			if location != "camp":
 				return _error("not_available_here")

@@ -20,6 +20,8 @@ const CardTokens := preload("res://client/card_tokens.gd")
 const CarvedStrip := preload("res://client/carved_strip.gd")
 const CarvedLook := preload("res://client/carved_look.gd")
 const HubQuestTracker := preload("res://client/hub_quest_tracker.gd")
+const SummonerLook := preload("res://logic/summoner_look.gd")
+const SummonerCreator := preload("res://client/hub_summoner_creator.gd")
 const HUB_SCENE := preload("res://client/hub_sky/hub_sky_scene.tscn")
 const DECK_SCENE := preload("res://scenes/card_deck_screen.tscn")
 const MAP_FILE := "res://data/maps/hub_sky.json"
@@ -33,6 +35,7 @@ var target := ""  ## the building the Summoner walks to (selected: its Enter pla
 var near := ""  ## the building whose door the Summoner stands at ("" none)
 var reduced_motion := false
 var sites := {}  ## building id -> {"door": Vector3, "centre": Vector3, "radius": float, "height": float}
+var _creator: Control  ## first island step for a new profile; null once they confirm (or never needed)
 
 var _ui_layer: CanvasLayer
 var _ui: Control
@@ -200,6 +203,7 @@ func _ready() -> void:
 	_layout()
 	_restore_spot()
 	show_island()
+	_open_creator()
 
 
 # ------------------------------------------------------------------ where the Summoner stands (session only)
@@ -283,7 +287,28 @@ var _character: Control:
 
 # ------------------------------------------------------------------ views
 ## My Cards: the whole card deck screen over the island (the island stops drawing under it).
+func _creating() -> bool:
+	return _creator != null and is_instance_valid(_creator) and _creator.visible
+
+
+## New profile: hair, colour, eyes and skin before "Tap My Cards". Confirm writes the appearance command.
+func _open_creator() -> void:
+	if _creator != null or not SummonerLook.needs_creation(GameState.profile):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "CreateLayer"
+	layer.layer = 8
+	add_child(layer)
+	_creator = SummonerCreator.new()
+	_creator.confirmed.connect(func() -> void:
+		if world != null and world.has_method("apply_summoner_look"):
+			world.apply_summoner_look())
+	layer.add_child(_creator)
+
+
 func show_cards() -> void:
+	if _creating():
+		return
 	view = "cards"
 	target = ""
 	save_spot()
@@ -299,6 +324,8 @@ func show_cards() -> void:
 
 ## The island with its buttons; the card screen stays loaded (hidden) as the host of the panels.
 func show_island() -> void:
+	if world != null and world.has_method("apply_summoner_look"):
+		world.apply_summoner_look()
 	view = "island"
 	cards.set_panel_mode(true)
 	cards.visible = cards.overlay_open()
@@ -316,6 +343,8 @@ func _set_world_active(on: bool) -> void:
 
 ## Opens what a building / button stands for: a service of the card hub, "cards", "fight" or "map".
 func open_target(what: String) -> void:
+	if _creating():
+		return
 	target = ""
 	_hide_banner()
 	match what:
@@ -407,7 +436,7 @@ func building_at(pixel: Vector2) -> String:
 
 ## A tap on a building: select it and walk to its door; its Enter plate shows (it never opens by itself).
 func select_building(id: String) -> void:
-	if not sites.has(id):
+	if _creating() or not sites.has(id):
 		return
 	if near == id:
 		target = ""  # already at the door: the plate is up
@@ -423,7 +452,7 @@ func open_building(id: String) -> void:
 
 ## The Enter plate (also E / Enter): opens the building it shows. False when none shows.
 func press_prompt() -> bool:
-	if _prompt_for.is_empty() or not _prompt.visible:
+	if _creating() or _prompt_for.is_empty() or not _prompt.visible:
 		return false
 	open_building(_prompt_for)
 	return true
@@ -476,7 +505,7 @@ func _process(delta: float) -> void:
 func _pulse_cards() -> void:
 	if _cards_glow == null:
 		return
-	var on := view == "island" and _ui.visible and not tutorial_done()
+	var on := view == "island" and _ui.visible and not tutorial_done() and not _creating()
 	_cards_glow.visible = on
 	_cards_hint.visible = on
 	if not on:

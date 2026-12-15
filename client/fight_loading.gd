@@ -124,6 +124,14 @@ static func battle_paths() -> Array[String]:
 				_add_path(paths, CharacterModel.silver_path())
 			for id in skills.class_skills(cls):
 				_add_path(paths, ClassSkillVfx.scene_path(str(skills.skill(str(id)).get("vfx", ClassSkillVfx.PREFIX + str(id)))))
+		# The player's Summoner (saved hair and outfit) so the fight load matches the island look.
+		var saved: Dictionary = preload("res://logic/summoner_look.gd").look_of(GameState.profile)
+		var body := str(CharacterModel.summoner_data().get("body_class", "magic"))
+		_add_path(paths, CharacterModel.body_path(body))
+		_add_path(paths, CharacterModel.hair_path(body, str(saved.get("hair", ""))))
+		for file in CharacterModel.summoner_outfit_files(str(saved.get("outfit", ""))):
+			_add_path(paths, str(file))
+		_add_path(paths, str(CharacterModel.summoner_data().get("book", {}).get("file", "")))
 	for dir in DirAccess.get_directories_at(StatusVfx.ROOT):  # status loops (fighter_view prewarms them all)
 		_add_path(paths, StatusVfx.scene_path(dir))
 	var combat = CombatDataLoader.load_default()

@@ -57,16 +57,34 @@ func _ready() -> void:
 	player.add_child(collider)
 	Style.dress_hero(model)
 	player.add_child(model)
-	if not model.load_summoner():
+	if not apply_summoner_look():
 		push_error("Missing Summoner resources. Import the project first.")
 		return
-	model.scale = Vector3.ONE * (1.30 / model.model_height())
 	# Golden cards orbit the Summoner (Boss 2026-12-15): on the character root, not inside the Studio rig.
 	var orbit := CardOrbit.new()
 	orbit.name = "CardOrbit"
 	player.add_child(orbit)
 	_pose(0.1, 0.0)
 	_follow(0.0)
+
+
+var _look_key := ""
+
+
+## Dresses the island Summoner from the saved appearance (defaults until the player confirms).
+func apply_summoner_look() -> bool:
+	var Look := preload("res://logic/summoner_look.gd")
+	var profile = GameState.profile if GameState != null else null
+	var look: Dictionary = Look.look_of(profile)
+	var key := "%s|%s|%s|%s|%s" % [look["hair"], look["hair_color"], look["iris"], look["skin_id"], look["outfit"]]
+	if key == _look_key and model.is_summoner():
+		return true
+	var skin: Color = look["skin"]
+	if not model.load_summoner(str(look["hair"]), int(look["iris"]), str(look["hair_color"]), str(look["outfit"]), skin):
+		return false
+	_look_key = key
+	model.scale = Vector3.ONE * (1.30 / model.model_height())
+	return true
 
 
 func _daylight() -> void:

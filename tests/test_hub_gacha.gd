@@ -36,6 +36,7 @@ func run(ctx) -> void:
 	var gs = tree.root.get_node("GameState")
 	gs.ensure_profile()
 	var saved_tutorial: Dictionary = gs.profile.tutorial.duplicate(true)
+	var saved_appearance: Dictionary = gs.profile.appearance.duplicate(true)
 	var saved_gacha: Dictionary = gs.profile.gacha.duplicate(true)
 	gs.hub_spot = {}
 	gs.profile.tutorial = Profile.done_tutorial()
@@ -112,11 +113,20 @@ func run(ctx) -> void:
 	home.queue_free()
 	await _frames(ctx, 2)
 	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
+	gs.profile.appearance.erase("summoner_made")
 	gs.hub_spot = {}
 	var fresh = await _ready_home(ctx, tree)
+	await _frames(ctx, 2)
+	ctx.check("a new player meets the Summoner before the banner", fresh._creator != null and fresh._creator.visible)
 	ctx.check("a new player does not get the banner popup", fresh._banner_popup == null or not fresh._banner_popup.visible)
+	ctx.check("the tap line waits for Confirm", not fresh._cards_hint.visible)
+	var made = await fresh._creator.confirm()
+	await _frames(ctx, 2)
+	ctx.check("Confirm finishes creation", made == true and not fresh._creator.visible)
+	ctx.check("a new player does not get the banner popup after creation", fresh._banner_popup == null or not fresh._banner_popup.visible)
 	ctx.check("a new player still sees the tap-to-begin line", fresh._cards_hint.visible)
 	fresh.queue_free()
 	await _frames(ctx, 2)
 	gs.profile.tutorial = saved_tutorial
+	gs.profile.appearance = saved_appearance
 	gs.profile.gacha = saved_gacha

@@ -242,7 +242,8 @@ static func summoner_data() -> Dictionary:
 ## (default summoner.json default_hair), the hair colour (a Studio #hair-color value; default summoner.json
 ## default_hair_color), an iris style (Studio presets or the summoner's own) and an outfit (summoner.json "outfits" id;
 ## default default_outfit).
-func load_summoner(hair: String = "", iris_style: int = -1, hair_color: String = "", outfit: String = "") -> bool:
+## `skin` with alpha 0 keeps the body's own tone. A colour (alpha 1) is the Studio skin, applied in linear space.
+func load_summoner(hair: String = "", iris_style: int = -1, hair_color: String = "", outfit: String = "", skin: Color = Color(0, 0, 0, 0)) -> bool:
 	var data := summoner_data()
 	if data.is_empty():
 		return false
@@ -251,9 +252,14 @@ func load_summoner(hair: String = "", iris_style: int = -1, hair_color: String =
 	_custom_hair = not tint.is_empty()
 	_hair_color = Color(tint) if _custom_hair else DEFAULT_HAIR
 	set_summoner_iris(iris_style if iris_style >= 0 else int(data.get("default_iris", 0)), false)
+	if skin.a > 0.0:
+		_skin = skin.srgb_to_linear()
 	_makeup = 0
 	_summoner_outfit = outfit if not summoner_outfit_files(outfit).is_empty() else str(data.get("default_outfit", ""))
-	return _load_variant(str(data.get("body_class", "magic")), letter, false, true)
+	var ok := _load_variant(str(data.get("body_class", "magic")), letter, false, true)
+	if ok:
+		_apply_colors()  # hair colour, iris and skin also change when the body file itself did not
+	return ok
 
 
 ## The skinned outfit files of a summoner.json "outfits" id ([] = unknown id).

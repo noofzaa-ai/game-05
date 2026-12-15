@@ -44,6 +44,7 @@ func run(ctx) -> void:
 	ctx.check("hub home: back from a fight / room goes to the island (no scene change to the card deck left)", not routes.contains("change_scene_to_file(CARD_DECK_SCENE)") and not routes.contains("\"change_scene_to_file\", CARD_DECK_SCENE"))
 	gs.ensure_profile()
 	var saved_tutorial: Dictionary = gs.profile.tutorial.duplicate(true)
+	var saved_appearance: Dictionary = gs.profile.appearance.duplicate(true)
 	var saved_spot: Dictionary = gs.hub_spot
 	gs.hub_spot = {}
 	gs.profile.tutorial = Profile.done_tutorial()
@@ -168,11 +169,22 @@ func run(ctx) -> void:
 	ctx.check("hub home: a spot off the navmesh falls back to the dock spawn (%s)" % lost.world.player.position, lost.world.player.position.distance_to(spawn) < 0.2)
 	lost.queue_free()
 	await _frames(ctx, 2)
-	# (1) a new player: the island first; My Cards pulses with its line; the tutorial starts when My Cards opens
+	# (1) a new player: creation on the island, then My Cards pulses; the tutorial starts when My Cards opens
 	gs.hub_spot = {}
 	gs.profile.tutorial = {"version": 1, "step": "", "tour_done": false, "unlock_seen": false}
+	gs.profile.appearance.erase("summoner_made")
 	var fresh = await _ready_home(ctx, tree)
 	await _frames(ctx, 2)
+	ctx.check("hub home: creation is the first step on the island", fresh._creator != null and fresh._creator.visible and fresh.view == "island" and not fresh.cards.visible)
+	ctx.check("hub home: My Cards waits until the Summoner is confirmed", not fresh._cards_hint.visible and not fresh._cards_glow.visible)
+	ctx.check("hub home: creation offers hair, eyes and skin", fresh._creator.find_child("Hair_a", true, false) != null and fresh._creator.find_child("Eye_11", true, false) != null and fresh._creator.find_child("Skin_natural", true, false) != null)
+	fresh._cards_button.pressed.emit()
+	await _frames(ctx, 2)
+	ctx.check("hub home: My Cards does not open during creation", fresh.view == "island" and not fresh.cards.visible)
+	fresh._creator.find_child("Hair_a", true, false).pressed.emit()
+	var made = await fresh._creator.confirm()
+	await _frames(ctx, 2)
+	ctx.check("hub home: Confirm saves the Summoner", made == true and str(gs.profile.appearance.get("summoner_made", "")) == "1" and str(gs.profile.appearance.get("summoner_hair", "")) == "a" and str(gs.profile.appearance.get("summoner_outfit", "")) == "academy" and not fresh._creator.visible)
 	ctx.check("hub home: a new player starts on the island too", fresh.view == "island" and not fresh.cards.visible and fresh._ui.visible)
 	ctx.check("hub home: a new player spawns at the dock", fresh.world.player.position.distance_to(spawn) < 0.2)
 	ctx.check("hub home: the tutorial waits for My Cards (not attached on the island)", fresh.cards.tutorial == null and fresh.tutorial == null)
@@ -190,10 +202,12 @@ func run(ctx) -> void:
 	fresh.queue_free()
 	await _frames(ctx, 2)
 	var again = await _ready_home(ctx, tree)
+	ctx.check("hub home: a confirmed Summoner is not asked again", again._creator == null)
 	again._cards_button.pressed.emit()
 	await _frames(ctx, 2)
 	ctx.check("hub home: the Cards medallion opens My Cards and starts the tutorial", again.view == "cards" and again.cards.tutorial != null)
 	again.queue_free()
 	await _frames(ctx, 2)
 	gs.profile.tutorial = saved_tutorial
+	gs.profile.appearance = saved_appearance
 	gs.hub_spot = saved_spot

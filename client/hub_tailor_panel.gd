@@ -12,6 +12,9 @@ const CardDeck := preload("res://logic/card_deck.gd")
 const CardPortrait := preload("res://client/card_portrait.gd")
 const ItemAssets := preload("res://client/item_assets.gd")
 const HubLook := preload("res://client/hub_look.gd")
+const Gacha := preload("res://logic/gacha.gd")
+const SummonerLook := preload("res://logic/summoner_look.gd")
+const SummonerPreview := preload("res://client/summoner_preview.gd")
 
 ## Category tab -> the profile part it changes (all are card_look parts).
 const CATEGORIES: Array[Dictionary] = [
@@ -20,6 +23,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "skin", "kind": "look", "part": "skin"},
 	{"id": "makeup", "kind": "look", "part": "makeup"},
 	{"id": "base_outfit", "kind": "look", "part": "outfit"},
+	{"id": "summoner", "kind": "summoner", "part": "summoner"},  ## the player's Summoner: owned outfits plus hair, eyes, skin
 ]
 
 var card := ""
@@ -28,6 +32,7 @@ var _card_row: HBoxContainer
 var _cards := {}
 var _window: Panel
 var _portrait: CardPortrait
+var _summoner_view: Control
 var _cat_row: HBoxContainer
 var _cats := {}
 var _scroll: ScrollContainer
@@ -58,6 +63,9 @@ func build() -> void:
 	_portrait = CardPortrait.new()
 	_portrait.framing = "hub"
 	_window.add_child(_portrait)
+	_summoner_view = SummonerPreview.new()
+	_summoner_view.visible = false
+	_window.add_child(_summoner_view)
 	_cat_row = HBoxContainer.new()
 	body.add_child(_cat_row)
 	for entry in CATEGORIES:
@@ -130,6 +138,9 @@ func layout_body(area: Vector2) -> void:
 	CardTokens.panel(_window, CarvedLook.window_box(CardTokens.palette(card)["shadow"], s))
 	_portrait.position = Vector2.ZERO
 	_portrait.size = _window.size
+	if _summoner_view != null:
+		_summoner_view.position = Vector2.ZERO
+		_summoner_view.size = _window.size
 	var rx := left_w + gap * 2.0
 	var rw := area.x - rx
 	_cat_row.position = Vector2(rx, 0.0)
@@ -178,13 +189,21 @@ func refresh() -> void:
 	for id in _cats:
 		style_plate(_cats[id], id == category)
 	CardTokens.panel(_window, CarvedLook.window_box(CardTokens.palette(card)["shadow"], s))
+	for child in _flow.get_children():
+		_flow.remove_child(child)
+		child.queue_free()
+	var summoner := category == "summoner"
+	_portrait.visible = not summoner
+	if _summoner_view != null:
+		_summoner_view.visible = summoner
+	if summoner:
+		CardTokens.panel(_window, CarvedLook.window_box(CardTokens.HUB_PAPER, s))
+		_fill_summoner(p)
+		return
 	if _portrait.class_id != card:
 		_portrait.set_class(card)
 	_portrait.set_look(CardDeck.look_of(p.card_deck, card))
 	_portrait.set_render_mode(CardPortrait.Mode.LIVE)
-	for child in _flow.get_children():
-		_flow.remove_child(child)
-		child.queue_free()
 	var entry := _category()
 	var part := str(entry["part"])
 	var parts: Array = entry.get("parts", [part])
@@ -197,6 +216,59 @@ func refresh() -> void:
 		for each in parts:
 			now.append(_look_name(str(each), str(p.card_deck.get("cards", {}).get(card, {}).get(str(each), CardDeck.LATER_PARTS.get(str(each), "")))))
 		_strip_line.text = CardTokens.t("tailor_look_line") % " + ".join(now)
+
+
+# ------------------------------------------------------------------ the player's Summoner (appearance command)
+func _fill_summoner(p) -> void:
+	var look: Dictionary = SummonerLook.look_of(p)
+	if _summoner_view != null:
+		_summoner_view.show_look(look)
+	_section(CardTokens.t("summoner_hair"))
+	for row in SummonerLook.hairs():
+		_option(str(row["name"]), null, "", str(row["id"]) == str(look["hair"]), _set_summoner.bind("summoner_hair", str(row["id"])))
+	_section(CardTokens.t("tailor_part_hair_color"))
+	for row in SummonerLook.hair_colors():
+		_option(str(row["name"]), null, str(row["color"]), str(row["id"]) == str(look["hair_color"]), _set_summoner.bind("summoner_hair_color", str(row["id"])))
+	_section(CardTokens.t("summoner_eyes"))
+	for row in SummonerLook.eyes():
+		var eye_name := CardTokens.t("iris_style_" + str(row["id"]))
+		if eye_name.begins_with("iris_style_"):
+			eye_name = str(row["name"])
+		_option(eye_name, null, str(row["color"]), str(row["id"]) == str(look["iris"]), _set_summoner.bind("summoner_iris", str(row["id"])))
+	_section(CardTokens.t("summoner_skin"))
+	for row in SummonerLook.skins():
+		_option(CardTokens.choice_name("skin", str(row["id"])), null, str(row["color"]), str(row["id"]) == str(look["skin_id"]), _set_summoner.bind("summoner_skin", str(row["id"])))
+	_section(CardTokens.t("summoner_outfit"))
+	for id in Gacha.summoner_outfits(p):
+		var outfit := str(id)
+		var b := _option(_outfit_name(outfit), null, "", outfit == str(look["outfit"]), _set_summoner.bind("summoner_outfit", outfit))
+		b.name = "Outfit_" + outfit
+	_strip_name.text = CardTokens.t("tailor_summoner")
+	_strip_line.text = _outfit_name(str(look["outfit"]))
+	_clear_strip_buttons()
+
+
+func _outfit_name(id: String) -> String:
+	for row in SummonerLook.summoner().get("outfits", []):
+		if str(row.get("id", "")) == id:
+			return str(row.get("name", id))
+	return id
+
+
+func _set_summoner(part: String, choice: String) -> void:
+	var result := await run({"type": "appearance", "part": part, "choice": choice})
+	if result.get("ok", false):
+		say(CardTokens.t("tailor_changed") % choice)
+		if world_refresh():
+			pass
+
+
+func world_refresh() -> bool:
+	var home = get_tree().current_scene if is_inside_tree() else null
+	if home != null and home.get("world") != null and home.world.has_method("apply_summoner_look"):
+		home.world.apply_summoner_look()
+		return true
+	return false
 
 
 # ------------------------------------------------------------------ card looks (card_look)
