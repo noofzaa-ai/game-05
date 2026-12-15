@@ -43,6 +43,8 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		# here with the authority's generator, so a request can only name the box. gacha_exchange (diamonds -> coins) is refused
 		# while data/cosmetics/gacha.json exchange.enabled is false. No command adds coins: boss kills do (Journey.pay_card_xp).
 		"gacha_pull": {"box": TYPE_STRING, "count": TYPE_INT}, "gacha_exchange": {"coins": TYPE_INT},
+		# Shard exchange (Boss 2026-12-16): spend the box's shard_exchange_cost shards on one chosen, not-yet-owned pool id.
+		"gacha_shard_exchange": {"box": TYPE_STRING, "id": TYPE_STRING},
 		# (card_race and the old skill tree's tree_learn / tree_save / tree_reset_* were removed with races and the per-card
 		# tree, Boss 2026-12-06: they are unknown commands now.)
 		"farm_seed": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_plant": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_harvest": {"plot":TYPE_INT},
@@ -105,6 +107,8 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		var Gacha := preload("res://logic/gacha.gd")
 		if kind == "gacha_exchange":
 			return Gacha.exchange(p, int(command["coins"]))
+		if kind == "gacha_shard_exchange":
+			return Gacha.shard_exchange(p, str(command["box"]), str(command["id"]))
 		return Gacha.pull(p, str(command["box"]), int(command.get("count", 1)), _rng)
 	if kind.begins_with("farm_"):
 		if location != "camp": return _error("camp_only")

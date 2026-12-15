@@ -6,6 +6,8 @@ extends RefCounted
 ## - Pull (command "gacha_pull", server only): costs cost_per_pull coins each. Per pull two draws (rarity roll, item pick)
 ##   are always taken, so a seed repeats whatever is owned. The per-box pity counter counts pulls since the last legendary;
 ##   the pity_pulls-th one is forced legendary. A duplicate becomes duplicate_shards[rarity] shards of that box.
+## - Shard exchange (command "gacha_shard_exchange", Boss 2026-12-16): shard_exchange_cost (20) shards of a box buy one
+##   CHOSEN item of that box's pool that is not owned yet. No coins, no pity. shard_offer() is the UI's read-only view.
 ## - Exchange (command "gacha_exchange"): diamonds -> coins, refused until data exchange.enabled (no payment is built).
 ## Profile state (Profile.gacha, sanitized on load):
 ##   {"coins": int, "owned": {box: [id]}, "pity": {box: int}, "shards": {box: int}}
@@ -253,6 +255,66 @@ static func _available(rarity: String, by_rarity: Dictionary, order: Array) -> S
 	return str(by_rarity.keys()[0])
 
 
+# --- shard exchange (Boss 2026-12-16) ----------------------------------------------------------------------------
+
+## Shards of `box_id` that buy one chosen item: the box's own shard_exchange_cost, else the top-level one (min 1).
+static func shard_cost(box_id: String, cfg: Dictionary = {}) -> int:
+	var c := cfg if not cfg.is_empty() else config()
+	var value = box(box_id, c).get("shard_exchange_cost", c.get("shard_exchange_cost", 20))
+	return maxi(1, int(value)) if typeof(value) in [TYPE_INT, TYPE_FLOAT] else 20
+
+
+## For the UI (pure, changes nothing): what shards can buy in `box_id`. Unknown box -> {}. Otherwise
+## {"box", "cost", "shards", "affordable" (shards >= cost and something is left to buy),
+##  "items": [{"id", "rarity", "owned"}] (every pool item, pool order), "available": [ids not owned yet]}.
+static func shard_offer(profile, box_id: String, cfg: Dictionary = {}) -> Dictionary:
+	var c := cfg if not cfg.is_empty() else config()
+	if box(box_id, c).is_empty():
+		return {}
+	var have := owned(profile, box_id, c)
+	var items: Array = []
+	var available: Array = []
+	for entry in pool(box_id, c):
+		var id := str(entry.get("id", "")) if entry is Dictionary else ""
+		if id.is_empty():
+			continue
+		items.append({"id": id, "rarity": str(entry.get("rarity", "")), "owned": have.has(id)})
+		if not have.has(id):
+			available.append(id)
+	var price := shard_cost(box_id, c)
+	var mine := shards(profile, box_id)
+	return {"box": box_id, "cost": price, "shards": mine, "affordable": mine >= price and not available.is_empty(),
+		"items": items, "available": available}
+
+
+## Spend shard_cost(box) shards of `box_id` on the chosen `id` (server command "gacha_shard_exchange"). Never touches
+## coins or pity. Refusals, checked in this order: unknown_box, box_empty, not_in_pool, already_owned, not_enough_shards.
+## Returns {"ok": true, "box", "id", "rarity", "cost", "shards" (left)} or {"ok": false, "error"}.
+static func shard_exchange(profile, box_id: String, id: String, cfg: Dictionary = {}) -> Dictionary:
+	var c := cfg if not cfg.is_empty() else config()
+	if box(box_id, c).is_empty():
+		return {"ok": false, "error": "unknown_box"}
+	var by_rarity := _by_rarity(box_id, c)
+	if by_rarity.is_empty():
+		return {"ok": false, "error": "box_empty"}
+	var rarity := ""
+	for r in by_rarity:
+		if by_rarity[r].has(id):
+			rarity = str(r)
+	if rarity.is_empty():
+		return {"ok": false, "error": "not_in_pool"}
+	if owns(profile, box_id, id, c):
+		return {"ok": false, "error": "already_owned"}
+	var price := shard_cost(box_id, c)
+	if shards(profile, box_id) < price:
+		return {"ok": false, "error": "not_enough_shards"}
+	profile.gacha["shards"][box_id] = shards(profile, box_id) - price
+	if not profile.gacha["owned"].has(box_id):
+		profile.gacha["owned"][box_id] = []
+	profile.gacha["owned"][box_id].append(id)
+	return {"ok": true, "box": box_id, "id": id, "rarity": rarity, "cost": price, "shards": shards(profile, box_id)}
+
+
 # --- exchange (future) -------------------------------------------------------------------------------------------
 
 ## Diamonds -> `amount` coins at exchange.diamonds_per_coin. Refused ("not_configured") while the data keeps it off.
@@ -292,6 +354,8 @@ static func problems(cfg: Dictionary = {}) -> Array:
 		out.append("pity_rarity unknown")
 	if int(c.get("pity_pulls", 0)) < 1:
 		out.append("pity_pulls < 1")
+	if int(c.get("shard_exchange_cost", 0)) < 1:
+		out.append("shard_exchange_cost < 1")
 	var text := FileAccess.get_file_as_string(SUMMONER_PATH) if FileAccess.file_exists(SUMMONER_PATH) else ""
 	var summoner = JSON.parse_string(text) if not text.is_empty() else null
 	var outfit_ids: Array = []

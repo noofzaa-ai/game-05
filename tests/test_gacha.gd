@@ -22,6 +22,8 @@ func run(ctx) -> void:
 	_duplicates(ctx)
 	_migration(ctx)
 	_server(ctx)
+	_shard_exchange(ctx)
+	_shard_server(ctx)
 
 
 func _data(ctx) -> void:
@@ -282,3 +284,101 @@ func _server(ctx) -> void:
 	ctx.check("gacha: the request seed does not change a stored account's pulls", other_seed.ok and other_seed.result.pulls == pulled.result.pulls)
 	var swap: Dictionary = runner.execute({"v": 1, "state": state, "seed": "00000000000004e", "name": "Hero", "command": {"type": "gacha_exchange", "coins": 1}})
 	ctx.check("gacha: the diamond exchange is refused while off", not swap.ok and swap.error == "not_configured")
+
+
+## Shard exchange (Boss 2026-12-16): 20 shards of a box buy 1 CHOSEN not-yet-owned item of that box.
+func _shard_exchange(ctx) -> void:
+	ctx.check("gacha: shard exchange costs 20 shards per box (Boss 2026-12-16)", Gacha.shard_cost("summoner") == 20 and Gacha.shard_cost("card") == 20)
+	var f := F.make()
+	var p = f.profile
+	var offer: Dictionary = Gacha.shard_offer(p, "summoner")
+	ctx.check("gacha: the offer lists the pool (ranger, royal, alchemist), all buyable, not affordable at 0 shards %s" % [offer],
+		offer.cost == 20 and offer.shards == 0 and not offer.affordable and offer.available == ["ranger", "royal", "alchemist"]
+		and offer.items.map(func(e): return e.rarity) == ["common", "rare", "legendary"])
+	ctx.check("gacha: the offer of an unknown box is empty", Gacha.shard_offer(p, "nope").is_empty())
+	ctx.check("gacha: the empty card box offers nothing", Gacha.shard_offer(p, "card").items.is_empty() and not Gacha.shard_offer(p, "card").affordable)
+	# Refusals change nothing.
+	p.gacha.coins = 5
+	p.gacha.pity["summoner"] = 17
+	p.gacha.shards["summoner"] = 19
+	var before: Dictionary = p.gacha.duplicate(true)
+	var r: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
+	ctx.check("gacha: 19 shards are not enough (not_enough_shards)", not r.ok and r.error == "not_enough_shards" and p.gacha == before)
+	p.gacha.shards["summoner"] = 45
+	before = p.gacha.duplicate(true)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "academy"}, F.rng(5))
+	ctx.check("gacha: the default Academy is not in the pool (not_in_pool)", not r.ok and r.error == "not_in_pool" and p.gacha == before)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "nope"}, F.rng(5))
+	ctx.check("gacha: an unknown id is refused (not_in_pool)", not r.ok and r.error == "not_in_pool" and p.gacha == before)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "nope", "id": "royal"}, F.rng(5))
+	ctx.check("gacha: an unknown box is refused (unknown_box)", not r.ok and r.error == "unknown_box" and p.gacha == before)
+	p.gacha.shards["card"] = 40
+	before = p.gacha.duplicate(true)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "card", "id": "royal"}, F.rng(5))
+	ctx.check("gacha: the empty card box is refused (box_empty)", not r.ok and r.error == "box_empty" and p.gacha == before)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}, F.rng(5))
+	ctx.check("gacha: other boxes' shards do not pay (box shards only)", r.ok and Gacha.shards(p, "card") == 40)
+	before = p.gacha.duplicate(true)
+	ctx.check("gacha: the bought id is owned once, exactly 20 shards gone (45 -> 25), coins and pity untouched",
+		r.id == "royal" and r.rarity == "rare" and r.cost == 20 and r.shards == 25 and Gacha.shards(p, "summoner") == 25
+		and Gacha.owned(p, "summoner") == ["royal"] and Gacha.coins(p) == 5 and Gacha.pity(p, "summoner") == 17)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}, F.rng(5))
+	ctx.check("gacha: an owned id is refused (already_owned)", not r.ok and r.error == "already_owned" and p.gacha == before)
+	ctx.check("gacha: the bought outfit is wearable", Gacha.summoner_outfits(p).has("royal"))
+	offer = Gacha.shard_offer(p, "summoner")
+	ctx.check("gacha: the offer drops the owned item and stays affordable at 25 shards", offer.available == ["ranger", "alchemist"] and offer.affordable and offer.shards == 25)
+	# Camp/hub only.
+	var away := f.duplicate()
+	away["location"] = "rest"
+	away["run"] = f.run
+	r = Commands.apply(away, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
+	ctx.check("gacha: shard exchange happens in camp only", not r.ok and r.error == "camp_only" and p.gacha == before)
+	# The last two items: buy them, then nothing is left (not affordable even with shards).
+	p.gacha.shards["summoner"] = 40
+	var a: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
+	var b: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "ranger"}, F.rng(5))
+	offer = Gacha.shard_offer(p, "summoner")
+	ctx.check("gacha: a complete box has nothing to buy (shards 0, not affordable)", a.ok and b.ok and offer.available.is_empty() and not offer.affordable and offer.shards == 0)
+	# Ownership survives a save.
+	var again = Profile.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())), f.rules, f.camp)
+	ctx.check("gacha: exchanged ownership and the shard balance survive a JSON save", again != null and again.gacha == p.gacha
+		and Gacha.owned(again, "summoner") == ["royal", "alchemist", "ranger"])
+	# A per-box cost overrides the top-level one.
+	var c: Dictionary = Gacha.config().duplicate(true)
+	c.boxes.summoner["shard_exchange_cost"] = 7
+	var holder := Holder.new()
+	holder.gacha.shards["summoner"] = 7
+	var cheap: Dictionary = Gacha.shard_exchange(holder, "summoner", "alchemist", c)
+	ctx.check("gacha: a box's own shard_exchange_cost overrides the default", cheap.ok and cheap.cost == 7 and Gacha.shards(holder, "summoner") == 0)
+
+
+func _shard_server(ctx) -> void:
+	var runner := Runner.new()
+	ctx.check("gacha: the authority allows gacha_shard_exchange", Runner.ALLOWED.has("gacha_shard_exchange"))
+	var made: Dictionary = runner.execute({"v": 1, "state": null, "seed": "00000000000004e", "name": "Hero", "command": null})
+	var stored: Dictionary = JSON.parse_string(JSON.stringify(made.profile))
+	stored.gacha.shards = {"summoner": 20}
+	stored.gacha.coins = 3
+	var state := {"profile": stored, "rng_state": made.rng_state}
+	var forged := [
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist", "cost": 0},
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist", "shards": 999},
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist", "rarity": "common"},
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist", "count": 3},
+		{"type": "gacha_shard_exchange", "box": "summoner", "ids": ["alchemist", "royal"]},
+		{"type": "gacha_shard_exchange", "box": "summoner"},
+		{"type": "gacha_shard_exchange", "id": "alchemist"},
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": 3},
+		{"type": "gacha_shard_exchange", "box": "summoner", "id": "academy"},
+		{"type": "gacha_shard_grant", "box": "summoner", "shards": 20},
+	]
+	var refused := true
+	for command in forged:
+		var r: Dictionary = runner.execute({"v": 1, "state": state, "seed": "00000000000004e", "name": "Hero", "command": command})
+		refused = refused and not r.ok
+	ctx.check("gacha: the authority refuses forged shard exchanges (extra fields, missing fields, wrong types, default outfit)", refused)
+	var bought: Dictionary = runner.execute({"v": 1, "state": state, "seed": "00000000000004e", "name": "Hero", "command": {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}})
+	ctx.check("gacha: the authority exchanges 20 shards for the chosen legendary (coins kept)", bought.ok and bought.result.id == "alchemist"
+		and int(bought.profile.gacha.shards.summoner) == 0 and bought.profile.gacha.owned.summoner == ["alchemist"] and int(bought.profile.gacha.coins) == 3)
+	var twice: Dictionary = runner.execute({"v": 1, "state": {"profile": bought.profile, "rng_state": bought.rng_state}, "seed": "00000000000004e", "name": "Hero", "command": {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}})
+	ctx.check("gacha: the authority refuses the next exchange at 0 shards", not twice.ok and twice.error == "not_enough_shards")
