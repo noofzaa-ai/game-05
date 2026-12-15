@@ -236,6 +236,7 @@ func _site(site: Dictionary) -> void:
 	var circular := id in ["tower", "vault", "cards", "campfire"]
 	_block(Vector3.UP*size.y/2, size, circular)
 	if id == "cards" and CardHall.place(site_art, town.frame):
+		landmarks.add_ink("CardHallMasonry", town.frame)
 		_block(Vector3(0,1.3,4.48), Vector3(2.7,2.6,1.2))
 		return
 	detail.frame = town.frame

@@ -3,7 +3,7 @@ extends SceneTree
 ## Godot --path . --position -3000,0 --resolution 1600x900 --script res://tools/maps/hub_sky/capture_lighting.gd -- --out=after
 ## Output: art_source/hub_sky/lighting/<out>/<view>.png and a timing table on stdout.
 const SCENE := preload("res://client/hub_sky/hub_sky_scene.tscn")
-const ROOT := "res://art_source/hub_sky/lighting/"
+var root_dir := "res://art_source/hub_sky/lighting/"  ## -- --root=ink writes under art_source/hub_sky/ink/
 ## name: [camera position, look-at, fov, player position]
 const VIEWS := {
 	"spawn": [Vector3(0, 8.2, -25.6), Vector3(0, 0.4, -13.0), 52.0, Vector3(0, 0, -19)],
@@ -13,6 +13,7 @@ const VIEWS := {
 	"overview": [Vector3(8, 59, 50), Vector3(0, -5.5, -1.5), 40.0, Vector3(0, 0, -19)],
 	"house_close": [Vector3(-11.2, 2.6, 5.0), Vector3(-18.6, 3.4, 8.3), 50.0, Vector3(-12.5, 0, 5.4)],
 	"roof_close": [Vector3(-12.6, 10.5, 2.4), Vector3(-18.6, 6.2, 8.3), 50.0, Vector3(-12.5, 0, 5.4)],
+	"press_close": [Vector3(2.2, 3.4, 12.4), Vector3(0, 2.7, 19.0), 48.0, Vector3(1.2, 0, 15.0)],
 	"press_trim": [Vector3(-2.2, 4.0, 14.2), Vector3(-2.6, 2.9, 19.3), 45.0, Vector3(-1.5, 0, 15.5)],
 }
 var out := "after"
@@ -22,11 +23,13 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
+		if arg.begins_with("--root="):
+			root_dir = "res://art_source/hub_sky/%s/" % arg.substr(7)
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var dir := ROOT + out + "/"
+	var dir := root_dir + out + "/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0

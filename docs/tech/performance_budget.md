@@ -474,3 +474,13 @@ Frame times are at noise level on this GPU (worst frame <= 4.6 ms in every view,
   0.5 = plaza ~155 shade / ~250 sun. Higher sun energies clip to white. Calibrate by pixels, not by numbers.
 - Mesh LOD: the re-baked meshes get `mesh_lod.gd` levels, but a 3 px LOD threshold did not change the measured
   primitives here; the budget is met by the triangle counts above, not by LOD.
+
+### Hub landmark ink hulls, 2026-12-15 (tech-artist; Boss: the hub buildings get the stages' ink line)
+Stage pen (`draw_style.gd _stage_brush`: 0.03 m, 1.5-4.5 px). Hulls from `landmark_ink.glb`
+(`tools/maps/hub_sky/build_hub_ink_hulls.py`: welded, loose bits dropped, ~40% of the visible triangles); the
+townhouse uses its own welded visible mesh (its coarse copy folded into spikes) in one MultiMesh of 5. Every hull
+then drops triangles whose averaged normals disagree with the face (`hub_landmarks.gd clean_hull`: thin sheets that
+showed as black wedges inside windows). 2 extra draws in total. Map prims / draws before -> after:
+spawn 105.4k/34 -> 125.9k/36, plaza 69.9k/24 -> 90.5k/26, Banner Press 45.0k/14 -> 65.6k/16,
+rim 87.9k/31 -> 108.5k/33, overview 108.4k/35 -> 128.9k/37. Frame 0.68-0.75 -> 0.73-0.87 ms (native, RTX 3070 Ti).
+No hull LOD: the merged batch is one mesh across the island and LOD levels did not reduce counts here.

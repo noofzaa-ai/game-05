@@ -21,7 +21,7 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
-	var dir := "res://art_source/hub_sky/lighting/%s_frames/" % out
+	var dir := "res://art_source/hub_sky/%s_frames/" % out
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	root.size = Vector2i(1280, 720)
 	var hub: Node3D = SCENE.instantiate()

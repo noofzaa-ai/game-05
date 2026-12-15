@@ -63,7 +63,7 @@ func run(ctx) -> void:
 					shadow_tris += n
 				else:
 					tris += n
-			ctx.check("Sky island drawn geometry including ink hulls: %d triangles"%tris,tris>0 and tris<=90000)
+			ctx.check("Sky island drawn geometry including ink hulls: %d triangles"%tris,tris>0 and tris<=120000)
 			ctx.check("Coarse shadow casters: %d triangles"%shadow_tris,shadow_tris>0 and shadow_tris<=18000)
 			var landmarks := hub.get_node_or_null("ArtScene/Landmarks")
 			ctx.check("Landmarks placed one instance per building",landmarks!=null and landmarks.get_child_count()>=16)
@@ -73,6 +73,13 @@ func run(ctx) -> void:
 						continue
 					# Re-baked bank (tools/maps/hub_sky/bake_hub_landmarks.py): welded, closed surfaces.
 					ctx.check("%s draws without shadow (the coarse copy casts)"%building.name,building.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+				# Brush-ink hulls (the stages' pen) on every Tripo landmark, townhouses instanced.
+				var inked: Array = landmarks.get_meta("inked", [])
+				for model in ["Townhouse","BannerPress","Forge","Tailor","ArmourHall","Vault","Watchtower","CardHallMasonry","Airship","Pier","NoticeBoard","Campfire"]:
+					ctx.check("%s has an ink hull"%model, model in inked)
+				ctx.check("Five townhouses share one instanced hull", inked.count("Townhouse")==5 and landmarks.get_node_or_null("TownhouseInk") is MultiMeshInstance3D and (landmarks.get_node("TownhouseInk") as MultiMeshInstance3D).multimesh.instance_count==5)
+				var pen := landmarks.get_node_or_null("LandmarkInk") as MeshInstance3D
+				ctx.check("Landmark hulls use the stage brush", pen!=null and pen.material_override==preload("res://client/draw_style/draw_style.gd")._stage_brush())
 				var house := landmarks.get_node_or_null("Townhouse") as MeshInstance3D
 				if house != null:
 					var open := _open_edge_share(house.mesh)
