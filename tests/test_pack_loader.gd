@@ -66,6 +66,24 @@ func run(ctx) -> void:
 	for p in ["res://art/maps/goblin_forest/a.glb.import", "res://art/props/goblin_base/meshes/hut.res", "res://art/monsters/goblin/goblin.glb.import",
 			"res://art/animations/goblin.glb.import"]:
 		ctx.check("battle art loads in the background: " + p, PackLayout.stage_of(layout, PackLayout.pack_for_path(layout, p)) == PackLayout.BATTLE)
+	# 2026-12-15 (tech-artist): the Sky Island hub is the home screen, so every hub map file and the Summoner's
+	# outfit/book files load at boot (the fight maps under art/maps/ stay battle).
+	var hub_files := []
+	var hub_dir := DirAccess.open("res://art/maps/hub_sky/")
+	if hub_dir != null:
+		for f in hub_dir.get_files():
+			if f.ends_with(".import"):
+				hub_files.append("res://art/maps/hub_sky/" + f)
+	ctx.check("hub map art found (%d files)" % hub_files.size(), hub_files.size() >= 4)
+	var summoner = JSON.parse_string(FileAccess.get_file_as_string("res://data/cosmetics/summoner.json"))
+	if summoner is Dictionary:
+		for row in summoner.get("outfits", []):
+			for f in row.get("files", []):
+				hub_files.append(str(f) + ".import")
+		hub_files.append(str(summoner.get("book", {}).get("file", "")) + ".import")
+	for p in hub_files:
+		ctx.check("home screen (hub) art loads at boot: " + p, PackLayout.stage_of(layout, PackLayout.pack_for_path(layout, p)) == PackLayout.BOOT)
+	ctx.check("hub art is its own boot pack (not core)", PackLayout.pack_for_path(layout, "res://art/maps/hub_sky/landmarks.glb.import") == "hub")
 	# 2026-11-13 (PO): card/hub and skill-tree UI art left core for the "ui" boot pack (the boot scene uses none of it).
 	for p in ["res://art/ui/class_cards/hub_fight_button.png.import", "res://art/ui/skill_tree/icons/el_1.png.import"]:
 		ctx.check("card screen UI art loads at boot, not in core: " + p,
