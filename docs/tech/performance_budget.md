@@ -444,3 +444,33 @@ Chrome on this PC (RTX 3070 Ti, ANGLE D3D11, vsync + frame-rate limit off), view
 
 On this fast GPU the gain is small (~5-8%): it is not fill-bound here. The reporting laptop (20 fps, draw stalls at
 4.3 Mpx) is where 1/4 of the pixels should matter; confirm with its next Lag Report (dpr_cap 1, canvas ~1440x746).
+
+## Sky Island hub: light, sky, landmarks, 2026-12-15 (tech-artist; branch feat/hub-sky, not shipped)
+
+Budget per hub view (web/phone GL Compatibility): **<= ~100k map primitives and <= 40 map draws**, shadow pass
+included (map = frame minus the same frame with `ArtScene` hidden). Measured with
+`tools/maps/hub_sky/capture_lighting.gd` (native Windows, RTX 3070 Ti, 1600x900, vsync off; not a web/phone FPS):
+
+| view (fixed camera) | total prims before -> after | map prims / draws after | frame ms before -> after |
+|---|---|---|---|
+| spawn, game camera | 128.7k -> 117.0k | - | 0.79 -> 0.79 |
+| spawn, review camera | 131.3k -> 134.3k | 105.4k / 34 | 0.68 -> 0.68 |
+| plaza centre | 110.9k -> 97.3k | 69.9k / 24 | 0.76 -> 0.67 |
+| Banner Press | 112.0k -> 73.5k | 45.0k / 14 | 0.69 -> 0.75 |
+| rim + waterfalls | 130.4k -> 115.9k | 87.9k / 31 | 0.72 -> 0.74 |
+| overview (whole island) | 126.1k -> 132.1k | 108.4k / 35 | 0.71 -> 0.72 |
+
+Before, map-only (Codex's measure.gd, its own cameras): spawn 102.4k / 24 draws, centre 83.5k / 16, press 92.9k / 20.
+Frame times are at noise level on this GPU (worst frame <= 4.6 ms in every view, before and after).
+
+- Landmarks (Tripo, re-baked by `tools/maps/hub_sky/bake_hub_landmarks.py`): Townhouse 4k (x5), Banner Press 8k,
+  Forge/Tailor/Armour Hall 5.5k, Vault/Watchtower 3.5k, Airship 5k, Pier 3k, Notice Board 1.5k, Campfire 1.8k,
+  Card Hall body 7k. One MeshInstance3D per building (shared mesh/material, frustum-culled per building), visible
+  meshes cast no shadow; coarse closed copies (~1/10) are merged into ONE shadows-only batch (~16k tris, 1 draw).
+- Textures: 5 x 1024 (one per big landmark) + 1024 (4 small) + 1024x512 (airship, pier) + Card Hall 1024, VRAM.
+- Shadow: one orthogonal map, 58 m, blur 0.85, bias 0.02 / normal 0.9, back faces cast; 13-tap soft filter set
+  for the hub only (`hub_light.gd enter/leave`), restored on exit.
+- GL Compatibility adds the shadowed sun in a separate pass whose sum is taken in sRGB: sun energy 0.15 + ambient
+  0.5 = plaza ~155 shade / ~250 sun. Higher sun energies clip to white. Calibrate by pixels, not by numbers.
+- Mesh LOD: the re-baked meshes get `mesh_lod.gd` levels, but a 3 px LOD threshold did not change the measured
+  primitives here; the budget is met by the triangle counts above, not by LOD.

@@ -19,7 +19,11 @@ static func place(art: Node3D, frame: Transform3D) -> bool:
 	art.add_child(hall)
 	var base := scene.instantiate()
 	for child in base.find_children("*", "MeshInstance3D", true, false):
-		_paint_body(child)
+		if String(child.name).ends_with("Shadow"):
+			# Coarse closed copy: the only shadow caster of the hall body.
+			child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		else:
+			_paint_body(child)
 	if base is MeshInstance3D:
 		_paint_body(base)
 	hall.add_child(base)
@@ -41,16 +45,10 @@ static func place(art: Node3D, frame: Transform3D) -> bool:
 
 
 static func _paint_body(wall: MeshInstance3D) -> void:
-	var paint := ShaderMaterial.new()
-	paint.shader = Batch.Style.WORLD_SHADER
-	paint.set_shader_parameter("sun_direction", Batch.SUN.normalized())
 	var original := wall.mesh.surface_get_material(0) as BaseMaterial3D
-	if original != null and original.albedo_texture != null:
-		paint.set_shader_parameter("use_texture", true)
-		paint.set_shader_parameter("albedo_tex", original.albedo_texture)
-	paint.set_shader_parameter("grain_strength", 0.028)
-	paint.set_shader_parameter("wash_strength", 0.065)
-	wall.material_override = paint
+	wall.mesh = Batch.Lod.with_lods(wall.mesh)
+	wall.material_override = preload("res://client/hub_sky/hub_landmarks.gd").paint_for(original)
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.set_meta("toon_prepared", true)
 
 

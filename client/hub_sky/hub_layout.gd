@@ -59,7 +59,7 @@ func build(root: Node3D, data: Dictionary) -> void:
 	var floor_mesh := ground.finish(art, "Plaza", false, false)
 	var paving := Shader.new()
 	# Keep the game's lighting, hatching and wash. Paint only the floor's albedo.
-	var shader := Batch.Style.WORLD_SHADER.code
+	var shader := Batch.hub_world_code()
 	var helper := preload("res://client/hub_sky/paving.gdshaderinc").code
 	paving.code = shader.replace("void fragment() {", helper + "\nvoid fragment() {").replace("vec2 plane = surface_plane(world_pos, world_normal);", "vec2 plane = world_pos.xz; colour = cobbles(plane, colour);")
 	floor_mesh.material_override.shader = paving
@@ -69,11 +69,16 @@ func build(root: Node3D, data: Dictionary) -> void:
 	var wash := Shader.new()
 	wash.code = shader.replace("specular_disabled,", "shadows_disabled, specular_disabled,")
 	trim.material_override.shader = wash
-	cliffs.finish(art, "Rock", true, false)
+	var rock := cliffs.finish(art, "Rock", true, false)
+	# Broad pen strokes on the cliffs: the stage density (6/m) aliased into a dotted moire from the hub cameras.
+	rock.material_override.set_shader_parameter("hatch_density", 1.6)
+	rock.material_override.set_shader_parameter("hatch_strength", 0.3)
 	var distant := islands.finish(art, "FarIslands", false, false)
 	var aerial := Shader.new()
-	aerial.code = shader.replace("ALBEDO = clamp(colour, 0.0, 1.0);", "float veil = smoothstep(30.0, 118.0, length(VERTEX))*0.78; ALBEDO = colour*(1.0-veil); EMISSION = vec3(0.63,0.81,0.94)*veil;")
+	# Atmospheric perspective: the far islands melt into the pale sky band (no hatching at that distance).
+	aerial.code = shader.replace("ALBEDO = clamp(colour, 0.0, 1.0);", "float veil = smoothstep(28.0, 125.0, length(VERTEX))*0.8; ALBEDO = colour*(1.0-veil); EMISSION = vec3(0.76,0.86,0.96)*veil;")
 	distant.material_override.shader = aerial
+	distant.material_override.set_shader_parameter("hatch_strength", 0.0)
 	var falls := water.finish(art, "Waterfalls", false, false)
 	falls.material_override.shader = preload("res://client/hub_sky/water.gdshader")
 	var haze := effects.finish(art, "Mist", false, false)
@@ -191,11 +196,11 @@ func _ring(inner: float, outer: float, count: int, c: Color, variation := 0.0) -
 
 
 func _paving(radius: float, plaza: float, path: float) -> void:
-	_ring(0, plaza-1, SEGMENTS, Color("e1c59e"))
+	_ring(0, plaza-1, SEGMENTS, Color("dcc6ab"))
 	_ring(plaza-1, plaza, SEGMENTS, Color("cfa47d"))
 	_ring(plaza, plaza+0.45, SEGMENTS, Color("826658"))
 	_ring(plaza+0.45, plaza+0.9, SEGMENTS, Color("edbd72"))
-	_ring(plaza+0.9, plaza+path, SEGMENTS, Color("d7bea1"), 0.06)
+	_ring(plaza+0.9, plaza+path, SEGMENTS, Color("d3bfa8"), 0.06)
 	_ring(plaza+path, radius, SEGMENTS, Color("90bb67"), 0.12)
 
 
@@ -257,6 +262,8 @@ func _site(site: Dictionary) -> void:
 			_sprite(town.frame*Vector3(0,0.83,0),1.65,1.95,Color.RED)
 		elif id == "smith":
 			_sprite(town.frame*Vector3(-2.75,9.7,-0.9),3,3.6,Color.GREEN)
+		elif id == "gacha":
+			_press_trims()
 		return
 	if circular:
 		town.drum(Vector3.ZERO,front,front,size.y*0.7,STONE,20)
@@ -453,6 +460,17 @@ func _press(z: float) -> void:
 	detail.frame = town.frame
 
 
+## Banner Press eaves: four THIN painted lines (Might, Arcana, Spirit, Grace), one stack per roof wing, just in
+## front of the Tripo fascia (eave at ~3.0 m, z ~1.25 m in the bank's local frame; probed from the mesh).
+const PRESS_TRIMS := ["b3261e", "4b3fa8", "2f7a3e", "a8740a"]
+
+
+func _press_trims() -> void:
+	for side in [-1, 1]:
+		for i in 4:
+			detail.panel(Vector3(side*3.38, 3.11 - i*0.042, 1.245), 1.9, 0.03, Color(PRESS_TRIMS[i]))
+
+
 func _canopy(p: Vector3, scale: float) -> void:
 	for j in 9:
 		var offset := Vector3.RIGHT.rotated(Vector3.UP,2.4*j)*sqrt(j)*0.96
@@ -468,8 +486,9 @@ func _lamp() -> void:
 	town.box(Vector3.UP*1.32,Vector3(0.14,2.64,0.14),IRON)
 	detail.drum(Vector3.ZERO,0.32,0.17,0.55,IRON,6)
 	detail.drum(Vector3.UP*2.31,0.13,0.32,0.25,GOLD,6)
-	detail.drum(Vector3.UP*2.56,0.25,0.32,0.63,Color("ffe397"),6)
-	detail.drum(Vector3.UP*3.19,0.42,0,0.44,IRON,6)
+	# Lantern and cap in the shadow-casting town batch: the lamp throws a readable shadow on the paving.
+	town.drum(Vector3.UP*2.56,0.25,0.32,0.63,Color("ffe397"),6)
+	town.drum(Vector3.UP*3.19,0.42,0,0.44,IRON,6)
 	for side in [-1,1]:
 		detail.box(Vector3(side*0.24,2.88,0.1),Vector3(0.06,0.66,0.06),IRON)
 
@@ -519,6 +538,9 @@ func _fall(bearing: float, radius: float) -> void:
 		var v := Vector3.RIGHT*w
 		water.quad(path[j]-v,path[j]+v,path[j+1]+v,path[j+1]-v,Color.WHITE)
 	_sprite(water.frame*Vector3(0,-drop,-3.4),14,10,Color.BLUE)
+	# Soft spray glow: a sunlit veil where the sheet breaks off the lip, and drifting spray halfway down.
+	_sprite(water.frame*Vector3(0,-1.2,-2.4),w*2.6+1.2,2.6,Color(0,0,1,0.5))
+	_sprite(water.frame*Vector3(0,-drop*0.55,-3.2),w*3.2+3.0,7.5,Color(0,0,1,0.5))
 
 
 func _sprite(p: Vector3, w: float, h: float, kind: Color) -> void:
@@ -547,12 +569,13 @@ func _horizon() -> void:
 			for j in 6:
 				islands.drum(Vector3.RIGHT.rotated(Vector3.UP,j)*4,1.7,0,5+2*sin(j),Color("518876"),7)
 	# Distinct rings below the walking plane create parallax without particles.
-	for layer in 3:
-		var count := [13,16,12][layer] as int
+	# Layer 3: a loose ring at the island's own height that drifts past the rim (Boss 2026-12-15).
+	for layer in 4:
+		var count := [13,16,12,8][layer] as int
 		for i in count:
 			var angle := TAU*i/count+layer*0.77
-			var distance := [37.0,65.0,108.0][layer] as float
+			var distance := [37.0,65.0,108.0,72.0][layer] as float
 			var pos := Vector3.RIGHT.rotated(Vector3.UP,angle)*(distance+rng.randf_range(-3,5))
-			pos.y = [-24.0,-16.0,-3.5][layer]+rng.randf_range(-6,5)
-			var width := rng.randf_range(17,27)+layer*10
+			pos.y = [-24.0,-16.0,-3.5,6.0][layer]+rng.randf_range(-6,5)
+			var width: float = rng.randf_range(17,27)+[0,10,20,4][layer]
 			_sprite(pos,width,width*rng.randf_range(0.29,0.53),Color.WHITE)

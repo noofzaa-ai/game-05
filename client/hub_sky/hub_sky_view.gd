@@ -4,7 +4,7 @@ const Layout := preload("res://client/hub_sky/hub_layout.gd")
 const Avatar := preload("res://client/characters/studio05_character_model.gd")
 const Style := preload("res://client/draw_style/draw_style.gd")
 const Movement := preload("res://logic/movement.gd")
-const SKY := preload("res://client/hub_sky/clouds.gdshader")
+const Light := preload("res://client/hub_sky/hub_light.gd")
 @onready var camera: Camera3D = $Follow
 var player := CharacterBody3D.new()
 var model := Avatar.new()
@@ -17,6 +17,10 @@ var departure := 0.0
 var held := Vector2.ZERO
 var heading := Vector3.ZERO
 var arm := 1.0
+const CAMERA_BACK := 6.9
+const CAMERA_UP := 8.6
+const CAMERA_LEAD := 2.6  ## metres the aim leads the Summoner (keeps them in the lower third)
+const CAMERA_FOV := 52.0
 
 
 func _ready() -> void:
@@ -46,30 +50,12 @@ func _ready() -> void:
 
 
 func _daylight() -> void:
-	var world := WorldEnvironment.new()
-	var env := Environment.new()
-	var sky := ShaderMaterial.new()
-	sky.shader = SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = sky
-	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("cfdeff")
-	env.ambient_light_energy = 0.43
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color("ffe9c9")
-	sun.light_energy = 0.34
-	sun.name = "DirectionalLight3D"
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 85
-	sun.shadow_blur = 1.65
-	sun.shadow_normal_bias = 0.6
-	sun.shadow_bias = 0.045
-	add_child(sun)
-	sun.look_at(-Layout.Batch.SUN)
+	Light.build(self)
+	Light.enter()
+
+
+func _exit_tree() -> void:
+	Light.leave()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -156,10 +142,13 @@ func _follow(delta: float) -> void:
 	# The dock establishing shot faces south; settle north-up for navigation.
 	if departure > 0:
 		departure = minf(1.0, departure+delta/2.6)
+	# One close follow arm (~50 degrees down, ~11 m) at both ends: the opening shot looks south from just inside
+	# the dock (the airship stays behind and beside the camera), the aim leads the Summoner so they sit in the
+	# lower third. (Codex's opening arm was 31 m up, with the airship across the bottom of the frame.)
 	var t := smoothstep(0.0,1.0,departure)
 	var back := Vector3.BACK.rotated(Vector3.UP, PI*(1.0-t))
 	var focus := player.position + Vector3.UP*0.65
-	var offset := back * lerpf(19.5,6.6,t) + Vector3.UP * lerpf(31.0,8.1,t)
+	var offset := back * CAMERA_BACK + Vector3.UP * CAMERA_UP
 	var free := 1.0
 	if delta > 0:
 		var query := PhysicsRayQueryParameters3D.create(focus, focus+offset, 2)
@@ -167,6 +156,6 @@ func _follow(delta: float) -> void:
 		if not hit.is_empty():
 			free = maxf(0.015, (focus.distance_to(hit.position)-0.65)/offset.length())
 	arm = minf(free,arm+delta*1.8)
-	camera.position = focus + offset*arm + Vector3.UP*9.5*(1.0-arm)
-	camera.fov = lerpf(49.0, 52.0, t)
-	camera.look_at(focus - back*12.5*(1.0-t)*arm)
+	camera.position = focus + offset*arm + Vector3.UP*CAMERA_UP*0.9*(1.0-arm)
+	camera.fov = CAMERA_FOV
+	camera.look_at(focus - back*CAMERA_LEAD)

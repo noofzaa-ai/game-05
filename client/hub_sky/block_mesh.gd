@@ -3,9 +3,32 @@ extends RefCounted
 const Style := preload("res://client/draw_style/draw_style.gd")
 const Ink := preload("res://client/ink_style.gd")
 const Lod := preload("res://client/mesh_lod.gd")
-const SUN := Vector3(0.56, 0.87, -0.38)
+## Toward the sun: golden, high, from the upper left of the north-up hub view (west-north-west, ~45 degrees up).
+## Not straight north-west: the facades the hub camera looks at face south, and a north-west sun left every one of
+## them in the shade band; from here they take the wrapped middle band and the west walls the full light.
+const SUN := Vector3(-0.66, 0.70, -0.20)
+## Hub variant of the ink world shader: wrapped sun term (faces just past side-on still get the middle band; cast
+## shadows still drop to the shade band) and hatching only on faces truly turned away. Fights keep the original.
+const WRAP := 0.45
+static var _hub_world: Shader
 var frame := Transform3D.IDENTITY
 var surface := SurfaceTool.new()
+
+
+static func hub_world_code() -> String:
+	var code := Style.WORLD_SHADER.code
+	code = code.replace("float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;",
+		"float lit = clamp((dot(NORMAL, LIGHT) + %.2f) / %.2f, 0.0, 1.0) * ATTENUATION;" % [WRAP, 1.0 + WRAP])
+	code = code.replace("float away = 1.0 - smoothstep(-0.05, 0.25, dot(world_normal, normalize(sun_direction)));",
+		"float away = 1.0 - smoothstep(-0.45, -0.15, dot(world_normal, normalize(sun_direction)));")
+	return code
+
+
+static func hub_world() -> Shader:
+	if _hub_world == null:
+		_hub_world = Shader.new()
+		_hub_world.code = hub_world_code()
+	return _hub_world
 
 
 func _init() -> void:
@@ -62,9 +85,10 @@ func finish(parent: Node3D, label: String, outline := true, shadow := true) -> M
 	# These batches are unique. Drop the helper's source cache (can reference itself).
 	mesh.remove_meta(Lod.META)
 	var ink := ShaderMaterial.new()
-	ink.shader = Style.WORLD_SHADER
+	ink.shader = hub_world()
 	ink.set_shader_parameter("use_vertex_color", true)
 	ink.set_shader_parameter("sun_direction", SUN.normalized())
+	ink.set_shader_parameter("hatch_strength", 0.38)  # hub: lighter pen on the turned-away sides (stage default 0.55)
 	node.material_override = ink
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
