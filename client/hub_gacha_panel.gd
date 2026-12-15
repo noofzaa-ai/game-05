@@ -42,6 +42,8 @@ var _pulls: Array = []
 var _index := 0
 var _phase := ""
 var _phase_t := 0.0
+var _heard := -1
+var _slide_sent := false
 var _names := {}
 var _outfit_ids: Array = []
 
@@ -461,6 +463,8 @@ func start_reveal(pulls: Array) -> void:
 	if _summary_paper != null:
 		_summary_paper.visible = false
 	_stamp.visible = true
+	_heard = -1
+	_slide_sent = false
 	if reduced_motion:
 		if pulls.size() > 1:
 			_show_summary()
@@ -472,6 +476,7 @@ func start_reveal(pulls: Array) -> void:
 	_fill_card(0)
 	_phase = "stamp"
 	_phase_t = 0.0
+	_ui_sound("gacha_stamp")
 	_place_press(0.0)
 	_apply_pull_buttons(_profile(), Gacha.pool(current_box).is_empty())
 
@@ -507,6 +512,9 @@ func reveal_tick(delta: float) -> void:
 	_phase_t += delta
 	if _phase == "stamp":
 		_place_press(clampf(_phase_t / STAMP_S, 0.0, 1.0))
+		if not _slide_sent and _phase_t >= STAMP_S * 0.22:
+			_slide_sent = true
+			_ui_sound("gacha_slide")
 		if _phase_t >= STAMP_S:
 			_show_card(_index)
 			_phase = "hold"
@@ -540,11 +548,36 @@ func _fill_card(index: int) -> void:
 	_ring.visible = rarity == "legendary"
 
 
+func _ui_sound(action: String) -> void:
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null and audio.has_method("play_ui"):
+		audio.play_ui(action)
+
+
+## Slide plus the rarity sting, once per card. Common has no sting. The first card's slide
+## already played while the sheet came out; later cards have no stamp, so they slide here.
+func _hear_card(index: int) -> void:
+	if _heard == index:
+		return
+	_heard = index
+	if not _slide_sent:
+		_ui_sound("gacha_slide")
+	_slide_sent = false
+	var rarity := "common"
+	if index >= 0 and index < _pulls.size():
+		rarity = str(_pulls[index].get("rarity", "common"))
+	if rarity == "legendary":
+		_ui_sound("gacha_legendary")
+	elif rarity == "rare":
+		_ui_sound("gacha_rare")
+
+
 func _show_card(index: int) -> void:
 	_fill_card(index)
 	_phase = "hold"
 	_place_press(1.0)
 	_fit_card()
+	_hear_card(index)
 
 
 func _show_summary() -> void:

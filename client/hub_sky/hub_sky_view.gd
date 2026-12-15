@@ -37,11 +37,16 @@ var camera_fov := 52.0
 var open_back := 4.8
 var open_up := 4.2
 var open_lead := 3.4
+var _fall_spots: Array[Vector3] = []
 
 
 func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/hub_sky.json"))
 	Layout.new().build(self, data)
+	_fall_spots.clear()
+	var rim := float(data.get("radius", 25.0))
+	for bearing in data.get("falls_degrees", []):
+		_fall_spots.append(_rim_point(float(bearing), rim))
 	_daylight()
 	player.name = "Summoner"
 	player.position = $Markers/hub_spawn.position
@@ -123,6 +128,7 @@ func walk_to(target: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_place_falls()
 	var map := get_world_3d().navigation_map
 	if not ready_to_walk:
 		# The map's first iteration can precede the region's registration.
@@ -168,6 +174,21 @@ func _physics_process(delta: float) -> void:
 			departure = 0.001
 	_pose(delta, travel.length()/delta)
 	_follow(delta)
+
+
+## The lip of a fall, matching hub_layout._radial so the loop sits on the sheet of water.
+func _rim_point(degrees: float, distance: float) -> Vector3:
+	var basis := Basis(Vector3.UP, -deg_to_rad(degrees))
+	return -basis.z * distance
+
+
+## Two quiet waterfall voices, on the nearest falls. The Ambience bus follows the Music slider.
+func _place_falls() -> void:
+	if _fall_spots.is_empty():
+		return
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null and audio.has_method("update_points"):
+		audio.update_points("hub_waterfall", _fall_spots, player.global_position, self)
 
 
 func _pose(delta: float, speed: float) -> void:

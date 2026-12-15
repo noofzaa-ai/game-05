@@ -44,6 +44,9 @@ var _ambience_id := ""
 var _music_tween: Tween
 var _ambience_tween: Tween
 var _duck_tween: Tween
+var _point_players: Array[AudioStreamPlayer3D] = []
+var _point_cue := ""
+var _point_host: Node3D
 var _scene: Node
 var _pending_auto_click := ""
 var _specific_ui_this_frame := false
@@ -336,6 +339,7 @@ func stop_all() -> void:
 		for player in _pools[bus]:
 			player.stop()
 	_voices.clear()
+	clear_points()
 	_music_id = ""
 	_ambience_id = ""
 
@@ -387,6 +391,72 @@ func current_ambience() -> String:
 	return _ambience_id
 
 
+## Quiet looping points in a 3D world (the island waterfalls). At most two play, moved onto the
+## spots nearest `ear`. They sit on the cue's bus (Ambience), so the Music slider covers them.
+## Web stays light: nine falls do not mean nine streams.
+func update_points(cue: String, spots: Array, ear: Vector3, host: Node3D) -> void:
+	if host == null or not is_instance_valid(host):
+		clear_points()
+		return
+	if cue != _point_cue or host != _point_host or _point_players.is_empty():
+		clear_points()
+		_point_cue = cue
+		_point_host = host
+		var settings := AudioData.cue_settings(data, cue)
+		var files: Array = settings.get("files", [])
+		if files.is_empty():
+			return
+		var stream := _load(str(files[0]))
+		if stream == null:
+			return
+		if "loop" in stream:
+			stream.set("loop", true)
+		var voices := mini(2, spots.size())
+		for i in voices:
+			var player := AudioStreamPlayer3D.new()
+			player.name = "HubPoint%d" % i
+			player.bus = str(settings.get("bus", "Ambience"))
+			player.stream = stream
+			player.volume_db = float(settings.get("volume_db", -16.0))
+			player.max_distance = float(settings.get("max_distance", 22.0))
+			player.unit_size = float(settings.get("unit_size", 8.0))
+			player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+			host.add_child(player)
+			_point_players.append(player)
+	if muted_until_input:
+		return
+	var ranked: Array[Vector3] = []
+	for spot in spots:
+		if spot is Vector3:
+			ranked.append(spot)
+	ranked.sort_custom(func(a: Vector3, b: Vector3) -> bool: return ear.distance_squared_to(a) < ear.distance_squared_to(b))
+	for i in _point_players.size():
+		var player := _point_players[i]
+		if not is_instance_valid(player):
+			continue
+		if i >= ranked.size():
+			player.stop()
+			continue
+		var spot := ranked[i]
+		if player.global_position.distance_squared_to(spot) > 0.01:
+			player.global_position = spot
+		if not player.playing:
+			player.play()
+
+
+func clear_points() -> void:
+	for player in _point_players:
+		if is_instance_valid(player):
+			player.stop()
+			var parent := player.get_parent()
+			if parent != null:
+				parent.remove_child(player)
+			player.free()
+	_point_players.clear()
+	_point_cue = ""
+	_point_host = null
+
+
 func _crossfade(players: Array[AudioStreamPlayer], active: int, entry, fade: float, old_tween: Tween) -> Tween:
 	if fade < 0.0:
 		fade = float(data.get("fade_seconds", 1.5))
@@ -424,6 +494,7 @@ func _duck_music(db: float, seconds: float) -> void:
 
 
 func _apply_scene(scene: Node) -> void:
+	clear_points()
 	if scene == null:
 		return
 	var entry = data.get("scenes", {}).get(scene.scene_file_path, null)
