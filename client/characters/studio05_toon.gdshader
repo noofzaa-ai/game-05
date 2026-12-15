@@ -30,7 +30,7 @@ uniform int part = 0; // 0 body/outfit/gear, 1 face (Head_Anime), 2 hair
 uniform bool has_rest = false;
 uniform bool rest_in_custom = false; // a textured head (Viking race head): bind-pose position in CUSTOM0, UV kept for its paint
 uniform vec3 iris_tint = vec3(0.5776, 0.2384, 0.0331); // #C98634 in linear
-uniform int iris_style = 0; // Studio menu value: 0 Classic, 1 Starry Violet, 3, 6, 7, 9, 10
+uniform int iris_style = 0; // Studio menu: 0 Classic, 1 Starry Violet, 3, 6, 7, 9, 10. Summoner only: 11 Quill, 12 Candle, 13 Sea Glass.
 uniform int makeup_style = 0; // 0 Anime Soft, 1 Sharp Wing, 2 Natural (no makeup)
 uniform float blink = 0.0; // 0 open .. 1 shut (eyes/blink.js)
 uniform bool eyes_visible = true;
@@ -290,6 +290,49 @@ vec3 astralSigilIris(vec2 point, float radius) {
 	return mix(color, vec3(1.0, 0.94, 1.0), shine);
 }
 
+// Summoner eyes (data/cosmetics/summoner.json). Not on the four hero cards.
+vec3 quillIris(vec2 point, float radius) {
+	vec3 ink = mix(iris_tint, vec3(0.04, 0.06, 0.14), 0.62);
+	vec3 paper = mix(iris_tint, vec3(0.62, 0.70, 0.92), 0.42);
+	float strokes = smoothstep(0.42, 0.90, 0.5 + 0.5 * sin(point.x * 34.0 + point.y * 1.6));
+	vec3 color = mix(paper, ink, 0.28 + strokes * 0.55);
+	color = mix(color, ink * 0.32, smoothstep(0.70, 0.98, radius));
+	float pupil = irisOval(point, vec2(0.0, 0.06), vec2(0.20, 0.26));
+	color = mix(color, vec3(0.015, 0.012, 0.028), pupil);
+	float shine = irisOval(point, vec2(-0.28, 0.42), vec2(0.11, 0.065));
+	return mix(color, vec3(0.94, 0.96, 1.0), shine);
+}
+
+vec3 candleIris(vec2 point, float radius) {
+	vec3 wax = mix(iris_tint, vec3(0.42, 0.16, 0.04), 0.45);
+	vec3 flame = mix(iris_tint, vec3(1.0, 0.84, 0.42), 0.78);
+	float core = irisOval(point, vec2(0.0, 0.06), vec2(0.42, 0.58));
+	float heart = irisOval(point, vec2(0.02, 0.16), vec2(0.15, 0.26));
+	vec3 color = mix(wax * 0.40, flame, core);
+	color = mix(color, vec3(1.0, 0.95, 0.72), heart);
+	float ring = smoothstep(0.60, 0.74, radius) * (1.0 - smoothstep(0.82, 0.94, radius));
+	color = mix(color, iris_tint * 0.28, ring * 0.85);
+	float pupil = irisOval(point, vec2(0.0, 0.02), vec2(0.15, 0.19));
+	color = mix(color, vec3(0.07, 0.025, 0.008), pupil);
+	float shine = irisOval(point, vec2(-0.22, 0.48), vec2(0.13, 0.075));
+	return mix(color, vec3(1.0, 0.96, 0.82), shine);
+}
+
+vec3 seaGlassIris(vec2 point, float radius) {
+	vec3 deep = mix(iris_tint, vec3(0.02, 0.10, 0.09), 0.55);
+	vec3 glass = mix(iris_tint, vec3(0.72, 0.95, 0.86), 0.58);
+	float facet = smoothstep(0.15, 0.85, abs(point.x * 1.5 + point.y * 0.25));
+	float facet2 = smoothstep(0.12, 0.80, abs(point.y * 1.2 - point.x * 0.45));
+	vec3 color = mix(deep, glass, clamp(facet * 0.5 + facet2 * 0.38, 0.0, 1.0));
+	color = mix(color, deep * 0.35, smoothstep(0.76, 1.0, radius));
+	float pupil = irisOval(point, vec2(0.0, 0.05), vec2(0.18, 0.22));
+	color = mix(color, vec3(0.008, 0.025, 0.024), pupil);
+	float chip = irisOval(point, vec2(0.32, 0.20), vec2(0.15, 0.07));
+	color = mix(color, vec3(0.90, 1.0, 0.95), chip * 0.75);
+	float shine = irisSpark(point, vec2(-0.30, 0.40), 0.09);
+	return mix(color, vec3(0.94, 1.0, 0.97), shine);
+}
+
 vec3 referenceIris(vec2 point, float radius) {
 	vec3 color;
 	if (iris_style == 3) {
@@ -300,6 +343,12 @@ vec3 referenceIris(vec2 point, float radius) {
 		color = sunburstIris(point, radius);
 	} else if (iris_style == 9) {
 		color = pastelHaloIris(point, radius);
+	} else if (iris_style == 11) {
+		color = quillIris(point, radius);
+	} else if (iris_style == 12) {
+		color = candleIris(point, radius);
+	} else if (iris_style == 13) {
+		color = seaGlassIris(point, radius);
 	} else {
 		color = astralSigilIris(point, radius);
 	}

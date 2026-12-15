@@ -1,0 +1,108 @@
+{
+  "_comment": "The player's avatar, the Summoner (Boss 2026-12-14). Same studio05 card-hero body, face and 102-joint rig as the four hero cards; body_class picks the class body file + clip set (magic: empty-hand spell poses). outfits = the 4 summoner outfits (Boss 2026-12-14 concept sheet summoner_outfits_4.png): each a list of skinned Studio-rig files merged like class gear (built by tools/characters/summoner_v3/; base body hidden). book = an unskinned prop that floats by one hand socket (hand: right = attach_weapon, left = attach_weapon.L); it stays upright in the rig's frame: offset (metres: -x = the character's right, +y up, +z front), turn_degrees, scale (x the rig's size), a slow bob (metres). Every outfit keeps the book and no weapon. hairs = existing Studio hair letters offered on the summoner (no new hair: the Boss rejected the v3 hairs 2026-12-14). default_hair_color = a Studio #hair-color value. eyes = the summoner-only iris styles (studio05_toon.gdshader 11-13); the Studio presets also work.",
+  "body_class": "magic",
+  "default_outfit": "academy",
+  "outfits": [
+    {
+      "id": "academy",
+      "name": "Arcane Academy Student",
+      "files": [
+        "res://art/characters/studio05/split/summoner/outfit_academy_jacket.glb",
+        "res://art/characters/studio05/split/summoner/outfit_academy_lower.glb",
+        "res://art/characters/studio05/split/summoner/outfit_academy_new.glb"
+      ]
+    },
+    {
+      "id": "ranger",
+      "name": "Wandering Ranger",
+      "files": [
+        "res://art/characters/studio05/split/summoner/outfit_ranger_studio.glb",
+        "res://art/characters/studio05/split/summoner/outfit_ranger_new.glb"
+      ]
+    },
+    {
+      "id": "royal",
+      "name": "Royal Court",
+      "files": [
+        "res://art/characters/studio05/split/summoner/outfit_royal_studio.glb",
+        "res://art/characters/studio05/split/summoner/outfit_royal_new.glb"
+      ]
+    },
+    {
+      "id": "alchemist",
+      "name": "Night Alchemist",
+      "files": [
+        "res://art/characters/studio05/split/summoner/outfit_alchemist_studio.glb",
+        "res://art/characters/studio05/split/summoner/outfit_alchemist_boots.glb",
+        "res://art/characters/studio05/split/summoner/outfit_alchemist_new.glb"
+      ]
+    }
+  ],
+  "book": {
+    "file": "res://art/characters/studio05/split/summoner_book.glb",
+    "hand": "right",
+    "offset": [
+      -0.06,
+      0.05,
+      0.06
+    ],
+    "turn_degrees": [
+      -10.0,
+      -55.0,
+      0.0
+    ],
+    "scale": 3.0,
+    "bob": 0.012,
+    "bob_seconds": 2.4
+  },
+  "default_hair": "e",
+  "default_hair_color": "#6b4226",
+  "hairs": [
+    {
+      "letter": "e",
+      "name": "Short (tousled crop)"
+    },
+    {
+      "letter": "f",
+      "name": "Medium (side-swept)"
+    },
+    {
+      "letter": "a",
+      "name": "Long (loose waves)"
+    },
+    {
+      "letter": "b",
+      "name": "Studio hair B"
+    },
+    {
+      "letter": "c",
+      "name": "Studio hair C"
+    },
+    {
+      "letter": "g",
+      "name": "Studio hair G"
+    },
+    {
+      "letter": "i",
+      "name": "Studio hair I"
+    }
+  ],
+  "default_iris": 11,
+  "eyes": [
+    {
+      "style": 11,
+      "name": "Quill Ink",
+      "color": "#2a3f86"
+    },
+    {
+      "style": 12,
+      "name": "Candle Glow",
+      "color": "#e39b3a"
+    },
+    {
+      "style": 13,
+      "name": "Sea Glass",
+      "color": "#2f8f78"
+    }
+  ]
+}

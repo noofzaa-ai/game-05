@@ -105,6 +105,11 @@ var _weapon_args := ["", ""]
 var _shield: Node3D
 var _hair_letter := "a"
 var _silver := false
+## The player's avatar, the Summoner (Boss 2026-12-14, data/cosmetics/summoner.json): the card-hero body and face in a
+## recut / recoloured Studio outfit (outfit files merged like class gear), a floating book by one hand, no weapon.
+var _summoner := false
+var _summoner_outfit := ""  ## summoner.json outfits[].id on show
+var _book: Node3D
 var _gear_meshes: Array[MeshInstance3D] = []  ## merged class gear (armor_<class>.glb)
 var _gear_weapons: Array[MeshInstance3D] = []  ## ... its weapon pieces (shown in both modes)
 var _gear_shield: Array[MeshInstance3D] = []  ## ... its shield piece (sword & shield)
@@ -222,6 +227,58 @@ static func silver_path() -> String:
 	return str(_split_files().get("silver", ""))
 
 
+const SUMMONER_FILE := "res://data/cosmetics/summoner.json"
+static var _summoner_data: Dictionary = {}
+
+
+static func summoner_data() -> Dictionary:
+	if _summoner_data.is_empty() and FileAccess.file_exists(SUMMONER_FILE):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SUMMONER_FILE))
+		_summoner_data = parsed if parsed is Dictionary else {}
+	return _summoner_data
+
+
+## Dresses this model as the Summoner: the body / clip class from the summoner file, an existing Studio hair letter
+## (default summoner.json default_hair), the hair colour (a Studio #hair-color value; default summoner.json
+## default_hair_color), an iris style (Studio presets or the summoner's own) and an outfit (summoner.json "outfits" id;
+## default default_outfit).
+func load_summoner(hair: String = "", iris_style: int = -1, hair_color: String = "", outfit: String = "") -> bool:
+	var data := summoner_data()
+	if data.is_empty():
+		return false
+	var letter := hair if hair in HAIR_STYLES else str(data.get("default_hair", "a"))
+	var tint := hair_color if not hair_color.is_empty() else str(data.get("default_hair_color", ""))
+	_custom_hair = not tint.is_empty()
+	_hair_color = Color(tint) if _custom_hair else DEFAULT_HAIR
+	set_summoner_iris(iris_style if iris_style >= 0 else int(data.get("default_iris", 0)), false)
+	_makeup = 0
+	_summoner_outfit = outfit if not summoner_outfit_files(outfit).is_empty() else str(data.get("default_outfit", ""))
+	return _load_variant(str(data.get("body_class", "magic")), letter, false, true)
+
+
+## The skinned outfit files of a summoner.json "outfits" id ([] = unknown id).
+static func summoner_outfit_files(outfit_id: String) -> Array:
+	for row in summoner_data().get("outfits", []):
+		if str(row.get("id", "")) == outfit_id:
+			return row.get("files", [])
+	return []
+
+
+## The summoner's iris: a Studio preset (IRIS_STYLES) or one of the summoner's own (summoner.json "eyes").
+func set_summoner_iris(style: int, apply: bool = true) -> void:
+	_iris_style = 0
+	_iris = DEFAULT_IRIS
+	if IRIS_STYLES.has(style):
+		_iris_style = style
+		_iris = Color(str(IRIS_STYLES[style])) if style != 0 else DEFAULT_IRIS
+	for row in summoner_data().get("eyes", []):
+		if int(row.get("style", -1)) == style:
+			_iris_style = style
+			_iris = Color(str(row.get("color", "#c98634")))
+	if apply:
+		_apply_colors()
+
+
 ## The hair letter for a cosmetic hair id: stable per id so remote players see the same.
 static func hair_for(hair_id: String) -> String:
 	if hair_id.length() == 1 and hair_id in HAIR_STYLES:
@@ -250,8 +307,8 @@ func load_model(_path: String = "") -> bool:
 	return _load_variant(class_id, _hair_letter, _silver)
 
 
-func _load_variant(cls: String, hair: String, silver: bool) -> bool:
-	var key := "%s|%s|%s" % [cls, hair, silver]
+func _load_variant(cls: String, hair: String, silver: bool, summoner: bool = false) -> bool:
+	var key := "%s|%s|%s|%s" % [cls, hair, silver, ("summoner:" + _summoner_outfit) if summoner else ""]
 	if key == _variant and _model_root != null:
 		return true
 	var path := body_path(cls, hair)
@@ -305,6 +362,8 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 	class_id = cls
 	_hair_letter = hair
 	_silver = silver
+	_summoner = summoner
+	_book = null
 	_anim_model = ""
 	_model_root = packed.instantiate()
 	_lie.add_child(_model_root)
@@ -345,7 +404,10 @@ func _load_variant(cls: String, hair: String, silver: bool) -> bool:
 	for mesh in _body_meshes:
 		if str(mesh.name) == "Base_Body":
 			_body_full = mesh.mesh
-	_dress_class_gear(cls, silver)
+	if summoner:
+		_dress_summoner()
+	else:
+		_dress_class_gear(cls, silver)
 	_class_weapons = _gear_weapons.duplicate()
 	_class_shield = _gear_shield.duplicate()
 	_wear_studio_armor()
@@ -467,6 +529,64 @@ func _dress_class_gear(cls: String, silver: bool) -> void:
 	_gear_meshes.append_array(pieces)
 
 
+## The Summoner's outfit: its skinned Studio-rig files merged like class gear (base body hidden), no weapon pieces.
+func _dress_summoner() -> void:
+	for mesh in _meshes:
+		if str(mesh.name) == "Base_Body":
+			mesh.visible = false
+	var data := summoner_data()
+	for file in summoner_outfit_files(_summoner_outfit):
+		var pieces := _merge(str(file), func(n: String) -> bool: return not is_weapon_piece(n))
+		_meshes.append_array(pieces)
+		_gear_meshes.append_array(pieces)
+	var book := str(data.get("book", {}).get("file", ""))
+	if ResourceLoader.exists(book) and _skeleton.find_bone(_book_bone()) >= 0:
+		_book = (load(book) as PackedScene).instantiate()
+		_book.name = "SummonerBook"
+		_skeleton.add_child(_book)  # placed each frame from the hand bone's pose (_float_book), not hand-rolled
+		_find_meshes(_book, _meshes)
+
+
+## The floating book: it stays upright in the character's facing frame (it turns with the body but not with the hand's
+## roll), at summoner.json book.offset (metres: -x = the character's right, +y up, +z front) from the hand socket, with a
+## slow bob (metres). book.scale multiplies the rig's own size.
+func _float_book() -> void:
+	if _book == null or not is_instance_valid(_book) or _skeleton == null or not _skeleton.is_inside_tree():
+		return
+	var spec: Dictionary = summoner_data().get("book", {})
+	var offset: Array = spec.get("offset", [0, 0, 0])
+	var turn: Array = spec.get("turn_degrees", [0, 0, 0])
+	var rig := _body_frame()
+	var size := _skeleton.global_transform.basis.get_scale().x
+	var socket := (_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(_book_bone()))).origin
+	var bob := float(spec.get("bob", 0.0)) * sin(_clock * TAU / maxf(float(spec.get("bob_seconds", 2.4)), 0.1))
+	var local := Vector3(float(offset[0]), float(offset[1]) + bob, float(offset[2]))
+	var turned := Basis.from_euler(Vector3(float(turn[0]), float(turn[1]), float(turn[2])) * PI / 180.0)
+	var world := Transform3D(rig * turned * (float(spec.get("scale", 1.0)) * size), socket + rig * local)
+	_book.transform = _skeleton.global_transform.affine_inverse() * world
+
+
+## The character's own frame from its rest bones (x = its left, y = up, z = its front), in world space.
+func _body_frame() -> Basis:
+	var g := _skeleton.global_transform
+	var left := (g.basis * (_skeleton.get_bone_global_rest(_skeleton.find_bone("mixamorig_LeftArm")).origin
+		- _skeleton.get_bone_global_rest(_skeleton.find_bone("mixamorig_RightArm")).origin)).normalized()
+	var up := (g.basis * (_skeleton.get_bone_global_rest(_skeleton.find_bone("mixamorig_Neck")).origin
+		- _skeleton.get_bone_global_rest(_skeleton.find_bone("mixamorig_Hips")).origin)).normalized()
+	var front := left.cross(up).normalized()
+	up = front.cross(left).normalized()
+	return Basis(left, up, front)
+
+
+## The hand socket the book floats by (summoner.json book.hand "right" | "left").
+func _book_bone() -> String:
+	return WEAPON_BONE_LEFT if str(summoner_data().get("book", {}).get("hand", "right")) == "left" else WEAPON_BONE
+
+
+func is_summoner() -> bool:
+	return _summoner
+
+
 ## Moves the skinned meshes of another file with the same 102-joint rig and rest pose onto our skeleton
 ## (their skins bind by bone name). `keep` gets the mesh name.
 func _merge(path: String, keep: Callable) -> Array[MeshInstance3D]:
@@ -571,6 +691,8 @@ func _build_shield() -> void:
 ## (or the class file's round_shield fallback); "class" = the Studio's "| Shield" gear piece when the
 ## slot is empty; "" = none (classes with off_hand "none").
 func shield_kind() -> String:
+	if _summoner:
+		return ""  # the Summoner carries no weapon or shield
 	var spec_off := str(class_data(motion()).get("off_hand", "none"))
 	if spec_off == "none" or _dual_wield:
 		return ""  # dual daggers fill the off hand (Boss 2026-12-10): no shield, not even the class gear's own
@@ -1321,6 +1443,7 @@ func apply_pose(delta: float) -> void:
 		set_motion_class(_motion_pending)  # its content pack has landed
 	super.apply_pose(delta)
 	_update_blink(delta)
+	_float_book()
 
 
 func is_hair_shown() -> bool:
