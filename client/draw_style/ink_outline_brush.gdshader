@@ -6,6 +6,11 @@ shader_type spatial;
 // the monster's own texture colour (sampled at the hull's UV, the same mesh) into the ink, and a line whose metre
 // width is under min_pixels keeps the min_pixels geometry but loses strength (fades toward the surface colour), so a
 // far-away goblin is not ringed in solid black. Defaults (ink_tint 0, fade_floor 1) = the scenery pen, unchanged.
+// Far-distance ink fade (2026-12-15, Boss-approved for the Sky Island hub; idea from cat-game's look_outline far lines):
+// far_fade > 0 thins the line and blends it toward far_fade_color (the hub haze) with camera depth, full ink up to
+// far_fade_range.x metres, the full effect from far_fade_range.y. Width drops to far_fade_width of itself but never
+// under far_fade_min_px (or the line's own size if that is thinner); colour reaches at most far_fade_blend of the haze,
+// so a far silhouette keeps a faint line. Default far_fade 0 = off: the battle stages draw exactly as before.
 render_mode cull_front, unshaded, shadows_disabled;
 
 uniform vec4 ink_color : source_color = vec4(0.10, 0.08, 0.07, 1.0);
@@ -20,8 +25,15 @@ uniform float fade_floor = 1.0;   // weakest strength of a line thinner than min
 uniform vec4 surface_color : source_color = vec4(1.0, 1.0, 1.0, 1.0); // the mesh material's albedo colour
 uniform bool use_surface_tex = false;
 uniform sampler2D surface_tex : filter_linear_mipmap, repeat_enable; // the mesh's albedo texture (sRGB values)
+uniform float far_fade = 0.0;            // 0 = off (stages), 1 = on (hub pens)
+uniform vec2 far_fade_range = vec2(18.0, 50.0);  // metres from the camera: full ink until x, full fade from y
+uniform vec4 far_fade_color : source_color = vec4(0.953, 0.922, 0.882, 1.0);  // the haze colour the line melts toward
+uniform float far_fade_blend = 0.55;     // share of far_fade_color at full fade (< 1: a faint line stays)
+uniform float far_fade_width = 0.6;      // width multiplier at full fade
+uniform float far_fade_min_px = 1.0;     // ... but never thinner than this many pixels (unbroken far silhouette)
 
 varying float strength;
+varying float far_t;
 
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -50,6 +62,8 @@ void vertex() {
 	float raw = width * units_to_view / pixel_size * swell;
 	strength = clamp(raw / max(min_pixels, 0.0001), fade_floor, 1.0);
 	float pixels = clamp(raw, min_pixels, max_pixels);
+	far_t = far_fade * smoothstep(far_fade_range.x, far_fade_range.y, depth);
+	pixels = max(pixels * mix(1.0, far_fade_width, far_t), min(pixels, far_fade_min_px));
 	VERTEX += direction * pixels * pixel_size / units_to_view;
 }
 
@@ -71,6 +85,9 @@ void fragment() {
 		vec3 ink = mix(OUTPUT_IS_SRGB ? to_linear(ink_color.rgb) : ink_color.rgb, surface * ink_shade, ink_tint);
 		ink = mix(surface * 0.55, ink, strength); // a weak (far) line fades toward a shade of the monster (still darker than it)
 		c = OUTPUT_IS_SRGB ? to_srgb(ink) : ink;
+	}
+	if (far_fade > 0.0) {
+		c = mix(c, far_fade_color.rgb, far_t * far_fade_blend);
 	}
 	ALBEDO = c;
 }

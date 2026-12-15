@@ -23,6 +23,18 @@ const SHADOW_BLUR := 0.85
 const SHADOW_BIAS := 0.02
 const SHADOW_NORMAL_BIAS := 0.9
 const NOISE_SIZE := 256
+## Hub ink (ink round 2, Boss-approved 2026-12-15): a warm brown-black pen (cat-game's #2a1c16 family) that thins and
+## melts toward the haze with distance: full ink up to INK_FADE_RANGE.x m, the whole fade from .y m, never gone (at most
+## INK_FADE_BLEND of the haze, never under 1 px). Only these hub pen instances turn far_fade on; the stages keep theirs.
+## INK_COLOR is the uniform, not the screen colour: the hub frame draws the hull darker than authored (measured with
+## tools/maps/hub_sky/ink_check.gd: uniform 1a1412 -> screen 0f0805, 2a1c16 -> 24120a; about 1.29 x - 18 per channel),
+## so 2f241f is what lands on #2a1c16 (42,28,22) on screen in the near views.
+const INK_COLOR := Color("2f241f")
+const INK_FADE_RANGE := Vector2(18.0, 50.0)
+const INK_FADE_BLEND := 0.3
+const INK_FADE_WIDTH := 0.6
+const INK_FADE_MIN_PX := 1.0
+const BRUSH := preload("res://client/draw_style/ink_outline_brush.gdshader")
 
 static var _restore_quality := -1
 
@@ -76,6 +88,23 @@ static func build(root: Node3D) -> DirectionalLight3D:
 	root.add_child(sun)
 	sun.look_at(-Batch.SUN)
 	return sun
+
+
+## A hub brush-ink pen (the stages' brush shader, hub colour, far fade on). width in metres, pixel clamps as the stages.
+static func ink_pen(width: float, min_pixels: float, max_pixels: float) -> ShaderMaterial:
+	var pen := ShaderMaterial.new()
+	pen.shader = BRUSH
+	pen.set_shader_parameter("width", width)
+	pen.set_shader_parameter("min_pixels", min_pixels)
+	pen.set_shader_parameter("max_pixels", max_pixels)
+	pen.set_shader_parameter("ink_color", INK_COLOR)
+	pen.set_shader_parameter("far_fade", 1.0)
+	pen.set_shader_parameter("far_fade_range", INK_FADE_RANGE)
+	pen.set_shader_parameter("far_fade_color", HAZE_COLOR)
+	pen.set_shader_parameter("far_fade_blend", INK_FADE_BLEND)
+	pen.set_shader_parameter("far_fade_width", INK_FADE_WIDTH)
+	pen.set_shader_parameter("far_fade_min_px", INK_FADE_MIN_PX)
+	return pen
 
 
 ## 13-tap soft shadow edge for the hub only (the 5-tap kernel at this blur read as dithered steps); restored on exit.

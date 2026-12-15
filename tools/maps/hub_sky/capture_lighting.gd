@@ -15,8 +15,13 @@ const VIEWS := {
 	"roof_close": [Vector3(-12.6, 10.5, 2.4), Vector3(-18.6, 6.2, 8.3), 50.0, Vector3(-12.5, 0, 5.4)],
 	"press_close": [Vector3(2.2, 3.4, 12.4), Vector3(0, 2.7, 19.0), 48.0, Vector3(1.2, 0, 15.0)],
 	"press_trim": [Vector3(-2.2, 4.0, 14.2), Vector3(-2.6, 2.9, 19.3), 45.0, Vector3(-1.5, 0, 15.5)],
+	# Ink round 2 (far-distance fade): from the north pier across the whole island, landmarks at ~12-62 m.
+	"far_rim": [Vector3(-3.0, 12.5, -42.0), Vector3(2.0, 1.0, 10.0), 50.0, Vector3(0, 0, -30)],
 }
+const Mask := preload("res://tools/maps/hub_sky/ink_mask.gd")
 var out := "after"
+var only: PackedStringArray = []  ## -- --only=far_rim,spawn
+var mask := false  ## -- --mask: also save <view>_inkmask.png (hub hull pixels keyed with their camera depth)
 
 
 func _initialize() -> void:
@@ -25,6 +30,10 @@ func _initialize() -> void:
 			out = arg.substr(6)
 		if arg.begins_with("--root="):
 			root_dir = "res://art_source/hub_sky/%s/" % arg.substr(7)
+		if arg.begins_with("--only="):
+			only = arg.substr(7).split(",")
+		if arg == "--mask":
+			mask = true
 	_run.call_deferred()
 
 
@@ -45,12 +54,17 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	# The game's own opening camera, as a player sees it.
 	await _settle(30)
-	await _save(dir + "spawn_default.png")
-	print("VIEW spawn_default ", _stats(await _timing(vp)))
+	if only.is_empty() or "spawn_default" in only:
+		await _save(dir + "spawn_default.png")
+		if mask:
+			await Mask.save(hub, root, dir + "spawn_default_inkmask.png")
+		print("VIEW spawn_default ", _stats(await _timing(vp)))
 	hub.set_physics_process(false)
 	var sun := hub.get_node("DirectionalLight3D") as DirectionalLight3D
 	var game_shadow := sun.directional_shadow_max_distance
 	for view in VIEWS:
+		if not only.is_empty() and not view in only:
+			continue
 		var v: Array = VIEWS[view]
 		hub.player.position = v[3]
 		hub.facing = Vector2(0, 1)
@@ -61,6 +75,8 @@ func _run() -> void:
 		hub.camera.fov = v[2]
 		await _settle(8)
 		await _save(dir + view + ".png")
+		if mask:
+			await Mask.save(hub, root, dir + view + "_inkmask.png")
 		var t: Dictionary = await _timing(vp)
 		var art := hub.get_node("ArtScene") as Node3D
 		art.visible = false

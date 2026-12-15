@@ -2,6 +2,9 @@ extends RefCounted
 
 const SCENE := preload("res://client/hub_sky/hub_sky_scene.tscn")
 const Layout := preload("res://client/hub_sky/hub_layout.gd")
+const Light := preload("res://client/hub_sky/hub_light.gd")
+const Mood := preload("res://tools/maps/hub_sky/mood_audit.gd")
+const InkCheck := preload("res://tools/maps/hub_sky/ink_check.gd")
 const IDS := ["spawn","gate","smith","tailor","shop","vault","gacha","quests","campfire","cards","monument"]
 
 
@@ -31,10 +34,46 @@ static func _open_edge_share(mesh: Mesh) -> float:
 	return float(open) / maxf(1.0, edges.size())
 
 
+## Ink round 2 (2026-12-15): fade defaults, the albedo mood audit and the ink-check gate logic (headless, no GPU).
+func _ink_round2(ctx) -> void:
+	var code: String = preload("res://client/draw_style/ink_outline_brush.gdshader").code
+	ctx.check("Brush shader: far fade is off by default (stages draw as before)", code.contains("uniform float far_fade = 0.0;"))
+	ctx.check("Hub ink lands near #2a1c16 and fades 18-50 m toward the haze", Light.INK_FADE_RANGE == Vector2(18.0, 50.0) and Light.INK_FADE_BLEND < 1.0 and Light.INK_FADE_MIN_PX >= 1.0)
+	var result: Dictionary = Mood.audit()
+	ctx.check("Mood audit measured every hub landmark (%d)" % result.size(), result.size() >= 12)
+	for name in result:
+		var st: Dictionary = result[name].stats
+		ctx.check("Mood audit %s: albedo texels found (%d)" % [name, st.get("_count", 0)], int(st.get("_count", 0)) >= 1000)
+		var known: Array = Mood.KNOWN_DRIFT.get(name, [])
+		var fresh := []
+		for key in Mood.reason_keys(result[name].reasons):
+			if not key in known:
+				fresh.append(key)
+		ctx.check("Mood audit %s: no new palette drift %s" % [name, fresh], fresh.is_empty())
+	# Gate logic on a synthetic frame pair: a dark near line passes, a light/tan one and a grey-blue halo fail.
+	var key := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	key.fill(Color(0.5, 0.6, 0.7))
+	var frame := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	frame.fill(Color(0.9, 0.85, 0.75))
+	for y in 64:
+		for x in range(20, 44):
+			key.set_pixel(x, y, Color(1.0, 10.0 / 100.0, 1.0))  # hull at 10 m
+			frame.set_pixel(x, y, Color8(42, 28, 22))
+	ctx.check("Ink check passes a near #2a1c16 line", InkCheck.check(frame, key)["pass"])
+	var light := frame.duplicate()
+	light.fill_rect(Rect2i(20, 0, 24, 64), Color8(150, 120, 90))
+	ctx.check("Ink check fails a tan/light near line", not InkCheck.check(light, key)["pass"])
+	var halo := frame.duplicate()
+	halo.fill_rect(Rect2i(0, 0, 20, 64), Color8(120, 125, 140))
+	halo.fill_rect(Rect2i(44, 0, 20, 64), Color8(120, 125, 140))
+	ctx.check("Ink check fails a grey-blue halo", not InkCheck.check(halo, key)["pass"])
+
+
 func run(ctx) -> void:
 	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/hub_sky.json"))
 	var hub_code := preload("res://client/hub_sky/block_mesh.gd").hub_world_code()
 	ctx.check("Hub ink shader wraps the sun and narrows hatching (both edits applied)", hub_code.contains("/ 1.45") and hub_code.contains("smoothstep(-0.45, -0.15"))
+	_ink_round2(ctx)
 	ctx.check("50 m sky island, open square and centre reserve",config.radius == 25 and config.plaza_radius == 13 and config.monument_clear_radius >= 8)
 	for radius in [0.0,3.0]:
 		var viewport := SubViewport.new()
@@ -78,8 +117,22 @@ func run(ctx) -> void:
 				for model in ["Townhouse","BannerPress","Forge","Tailor","ArmourHall","Vault","Watchtower","CardHallMasonry","Airship","Pier","NoticeBoard","Campfire"]:
 					ctx.check("%s has an ink hull"%model, model in inked)
 				ctx.check("Five townhouses share one instanced hull", inked.count("Townhouse")==5 and landmarks.get_node_or_null("TownhouseInk") is MultiMeshInstance3D and (landmarks.get_node("TownhouseInk") as MultiMeshInstance3D).multimesh.instance_count==5)
+				# Ink round 2: the stage pen's size in a hub-only instance (warm ink, far fade); the stage pen stays as it was.
 				var pen := landmarks.get_node_or_null("LandmarkInk") as MeshInstance3D
-				ctx.check("Landmark hulls use the stage brush", pen!=null and pen.material_override==preload("res://client/draw_style/draw_style.gd")._stage_brush())
+				var stage_pen := preload("res://client/draw_style/draw_style.gd")._stage_brush()
+				var hub_pen := pen.material_override as ShaderMaterial if pen != null else null
+				ctx.check("Landmark hulls use a hub pen, not the shared stage brush", hub_pen != null and hub_pen != stage_pen and hub_pen.shader == stage_pen.shader)
+				if hub_pen != null:
+					ctx.check("Hub pen: stage width and pixel limits", is_equal_approx(hub_pen.get_shader_parameter("width"), 0.03) and is_equal_approx(hub_pen.get_shader_parameter("min_pixels"), 1.5) and is_equal_approx(hub_pen.get_shader_parameter("max_pixels"), 4.5))
+					ctx.check("Hub pen: warm brown-black ink and far fade toward the haze", hub_pen.get_shader_parameter("ink_color") == Light.INK_COLOR and is_equal_approx(hub_pen.get_shader_parameter("far_fade"), 1.0) and hub_pen.get_shader_parameter("far_fade_color") == Light.HAZE_COLOR)
+					ctx.check("Townhouse hulls share the hub pen", landmarks.get_node("TownhouseInk").material_override == hub_pen)
+				ctx.check("Stage pen keeps the fade off (fights unchanged)", stage_pen.get_shader_parameter("far_fade") == null and stage_pen.get_shader_parameter("ink_color") == null)
+				var props := 0
+				for hull in hub.get_node("ArtScene").find_children("InkBrush", "MeshInstance3D", true, false):
+					var m := (hull as MeshInstance3D).material_override as ShaderMaterial
+					if m != null and is_equal_approx(m.get_shader_parameter("far_fade"), 1.0) and m.get_shader_parameter("ink_color") == Light.INK_COLOR:
+						props += 1
+				ctx.check("Procedural prop hulls use hub pens (%d)" % props, props >= 1)
 				var house := landmarks.get_node_or_null("Townhouse") as MeshInstance3D
 				if house != null:
 					var open := _open_edge_share(house.mesh)

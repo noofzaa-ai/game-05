@@ -6,6 +6,7 @@ extends RefCounted
 ## into ONE shadows-only batch: one draw and ~1/6 of the triangles in the sun's shadow pass.
 const BANK := "res://art/maps/hub_sky/landmarks.glb"
 const Batch := preload("res://client/hub_sky/block_mesh.gd")
+const Light := preload("res://client/hub_sky/hub_light.gd")
 const SITE_MODELS := {
 	"smith": "Forge", "tailor": "Tailor", "shop": "ArmourHall", "vault": "Vault",
 	"gacha": "BannerPress", "quests": "NoticeBoard", "campfire": "Campfire",
@@ -126,7 +127,8 @@ func finish(parent: Node3D) -> void:
 	parent.add_child(group)
 	for render in placed:
 		group.add_child(render, true)
-	var pen := Batch.Style._stage_brush()  # the battle stages' pen: 0.03 m, 1.5-4.5 px, brush wobble
+	# The battle stages' pen size (0.03 m, 1.5-4.5 px, brush wobble) in the hub's own instance: warm ink + far fade.
+	var pen := Light.ink_pen(Batch.Style.STAGE_OUTLINE_WIDTH, 1.5, 4.5)
 	if ink_parts > 0:
 		var lines := MeshInstance3D.new()
 		lines.name = "LandmarkInk"

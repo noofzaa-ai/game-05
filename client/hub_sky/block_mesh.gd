@@ -10,6 +10,7 @@ const SUN := Vector3(-0.66, 0.70, -0.20)
 ## Hub variant of the ink world shader: wrapped sun term (faces just past side-on still get the middle band; cast
 ## shadows still drop to the shade band) and hatching only on faces truly turned away. Fights keep the original.
 const WRAP := 0.45
+const LIGHT := "res://client/hub_sky/hub_light.gd"
 static var _hub_world: Shader
 var frame := Transform3D.IDENTITY
 var surface := SurfaceTool.new()
@@ -95,11 +96,8 @@ func finish(parent: Node3D, label: String, outline := true, shadow := true) -> M
 	node.set_meta("toon_prepared", true)
 	parent.add_child(node)
 	if outline:
-		var pen := ShaderMaterial.new()
-		pen.shader = Style.BRUSH_SHADER
-		pen.set_shader_parameter("width", 0.035)
-		pen.set_shader_parameter("min_pixels", 0.85)
-		pen.set_shader_parameter("max_pixels", 3.0)
+		# Hub pen (hub_light.gd: warm ink, far fade). Loaded at run time: hub_light.gd preloads this script.
+		var pen: ShaderMaterial = load(LIGHT).ink_pen(0.035, 0.85, 3.0)
 		var hull := MeshInstance3D.new()
 		hull.name = "InkBrush"
 		hull.mesh = Ink.outline_mesh(node.mesh)
