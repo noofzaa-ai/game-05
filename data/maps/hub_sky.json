@@ -12,7 +12,7 @@
   "pier_end": 34,
   "monument_clear_radius": 8,
   "monument_obstacle_radius": 0,
-  "cottages": [19, 68, 246, 295, 341],
+  "cottages": [68, 246, 295],
   "falls_degrees": [33, 79, 106, 138, 163, 203, 235, 283, 329],
   "sites": [
     {"id": "smith", "bearing": 44, "distance": 20.6, "size": [9, 8, 6], "roof": "ac4730"},

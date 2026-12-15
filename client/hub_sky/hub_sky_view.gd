@@ -5,6 +5,7 @@ const Avatar := preload("res://client/characters/studio05_character_model.gd")
 const Style := preload("res://client/draw_style/draw_style.gd")
 const Movement := preload("res://logic/movement.gd")
 const Light := preload("res://client/hub_sky/hub_light.gd")
+const CardOrbit := preload("res://client/hub_sky/summoner_card_orbit.gd")
 @onready var camera: Camera3D = $Follow
 var player := CharacterBody3D.new()
 var model := Avatar.new()
@@ -17,10 +18,25 @@ var departure := 0.0
 var held := Vector2.ZERO
 var heading := Vector3.ZERO
 var arm := 1.0
-const CAMERA_BACK := 6.9
-const CAMERA_UP := 8.6
-const CAMERA_LEAD := 2.6  ## metres the aim leads the Summoner (keeps them in the lower third)
-const CAMERA_FOV := 52.0
+var lift := 0.0  ## radians the follow arm is swung up over a house (camera collision)
+const LIFT_STEP_DEGREES := 6.0
+const LIFT_MAX_DEGREES := 78.0
+const LIFT_UP_RATE := 9.0
+const LIFT_DOWN_RATE := 2.5
+const LIFT_SLIDE := 2.6  ## metres toward the plaza at full lift
+## Follow arm (north-up, after the first step): metres back and up from the Summoner's waist, and how far the aim
+## leads them (keeps them in the lower third). Vars so review tools can sweep them.
+## 5.6 / 8.0 / 1.6 = 48 degrees down on the aim, a 9.8 m arm (was 6.9 / 8.6 / 2.6: 42 degrees, 11 m).
+var camera_back := 5.6
+var camera_up := 8.0
+var camera_lead := 1.6
+var camera_fov := 52.0
+## Opening arm at the dock (looking south over the plaza to the far side of the town): a low 6.4 m arm, 27 degrees
+## down on the aim, Summoner in the lower third at 2.2x the old size (56 -> 121 px tall at 720p) (tech-artist 2026-12-15; the two townhouses
+## that walled in the old shot are out of data/maps/hub_sky.json). Blended into the follow arm on the first step.
+var open_back := 4.8
+var open_up := 4.2
+var open_lead := 3.4
 
 
 func _ready() -> void:
@@ -45,6 +61,10 @@ func _ready() -> void:
 		push_error("Missing Summoner resources. Import the project first.")
 		return
 	model.scale = Vector3.ONE * (1.30 / model.model_height())
+	# Golden cards orbit the Summoner (Boss 2026-12-15): on the character root, not inside the Studio rig.
+	var orbit := CardOrbit.new()
+	orbit.name = "CardOrbit"
+	player.add_child(orbit)
 	_pose(0.1, 0.0)
 	_follow(0.0)
 
@@ -142,20 +162,48 @@ func _follow(delta: float) -> void:
 	# The dock establishing shot faces south; settle north-up for navigation.
 	if departure > 0:
 		departure = minf(1.0, departure+delta/2.6)
-	# One close follow arm (~50 degrees down, ~11 m) at both ends: the opening shot looks south from just inside
-	# the dock (the airship stays behind and beside the camera), the aim leads the Summoner so they sit in the
-	# lower third. (Codex's opening arm was 31 m up, with the airship across the bottom of the frame.)
+	# The opening arm (low, looking south from the pier mouth over the plaza) swings round and blends into the
+	# follow arm; the aim leads the Summoner so they sit in the lower third. (Codex's opening arm was 31 m up, with
+	# the airship across the frame.)
+	# Camera collision (anywhere on the island, not only the dock): when a house is between the Summoner and the camera
+	# the arm swings UP over the roof at the same length (top-down stays readable) instead of pulling in close; it
+	# eases back down once clear. Only if even the steepest arm is blocked does it shorten (the old behaviour).
 	var t := smoothstep(0.0,1.0,departure)
 	var back := Vector3.BACK.rotated(Vector3.UP, PI*(1.0-t))
 	var focus := player.position + Vector3.UP*0.65
-	var offset := back * CAMERA_BACK + Vector3.UP * CAMERA_UP
+	var flat := lerpf(open_back, camera_back, t)
+	var rise := lerpf(open_up, camera_up, t)
+	var length := Vector2(flat, rise).length()
+	var pitch := atan2(rise, flat)
+	var lead := lerpf(open_lead, camera_lead, t)
+	var want := 0.0
 	var free := 1.0
-	if delta > 0:
-		var query := PhysicsRayQueryParameters3D.create(focus, focus+offset, 2)
-		var hit := get_world_3d().direct_space_state.intersect_ray(query)
-		if not hit.is_empty():
-			free = maxf(0.015, (focus.distance_to(hit.position)-0.65)/offset.length())
-	arm = minf(free,arm+delta*1.8)
-	camera.position = focus + offset*arm + Vector3.UP*CAMERA_UP*0.9*(1.0-arm)
-	camera.fov = CAMERA_FOV
-	camera.look_at(focus - back*CAMERA_LEAD)
+	if is_inside_tree():
+		var space := get_world_3d().direct_space_state
+		var steps := 0
+		while true:
+			var q := minf(pitch + deg_to_rad(LIFT_STEP_DEGREES)*steps, deg_to_rad(LIFT_MAX_DEGREES))
+			var arm_at := (back*cos(q) + Vector3.UP*sin(q))*length
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(focus, focus+arm_at, 2))
+			if hit.is_empty():
+				want = q - pitch
+				break
+			if q >= deg_to_rad(LIFT_MAX_DEGREES):
+				want = q - pitch
+				free = maxf(0.015, (focus.distance_to(hit.position)-0.65)/length)
+				break
+			steps += 1
+	# up fast (never stay blocked), down slowly (no bobbing at the edge of a roof)
+	lift = want if delta <= 0.0 else lerpf(lift, want, 1.0 - exp(-(LIFT_UP_RATE if want > lift else LIFT_DOWN_RATE)*delta))
+	arm = free if delta <= 0.0 else minf(free,arm+delta*1.8)
+	var p := pitch + lift
+	var offset := (back*cos(p) + Vector3.UP*sin(p))*length
+	# While lifted, the frame also slides toward the plaza (away from the house that blocked it), so the roof leaves
+	# the frame instead of filling half of it. The Summoner stays in view (at most LIFT_SLIDE m off the aim).
+	var inward := Vector3(-player.position.x, 0, -player.position.z)
+	var slide := Vector3.ZERO
+	if inward.length() > 0.5:
+		slide = inward.normalized()*LIFT_SLIDE*clampf(lift/deg_to_rad(24.0), 0.0, 1.0)
+	camera.position = focus + slide + offset*arm + Vector3.UP*offset.y*0.9*(1.0-arm)
+	camera.fov = camera_fov
+	camera.look_at(focus + slide*0.45 - back*lead*cos(p)/cos(pitch))

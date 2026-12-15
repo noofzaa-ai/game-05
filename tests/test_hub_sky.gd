@@ -116,7 +116,9 @@ func run(ctx) -> void:
 				var inked: Array = landmarks.get_meta("inked", [])
 				for model in ["Townhouse","BannerPress","Forge","Tailor","ArmourHall","Vault","Watchtower","CardHallMasonry","Airship","Pier","NoticeBoard","Campfire"]:
 					ctx.check("%s has an ink hull"%model, model in inked)
-				ctx.check("Five townhouses share one instanced hull", inked.count("Townhouse")==5 and landmarks.get_node_or_null("TownhouseInk") is MultiMeshInstance3D and (landmarks.get_node("TownhouseInk") as MultiMeshInstance3D).multimesh.instance_count==5)
+				# Three since 2026-12-15: the two that walled in the dock opening shot left hub_sky.json (tech-artist).
+				var houses: int = (JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/hub_sky.json")).cottages as Array).size()
+				ctx.check("%d townhouses share one instanced hull"%houses, houses>=1 and inked.count("Townhouse")==houses and landmarks.get_node_or_null("TownhouseInk") is MultiMeshInstance3D and (landmarks.get_node("TownhouseInk") as MultiMeshInstance3D).multimesh.instance_count==houses)
 				# Ink round 2: the stage pen's size in a hub-only instance (warm ink, far fade); the stage pen stays as it was.
 				var pen := landmarks.get_node_or_null("LandmarkInk") as MeshInstance3D
 				var stage_pen := preload("res://client/draw_style/draw_style.gd")._stage_brush()
