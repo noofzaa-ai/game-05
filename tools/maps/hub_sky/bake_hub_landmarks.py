@@ -1,4 +1,10 @@
-"""Blender -b --python bake_hub_landmarks.py -- TRIPO_DIR ART_DIR [--only Name,Name]
+"""Blender -b --python bake_hub_landmarks.py -- TRIPO_DIR ART_DIR [WORK_DIR] [--fallback=DIR] [--paint=S] [--fallback-paint=S] [--no-paint]
+
+Sources (2026-12-15, ink v2 set): each landmark is read from TRIPO_DIR/NN_name/name_ink_tripo.glb or
+name_tripo.glb; a landmark missing there (the ink v2 set has no notice board) comes from --fallback=DIR. The
+storybook paint-over (paint_over.py) now runs per landmark tile, before the atlas is packed, at --paint strength
+for TRIPO_DIR models and --fallback-paint for fallback ones (0 = the Tripo paint as baked), so one atlas can mix a
+clean hand-painted model with a painted-over old one.
 
 Rebuilds art/maps/hub_sky/landmarks.glb and card_hall_body.glb from the original Tripo downloads
 (tech-artist 2026-12-15, Boss: "the buildings look torn").
@@ -44,6 +50,9 @@ LIBRARY = [
 GROUPS = {0: (1024, 1024, 1024), 1: (1024, 1024, 1024), 2: (1024, 1024, 1024), 3: (1024, 1024, 1024),
           4: (1024, 1024, 1024), 5: (1024, 1024, 512), 6: (1024, 512, 512)}
 WELD = 0.002  # metres
+## Per-source turn after place() (degrees about the vertical): the ink v2 townhouse has its door on the side
+## Tripo calls "back", so it faced away from the square (checked on front renders of old vs new).
+EXTRA_YAW = {'townhouse_ink_tripo.glb': 180}
 
 
 def mesh_objects():
@@ -112,6 +121,34 @@ def place(obj, name):
         obj.data.transform(Matrix.Rotation(math.pi/2, 4, 'Z'))
 
 
+STALL = 1.15       # collapse result this far over the budget is reported
+VOXEL_SHADOW = 0.06
+
+
+def collapse(obj, limit):
+    obj.data.calc_loop_triangles()
+    tris = len(obj.data.loop_triangles)
+    if tris > limit:
+        bpy.ops.object.select_all(action='DESELECT')
+        bpy.context.view_layer.objects.active = obj
+        obj.select_set(True)
+        mod = obj.modifiers.new('budget', 'DECIMATE')
+        mod.ratio = limit / tris
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    obj.data.calc_loop_triangles()
+
+
+def voxel(obj, size):
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    mod = obj.modifiers.new('voxel', 'REMESH')
+    mod.mode = 'VOXEL'
+    mod.voxel_size = size
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
 def make_low(high, name, limit):
     low = high.copy()
     low.data = high.data.copy()
@@ -130,13 +167,12 @@ def make_low(high, name, limit):
     bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active = low
     low.select_set(True)
-    me.calc_loop_triangles()
-    tris = len(me.loop_triangles)
-    if tris > limit:
-        mod = low.modifiers.new('budget', 'DECIMATE')
-        mod.ratio = limit / tris
-        mod.use_collapse_triangulate = True
-        bpy.ops.object.modifier_apply(modifier=mod.name)
+    collapse(low, limit)
+    if len(me.loop_triangles) > limit * STALL:
+        # Ink v2 (2026-12-15): the faceted hand-modelled Tripo ink meshes stall edge collapse ~40% over budget
+        # (Townhouse 5.7k of 4k). A voxel re-surface reaches the budget but melts the silhouette and drops the
+        # chimney (tried, rejected after review), so the visible mesh keeps the collapse result; reported here.
+        print('BUDGET', name, len(me.loop_triangles), 'over', limit, '(collapse stalled, kept)', flush=True)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.quads_convert_to_tris()
@@ -163,12 +199,10 @@ def shadow_proxy(low, name, limit):
     bpy.ops.object.select_all(action='DESELECT')
     bpy.context.view_layer.objects.active = proxy
     proxy.select_set(True)
-    proxy.data.calc_loop_triangles()
-    mod = proxy.modifiers.new('shadow', 'DECIMATE')
-    mod.ratio = min(1.0, limit / len(proxy.data.loop_triangles))
-    mod.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    proxy.data.calc_loop_triangles()
+    collapse(proxy, limit)
+    if len(proxy.data.loop_triangles) > limit * 1.5:
+        voxel(proxy, VOXEL_SHADOW)  # a stalled collapse (faceted ink v2 set): coarse closed shell, shape only
+        collapse(proxy, limit)
     return proxy
 
 
@@ -186,8 +220,8 @@ def bake(high, low, size, label):
     scene.cycles.samples = 4
     bake = scene.render.bake
     bake.use_selected_to_active = True
-    bake.cage_extrusion = 0.06
-    bake.max_ray_distance = 0.35
+    bake.cage_extrusion = CAGE
+    bake.max_ray_distance = RAY
     bake.margin = max(4, size // 64)
     bake.margin_type = 'EXTEND'
     bpy.ops.object.select_all(action='DESELECT')
@@ -199,24 +233,42 @@ def bake(high, low, size, label):
     return image
 
 
+def paint_tile(pixels, size, tag, strength, folder):
+    """Storybook paint-over of one baked tile (paint_over.py, system Python with OpenCV) at this strength.
+    Writes <tag>_raw.png and <tag>_painted.png into folder (kept for review); strength 0 returns the bake."""
+    image = bpy.data.images.new(tag + '_tile', size, size, alpha=False)
+    image.pixels.foreach_set(pixels)
+    image.filepath_raw = str(folder / f'{tag}_raw.png')
+    image.file_format = 'PNG'
+    image.save()
+    bpy.data.images.remove(image)
+    if strength <= 0.0:
+        return pixels
+    painted = folder / f'{tag}_painted.png'
+    subprocess.run([PAINT_PYTHON, str(Path(__file__).with_name('paint_over.py')), str(folder / f'{tag}_raw.png'),
+        str(painted), '--strength', str(strength)], check=True)
+    done = bpy.data.images.load(str(painted))
+    out = np.empty(size * size * 4, dtype=np.float32)
+    done.pixels.foreach_get(out)
+    bpy.data.images.remove(done)
+    return out
+
+
+def source(tripo, folder, stem):
+    """(path, paint strength): the ink v2 / main set first, then the fallback set."""
+    for root, strength in ((tripo, PAINT_MAIN), (FALLBACK, PAINT_FALLBACK)):
+        if root is None:
+            continue
+        for name in (f'{stem}_ink_tripo.glb', f'{stem}_tripo.glb'):
+            if (root / folder / name).exists():
+                return root / folder / name, strength
+    raise SystemExit(f'no Tripo source for {folder}/{stem}')
+
+
 def paint_material(tag, width, height, pixels, folder):
     image = bpy.data.images.new(tag, width, height, alpha=False)
     image.pixels.foreach_set(pixels)
     image.update()
-    if PAINT:
-        # Storybook paint-over (paint_over.py, system Python with OpenCV): raw bake PNG in, painted PNG back.
-        raw = folder / f'{tag}_raw.png'
-        painted = folder / f'{tag}_painted.png'
-        image.filepath_raw = str(raw)
-        image.file_format = 'PNG'
-        image.save()
-        subprocess.run([PAINT_PYTHON, str(Path(__file__).with_name('paint_over.py')), str(raw), str(painted)], check=True)
-        done = bpy.data.images.load(str(painted))
-        buffer = np.empty(width * height * 4, dtype=np.float32)
-        done.pixels.foreach_get(buffer)
-        image.pixels.foreach_set(buffer)
-        image.update()
-        bpy.data.images.remove(done)
     image.filepath_raw = str(folder / f'{tag}.jpg')
     image.file_format = 'JPEG'
     image.save()
@@ -235,15 +287,24 @@ def bank(tripo, art, work):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     lows = {}
     tiles = {}
+    strengths = {}
     shadows = []
     for name, folder, stem, height, limit, group in LIBRARY:
-        high = import_high(tripo/folder/f'{stem}_tripo.glb')
+        if ONLY and name not in ONLY:
+            continue
+        limit = LIMITS.get(name, limit)
+        path, strength = source(tripo, folder, stem)
+        print('SOURCE', name, path, 'paint', strength, flush=True)
+        high = import_high(path)
         if height is not None:
             prepare(high, name, height)
         place(high, name)
+        if path.name in EXTRA_YAW:
+            high.data.transform(Matrix.Rotation(math.radians(EXTRA_YAW[path.name]), 4, 'Z'))
         low = make_low(high, name, limit)
         tile = GROUPS[group][2]
         tiles[name] = bake(high, low, tile, f'{name}_bake')
+        strengths[name] = strength
         bpy.data.objects.remove(high)
         lows[name] = low
         shadows.append(shadow_proxy(low, name, max(400, limit // 10)))
@@ -252,7 +313,9 @@ def bank(tripo, art, work):
             tuple(round(f, 3) for f in hi-lo), flush=True)
     import numpy as np
     for group, (w, h, tile) in GROUPS.items():
-        members = [row for row in LIBRARY if row[5] == group]
+        members = [row for row in LIBRARY if row[5] == group and row[0] in lows]
+        if not members:
+            continue
         atlas = np.ones((h, w, 4), dtype=np.float32)
         for slot, row in enumerate(members):
             name = row[0]
@@ -260,6 +323,7 @@ def bank(tripo, art, work):
             y = (slot // (w // tile)) * tile
             px = np.empty(tile*tile*4, dtype=np.float32)
             tiles[name].pixels.foreach_get(px)
+            px = paint_tile(px, tile, name, strengths[name], work)
             atlas[y:y+tile, x:x+tile] = px.reshape(tile, tile, 4)
             for uv in lows[name].data.uv_layers.active.uv:
                 uv.vector.x = (x + uv.vector.x*tile) / w
@@ -279,7 +343,9 @@ def bank(tripo, art, work):
 def card_hall(tripo, art, work):
     """build_card_hall.py: cut at the dome spring line (the dome is drawn in code), metres, front +Z."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    high = import_high(tripo/'02_card_hall'/'card_hall_tripo.glb')
+    path, strength = source(tripo, '02_card_hall', 'card_hall')
+    print('SOURCE CardHallMasonry', path, 'paint', strength, flush=True)
+    high = import_high(path)
     mesh = bmesh.new()
     mesh.from_mesh(high.data)
     bmesh.ops.bisect_plane(mesh, geom=list(mesh.verts)+list(mesh.edges)+list(mesh.faces),
@@ -291,8 +357,9 @@ def card_hall(tripo, art, work):
         @ Matrix.Translation(Vector((-0.060, 0, -base))))
     low = make_low(high, 'CardHallMasonry', 7000)
     tile = bake(high, low, 1024, 'CardHall_bake')
-    px = [0.0] * (1024*1024*4)
+    px = np.empty(1024*1024*4, dtype=np.float32)
     tile.pixels.foreach_get(px)
+    px = paint_tile(px, 1024, 'CardHallWalls', strength, work)
     low.data.materials.append(paint_material('CardHallWalls', 1024, 1024, px, work))
     bpy.data.objects.remove(high)
     proxy = shadow_proxy(low, 'CardHallMasonry', 800)
@@ -305,10 +372,25 @@ def card_hall(tripo, art, work):
 
 
 args = [a for a in sys.argv[sys.argv.index('--')+1:] if not a.startswith('--')]
+def option(name, default):
+    for a in sys.argv[sys.argv.index('--')+1:]:
+        if a.startswith(name + '='):
+            return a.split('=', 1)[1]
+    return default
+
+
 PAINT = '--no-paint' not in sys.argv
+PAINT_MAIN = float(option('--paint', 1.0)) if PAINT else 0.0
+PAINT_FALLBACK = float(option('--fallback-paint', 1.0)) if PAINT else 0.0
+FALLBACK = Path(option('--fallback', '')) if option('--fallback', '') else None
+ONLY = [n for n in option('--only', '').split(',') if n]  # test bakes: these landmarks only (partial atlases)
+CAGE = float(option('--cage', 0.06))
+LIMITS = {k: int(v) for k, v in (x.split(':') for x in option('--limits', '').split(',') if x)}  # Name:tris
+RAY = float(option('--ray', 0.35))
 PAINT_PYTHON = os.environ.get('HUB_PAINT_PYTHON', 'python')
 tripo, art = Path(args[0]), Path(args[1])
 work = Path(args[2]) if len(args) > 2 else art
 work.mkdir(parents=True, exist_ok=True)
 bank(tripo, art, work)
-card_hall(tripo, art, work)
+if not ONLY or 'CardHallMasonry' in ONLY:
+    card_hall(tripo, art, work)

@@ -1,4 +1,5 @@
-"""python tools/maps/hub_sky/rebuild_hub_landmarks.py --tripo DIR [--no-paint] [--skip-bake] [--capture]
+"""python tools/maps/hub_sky/rebuild_hub_landmarks.py --tripo DIR [--fallback DIR] [--paint S] [--fallback-paint S]
+       [--no-paint] [--skip-bake] [--capture]
 
 One command, raw Tripo GLBs in, game-ready Sky Island landmarks out (tech-artist 2026-12-15). See README_landmarks.md.
 
@@ -33,7 +34,8 @@ def run(cmd, log, env=None):
     print('>>', ' '.join(str(c) for c in cmd), flush=True)
     with open(log, 'w', encoding='utf-8') as out:
         code = subprocess.run([str(c) for c in cmd], stdout=out, stderr=subprocess.STDOUT, env=env, cwd=ROOT).returncode
-    if code != 0:
+    # Blender exits 0 even when its Python script raised: look for the traceback too.
+    if code != 0 or 'Traceback (most recent call last)' in Path(log).read_text(encoding='utf-8', errors='replace'):
         raise SystemExit(f'step failed ({code}), see {log}')
 
 
@@ -48,17 +50,26 @@ def main():
         help='folder with the raw Tripo downloads (NN_name/name_tripo.glb, see LIBRARY in bake_hub_landmarks.py)')
     parser.add_argument('--staging', default=str(ROOT / 'art_source' / 'hub_sky' / 'rebuild'),
         help='work folder; keep it directly under art_source/hub_sky/ for --capture')
+    parser.add_argument('--fallback', default='', help='second Tripo folder for landmarks missing from --tripo')
+    parser.add_argument('--paint', type=float, default=1.0, help='paint-over strength for --tripo models (0 = none)')
+    parser.add_argument('--fallback-paint', type=float, default=1.0, help='paint-over strength for fallback models')
+    parser.add_argument('--limits', default='', help='triangle budget overrides, e.g. Townhouse:6500')
     parser.add_argument('--no-paint', action='store_true', help='skip the storybook paint-over (raw bake)')
     parser.add_argument('--skip-bake', action='store_true', help='reuse the GLBs already in --staging')
     parser.add_argument('--capture', action='store_true', help='also render the review cameras into STAGING/views')
     args = parser.parse_args()
-    staging = Path(args.staging)
+    staging = Path(args.staging).resolve()
     bank, work = staging / 'bank', staging / 'work'
     bank.mkdir(parents=True, exist_ok=True)
     work.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HUB_PAINT_PYTHON=sys.executable)
     if not args.skip_bake:
         bake = [BLENDER, '-b', '--python', TOOLS / 'bake_hub_landmarks.py', '--', args.tripo, bank, work]
+        bake += [f'--paint={args.paint}', f'--fallback-paint={args.fallback_paint}']
+        if args.fallback:
+            bake.append(f'--fallback={args.fallback}')
+        if args.limits:
+            bake.append(f'--limits={args.limits}')
         if args.no_paint:
             bake.append('--no-paint')
         run(bake, staging / 'bake.log', env)
@@ -77,24 +88,26 @@ def main():
                 if line.startswith('dest_files='):
                     for dest in line.split('"')[1::2]:
                         (ROOT / dest.removeprefix('res://')).unlink(missing_ok=True)
+    # Godot's scene import extracts an embedded image only sometimes (seen: only the atlases whose bytes changed),
+    # so put every baked atlas (the same JPEG bytes the GLB embeds) under the name the GLB refers to ourselves.
+    for baked in work.glob('*.jpg'):
+        prefix = 'card_hall_body_' if baked.stem.startswith('CardHall') else 'landmarks_'
+        shutil.copy2(baked, ART / (prefix + baked.name))
     run([GODOT, '--headless', '--path', ROOT, '--import'], staging / 'import.log')
     fresh = extracted()
-    if not fresh:
-        raise SystemExit('the import extracted no landmark textures')
-    if not args.no_paint:
-        import cv2
-        import numpy as np
-        for path in fresh:
-            tag = path.stem.removeprefix('card_hall_body_').removeprefix('landmarks_')
-            painted, raw = work / f'{tag}_painted.png', work / f'{tag}_raw.png'
-            if painted.exists() and raw.exists():
-                a = cv2.imread(str(path)).astype(np.float32)
-                to_painted = float(np.abs(a - cv2.imread(str(painted)).astype(np.float32)).mean())
-                to_raw = float(np.abs(a - cv2.imread(str(raw)).astype(np.float32)).mean())
-                # JPEG q90 of the painted atlas alone is ~3-4.5 mean; the raw bake is ~13-18 away
-                print(f'CHECK {path.name}: {to_painted:.2f} from painted, {to_raw:.2f} from raw', flush=True)
-                if to_painted >= 6.0 or to_painted * 2.0 >= to_raw:
-                    raise SystemExit(f'{path.name} is not the painted atlas')
+    if len(fresh) != len(list(work.glob('*.jpg'))):
+        raise SystemExit(f'expected {len(list(work.glob("*.jpg")))} landmark atlases, found {len(fresh)}')
+    # Each extracted atlas must be the one the bake wrote (work/<tag>.jpg), not a leftover from an older import.
+    import cv2
+    import numpy as np
+    for path in fresh:
+        tag = path.stem.removeprefix('card_hall_body_').removeprefix('landmarks_')
+        baked = work / f'{tag}.jpg'
+        if baked.exists():
+            diff = float(np.abs(cv2.imread(str(path)).astype(np.float32) - cv2.imread(str(baked)).astype(np.float32)).mean())
+            print(f'CHECK {path.name}: {diff:.2f} mean difference from the baked atlas (JPEG re-encode only: < 6)', flush=True)
+            if diff >= 6.0:
+                raise SystemExit(f'{path.name} is not the freshly baked atlas')
     report = staging / 'mood_audit.md'
     audit = subprocess.run([GODOT, '--headless', '--path', ROOT, '--script', 'res://tools/maps/hub_sky/mood_audit.gd',
         '--', '--report=' + str(report)], cwd=ROOT, capture_output=True, text=True)

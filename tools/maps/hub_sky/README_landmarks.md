@@ -6,6 +6,26 @@ One command rebuilds every hub landmark from the raw Tripo downloads:
 python tools/maps/hub_sky/rebuild_hub_landmarks.py --tripo C:\Users\wanwi\Downloads\zorx-sky-island [--capture]
 ```
 
+The current set (ink v2, 2026-12-15) is the Boss's hand-painted Tripo models, baked without the paint-over. The
+notice board is missing from that set, so it comes from the old downloads with its round-2 paint:
+
+```
+python tools/maps/hub_sky/rebuild_hub_landmarks.py --tripo C:\Users\wanwi\Downloads\zorx-sky-island-ink-v2 ^
+  --fallback C:\Users\wanwi\Downloads\zorx-sky-island --paint 0 --fallback-paint 1 --limits Townhouse:6500 --capture
+```
+
+Options:
+
+- `--fallback DIR`: a second Tripo folder for any landmark missing from `--tripo`.
+- `--paint S` / `--fallback-paint S`: paint-over strength per source set. 0 means the Tripo paint exactly as baked.
+  The paint-over now runs per landmark tile, before the atlas is packed.
+- `--limits Name:tris`: a triangle budget override. The faceted ink v2 townhouse stalls edge collapse at about
+  5.7k with streaky bakes, so it gets 6500.
+- `bake_hub_landmarks.py` also takes `--only=Name,...`, `--cage=`, `--ray=` and `--limits=` for test bakes into a
+  scratch folder.
+- `EXTRA_YAW` in `bake_hub_landmarks.py` turns one source model after placement. The ink v2 townhouse has its door
+  on the side Tripo calls "back", so it is turned 180 degrees.
+
 Run it from the repo root with a Python that has `numpy` and `opencv-python`. It also needs Blender 5.x and the
 Godot 4.7 console build. If they are not in the default places, set `BLENDER` and `GODOT`.
 
@@ -20,10 +40,12 @@ Godot 4.7 console build. If they are not in the default places, set `BLENDER` an
    lightness and puts back the roof-tile, plank and stone-course detail. It adds a little colour, while a soft knee
    tames hot spots. Pass `--no-paint` to skip it.
 3. **Ink hulls** (`build_hub_ink_hulls.py`, Blender). This builds the closed copies the brush ink outline is drawn from.
-4. **Import**. The three GLBs are copied to `art/maps/hub_sky/`. The textures that Godot extracted from the old GLBs
-   are deleted, because otherwise the import keeps the old ones. Then `godot --headless --import` runs.
+4. **Import**. The three GLBs and the baked atlases are copied to `art/maps/hub_sky/`. The atlases are written by the
+   driver because Godot re-extracts embedded images only some of the time. Their `.import` files are kept, so uids
+   and VRAM compression stay the same. Then `godot --headless --import` runs. Blender exits 0 even when its script
+   fails, so the driver also checks every Blender log for a traceback.
 5. **Checks**:
-   - Each extracted atlas must equal its painted PNG, allowing only JPEG error.
+   - Each installed atlas must equal the atlas the bake wrote.
    - `mood_audit.gd` writes `STAGING/mood_audit.md`. It checks saturation and brightness per asset class against
      the concept.
    - With `--capture`, the review cameras are rendered with ink masks to `art_source/hub_sky/<staging>/views/`.

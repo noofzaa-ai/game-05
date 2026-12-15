@@ -2,7 +2,9 @@ extends SceneTree
 ## Fixed review cameras for the hub lighting pass, plus per-view primitives, draws and frame time.
 ## Godot --path . --position -3000,0 --resolution 1600x900 --script res://tools/maps/hub_sky/capture_lighting.gd -- --out=after
 ## Output: art_source/hub_sky/lighting/<out>/<view>.png and a timing table on stdout.
-const SCENE := preload("res://client/hub_sky/hub_sky_scene.tscn")
+## Loaded at run time, not preloaded: the hub view uses the GameState autoload, which a --script main loop only
+## registers after its own script has compiled (a preload here fails with "Identifier not found: GameState").
+const SCENE_PATH := "res://client/hub_sky/hub_sky_scene.tscn"
 var root_dir := "res://art_source/hub_sky/lighting/"  ## -- --root=ink writes under art_source/hub_sky/ink/
 ## name: [camera position, look-at, fov, player position]
 const VIEWS := {
@@ -44,7 +46,7 @@ func _run() -> void:
 	Engine.max_fps = 0
 	root.size = Vector2i(1600, 900)
 	root.content_scale_size = Vector2i(1280, 720)
-	var hub: Node3D = SCENE.instantiate()
+	var hub: Node3D = (load(SCENE_PATH) as PackedScene).instantiate()
 	root.add_child(hub)
 	while not hub.ready_to_walk:
 		await physics_frame

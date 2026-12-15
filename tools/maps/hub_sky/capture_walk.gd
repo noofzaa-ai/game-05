@@ -2,9 +2,11 @@ extends SceneTree
 ## 30 s walkthrough with the hub's own follow camera, then a crane out past the rim.
 ## Godot --path . --position -3000,0 --resolution 1280x720 --fixed-fps 30 --script res://tools/maps/hub_sky/capture_walk.gd -- --out=after
 ## Frames: art_source/hub_sky/lighting/<out>_frames/%04d.jpg, then encode with ffmpeg at 30 fps.
-const SCENE := preload("res://client/hub_sky/hub_sky_scene.tscn")
-const FRAMES := 900
-const CRANE_START := 750
+## Loaded at run time, not preloaded: the hub view uses the GameState autoload, which a --script main loop only
+## registers after its own script has compiled (a preload here fails with "Identifier not found: GameState").
+const SCENE_PATH := "res://client/hub_sky/hub_sky_scene.tscn"
+var FRAMES := 900  ## -- --frames=600 for a 20 s cut (the crane takes the last 150 frames)
+var CRANE_START := 750
 
 
 func _initialize() -> void:
@@ -21,10 +23,13 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
+		if arg.begins_with("--frames="):
+			FRAMES = int(arg.substr(9))
+			CRANE_START = FRAMES - 150
 	var dir := "res://art_source/hub_sky/%s_frames/" % out
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	root.size = Vector2i(1280, 720)
-	var hub: Node3D = SCENE.instantiate()
+	var hub: Node3D = (load(SCENE_PATH) as PackedScene).instantiate()
 	root.add_child(hub)
 	while not hub.ready_to_walk:
 		await physics_frame
