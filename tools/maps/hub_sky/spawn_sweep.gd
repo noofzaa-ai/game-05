@@ -20,6 +20,7 @@ func _run() -> void:
 	var gs = root.get_node("GameState")
 	gs.ensure_profile()
 	gs.profile.tutorial = preload("res://logic/profile.gd").done_tutorial()
+	gs.skip_banner_press = true
 	var home = load("res://scenes/hub_home.tscn").instantiate()
 	root.add_child(home)
 	current_scene = home

@@ -75,6 +75,8 @@ var journey  ## the PvE journey being played (logic/journey.gd), null when none
 ## Where the Summoner stood on the Sky Island hub when the player left it (client/hub_home.gd, Boss 2026-12-15):
 ## {"position": Vector3, "facing": Vector2}; {} = the dock spawn. Client session only (not saved, not sent).
 var hub_spot := {}
+## Shot tools set this so the once-per-session Banner Press note never covers a frame. Players leave it false.
+var skip_banner_press := false
 
 
 ## The mode's name as written in map files ("pve" / "pvp").

@@ -44,6 +44,7 @@ func _run() -> void:
 	gs.hub_spot = {}
 	gs.ensure_profile()
 	gs.profile.tutorial = preload("res://logic/profile.gd").done_tutorial()
+	gs.skip_banner_press = true
 	home = load("res://scenes/hub_home.tscn").instantiate()
 	root.add_child(home)
 	current_scene = home

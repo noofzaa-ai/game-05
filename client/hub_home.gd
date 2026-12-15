@@ -70,6 +70,7 @@ var _shown_gold := -1
 var _shown_coins := -1
 var _shown_fight := ""
 var _banner_offered := false
+var skip_banner := false  ## a shot tool sets this before the home enters the tree
 var _banner_popup: Control
 var _banner_box: Panel
 var _banner_title: Label
@@ -182,6 +183,10 @@ class Picker extends Node:
 func _ready() -> void:
 	world = HUB_SCENE.instantiate()
 	add_child(world)
+	var town := preload("res://client/online/hub_town.gd").new()
+	town.name = "HubTown"
+	town.world = world
+	add_child(town)
 	_read_sites()
 	_build_ui()
 	var cards_layer := CanvasLayer.new()
@@ -843,10 +848,14 @@ func _place_prompt(id: String) -> void:
 
 
 ## Once a session, after the tutorial, a small note points at Banner Press. A new player does not see it.
+## GameState.skip_banner_press (session only) or this home's skip_banner lets a shot tool skip it.
 func _offer_banner() -> void:
-	if _banner_offered or view != "island" or not tutorial_done():
+	if _banner_offered or view != "island" or not tutorial_done() or skip_banner:
 		return
 	if cards != null and cards.overlay_open():
+		return
+	var state := get_node_or_null("/root/GameState")
+	if state != null and bool(state.get("skip_banner_press")):
 		return
 	_banner_offered = true
 	_build_banner()

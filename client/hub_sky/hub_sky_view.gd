@@ -62,6 +62,9 @@ func _ready() -> void:
 	player.add_child(collider)
 	Style.dress_hero(model)
 	player.add_child(model)
+	var remotes := preload("res://client/hub_sky/hub_remotes.gd").new()
+	remotes.name = "Remotes"
+	add_child(remotes)
 	if not apply_summoner_look():
 		push_error("Missing Summoner resources. Import the project first.")
 		return
