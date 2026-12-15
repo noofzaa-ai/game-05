@@ -44,10 +44,15 @@ Godot 4.7 console build. If they are not in the default places, set `BLENDER` an
    driver because Godot re-extracts embedded images only some of the time. Their `.import` files are kept, so uids
    and VRAM compression stay the same. Then `godot --headless --import` runs. Blender exits 0 even when its script
    fails, so the driver also checks every Blender log for a traceback.
+   The project sets `rendering/textures/vram_compression/compress_with_gpu=false` (2026-12-16). With the default
+   (true), an editor or windowed import compresses S3TC on the GPU ("Betsy") and a headless import on the CPU, so
+   the same atlas gave different texels depending on who imported last (roof_close ink gate 0.3% vs 4.9% light
+   hull pixels). Keep it off. Every atlas `.import` uses `detect_3d/compress_to=0` (the editor rewrites 1 to 0).
 5. **Checks**:
    - Each installed atlas must equal the atlas the bake wrote.
    - `mood_audit.gd` writes `STAGING/mood_audit.md`. It checks saturation and brightness per asset class against
-     the concept.
+     the concept. It reads the source atlas files, not the VRAM-compressed import, so the numbers are the same
+     on every machine and import.
    - With `--capture`, the review cameras are rendered with ink masks to `art_source/hub_sky/<staging>/views/`.
      Run `tools/maps/hub_sky/ink_check.gd -- --dir=...` on that folder.
 

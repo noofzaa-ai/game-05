@@ -9,29 +9,56 @@ const IDS := ["spawn","gate","smith","tailor","shop","vault","gacha","quests","c
 
 
 ## Share of edges used by one triangle only, after welding positions (UV seams split vertices, not the surface).
+## Every surface counts (2026-12-16): a bake that spreads one building over two atlases has two surfaces, and their
+## shared border is not an opening.
 static func _open_edge_share(mesh: Mesh) -> float:
-	var arrays := mesh.surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var weld := {}
-	var ids := PackedInt32Array()
-	for v in verts:
-		var key := Vector3i((v * 500.0).round())
-		if not weld.has(key):
-			weld[key] = weld.size()
-		ids.append(weld[key])
 	var edges := {}
-	for t in range(0, index.size(), 3):
-		for k in 3:
-			var a := ids[index[t+k]]
-			var b := ids[index[t+(k+1)%3]]
-			var key := Vector2i(mini(a,b), maxi(a,b))
-			edges[key] = int(edges.get(key, 0)) + 1
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var ids := PackedInt32Array()
+		for v in verts:
+			var key := Vector3i((v * 500.0).round())
+			if not weld.has(key):
+				weld[key] = weld.size()
+			ids.append(weld[key])
+		for t in range(0, index.size(), 3):
+			for k in 3:
+				var a := ids[index[t+k]]
+				var b := ids[index[t+(k+1)%3]]
+				var key := Vector2i(mini(a,b), maxi(a,b))
+				edges[key] = int(edges.get(key, 0)) + 1
 	var open := 0
 	for key in edges:
 		if edges[key] == 1:
 			open += 1
 	return float(open) / maxf(1.0, edges.size())
+
+
+## The capture / measure / shot tools (tools/maps/hub_sky, tools/shots) preload the hub scene from a --script main loop,
+## which compiles client/hub_sky/*.gd before autoloads are registered: an autoload used by its global name there
+## ("GameState.profile") breaks every tool with "Identifier not found". Look autoloads up at run time instead
+## (get_tree().root.get_node_or_null("GameState")). Tech-artist 2026-12-16, after d171f8fb broke the tools.
+func _tool_safe(ctx) -> void:
+	var names := []
+	for line in FileAccess.get_file_as_string("res://project.godot").split("\n"):
+		if line.contains("=\"*res://"):
+			names.append(line.get_slice("=", 0).strip_edges())
+	var found := []
+	var word := RegEx.create_from_string("(?<![\\w.\"/])(%s)\\s*[.(]" % "|".join(names))
+	for file in DirAccess.get_files_at("res://client/hub_sky"):
+		if not file.ends_with(".gd"):
+			continue
+		var n := 0
+		for line in FileAccess.get_file_as_string("res://client/hub_sky/" + file).split("\n"):
+			n += 1
+			var code := line.get_slice("#", 0)
+			var hit := word.search(code)
+			if hit != null:
+				found.append("%s:%d %s" % [file, n, hit.get_string(1)])
+	ctx.check("Hub view scripts use no autoload by its global name, so --script tools can preload the hub %s" % [found], names.size() >= 5 and found.is_empty())
 
 
 ## Ink round 2 (2026-12-15): fade defaults, the albedo mood audit and the ink-check gate logic (headless, no GPU).
@@ -74,6 +101,7 @@ func run(ctx) -> void:
 	var hub_code := preload("res://client/hub_sky/block_mesh.gd").hub_world_code()
 	ctx.check("Hub ink shader wraps the sun and narrows hatching (both edits applied)", hub_code.contains("/ 1.45") and hub_code.contains("smoothstep(-0.45, -0.15"))
 	_ink_round2(ctx)
+	_tool_safe(ctx)
 	ctx.check("50 m sky island, open square and centre reserve",config.radius == 25 and config.plaza_radius == 13 and config.monument_clear_radius >= 8)
 	for radius in [0.0,3.0]:
 		var viewport := SubViewport.new()

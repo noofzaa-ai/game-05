@@ -17,7 +17,7 @@ func _capture() -> void:
 		await physics_frame
 	hub.set_physics_process(false)
 	var art := hub.get_node("ArtScene") as Node3D
-	for label in ["HubPaint0", "HubPaint1", "HubPaint2", "CardHall"]:
+	for label in ["Landmarks", "CardHall"]:  # (client/hub_sky/hub_landmarks.gd, card_hall.gd since the re-baked bank)
 		if not art.has_node(label):
 			push_error("Missing rendered landmark group: " + label)
 			quit(1)

@@ -40,15 +40,18 @@ const SAMPLE := 256  ## atlases are measured at this size (the 1024 paint is pos
 ## Landmarks whose drift is known and reported to the Boss. Ink v2 set (2026-12-15, Boss-made hand-painted Tripo
 ## models, baked without the paint-over; the notice board is the old model with its round-2 paint):
 ## art_source/hub_sky/ink_v2/mood_audit_new.md. BannerPress and Vault are now in range; the rest is mostly the
-## red-orange tile still more saturated than the concept (S ~0.6-0.8 vs 0.42). Measured on the VRAM-compressed
-## import. Pending a Boss decision (accept the Tripo colours / widen the band, or tone roofs down).
+## red-orange tile still more saturated than the concept (S ~0.6-0.8 vs 0.42). The Boss accepted this look (Tripo ink-v2
+## colours and roofs, 2026-12-15), so the list records it rather than asking for a retune.
+## Since 2026-12-16 measured on the source atlases (see _source_image), the same on every import and machine; the
+## list is exactly what that measures (Airship's metal and Campfire's tile hot spots, NoticeBoard's timber S mean
+## only showed on some VRAM-compressed imports).
 ## tests/test_hub_sky.gd fails on any NEW reason (a landmark not listed, or a listed one drifting in another way).
 const KNOWN_DRIFT := {
-	"Airship": ["metal hot spots", "metal too saturated", "tile hot spots", "tile too saturated"],
+	"Airship": ["tile hot spots", "tile too saturated"],
 	"ArmourHall": ["tile hot spots", "tile too saturated"],
-	"Campfire": ["tile hot spots", "tile too saturated"],
+	"Campfire": ["tile too saturated"],
 	"Forge": ["tile hot spots", "tile too saturated"],
-	"NoticeBoard": ["tile too saturated", "timber hot spots", "timber too saturated"],
+	"NoticeBoard": ["tile too saturated", "timber hot spots"],
 	"Pier": ["tile hot spots", "tile too saturated"],
 	"Tailor": ["tile too saturated"],
 	"Townhouse": ["tile hot spots", "tile too saturated"],
@@ -149,9 +152,27 @@ static func reason_keys(reasons: PackedStringArray) -> Array:
 static var _images := {}
 
 
+## The painted atlas itself (the JPEG the GLB embeds and Godot extracts next to it), not the VRAM-compressed import:
+## S3TC from a headless import (CPU compressor) and from an editor / windowed import (GPU "Betsy" compressor, project
+## setting compress_with_gpu) differ, and a phone or ARM machine reads ETC2/ASTC. Measured 2026-12-16: Campfire's tile
+## S p90 is 0.85 on the CPU import and below the 0.83 gate on the GPU one, so the audit flipped with whoever imported
+## last. The source file gives the same numbers on every machine and import. Falls back to the import when the
+## texture has no file on disk (embedded, generated).
+static func _source_image(texture: Texture2D) -> Image:
+	var path := texture.resource_path
+	var ext := path.get_extension().to_lower()
+	if ext in ["jpg", "jpeg", "png"] and FileAccess.file_exists(path):
+		var image := Image.new()
+		var bytes := FileAccess.get_file_as_bytes(path)
+		var err := image.load_png_from_buffer(bytes) if ext == "png" else image.load_jpg_from_buffer(bytes)
+		if err == OK and not image.is_empty():
+			return image
+	return texture.get_image()
+
+
 static func _sampled(texture: Texture2D) -> Image:
 	if not _images.has(texture):
-		var image := texture.get_image()
+		var image := _source_image(texture)
 		if image.is_compressed():
 			image = image.duplicate()
 			image.decompress()

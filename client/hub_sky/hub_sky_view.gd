@@ -79,7 +79,11 @@ var _look_key := ""
 ## Dresses the island Summoner from the saved appearance (defaults until the player confirms).
 func apply_summoner_look() -> bool:
 	var Look := preload("res://logic/summoner_look.gd")
-	var profile = GameState.profile if GameState != null else null
+	# Looked up at run time, not by the autoload identifier: a --script tool (capture, measure, shots) that preloads the
+	# hub scene compiles this file before its main loop registers autoloads ("Identifier not found: GameState").
+	var tree := Engine.get_main_loop() as SceneTree
+	var state: Node = tree.root.get_node_or_null("GameState") if tree != null else null
+	var profile = state.get("profile") if state != null else null
 	var look: Dictionary = Look.look_of(profile)
 	var key := "%s|%s|%s|%s|%s" % [look["hair"], look["hair_color"], look["iris"], look["skin_id"], look["outfit"]]
 	if key == _look_key and model.is_summoner():
