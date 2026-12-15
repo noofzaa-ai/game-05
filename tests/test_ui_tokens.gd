@@ -34,6 +34,7 @@ func run(ctx) -> void:
 	_check_tokens(ctx)
 	_check_themes(ctx)
 	_check_item_level(ctx)
+	_check_phone_panel(ctx)
 
 
 ## Item level (Boss 2026-11-16): "Lv N" for every piece, a , a warning when the card is below.
@@ -69,6 +70,27 @@ func _check_item_level(ctx) -> void:
 	ctx.check("item level: no warning at or above the level", not CardTokens.item_level_low(high, catalog, 15) and not CardTokens.item_level_low(high, catalog, 40))
 	ctx.check("item level: starter and no-req pieces never warn", not CardTokens.item_level_low(starter, catalog, 1) and not CardTokens.item_level_low(plain, catalog, 1))
 	ctx.check("item level: unknown card level (-1) never warns", not CardTokens.item_level_low(high, catalog, -1))
+
+
+## Phone panels (Boss 2026-12-15). At 844x390 the canvas stays 720 tall and about 1558 wide, so scale_for is 2/3
+## and the window draws each canvas pixel at 390/720. Body copy must land near 12 real px; titles stay larger.
+## Desktop tokens are unchanged. The numbers live in card_tokens.gd.
+func _check_phone_panel(ctx) -> void:
+	var CardTokens = preload("res://client/card_tokens.gd")
+	ctx.check("desktop panel font stays the line token", CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, false) == CardTokens.FONT_CHAR_LINE)
+	ctx.check("desktop title token stays", CardTokens.panel_font(CardTokens.FONT_HUB_PANEL_TITLE, false) == CardTokens.FONT_HUB_PANEL_TITLE)
+	var canvas := Vector2(720.0 * 844.0 / 390.0, 720.0)
+	ctx.check("844x390 canvas is a phone", CardTokens.is_phone(canvas))
+	ctx.check("1280x720 is not a phone", not CardTokens.is_phone(Vector2(1280.0, 720.0)))
+	var s := CardTokens.scale_for(canvas)
+	var body_logical := maxi(int(round(float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, true)) * s)), CardTokens.PHONE_TEXT_FLOOR)
+	var title_logical := maxi(int(round(float(CardTokens.panel_font(CardTokens.FONT_HUB_PANEL_TITLE, true)) * s)), CardTokens.PHONE_TEXT_FLOOR)
+	var body := float(body_logical) * (390.0 / 720.0)
+	var title := float(title_logical) * (390.0 / 720.0)
+	ctx.check("phone body text is about 11-14 real px (%.1f)" % body, body >= 11.0 and body <= 14.0)
+	ctx.check("phone title is larger than body (%.1f > %.1f)" % [title, body], title > body + 1.0)
+	ctx.check("a phone body token is not raised again", CardTokens.panel_font(CardTokens.FONT_PANEL_BODY_PHONE, true) == CardTokens.FONT_PANEL_BODY_PHONE)
+	ctx.check("the zone-strip phone token is not raised again", CardTokens.panel_font(CardTokens.FONT_HUB_HOME_STAGE_PHONE, true) == CardTokens.FONT_HUB_HOME_STAGE_PHONE)
 
 
 func _check_files(ctx) -> void:

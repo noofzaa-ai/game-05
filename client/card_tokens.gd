@@ -436,6 +436,12 @@ const FONT_CHAR_LINE := 22
 const FONT_CHAR_SLOT := 16
 const FONT_CHAR_STAT := 18
 const FONT_CHAR_BUTTON := 26
+## Phone panels (Boss 2026-12-15). At 844x390 the canvas is about 1558x720, so scale_for is 2/3, and the
+## window draws that canvas at 390/720. A design size of 34 lands near 12 real px; 44 lands near 16.
+## Desktop tokens above stay as they are. panel_font() picks these only when the screen is a phone.
+const FONT_PANEL_BODY_PHONE := 34
+const FONT_PANEL_TITLE_PHONE := 44
+const PHONE_TEXT_FLOOR := 23  ## logical px; about 12 real px once the phone stretch is applied
 const OUTLINE_HUB := 3
 
 # Layout at the 1920x1080 reference
@@ -567,7 +573,7 @@ const HUB_HOME_FIGHT_H := 1.0  ## FIGHT plaque height, of a dock button with its
 const HUB_HOME_STAGE_W := 1.12  ## the zone strip over FIGHT, of the plaque width (room for "Goblin Base · 9 Waves")
 const HUB_HOME_STAGE_SCALE := 0.8  ## the zone strip height, of the card hub's strip
 const FONT_HUB_HOME_STAGE := 19
-const FONT_HUB_HOME_STAGE_PHONE := 26
+const FONT_HUB_HOME_STAGE_PHONE := 36  ## phones: about 13 real px at 844x390 (26 drew near 9)
 const HUB_HOME_PROMPT := Vector2(330.0, 84.0)  ## the "Enter <building>" plate over a building
 const HUB_HOME_PROMPT_LIFT := 3.2  ## metres above the building's door marker
 const HUB_HOME_NEAR := 3.2  ## metres from a door marker: the Enter prompt shows
@@ -1394,6 +1400,19 @@ static func is_phone(screen: Vector2) -> bool:
 	return screen.x / maxf(screen.y, 1.0) >= PHONE_ASPECT
 
 
+## Design size for panel text. Desktop returns `token`. A phone raises body copy to FONT_PANEL_BODY_PHONE
+## and titles (tokens at FONT_CHAR_TAB and up) to FONT_PANEL_TITLE_PHONE. A token that is already a phone
+## size is left alone, so a caller can pass FONT_HUB_HOME_STAGE_PHONE through twice.
+static func panel_font(token: int, on_phone: bool) -> int:
+	if not on_phone:
+		return token
+	if token == FONT_PANEL_BODY_PHONE or token == FONT_PANEL_TITLE_PHONE or token == FONT_HUB_HOME_STAGE_PHONE or token == FONT_HUB_HOME_DOCK_PHONE or token == FONT_HUB_HOME_PROMPT_PHONE:
+		return token
+	if token >= FONT_CHAR_TAB:
+		return maxi(token, FONT_PANEL_TITLE_PHONE)
+	return maxi(token, FONT_PANEL_BODY_PHONE)
+
+
 # ------------------------------------------------------------------ fonts and text
 static func _font(path: String, fallback: Font) -> Font:
 	if ResourceLoader.exists(path):
@@ -1444,8 +1463,8 @@ static func label(text: String, size: int, color: Color, s: float, outline: int 
 
 # ------------------------------------------------------------------ hub helpers
 ## Hub text: dark ink on parchment (outline 0) or cream with a dark outline over the scene.
-static func hub_text(control: Control, size: int, color: Color, s: float, outline: int = 0, face: String = "display") -> void:
-	style_text(control, size, color, s, outline, face, HUB_OUTLINE)
+static func hub_text(control: Control, size: int, color: Color, s: float, outline: int = 0, face: String = "display", on_phone: bool = false) -> void:
+	style_text(control, panel_font(size, on_phone), color, s, outline, face, HUB_OUTLINE)
 
 
 static func hub_label(text: String, size: int, color: Color, s: float, outline: int = 0, face: String = "display") -> Label:
@@ -1456,18 +1475,20 @@ static func hub_label(text: String, size: int, color: Color, s: float, outline: 
 
 
 ## Styles `control` at the largest size <= `size` whose `text` fits `width` screen px (never under FONT_MIN).
-static func hub_fit(control: Control, text: String, size: int, width: float, color: Color, s: float, outline: int = 0, face: String = "display") -> void:
+static func hub_fit(control: Control, text: String, size: int, width: float, color: Color, s: float, outline: int = 0, face: String = "display", on_phone: bool = false) -> void:
+	var design := panel_font(size, on_phone)
+	var floor := PHONE_TEXT_FLOOR if on_phone else FONT_MIN
 	var font: Font = display_font() if face == "display" else (medium_font() if face == "medium" else body_font())
-	var px := maxi(int(round(size * s)), FONT_MIN)
-	while px > FONT_MIN and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+	var px := maxi(int(round(design * s)), floor)
+	while px > floor and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 		px -= 1
-	# Still too wide at FONT_MIN in the serif display face: use the narrower medium face instead of an ellipsis.
+	# Still too wide at the floor in the serif display face: use the narrower medium face instead of an ellipsis.
 	if face == "display" and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 		var narrow := medium_font()
 		if narrow != null and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x < font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x:
 			face = "medium"
-			px = maxi(int(round(size * s)), FONT_MIN)
-			while px > FONT_MIN and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			px = maxi(int(round(design * s)), floor)
+			while px > floor and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 				px -= 1
 	style_text(control, 1, color, 1.0, 0, face, HUB_OUTLINE)
 	control.add_theme_font_size_override("font_size", px)

@@ -20,19 +20,20 @@ static func font_of(face: String) -> Font:
 ## 1) one line, shrinking from `size` (reference px at 1080p) down to FONT_MIN; 2) wrapped on words into up to
 ## `max_lines` lines, again from `size` down to FONT_MIN; 3) at FONT_MIN, the last line ends in "…".
 ## Returns {"text": the text with its line breaks, "px": font px, "lines": line count}.
-static func fit_text(text: String, size: int, width: float, s: float, max_lines: int = CardTokens.FIT_MAX_LINES, face: String = "display") -> Dictionary:
+static func fit_text(text: String, size: int, width: float, s: float, max_lines: int = CardTokens.FIT_MAX_LINES, face: String = "display", floor_px: int = -1) -> Dictionary:
+	var floor := CardTokens.FONT_MIN if floor_px < 0 else floor_px
 	var font := font_of(face)
-	var start := maxi(int(round(size * s)), CardTokens.FONT_MIN)
+	var start := maxi(int(round(size * s)), floor)
 	if font == null or width <= 0.0:
 		return {"text": text, "px": start, "lines": 1}
-	for px in range(start, CardTokens.FONT_MIN - 1, -1):
+	for px in range(start, floor - 1, -1):
 		if _w(font, text, px) <= width:
 			return {"text": text, "px": px, "lines": 1}
-	for px in range(start, CardTokens.FONT_MIN - 1, -1):
+	for px in range(start, floor - 1, -1):
 		var lines := _wrap(font, text, px, width)
 		if lines.size() <= max_lines:
 			return {"text": "\n".join(lines), "px": px, "lines": lines.size()}
-	var px := CardTokens.FONT_MIN
+	var px := floor
 	var lines := _wrap(font, text, px, width).slice(0, max_lines)
 	var last: String = lines[-1]
 	while last.length() > 1 and _w(font, last + "…", px) > width:
@@ -43,15 +44,18 @@ static func fit_text(text: String, size: int, width: float, s: float, max_lines:
 
 ## Sets a Label / Button to the fitted text, styled like hub_text (ink on parchment, or cream with an outline).
 ## `extra` lines (a price, "Owned 1") are added under the name at the same size, never wrapped.
-static func fit(control: Control, text: String, size: int, width: float, color: Color, s: float, max_lines: int = CardTokens.FIT_MAX_LINES, face: String = "display", outline: int = 0, extra: String = "") -> Dictionary:
-	var fitted := fit_text(text, size, width, s, max_lines, face)
+static func fit(control: Control, text: String, size: int, width: float, color: Color, s: float, max_lines: int = CardTokens.FIT_MAX_LINES, face: String = "display", outline: int = 0, extra: String = "", on_phone: bool = false) -> Dictionary:
+	var design := CardTokens.panel_font(size, on_phone)
+	var floor := CardTokens.PHONE_TEXT_FLOOR if on_phone else -1
+	var fitted := fit_text(text, design, width, s, max_lines, face, floor)
 	if not extra.is_empty():
 		var font := font_of(face)
 		var px: int = fitted["px"]
-		while px > CardTokens.FONT_MIN and font != null and _w(font, extra, px) > width:
+		var stop := CardTokens.PHONE_TEXT_FLOOR if on_phone else CardTokens.FONT_MIN
+		while px > stop and font != null and _w(font, extra, px) > width:
 			px -= 1
 		if px < fitted["px"]:
-			fitted = fit_text(text, px, width, 1.0, max_lines, face)
+			fitted = fit_text(text, px, width, 1.0, max_lines, face, stop)
 			fitted["px"] = mini(fitted["px"], px)
 	CardTokens.style_text(control, fitted["px"], color, 1.0, int(round(outline * s)), face, CardTokens.HUB_OUTLINE)
 	control.set("text", str(fitted["text"]) + ("\n" + extra if not extra.is_empty() else ""))

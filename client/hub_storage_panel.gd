@@ -78,21 +78,21 @@ func layout_body(area: Vector2) -> void:
 		(_tabs[id] as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_count.position = Vector2(left_w * 0.6, 0.0)
 	_count.size = Vector2(left_w * 0.4, row_h)
-	CardTokens.hub_text(_count, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_text(_count, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "medium", phone)
 	place_grid(_grid, Rect2(0.0, row_h + gap * 0.5, left_w, area.y - row_h - gap * 0.5))
 	var rx := left_w + gap * 2.0
 	var rw := area.x - rx
 	var button_h := CardTokens.tap(CardTokens.CHAR_ACTION_H, phone) * s
 	_details.position = Vector2(rx, 0.0)
-	_details.layout_box(rw, area.y, button_h, s, false)
+	_details.layout_box(rw, area.y, button_h, s, false, phone)
 	var row_px := maxf(button_h, CardTokens.tap(CardTokens.SVC_ROW_H, phone) * s)
 	_picker.position = Vector2(rx, area.y * 0.22)
 	_picker.size = Vector2(rw, area.y * 0.78 - row_px - gap * 1.5)
 	CarvedLook.inset(_picker, s)
-	var head_h := CardTokens.FONT_CHAR_LINE * 2.6 * s
+	var head_h := CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone) * 2.6 * s
 	_picker_head.position = Vector2(gap, gap * 0.3)
 	_picker_head.size = Vector2(rw - gap * 2.0, head_h)
-	CardTokens.hub_text(_picker_head, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s)
+	CardTokens.hub_text(_picker_head, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "display", phone)
 	_picker_box.position = Vector2(gap, gap * 0.3 + head_h)
 	_picker_box.size = Vector2(rw - gap * 2.0, _picker.size.y - head_h - gap)
 	CardTokens.flow_gap(_picker_box, 8.0, s)
@@ -119,7 +119,8 @@ func refresh() -> void:
 		selected = ""
 	fill_grid(_grid, _cells, store.items, store.capacity, selected, func(piece) -> void: select_item(piece.id))
 	if item == null:
-		_details.show_empty(CardTokens.t("pick_piece"), "", CardTokens.t("storage_empty") if store.items.is_empty() else "", "")
+		# The prompt is a sentence. On a phone the title line (beside the icon) was cutting it. The main line is the body size.
+		_details.show_empty(CardTokens.t("svc_storage"), "", CardTokens.t("pick_piece"), CardTokens.t("storage_empty") if store.items.is_empty() else "")
 		return
 	var rules = GameState.item_rules
 	_details.show_item(item, rules)
@@ -170,7 +171,7 @@ func _picker_button(text: String, callback: Callable, disabled := false, why := 
 	b.disabled = disabled
 	CarvedLook.chip_button(b, s)
 	_picker_box.add_child(b)
-	CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_LINE, (_picker_box.size.x * 0.5 - 24.0 * s), CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_LINE, (_picker_box.size.x * 0.5 - 24.0 * s), CardTokens.HUB_INK, s, 0, "medium", phone)
 	return b
 
 

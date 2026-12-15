@@ -14,6 +14,7 @@ const BossLoot := preload("res://logic/boss_loot.gd")
 const BrassIcons := preload("res://client/brass_icons.gd")
 
 var s := 1.0
+var on_phone := false  ## phone panels use the phone font tokens; the character screen leaves this false
 var cell: HubItemCell
 var title: Label
 var sub: Label
@@ -111,12 +112,14 @@ func _init() -> void:
 
 ## Places everything inside a w x h box; `button_h` is the action row height (already a tap size).
 ## `wide` = true puts the cost line right of the durability number (wide boxes), false under it.
-func layout_box(w: float, h: float, button_h: float, p_s: float, wide: bool = true) -> void:
+func layout_box(w: float, h: float, button_h: float, p_s: float, wide: bool = true, p_phone: bool = false) -> void:
 	s = p_s
+	on_phone = p_phone
 	size = Vector2(w, h)
 	CarvedLook.inset(self, s)
 	var pad := CardTokens.CHAR_PAD * s
-	var line := CardTokens.FONT_CHAR_LINE * 1.3 * s
+	var body := float(CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, on_phone))
+	var line := body * 1.3 * s
 	var icon := minf(CardTokens.CHAR_DETAIL_ICON * s, h - button_h - pad * 3.0 - (0.0 if wide else line))
 	icon = maxf(icon, CardTokens.CHAR_STORE_CELL * s * 0.8)
 	cell.s = s
@@ -125,17 +128,18 @@ func layout_box(w: float, h: float, button_h: float, p_s: float, wide: bool = tr
 	var tx := pad * 2.0 + icon
 	var tw := w - tx - pad
 	var y := pad * 0.6
-	for pair in [[title, CardTokens.FONT_CHAR_ITEM, 1.45], [sub, CardTokens.FONT_CHAR_LINE, 1.5], [main_line, CardTokens.FONT_CHAR_LINE, 1.5]]:
+	var item_px := float(CardTokens.panel_font(CardTokens.FONT_CHAR_ITEM, on_phone))
+	for pair in [[title, item_px, 1.45], [sub, body, 1.5], [main_line, body, 1.5]]:
 		var l: Label = pair[0]
 		l.position = Vector2(tx, y)
 		l.size = Vector2(tw, float(pair[1]) * float(pair[2]) * s)
 		y += l.size.y
-	CardTokens.hub_text(title, CardTokens.FONT_CHAR_ITEM, CardTokens.HUB_INK, s)
-	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_SUBTEXT, s, 0, "medium")
-	CardTokens.hub_text(main_line, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_text(title, CardTokens.FONT_CHAR_ITEM, CardTokens.HUB_INK, s, 0, "display", on_phone)
+	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_SUBTEXT, s, 0, "medium", on_phone)
+	CardTokens.hub_text(main_line, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "medium", on_phone)
 	subs.position = Vector2(tx, y)
 	subs.size = Vector2(tw, line)
-	CardTokens.hub_text(subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_text(subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", on_phone)
 	_wide = wide
 	_button_h = button_h
 	_text_x = tx
@@ -167,23 +171,26 @@ func _place_lower() -> void:
 	boss_line.position = Vector2(tx, y)
 	boss_line.size = Vector2(tw, line)
 	if boss_line.visible:  # one line when it fits, else two (phone): never clipped
-		var fitted := HubLook.fit(boss_line, str(boss_line.get_meta("full_text", boss_line.text)), CardTokens.FONT_CHAR_SLOT, tw, CardTokens.HUB_BOSS_TEXT, s, 2, "medium")
+		var fitted := HubLook.fit(boss_line, str(boss_line.get_meta("full_text", boss_line.text)), CardTokens.FONT_CHAR_SLOT, tw, CardTokens.HUB_BOSS_TEXT, s, 2, "medium", 0, "", on_phone)
 		boss_line.size.y = maxf(line, HubLook.lines_height(int(fitted["lines"]), int(fitted["px"])))
 		y += boss_line.size.y
 	compare.position = Vector2(tx, y)
 	compare.size = Vector2(tw, line)
 	CardTokens.gap(compare, 12.0, s)
 	var bar_y := maxf(pad + _icon + pad * 0.5, compare.position.y + compare.size.y)
-	var key_w := 130.0 * s
+	var slot_px := float(CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, on_phone))
+	var dur_h := maxf(CardTokens.CHAR_BAR_H * s * 1.4, slot_px * 1.2 * s)
+	var key_w := maxf(130.0 * s, slot_px * 6.5 * s)
 	dur_key.position = Vector2(pad, bar_y)
-	dur_key.size = Vector2(key_w, CardTokens.CHAR_BAR_H * s * 1.4)
-	CardTokens.hub_text(dur_key, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_TAB_IDLE, s, 0, "medium")
-	dur_back.position = Vector2(pad + key_w, bar_y + CardTokens.CHAR_BAR_H * s * 0.2)
-	dur_back.size = Vector2(minf(370.0 * s, w * 0.4), CardTokens.CHAR_BAR_H * s)
+	dur_key.size = Vector2(key_w, dur_h)
+	CardTokens.hub_text(dur_key, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_TAB_IDLE, s, 0, "medium", on_phone)
+	var bar_h := CardTokens.CHAR_BAR_H * s
+	dur_back.position = Vector2(pad + key_w, bar_y + (dur_h - bar_h) * 0.5)
+	dur_back.size = Vector2(minf(370.0 * s, w * 0.4), bar_h)
 	CardTokens.panel(dur_back, CardTokens.hub_bar(CardTokens.HUB_BAR_BACK, s))
 	dur_text.position = Vector2(dur_back.position.x + dur_back.size.x + pad, bar_y)
-	dur_text.size = Vector2(140.0 * s, dur_key.size.y)
-	CardTokens.hub_text(dur_text, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")
+	dur_text.size = Vector2(maxf(140.0 * s, slot_px * 5.5 * s), dur_h)
+	CardTokens.hub_text(dur_text, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", on_phone)
 	if _wide:
 		cost.position = Vector2(dur_text.position.x + dur_text.size.x, bar_y)
 	else:
@@ -208,7 +215,7 @@ func show_empty(heading: String, line_sub: String, line_main: String, line_subs:
 	title.text = heading
 	_fit_title()
 	sub.text = line_sub
-	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_SUBTEXT, s, 0, "medium")
+	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_SUBTEXT, s, 0, "medium", on_phone)
 	level_tag.visible = false
 	_place_level_tag()
 	main_line.text = line_main
@@ -231,7 +238,7 @@ func _place_level_tag() -> void:
 		return
 	level_tag.size = Vector2(tag_w, sub.size.y)
 	level_tag.position = Vector2(_text_x + _text_w - tag_w, sub.position.y)
-	CardTokens.hub_text(level_tag, CardTokens.FONT_CHAR_LINE, _tag_color, s, 0, "medium")
+	CardTokens.hub_text(level_tag, CardTokens.FONT_CHAR_LINE, _tag_color, s, 0, "medium", on_phone)
 	sub.size.x = _text_w - tag_w
 
 
@@ -248,7 +255,7 @@ func show_item(item, rules) -> void:
 	var shown: int = ItemText.shown_tier(item, rules)  # a boss-drop piece shows the top tier (Boss 2026-11-21)
 	var tier_id := str(rules.tiers[shown]["id"])
 	sub.text = "%s  ·  %s  %s" % [CardTokens.slot_name(item.slot), CardTokens.t("tier_" + tier_id), "◆".repeat(shown + 1)]
-	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_BOSS_TEXT if _boss else CardTokens.HUB_SUBTEXT, s, 0, "medium")
+	CardTokens.hub_text(sub, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_BOSS_TEXT if _boss else CardTokens.HUB_SUBTEXT, s, 0, "medium", on_phone)
 	# Boss 2026-11-16: the item level is always shown ("Lv 1" for starter pieces) in its own tag at the end of the line;
 	# the diamonds are dropped when the line would not fit beside it.
 	show_level(item, rules)
@@ -326,7 +333,7 @@ func add_socket_action(item, rules, profile, on_socket: Callable, on_unsocket: C
 		CarvedLook.plate_button(b, s)
 		b.pressed.connect(callback)
 		socket_row.add_child(b)
-		HubLook.fit(b, text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.custom_minimum_size), CardTokens.HUB_INK, s, 1)
+		HubLook.fit(b, text, CardTokens.FONT_CHAR_BUTTON, CarvedLook.plate_room(b.custom_minimum_size), CardTokens.HUB_INK, s, 1, "display", 0, "", on_phone)
 	b.disabled = empty and relic.is_empty()
 	b.tooltip_text = CardTokens.t("relic_none_owned") if b.disabled else ""
 	return b
@@ -358,7 +365,7 @@ func _place_socket() -> void:
 	CardTokens.gap(socket_row, 6.0, s)
 	if socket_row.visible:
 		HubLook.fit(socket_text, socket_text.get_meta("full_text", socket_text.text) if socket_text.text.ends_with("…") else socket_text.text,
-			CardTokens.FONT_CHAR_SLOT, socket_row.size.x - socket_icon.custom_minimum_size.x - 12.0 * s - (0.0 if _wide else socket_row.size.x * 0.32), CardTokens.HUB_INK, s, 1, "medium")
+			CardTokens.FONT_CHAR_SLOT, socket_row.size.x - socket_icon.custom_minimum_size.x - 12.0 * s - (0.0 if _wide else socket_row.size.x * 0.32), CardTokens.HUB_INK, s, 1, "medium", 0, "", on_phone)
 		socket_text.set_meta("full_text", socket_text.text if not socket_text.text.ends_with("…") else socket_text.get_meta("full_text", socket_text.text))
 
 
@@ -376,16 +383,18 @@ func _fit_cost() -> void:
 		return
 	cost.position.y = _cost_y
 	cost.size.y = _cost_h
-	var one := HubLook.fit(cost, _cost_full, CardTokens.FONT_CHAR_SLOT, cost.size.x, CardTokens.HUB_TAB_IDLE, s, 1, "medium")
+	var one := HubLook.fit(cost, _cost_full, CardTokens.FONT_CHAR_SLOT, cost.size.x, CardTokens.HUB_TAB_IDLE, s, 1, "medium", 0, "", on_phone)
 	if not str(one["text"]).ends_with("…") or not _cost_full.contains("  ·  "):
 		return
 	var parts := _cost_full.split("  ·  ")
+	var design := CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, on_phone)
+	var floor := CardTokens.PHONE_TEXT_FLOOR if on_phone else CardTokens.FONT_MIN
 	var px := 9999
 	for part in parts:
-		px = mini(px, int(HubLook.fit_text(part, CardTokens.FONT_CHAR_SLOT, cost.size.x, s, 1, "medium")["px"]))
+		px = mini(px, int(HubLook.fit_text(part, design, cost.size.x, s, 1, "medium", floor)["px"]))
 	var lines: Array = []
 	for part in parts:
-		lines.append(str(HubLook.fit_text(part, px, cost.size.x, 1.0, 1, "medium")["text"]))
+		lines.append(str(HubLook.fit_text(part, px, cost.size.x, 1.0, 1, "medium", floor)["text"]))
 	CardTokens.style_text(cost, px, CardTokens.HUB_TAB_IDLE, 1.0, 0, "medium", CardTokens.HUB_OUTLINE)
 	cost.text = "\n".join(lines)
 	cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -399,7 +408,8 @@ func fill_compare(item, old, rules) -> void:
 	for child in compare.get_children():
 		compare.remove_child(child)
 		child.queue_free()
-	var head := CardTokens.label(CardTokens.t("vs_worn"), CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_TAB_IDLE, s, 0, "medium")
+	var slot_px := CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, on_phone)
+	var head := CardTokens.label(CardTokens.t("vs_worn"), slot_px, CardTokens.HUB_TAB_IDLE, s, 0, "medium")
 	compare.add_child(head)
 	if old == null:
 		head.text += " " + CardTokens.t("vs_empty")
@@ -413,7 +423,7 @@ func fill_compare(item, old, rules) -> void:
 			continue
 		var up := d > 0.0
 		var words := "%s %s%s" % [ItemText.STAT_LABELS.get(stat, stat), "▲ +" if up else "▼ ", num(d)]
-		compare.add_child(CardTokens.label(words, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_GOOD if up else CardTokens.HUB_BAD, s, 0, "medium"))
+		compare.add_child(CardTokens.label(words, slot_px, CardTokens.HUB_GOOD if up else CardTokens.HUB_BAD, s, 0, "medium"))
 		shown += 1
 
 
@@ -425,7 +435,7 @@ func set_note(text: String, replace_compare: bool = false) -> void:
 		for child in compare.get_children():
 			compare.remove_child(child)
 			child.queue_free()
-	var note := CardTokens.label(text, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_BAD, s, 0, "medium")
+	var note := CardTokens.label(text, CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, on_phone), CardTokens.HUB_BAD, s, 0, "medium")
 	note.name = "Note"
 	note.clip_text = true
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -451,7 +461,7 @@ func _fit_title() -> void:
 		return
 	var full: String = title.get_meta("full_text", "") if title.text.ends_with("…") else title.text
 	title.set_meta("full_text", full)
-	HubLook.fit(title, full, CardTokens.FONT_CHAR_ITEM, title.size.x, CardTokens.HUB_BOSS_TEXT if _boss else CardTokens.HUB_INK, s, 1)
+	HubLook.fit(title, full, CardTokens.FONT_CHAR_ITEM, title.size.x, CardTokens.HUB_BOSS_TEXT if _boss else CardTokens.HUB_INK, s, 1, "display", 0, "", on_phone)
 
 
 ## Boss-drop piece look (Boss 2026-11-21): the title in boss gold and the boss option line under the substats.
@@ -474,15 +484,15 @@ func add_action(text: String, callback: Callable) -> Button:
 	b.clip_text = true
 	b.size = Vector2(b.size.x, actions.size.y)
 	CarvedLook.plate_button(b, s)
-	CardTokens.hub_text(b, CardTokens.FONT_CHAR_BUTTON, CardTokens.HUB_INK, s)
+	CardTokens.hub_text(b, CardTokens.FONT_CHAR_BUTTON, CardTokens.HUB_INK, s, 0, "display", on_phone)
 	b.pressed.connect(callback)
 	actions.add_child(b)
-	fit_buttons(actions, s)
+	fit_buttons(actions, s, 0, on_phone)
 	return b
 
 
 ## Shrinks the labels of a row of plate buttons so each fits its share of the row (the plate's arrow tip excluded).
-static func fit_buttons(row: Container, p_s: float, columns: int = 0) -> void:
+static func fit_buttons(row: Container, p_s: float, columns: int = 0, p_phone: bool = false) -> void:
 	var n := columns if columns > 0 else maxi(row.get_child_count(), 1)
 	var gap := 18.0 * p_s
 	# The plate art's 9-slice margins (left + arrow tip) were content margins in unscaled art px: on a small screen
@@ -497,9 +507,9 @@ static func fit_buttons(row: Container, p_s: float, columns: int = 0) -> void:
 		var full: String = b.get_meta("full_text", b.text)
 		b.set_meta("full_text", full)
 		var vertical := 8.0 * p_s
-		var fitted := HubLook.fit(b, full, CardTokens.FONT_CHAR_BUTTON, w, CardTokens.HUB_INK, p_s, CardTokens.FIT_MAX_LINES)
+		var fitted := HubLook.fit(b, full, CardTokens.FONT_CHAR_BUTTON, w, CardTokens.HUB_INK, p_s, CardTokens.FIT_MAX_LINES, "display", 0, "", p_phone)
 		if int(fitted["lines"]) > 1 and HubLook.lines_height(int(fitted["lines"]), int(fitted["px"])) > row.size.y - vertical:
-			HubLook.fit(b, full, CardTokens.FONT_CHAR_BUTTON, w, CardTokens.HUB_INK, p_s, 1)  # no room for 2 lines: "…"
+			HubLook.fit(b, full, CardTokens.FONT_CHAR_BUTTON, w, CardTokens.HUB_INK, p_s, 1, "display", 0, "", p_phone)  # no room for 2 lines: "…"
 
 
 func _draw_bar() -> void:

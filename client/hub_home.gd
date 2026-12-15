@@ -688,9 +688,16 @@ func _layout() -> void:
 	_fight_label.position = Vector2(fight_w * CardTokens.HUB_FIGHT_TEXT.x - text_w * 0.5, fight_h * CardTokens.HUB_FIGHT_TEXT.y - _fight_label.size.y * 0.5)
 	var stage_h := CardTokens.CARVED_STAGE_H * s * CardTokens.HUB_HOME_STAGE_SCALE * float(font) / float(CardTokens.FONT_HUB_HOME_DOCK)
 	var stage_w := fight_w * CardTokens.HUB_HOME_STAGE_W
+	var stage_lift := stage_h * 0.75
+	if _phone:
+		# "Goblin Base · 9 Waves" is 259px at the phone size. The banner caps eat the side insets, so the
+		# strip is wider than the plaque and sits fully above it, clear of My Cards.
+		var stage_px := maxi(int(round(float(_stage_font()) * s)), CardTokens.PHONE_TEXT_FLOOR)
+		stage_w = maxf(stage_w, float(stage_px) * 14.0)
+		stage_lift = stage_h * 1.15
 	_stage_strip.size = Vector2(stage_w, stage_h)
 	# centred over the plaque, but never past the right margin (it may be wider than the compact plaque)
-	_stage_strip.position = Vector2(minf(_fight.position.x + (fight_w - stage_w) * 0.5, fight_right - stage_w), _fight.position.y - stage_h * 0.75)
+	_stage_strip.position = Vector2(minf(_fight.position.x + (fight_w - stage_w) * 0.5, fight_right - stage_w), _fight.position.y - stage_lift)
 	_stage_label.position = Vector2(stage_w * 0.07, 0.0)
 	_stage_label.size = Vector2(stage_w * 0.86, stage_h)
 	var map_h := maxf(stage_h, (CardTokens.tap(0.0, _phone) * 0.5) * s)
@@ -755,8 +762,9 @@ func _refresh_bar() -> void:
 	var off: bool = cards.fight_disabled()
 	_fight_art.material = CardTokens.grey_material() if off else null
 	CardTokens.hub_fit(_fight_label, _fight_label.text, CardTokens.FONT_HUB_FIGHT, _fight_label.size.x, CardTokens.HUB_INK if not off else CardTokens.HUB_SLOT_TEXT, _s)
-	_stage_label.text = CardTokens.t("fight_need") if off else cards.stage_text()
-	CardTokens.hub_fit(_stage_label, _stage_label.text, _stage_font(), _stage_label.size.x, CardTokens.HUB_CREAM, _s)
+	var stage_words: String = CardTokens.t("fight_need") if off else cards.stage_text()
+	_stage_label.text = stage_words
+	CardTokens.hub_fit(_stage_label, stage_words, _stage_font(), _stage_label.size.x, CardTokens.HUB_CREAM, _s, 0, "display", _phone)
 
 
 func _stage_font() -> int:

@@ -139,7 +139,10 @@ func _draw() -> void:
 		else:
 			ItemIcon.draw_icon(self, bounds, ItemIcon.shape_for(ghost.slot, ghost.weapon_type), CardTokens.HUB_SLOT_TEXT * CardTokens.HUB_GHOST)
 	elif not caption.is_empty():
-		var px := maxi(int(round(CardTokens.FONT_CHAR_SLOT * s)), CardTokens.FONT_MIN)
+		var on_phone := CardTokens.is_phone(get_viewport_rect().size)
+		var design := CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, on_phone)
+		var floor := CardTokens.PHONE_TEXT_FLOOR if on_phone else CardTokens.FONT_MIN
+		var px := maxi(int(round(float(design) * s)), floor)
 		var shown := caption
 		while shown.length() > 3 and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x * 0.86:
 			shown = shown.substr(0, shown.length() - 1)
