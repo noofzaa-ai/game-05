@@ -11,6 +11,15 @@ script does the rest). Turns the photo-noisy, mottled Tripo paint into soft flat
    keep a little painted variation.
 4. No outlines are drawn (the game's ink hull adds them).
 
+Round 2 tuning (Boss 2026-12-15, before the roll-out to every building):
+a. Lightness lock: the palette pull moves only the colour (LAB a, b), never the lightness, and the finished image's
+   mean lightness is matched to the original's (times BRIGHTEN), so painted houses never come out browner or darker.
+b. Tile detail: the mid-frequency lightness detail of the original (roof-tile rows, planks, stone courses; a
+   difference of Gaussians, DETAIL_SIGMAS) is added back at DETAIL after flattening, clipped to DETAIL_CLIP.
+c. Concept colour: chroma is raised by CHROMA_GAIN (the concept reads a little brighter and more saturated) but a
+   soft knee above CHROMA_KNEE compresses toward CHROMA_MAX (concept chroma p95 ~54, p99 ~66; the raw Tripo paint
+   reaches p99 ~88: hot orange roofs). Mean lightness gets BRIGHTEN.
+
 Needs numpy + opencv-python (already used by the team tools); Pillow is not required.
 """
 import argparse
@@ -32,7 +41,14 @@ PULL = 0.45      # how far each region colour moves toward its palette neighbour
 FLAT = 0.62      # how much of the flat region colour replaces the filtered paint
 LIFT = 0.6       # share of a baked dark pool lifted back to the median lightness
 DARK_KNEE = 72.0  # LAB L (0-255 scale) under which crevice darks are compressed
-MUTE = 0.92      # chroma scale: muted, not neon
+MUTE = 0.92      # (round 1 chroma scale; round 2 uses the gain + knee below)
+BRIGHTEN = 1.03  # mean lightness target = original mean x this
+DETAIL = 1.0     # share of the original mid-frequency lightness detail put back
+DETAIL_SIGMAS = (0.7, 7.0)
+DETAIL_CLIP = 22.0
+CHROMA_GAIN = 1.08
+CHROMA_KNEE = 46.0  # LAB chroma (0-255 scale a/b around 128); concept p90 ~47
+CHROMA_MAX = 64.0
 
 
 def _lab(rgb):
@@ -50,6 +66,7 @@ def palette_lab():
 
 def paint(rgb, strength=1.0):
     lab = _lab(rgb)
+    original_light = lab[..., 0].copy()
     light = lab[..., 0]
     pool = cv2.GaussianBlur(light, (0, 0), 18)
     light = light + np.clip(np.median(light) - pool, 0, None) * LIFT * strength
@@ -64,12 +81,30 @@ def paint(rgb, strength=1.0):
     _, labels, centres = cv2.kmeans(pixels, CLUSTERS, None, crit, 3, cv2.KMEANS_PP_CENTERS)
     pal = palette_lab()
     nearest = pal[np.argmin(((centres[:, None, :] - pal[None, :, :]) ** 2).sum(-1), axis=1)]
-    centres = centres + (nearest - centres) * PULL * strength
+    # (a) the pull changes colour only: lightness stays the region's own
+    centres[:, 1:] = centres[:, 1:] + (nearest[:, 1:] - centres[:, 1:]) * PULL * strength
     region = centres[labels.ravel()].reshape(lab.shape)
     lab = lab + (region - lab) * FLAT * strength
-    lab[..., 1:] = 128 + (lab[..., 1:] - 128) * (1 - (1 - MUTE) * strength)
+    # (b) tile rows / planks / courses back from the original lightness
+    fine = cv2.GaussianBlur(original_light, (0, 0), DETAIL_SIGMAS[0]) - cv2.GaussianBlur(original_light, (0, 0), DETAIL_SIGMAS[1])
+    lab[..., 0] += np.clip(fine, -DETAIL_CLIP, DETAIL_CLIP) * DETAIL * strength
+    # (c) a little more colour, hot spots tamed by a soft knee
+    a = lab[..., 1] - 128
+    b = lab[..., 2] - 128
+    chroma = np.hypot(a, b)
+    boosted = chroma * (1 + (CHROMA_GAIN - 1) * strength)
+    over = np.maximum(boosted - CHROMA_KNEE, 0)
+    room = CHROMA_MAX - CHROMA_KNEE
+    target = np.where(boosted > CHROMA_KNEE, CHROMA_KNEE + room * over / (over + room), boosted)
+    scale = np.where(chroma > 1e-3, target / np.maximum(chroma, 1e-3), 1.0)
+    lab[..., 1] = 128 + a * scale
+    lab[..., 2] = 128 + b * scale
+    # (a) mean lightness locked to the original (x BRIGHTEN)
+    goal = original_light.mean() * (1 + (BRIGHTEN - 1) * strength)
+    lab[..., 0] += goal - lab[..., 0].mean()
     out = _rgb(lab)
-    return cv2.bilateralFilter(out, 5, 18, 3)
+    out = cv2.bilateralFilter(out, 5, 18, 3)
+    return out
 
 
 def main():

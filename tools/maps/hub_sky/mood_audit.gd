@@ -37,21 +37,23 @@ const VAL_DOWN := 0.30
 const MIN_SHARE := 0.05
 const MAX_OFF_THEME := 0.03
 const SAMPLE := 256  ## atlases are measured at this size (the 1024 paint is posterised: no detail is lost)
-## Landmarks whose drift is known and reported to the Boss (2026-12-15, art_source/hub_sky/ink2/mood_audit.md): mostly
-## the red-orange roof tile paint, S ~0.6-0.87 against the concept's ~0.42 (#ec480e-like hot orange counts as neon).
-## Pending a Boss decision (tone the roof paint down in the bake, or accept). tests/test_hub_sky.gd fails on any NEW
-## reason (a landmark not listed, or a listed one drifting in another way); fixing one only shrinks its list.
+## Landmarks whose drift is known and reported to the Boss (2026-12-15). After the round-2 paint-over on every building
+## (art_source/hub_sky/paint2/mood_audit.md) the neon orange is gone (off-theme 0% everywhere) but the red-orange tile
+## and the blue slate paint are still more saturated than the concept's (tile S ~0.62-0.78 vs concept 0.42; the
+## round-2 tuning asked for a little MORE colour). Pending a Boss decision (tone roofs down, or accept / widen the band).
+## tests/test_hub_sky.gd fails on any NEW reason (a landmark not listed, or a listed one drifting in another way).
 const KNOWN_DRIFT := {
 	"Airship": ["tile hot spots", "tile too saturated", "timber hot spots", "timber too saturated"],
-	"ArmourHall": ["off-theme colour", "slate hot spots", "slate too saturated", "tile hot spots", "tile too saturated"],
+	"ArmourHall": ["slate hot spots", "slate too saturated", "tile too saturated"],
 	"BannerPress": ["slate hot spots", "slate too saturated", "tile too saturated"],
-	"Campfire": ["tile hot spots", "tile too saturated"],
-	"Forge": ["off-theme colour", "tile hot spots", "tile too saturated"],
-	"NoticeBoard": ["off-theme colour", "tile hot spots", "tile too saturated", "timber too saturated"],
-	"Pier": ["tile hot spots", "tile too saturated"],
-	"Tailor": ["slate hot spots", "slate too saturated", "tile hot spots", "tile too saturated"],
-	"Townhouse": ["tile too saturated"],
-	"Vault": ["slate hot spots", "slate too saturated", "timber hot spots"],
+	"Campfire": ["stone too bright", "tile too saturated"],
+	"Forge": ["tile too saturated", "timber hot spots"],
+	"NoticeBoard": ["tile too saturated"],
+	"Pier": ["tile too saturated"],
+	"Tailor": ["slate hot spots", "slate too saturated", "tile too saturated"],
+	"Townhouse": ["slate hot spots", "slate too saturated", "tile too saturated", "timber hot spots", "timber too saturated"],
+	"Vault": ["slate hot spots", "slate too saturated", "tile too saturated", "timber hot spots"],
+	"Watchtower": ["slate too saturated", "tile too saturated", "timber hot spots"],
 	"CardHallMasonry": ["slate hot spots", "slate too saturated"],
 }
 
