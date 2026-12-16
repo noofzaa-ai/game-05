@@ -2,6 +2,12 @@
 
 อัปเดตล่าสุด: 2026-12-05 (auto-battler; ส่วนล่างเป็นบันทึกเก่าก่อนเปลี่ยนแนวเกม)
 
+## ▶ 2026-12-16 release candidate `release/hub-sky-rc` (worktree `C:\Users\wanwi\orca\workspaces\game05\game-05-rc`; ยังไม่ push/deploy)
+- = feat/build-system (8c2778ee diamond reset) + merge feat/hub-sky (c8a34824: summoner avatar, Sky Island hub = home, gacha/Banner Press, hub online presence, summon intro, audio). hub-sky แตกจาก 8c2778ee อยู่แล้ว จึงไม่มี conflict (stage_view.gd: staging fixes + summon intro hooks อยู่ครบ)
+- เทสต์: baseline 9563 ผ่าน / 36 พัง → rc 10119 ผ่าน / 35 พัง (ชุดเดิมทั้งหมด ไม่มีข้อพังใหม่; test_settings_panel 1920x1080 focus ผ่านเอง = flaky)
+- แก้ใน rc: summoner_book .import ไม่ได้ commit ใน hub-sky (basecolor 2048 lossless); test_summon_intro ทิ้งเกมไว้ในฉากต่อสู้/ฮับ ทำให้เทสต์ถัดไป (summoner_look, build_ui) ส่งคำสั่ง camp ไม่ได้
+- ข้อควรระวังเครื่องนี้: `git checkout` ไฟล์ .import (CRLF) ทำให้ Godot import ใหม่ทั้งหมด และบางไฟล์ fail แบบสุ่ม (`f.is_null` ใน get_multiple_md5) แล้วถูกเขียนทับด้วยค่า default — หลัง import ให้ตรวจ `git diff --ignore-cr-at-eol --name-only -- '*.import'` แล้ว checkout เฉพาะไฟล์ที่เพี้ยนและ import ซ้ำ
+
 ## ▶ 2026-12-05 ปิดวัน (PO) — สรุปสั้นก่อน compact
 **staging:** web `bb180423ec84` + rooms/profiles ใหม่ (release bfd791a3, rollback ใน AI_SYNC §6) = ด่านป่า Elder Grove เล่นได้: เควสปลด = ฆ่า Orc Warlock, 9 เวฟ (Bramble Knight เวฟ 6, Grove Warden เวฟ 9), ดรอป legendary (ทอง); ยังไม่ได้ลองเล่นจริงบนมือถือ/ออนไลน์ (Turnstile กันบอท) — รอ Boss. branch ยังไม่ push ตั้งแต่ 92c63e85.
 **Boss สั่ง:** ไม่แก้ VFX ในเกม staging แล้ว; VFX ใหม่ทั้งหมดอยู่ feat/build-system (ย้ายเป็น f0c325a3, revert ใน game-05 = 664e9ecf).
