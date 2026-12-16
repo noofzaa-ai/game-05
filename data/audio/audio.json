@@ -984,11 +984,11 @@
 "skill_cast_bow": {"files": ["res://audio/sfx/skill_cast_dagger.ogg"], "max_voices": 1, "cooldown_ms": 100, "priority": 8},
 "skill_impact_bow": {"files": ["res://audio/sfx/skill_impact_dagger.ogg"], "max_voices": 2, "cooldown_ms": 60, "priority": 8},
 "ultimate_bow": {"files": ["res://audio/sfx/ultimate_dagger.ogg"], "max_voices": 1, "cooldown_ms": 200, "priority": 10},
-"hub_waterfall": {"_comment": "Quiet 3D loop at the nearest falls (audio_director.update_points). Placeholder until the ElevenLabs file replaces it.", "files": ["res://audio/ambience/hub_waterfall.ogg"], "bus": "Ambience", "volume_db": -16.0, "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 2, "positional": true, "max_distance": 22.0, "unit_size": 8.0},
-"gacha_stamp": {"_comment": "Banner Press plate coming down. Placeholder until the ElevenLabs file replaces it.", "files": ["res://audio/sfx/gacha_stamp.ogg"], "bus": "UI", "pitch": [0.98, 1.02], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 6, "positional": false},
-"gacha_slide": {"_comment": "The card sheet sliding out. Placeholder until the ElevenLabs file replaces it.", "files": ["res://audio/sfx/gacha_slide.ogg"], "bus": "UI", "pitch": [0.98, 1.02], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 6, "positional": false},
-"gacha_rare": {"_comment": "Rare reveal sting. Placeholder until the ElevenLabs file replaces it.", "files": ["res://audio/sfx/gacha_rare.ogg"], "bus": "UI", "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 7, "positional": false, "duck_music_db": -4.0, "duck_seconds": 1.2},
-"gacha_legendary": {"_comment": "Legendary reveal sting. Placeholder until the ElevenLabs file replaces it.", "files": ["res://audio/sfx/gacha_legendary.ogg"], "bus": "UI", "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 8, "positional": false, "duck_music_db": -8.0, "duck_seconds": 1.8}
+"hub_waterfall": {"_comment": "Quiet 3D loop at the nearest falls (audio_director.update_points). ElevenLabs take, mono, -26 LUFS file, crossfade loop 20.2 s.", "files": ["res://audio/ambience/hub_waterfall.ogg"], "bus": "Ambience", "volume_db": -8.0, "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 2, "positional": true, "max_distance": 22.0, "unit_size": 8.0},
+"gacha_stamp": {"_comment": "Banner Press plate coming down. ElevenLabs take, -19 LUFS.", "files": ["res://audio/sfx/gacha_stamp.ogg"], "bus": "UI", "pitch": [0.98, 1.02], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 6, "positional": false},
+"gacha_slide": {"_comment": "The card sheet sliding out. ElevenLabs take, -23 LUFS.", "files": ["res://audio/sfx/gacha_slide.ogg"], "bus": "UI", "pitch": [0.98, 1.02], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 6, "positional": false},
+"gacha_rare": {"_comment": "Rare reveal sting. ElevenLabs take, -19 LUFS.", "files": ["res://audio/sfx/gacha_rare.ogg"], "bus": "UI", "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 7, "positional": false, "duck_music_db": -4.0, "duck_seconds": 1.2},
+"gacha_legendary": {"_comment": "Legendary reveal sting. ElevenLabs take, -17.6 LUFS.", "files": ["res://audio/sfx/gacha_legendary.ogg"], "bus": "UI", "pitch": [1.0, 1.0], "volume_jitter_db": 0.0, "max_voices": 1, "cooldown_ms": 80, "priority": 8, "positional": false, "duck_music_db": -8.0, "duck_seconds": 1.8}
 },
 	"events": {
 		"attack_started": [
@@ -1528,9 +1528,9 @@
 			"volume_db": 0.0
 		},
 		"hub_wind": {
-			"_comment": "Sky Island wind and birds. Placeholder until the ElevenLabs loop replaces audio/ambience/hub_wind_birds.ogg.",
+			"_comment": "Sky Island wind and birds. ElevenLabs take, -26 LUFS file, crossfade loop 20.2 s; -6 dB puts it ~10 LU under the hub waltz.",
 			"file": "res://audio/ambience/hub_wind_birds.ogg",
-			"volume_db": -8.0
+			"volume_db": -6.0
 		}
 	},
 	"scenes": {

@@ -55,8 +55,8 @@ These are quiet noise stand-ins so the game and the audio tests have a file to l
 
 | File | How it was made | Source | Licence | Author |
 |---|---|---|---|---|
-| `audio/ambience/hub_wind_birds.ogg`, `audio/ambience/hub_waterfall.ogg` (22 s mono placeholders) | ffmpeg `anoisesrc` at very low amplitude, Vorbis | placeholder | Our own work | zorx team |
-| `audio/sfx/gacha_stamp.ogg`, `gacha_slide.ogg`, `gacha_rare.ogg`, `gacha_legendary.ogg` (0.55 s mono placeholders) | ffmpeg `anoisesrc` at very low amplitude, Vorbis | placeholder | Our own work | zorx team |
+| `audio/ambience/hub_wind_birds.ogg` (stereo), `audio/ambience/hub_waterfall.ogg` (mono, 3D point) (20.2 s loops, 2026-12-16) | ElevenLabs sound generations (22 s takes from the team ElevenLabs bot), rebuilt as seamless crossfade loops (1.8 s equal-power, zero-crossing cut), -26 LUFS, Vorbis q2/q3 (`tools/audio/hub_elevenlabs_import.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
+| `audio/sfx/gacha_stamp.ogg`, `gacha_slide.ogg`, `gacha_rare.ogg`, `gacha_legendary.ogg` (2026-12-16) | ElevenLabs sound generations; lead-in trimmed, mp3 noise-floor tail cut + faded, loudness-matched to the UI cues (-23..-17.6 LUFS), peak <= -1.5 dBFS, Vorbis q5 (`tools/audio/hub_elevenlabs_import.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
 
 ## Cinematic melee round 2 (2026-11-30)
 
