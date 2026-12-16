@@ -41,7 +41,7 @@ var _probe: PhysicsShapeQueryParameters3D
 ## follow distance. Arm length and pitch are measured from the Summoner's waist; the aim leads them a little.
 const ZOOM_NEAR := {"arm": 4.2, "pitch": 20.0, "lead": 0.3}
 const ZOOM_FAR := {"arm": 10.5, "pitch": 42.0, "lead": 1.4}
-const ZOOM_DEFAULT := 0.4
+const ZOOM_DEFAULT := 0.2  ## ~5.5 m at ~24 degrees: face reads (PO 2026-12-16)
 const ZOOM_WHEEL_STEP := 0.08
 const DRAG_THRESHOLD_PX := 10.0  ## a press that moves less than this is a tap (walks); more rotates
 const YAW_PER_PX := 0.008  ## radians per pixel of horizontal drag (scaled to a 720 px tall screen)

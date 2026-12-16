@@ -50,8 +50,8 @@ func run(ctx) -> void:
 	var def: Dictionary = View.arm_at(View.ZOOM_DEFAULT)
 	ctx.check("hub camera: closer = flatter (near %.0f deg %.1f m, far %.0f deg %.1f m)" % [near.pitch, near.arm, far.pitch, far.arm],
 		near.pitch < def.pitch and def.pitch < far.pitch and near.arm < def.arm and def.arm < far.arm)
-	ctx.check("hub camera: default 26-40 degrees down, closer than the old 9.8 m arm (%.1f deg, %.1f m)" % [def.pitch, def.arm],
-		def.pitch >= 26.0 and def.pitch <= 40.0 and def.arm < 9.8)
+	ctx.check("hub camera: default 22-40 degrees down, closer than the old 9.8 m arm (%.1f deg, %.1f m)" % [def.pitch, def.arm],
+		def.pitch >= 22.0 and def.pitch <= 40.0 and def.arm < 9.8)
 	ctx.check("hub camera: the far end is about the old distance or a bit wider (%.1f m)" % far.arm, far.arm >= 9.0 and far.arm <= 12.0)
 	# close shot: the 1.3 m Summoner fills about a third of a 52-degree screen
 	var share: float = 1.3 / (2.0 * near.arm * tan(deg_to_rad(26.0)))
