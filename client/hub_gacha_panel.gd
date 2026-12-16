@@ -2,8 +2,10 @@ extends "res://client/hub_service_panel.gd"
 ## Banner Press (Boss 2026-12-15). Two cosmetic boxes: Summoner outfits and Card looks.
 ## Display only. A pull is the server command gacha_pull; this screen never rolls or grants.
 ## The Card box is empty until its pool has entries (the command returns box_empty).
-## Shards buy one chosen outfit of that box (command gacha_shard_exchange, 20 shards). Owned outfits are greyed out.
-## Choosing one asks first. Confirm sends the command, and the status line shows the server's answer.
+## Shards buy one chosen outfit of that box (command gacha_shard_exchange). The price is that outfit's
+## rarity, read from Gacha.shard_offer (each item has cost and affordable). Owned outfits, and any the
+## player cannot afford, stay disabled. Choosing one asks first, quoting that outfit's cost.
+## Confirm sends the command, and the status line shows the server's answer.
 ## The diamonds-to-coins exchange stays a hidden stub while data/cosmetics/gacha.json keeps it off.
 
 const Gacha := preload("res://logic/gacha.gd")
@@ -73,7 +75,7 @@ func build() -> void:
 	body.add_child(_rates_button)
 	_pity_label = _line("PityLabel")
 	_shard_label = _line("ShardLabel")
-	_shard_button = plate(CardTokens.t("gacha_shard_open") % 20, _toggle_picker)
+	_shard_button = plate(CardTokens.t("gacha_shard_open") % Gacha.shard_cost(current_box), _toggle_picker)
 	_shard_button.name = "ShardExchange"
 	body.add_child(_shard_button)
 	_build_picker()
@@ -879,10 +881,30 @@ func _toggle_picker() -> void:
 
 
 func _exchange_label(item: Dictionary) -> String:
-	var label := _item_name(str(item.get("id", "")))
+	var id := str(item.get("id", ""))
+	var label := "%s · %s" % [_item_name(id), CardTokens.t("gacha_shard_open") % _item_cost(item, id)]
 	if bool(item.get("owned", false)):
 		label = "%s · %s" % [label, CardTokens.t("gacha_owned")]
 	return label
+
+
+func _item_cost(item: Dictionary, id: String) -> int:
+	if typeof(item.get("cost")) in [TYPE_INT, TYPE_FLOAT]:
+		return int(item.get("cost"))
+	return Gacha.shard_cost(current_box, id)
+
+
+func _row_disabled(item: Dictionary) -> bool:
+	if bool(item.get("owned", false)):
+		return true
+	return not bool(item.get("affordable", false))
+
+
+func _offer_item(offer: Dictionary, id: String) -> Dictionary:
+	for item in offer.get("items", []):
+		if item is Dictionary and str(item.get("id", "")) == id:
+			return item
+	return {}
 
 
 ## Updates the rows in place. refresh() runs from inside a buy, so freeing the pressed button here
@@ -912,13 +934,13 @@ func _fill_picker(offer: Dictionary) -> void:
 			var id := str(item.get("id", ""))
 			var made := plate(_exchange_label(item), _exchange_ask.bind(id))
 			made.name = "Exchange_%s" % id
-			made.disabled = bool(item.get("owned", false))
+			made.disabled = _row_disabled(item)
 			list.add_child(made)
 	else:
 		for i in wanted.size():
 			var row := list.get_child(i) as Button
 			row.text = _exchange_label(wanted[i])
-			row.disabled = bool(wanted[i].get("owned", false))
+			row.disabled = _row_disabled(wanted[i])
 	if is_inside_tree() and body != null:
 		_place_picker(body.size, CardTokens.tap(64.0, phone) * s, CardTokens.SVC_PAD * s)
 
@@ -934,12 +956,12 @@ func _exchange_ask(id: String) -> void:
 	if _busy or _reveal.visible:
 		return
 	var offer := _offer_now()
-	for item in offer.get("items", []):
-		if item is Dictionary and str(item.get("id", "")) == id and bool(item.get("owned", false)):
-			say(CardTokens.t("gacha_have_outfit"), false)
-			return
-	var price := int(offer.get("cost", Gacha.shard_cost(current_box)))
-	if int(offer.get("shards", 0)) < price:
+	var item := _offer_item(offer, id)
+	if bool(item.get("owned", false)):
+		say(CardTokens.t("gacha_have_outfit"), false)
+		return
+	var price := _item_cost(item, id)
+	if not bool(item.get("affordable", false)):
 		say(CardTokens.error_text("not_enough_shards"), false)
 		return
 	_pending_id = id
