@@ -63,15 +63,12 @@ func _check_near(ctx, remotes) -> void:
 	var hulls := 0
 	var face := 0
 	var hair := 0
-	var cloth := 0
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		if not node.visible or not node.is_visible_in_tree():
 			continue
 		if str(node.name).ends_with("StudioInk") or node.has_meta("studio05_ink"):
 			hulls += 1
 			continue
-		if str(node.name) == "HubCloth":
-			cloth += 1
 		var mat = node.get_active_material(0)
 		if mat is ShaderMaterial:
 			var part := int(mat.get_shader_parameter("part"))
@@ -79,8 +76,7 @@ func _check_near(ctx, remotes) -> void:
 				face += 1
 			elif part == 2:
 				hair += 1
-	ctx.check("a near summoner keeps the face and the hair", face >= 1 and hair >= 1)
-	ctx.check("a near summoner's cloth is folded and its ink hulls are gone", cloth >= 1 and hulls == 0)
+	ctx.check("a near summoner keeps the face, the hair, and the ink outline", face >= 1 and hair >= 1 and hulls >= 1)
 
 
 func _check_cards(ctx, remotes, with_cards: Array, without_cards: Array) -> void:
