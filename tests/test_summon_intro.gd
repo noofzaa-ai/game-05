@@ -201,6 +201,7 @@ func _real_fight(ctx) -> void:
 	ctx.check("summon intro fight: the intro node is created at fight start", intro != null and is_instance_valid(intro) and intro.get_parent() == stage)
 	if intro == null or not is_instance_valid(intro):
 		game_state.auto_battle = was_auto
+		await _leave_fight(ctx, game_state)
 		return
 	var look: Dictionary = SummonerLook.look_of(game_state.profile)
 	ctx.check("summon intro fight: with the saved Summoner (outfit %s, hair %s)" % [look.outfit, look.hair], intro.summoner != null and intro.summoner.is_summoner() and str(intro.summoner.get("_summoner_outfit")) == str(look.outfit))
@@ -228,3 +229,13 @@ func _real_fight(ctx) -> void:
 		await ctx.process_frame
 	ctx.check("summon intro fight: the heroes are active after it (the sim steps: %d -> %d)" % [ticks_after, session._sim.tick_count], session._sim.tick_count > ticks_after)
 	game_state.auto_battle = was_auto
+	await _leave_fight(ctx, game_state)
+
+
+## Back home with the session in camp (as test_journey does): the files after this one send camp-only commands
+## (card_build, appearance) through GameState's session, which a running fight refuses.
+func _leave_fight(ctx, game_state: Node) -> void:
+	game_state.journey = null
+	game_state.go_card_deck()
+	for i in 3:
+		await ctx.process_frame
