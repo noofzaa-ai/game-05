@@ -6,8 +6,9 @@ extends RefCounted
 ## - Pull (command "gacha_pull", server only): costs cost_per_pull coins each. Per pull two draws (rarity roll, item pick)
 ##   are always taken, so a seed repeats whatever is owned. The per-box pity counter counts pulls since the last legendary;
 ##   the pity_pulls-th one is forced legendary. A duplicate becomes duplicate_shards[rarity] shards of that box.
-## - Shard exchange (command "gacha_shard_exchange", Boss 2026-12-16): shard_exchange_cost (20) shards of a box buy one
-##   CHOSEN item of that box's pool that is not owned yet. No coins, no pity. shard_offer() is the UI's read-only view.
+## - Shard exchange (command "gacha_shard_exchange", Boss 2026-12-16): shards of a box buy one CHOSEN item of that box's
+##   pool that is not owned yet, priced by the item's rarity (shard_exchange_cost_by_rarity: 10/20/40). No coins, no pity.
+##   shard_offer() is the UI's read-only view (per-item cost and affordable).
 ## - Exchange (command "gacha_exchange"): diamonds -> coins, refused until data exchange.enabled (no payment is built).
 ## Profile state (Profile.gacha, sanitized on load):
 ##   {"coins": int, "owned": {box: [id]}, "pity": {box: int}, "shards": {box: int}}
@@ -257,37 +258,80 @@ static func _available(rarity: String, by_rarity: Dictionary, order: Array) -> S
 
 # --- shard exchange (Boss 2026-12-16) ----------------------------------------------------------------------------
 
-## Shards of `box_id` that buy one chosen item: the box's own shard_exchange_cost, else the top-level one (min 1).
-static func shard_cost(box_id: String, cfg: Dictionary = {}) -> int:
+## Fallback per-rarity price when the data has none for a rarity (problems() reports that case; never 0).
+const SHARD_COST_FALLBACK := 20
+
+
+## {rarity: shards} that buy one chosen item of `box_id`: top-level shard_exchange_cost_by_rarity, with the box's own
+## shard_exchange_cost_by_rarity merged over it per rarity (Boss 2026-12-16: price rises with rarity).
+static func shard_costs(box_id: String, cfg: Dictionary = {}) -> Dictionary:
 	var c := cfg if not cfg.is_empty() else config()
-	var value = box(box_id, c).get("shard_exchange_cost", c.get("shard_exchange_cost", 20))
-	return maxi(1, int(value)) if typeof(value) in [TYPE_INT, TYPE_FLOAT] else 20
+	var out := {}
+	var top = c.get("shard_exchange_cost_by_rarity", {})
+	var own = box(box_id, c).get("shard_exchange_cost_by_rarity", {})
+	for r in rarities(c):
+		var value = SHARD_COST_FALLBACK
+		if top is Dictionary and typeof(top.get(r)) in [TYPE_INT, TYPE_FLOAT]:
+			value = top[r]
+		if own is Dictionary and typeof(own.get(r)) in [TYPE_INT, TYPE_FLOAT]:
+			value = own[r]
+		out[str(r)] = maxi(1, int(value))
+	return out
+
+
+## Shards of `box_id` that buy the chosen item `id` (its rarity's price, min 1). An empty or unknown `id` gives the
+## cheapest price among the rarities the box's pool has (a "from" price; the whole rarity list if the pool is empty).
+static func shard_cost(box_id: String, id: String = "", cfg: Dictionary = {}) -> int:
+	var c := cfg if not cfg.is_empty() else config()
+	var costs := shard_costs(box_id, c)
+	var by_rarity := _by_rarity(box_id, c)
+	for r in by_rarity:
+		if by_rarity[r].has(id):
+			return int(costs.get(r, SHARD_COST_FALLBACK))
+	var cheapest := -1
+	for r in (by_rarity.keys() if not by_rarity.is_empty() else costs.keys()):
+		var v := int(costs.get(r, SHARD_COST_FALLBACK))
+		if cheapest < 0 or v < cheapest:
+			cheapest = v
+	return cheapest if cheapest > 0 else SHARD_COST_FALLBACK
 
 
 ## For the UI (pure, changes nothing): what shards can buy in `box_id`. Unknown box -> {}. Otherwise
-## {"box", "cost", "shards", "affordable" (shards >= cost and something is left to buy),
-##  "items": [{"id", "rarity", "owned"}] (every pool item, pool order), "available": [ids not owned yet]}.
+## {"box", "shards", "costs" ({rarity: price}),
+##  "items": [{"id", "rarity", "owned", "cost", "affordable" (not owned and shards >= cost)}] (every pool item, pool order),
+##  "available": [ids not owned yet], "affordable" (any item affordable),
+##  "cost" (cheapest price among available items, else among the pool; a "from" price for a button label)}.
 static func shard_offer(profile, box_id: String, cfg: Dictionary = {}) -> Dictionary:
 	var c := cfg if not cfg.is_empty() else config()
 	if box(box_id, c).is_empty():
 		return {}
 	var have := owned(profile, box_id, c)
+	var costs := shard_costs(box_id, c)
+	var mine := shards(profile, box_id)
 	var items: Array = []
 	var available: Array = []
+	var any_affordable := false
+	var cheapest_free := -1
 	for entry in pool(box_id, c):
 		var id := str(entry.get("id", "")) if entry is Dictionary else ""
 		if id.is_empty():
 			continue
-		items.append({"id": id, "rarity": str(entry.get("rarity", "")), "owned": have.has(id)})
-		if not have.has(id):
+		var rarity := str(entry.get("rarity", ""))
+		var price := int(costs.get(rarity, SHARD_COST_FALLBACK))
+		var is_owned := have.has(id)
+		var can := not is_owned and mine >= price
+		items.append({"id": id, "rarity": rarity, "owned": is_owned, "cost": price, "affordable": can})
+		any_affordable = any_affordable or can
+		if not is_owned:
 			available.append(id)
-	var price := shard_cost(box_id, c)
-	var mine := shards(profile, box_id)
-	return {"box": box_id, "cost": price, "shards": mine, "affordable": mine >= price and not available.is_empty(),
+			if cheapest_free < 0 or price < cheapest_free:
+				cheapest_free = price
+	var from := cheapest_free if cheapest_free > 0 else shard_cost(box_id, "", c)
+	return {"box": box_id, "cost": from, "costs": costs, "shards": mine, "affordable": any_affordable,
 		"items": items, "available": available}
 
 
-## Spend shard_cost(box) shards of `box_id` on the chosen `id` (server command "gacha_shard_exchange"). Never touches
+## Spend shard_cost(box, id) shards (the id's rarity price) of `box_id` on the chosen `id` (server command "gacha_shard_exchange"). Never touches
 ## coins or pity. Refusals, checked in this order: unknown_box, box_empty, not_in_pool, already_owned, not_enough_shards.
 ## Returns {"ok": true, "box", "id", "rarity", "cost", "shards" (left)} or {"ok": false, "error"}.
 static func shard_exchange(profile, box_id: String, id: String, cfg: Dictionary = {}) -> Dictionary:
@@ -305,7 +349,7 @@ static func shard_exchange(profile, box_id: String, id: String, cfg: Dictionary 
 		return {"ok": false, "error": "not_in_pool"}
 	if owns(profile, box_id, id, c):
 		return {"ok": false, "error": "already_owned"}
-	var price := shard_cost(box_id, c)
+	var price := int(shard_costs(box_id, c).get(rarity, SHARD_COST_FALLBACK))
 	if shards(profile, box_id) < price:
 		return {"ok": false, "error": "not_enough_shards"}
 	profile.gacha["shards"][box_id] = shards(profile, box_id) - price
@@ -354,8 +398,25 @@ static func problems(cfg: Dictionary = {}) -> Array:
 		out.append("pity_rarity unknown")
 	if int(c.get("pity_pulls", 0)) < 1:
 		out.append("pity_pulls < 1")
-	if int(c.get("shard_exchange_cost", 0)) < 1:
-		out.append("shard_exchange_cost < 1")
+	var top_costs = c.get("shard_exchange_cost_by_rarity")
+	if not top_costs is Dictionary:
+		out.append("shard_exchange_cost_by_rarity missing")
+	else:
+		for r in order:
+			if not typeof(top_costs.get(r)) in [TYPE_INT, TYPE_FLOAT] or int(top_costs.get(r)) < 1:
+				out.append("shard_exchange_cost_by_rarity.%s < 1" % r)
+	for b in box_ids(c):
+		var own = box(b, c).get("shard_exchange_cost_by_rarity")
+		if own == null:
+			continue
+		if not own is Dictionary:
+			out.append("%s: shard_exchange_cost_by_rarity is not an object" % b)
+			continue
+		for r in own:
+			if not order.has(str(r)):
+				out.append("%s: shard_exchange_cost_by_rarity has unknown rarity %s" % [b, r])
+			elif not typeof(own[r]) in [TYPE_INT, TYPE_FLOAT] or int(own[r]) < 1:
+				out.append("%s: shard_exchange_cost_by_rarity.%s < 1" % [b, r])
 	var text := FileAccess.get_file_as_string(SUMMONER_PATH) if FileAccess.file_exists(SUMMONER_PATH) else ""
 	var summoner = JSON.parse_string(text) if not text.is_empty() else null
 	var outfit_ids: Array = []

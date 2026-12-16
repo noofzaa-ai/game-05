@@ -43,7 +43,7 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		# here with the authority's generator, so a request can only name the box. gacha_exchange (diamonds -> coins) is refused
 		# while data/cosmetics/gacha.json exchange.enabled is false. No command adds coins: boss kills do (Journey.pay_card_xp).
 		"gacha_pull": {"box": TYPE_STRING, "count": TYPE_INT}, "gacha_exchange": {"coins": TYPE_INT},
-		# Shard exchange (Boss 2026-12-16): spend the box's shard_exchange_cost shards on one chosen, not-yet-owned pool id.
+		# Shard exchange (Boss 2026-12-16): spend the chosen item's rarity price (shard_exchange_cost_by_rarity) in box shards on one chosen, not-yet-owned pool id.
 		"gacha_shard_exchange": {"box": TYPE_STRING, "id": TYPE_STRING},
 		# (card_race and the old skill tree's tree_learn / tree_save / tree_reset_* were removed with races and the per-card
 		# tree, Boss 2026-12-06: they are unknown commands now.)

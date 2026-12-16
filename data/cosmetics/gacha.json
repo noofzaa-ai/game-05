@@ -1,5 +1,5 @@
 {
-  "_comment": "Gacha (Boss 2026-12-15; numbers = PO defaults in docs/po_defaults.md, PLACEHOLDERS until the Boss plays). Read by logic/gacha.gd. Cosmetic only: nothing here carries stats. coins_per_boss_kill = gacha coins each account gets per zone boss killed on a WON run (a boss = an enemy entry with boss: true whose type is in data/combat/enemy_ranks.json boss_types; the Bramble Knight mini-boss is not one; the Pyramid pair counts 2). cost_per_pull = coins per pull. rates = rarity weights (percent). pity_pulls = the Nth pull since the last legendary is forced legendary (per box counter, needs a legendary in the pool). duplicate_shards = shards a duplicate turns into, per rarity, kept per box. A rolled rarity with no item in the box falls to the nearest lower rarity that has one, else the nearest higher. starter_owned = ids every account owns without pulling. exchange = the future diamonds -> coins exchange (payment is NOT built; refused while enabled is false). shard_exchange_cost = shards of a box that buy 1 CHOSEN not-yet-owned item of that box (Boss 2026-12-16: 20 shards = 1 chosen item; command gacha_shard_exchange); a box may override it with its own shard_exchange_cost.",
+  "_comment": "Gacha (Boss 2026-12-15; numbers = PO defaults in docs/po_defaults.md, PLACEHOLDERS until the Boss plays). Read by logic/gacha.gd. Cosmetic only: nothing here carries stats. coins_per_boss_kill = gacha coins each account gets per zone boss killed on a WON run (a boss = an enemy entry with boss: true whose type is in data/combat/enemy_ranks.json boss_types; the Bramble Knight mini-boss is not one; the Pyramid pair counts 2). cost_per_pull = coins per pull. rates = rarity weights (percent). pity_pulls = the Nth pull since the last legendary is forced legendary (per box counter, needs a legendary in the pool). duplicate_shards = shards a duplicate turns into, per rarity, kept per box. A rolled rarity with no item in the box falls to the nearest lower rarity that has one, else the nearest higher. starter_owned = ids every account owns without pulling. exchange = the future diamonds -> coins exchange (payment is NOT built; refused while enabled is false). shard_exchange_cost_by_rarity = shards of a box that buy 1 CHOSEN not-yet-owned item of that box, by the item's rarity (Boss 2026-12-16: price rises with rarity, defaults common 10 / rare 20 / legendary 40; command gacha_shard_exchange); a box may override any rarity with its own shard_exchange_cost_by_rarity. The old flat shard_exchange_cost is REMOVED (no fallback key; logic/gacha.gd uses 20 only if a rarity price is missing, which problems() reports).",
   "version": 1,
   "coins_per_boss_kill": 1,
   "cost_per_pull": 1,
@@ -9,7 +9,7 @@
   "pity_pulls": 60,
   "pity_rarity": "legendary",
   "duplicate_shards": {"common": 1, "rare": 5, "legendary": 20},
-  "shard_exchange_cost": 20,
+  "shard_exchange_cost_by_rarity": {"common": 10, "rare": 20, "legendary": 40},
   "exchange": {
     "_comment": "Future: diamonds bought with real money exchange for gacha coins. Off until the Boss sets a price; no payment code exists.",
     "enabled": false,

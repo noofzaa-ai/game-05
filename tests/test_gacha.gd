@@ -286,24 +286,41 @@ func _server(ctx) -> void:
 	ctx.check("gacha: the diamond exchange is refused while off", not swap.ok and swap.error == "not_configured")
 
 
-## Shard exchange (Boss 2026-12-16): 20 shards of a box buy 1 CHOSEN not-yet-owned item of that box.
+## Shard exchange (Boss 2026-12-16): box shards buy 1 CHOSEN not-yet-owned item of that box, priced by rarity
+## (common 10, rare 20, legendary 40).
 func _shard_exchange(ctx) -> void:
-	ctx.check("gacha: shard exchange costs 20 shards per box (Boss 2026-12-16)", Gacha.shard_cost("summoner") == 20 and Gacha.shard_cost("card") == 20)
+	ctx.check("gacha: shard price rises with rarity (ranger 10, royal 20, alchemist 40)",
+		Gacha.shard_cost("summoner", "ranger") == 10 and Gacha.shard_cost("summoner", "royal") == 20 and Gacha.shard_cost("summoner", "alchemist") == 40)
+	ctx.check("gacha: no id gives the cheapest price of the box (summoner 10, empty card box 10)",
+		Gacha.shard_cost("summoner") == 10 and Gacha.shard_cost("card") == 10 and Gacha.shard_costs("summoner") == {"common": 10, "rare": 20, "legendary": 40})
 	var f := F.make()
 	var p = f.profile
 	var offer: Dictionary = Gacha.shard_offer(p, "summoner")
-	ctx.check("gacha: the offer lists the pool (ranger, royal, alchemist), all buyable, not affordable at 0 shards %s" % [offer],
-		offer.cost == 20 and offer.shards == 0 and not offer.affordable and offer.available == ["ranger", "royal", "alchemist"]
-		and offer.items.map(func(e): return e.rarity) == ["common", "rare", "legendary"])
+	ctx.check("gacha: the offer lists the pool (ranger, royal, alchemist) with per-item cost, none affordable at 0 shards %s" % [offer],
+		offer.cost == 10 and offer.shards == 0 and not offer.affordable and offer.available == ["ranger", "royal", "alchemist"]
+		and offer.items.map(func(e): return e.rarity) == ["common", "rare", "legendary"]
+		and offer.items.map(func(e): return e.cost) == [10, 20, 40]
+		and offer.items.map(func(e): return e.affordable) == [false, false, false])
+	# Affordable for rare but not legendary.
+	p.gacha.shards["summoner"] = 25
+	offer = Gacha.shard_offer(p, "summoner")
+	ctx.check("gacha: at 25 shards the common and rare are affordable, the legendary is not %s" % [offer],
+		offer.affordable and offer.items.map(func(e): return e.affordable) == [true, true, false])
+	var trial: Dictionary = Gacha.shard_offer(p, "summoner").duplicate(true)
+	p.gacha.shards["summoner"] = 0
 	ctx.check("gacha: the offer of an unknown box is empty", Gacha.shard_offer(p, "nope").is_empty())
 	ctx.check("gacha: the empty card box offers nothing", Gacha.shard_offer(p, "card").items.is_empty() and not Gacha.shard_offer(p, "card").affordable)
 	# Refusals change nothing.
 	p.gacha.coins = 5
 	p.gacha.pity["summoner"] = 17
-	p.gacha.shards["summoner"] = 19
+	p.gacha.shards["summoner"] = 39
 	var before: Dictionary = p.gacha.duplicate(true)
 	var r: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
-	ctx.check("gacha: 19 shards are not enough (not_enough_shards)", not r.ok and r.error == "not_enough_shards" and p.gacha == before)
+	ctx.check("gacha: 39 shards are not enough for the legendary (not_enough_shards)", not r.ok and r.error == "not_enough_shards" and p.gacha == before)
+	p.gacha.shards["summoner"] = 9
+	before = p.gacha.duplicate(true)
+	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "ranger"}, F.rng(5))
+	ctx.check("gacha: 9 shards are not enough for the common (not_enough_shards)", not r.ok and r.error == "not_enough_shards" and p.gacha == before)
 	p.gacha.shards["summoner"] = 45
 	before = p.gacha.duplicate(true)
 	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "academy"}, F.rng(5))
@@ -319,14 +336,17 @@ func _shard_exchange(ctx) -> void:
 	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}, F.rng(5))
 	ctx.check("gacha: other boxes' shards do not pay (box shards only)", r.ok and Gacha.shards(p, "card") == 40)
 	before = p.gacha.duplicate(true)
-	ctx.check("gacha: the bought id is owned once, exactly 20 shards gone (45 -> 25), coins and pity untouched",
+	ctx.check("gacha: the rare costs exactly 20 shards (45 -> 25), owned once, coins and pity untouched",
 		r.id == "royal" and r.rarity == "rare" and r.cost == 20 and r.shards == 25 and Gacha.shards(p, "summoner") == 25
 		and Gacha.owned(p, "summoner") == ["royal"] and Gacha.coins(p) == 5 and Gacha.pity(p, "summoner") == 17)
 	r = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}, F.rng(5))
 	ctx.check("gacha: an owned id is refused (already_owned)", not r.ok and r.error == "already_owned" and p.gacha == before)
 	ctx.check("gacha: the bought outfit is wearable", Gacha.summoner_outfits(p).has("royal"))
 	offer = Gacha.shard_offer(p, "summoner")
-	ctx.check("gacha: the offer drops the owned item and stays affordable at 25 shards", offer.available == ["ranger", "alchemist"] and offer.affordable and offer.shards == 25)
+	ctx.check("gacha: the offer drops the owned item; at 25 shards the common is affordable, the legendary not",
+		offer.available == ["ranger", "alchemist"] and offer.affordable and offer.shards == 25
+		and offer.items.map(func(e): return e.affordable) == [true, false, false])
+	ctx.check("gacha: the offer's top-level cost is the cheapest not-owned price", offer.cost == 10 and trial.cost == 10)
 	# Camp/hub only.
 	var away := f.duplicate()
 	away["location"] = "rest"
@@ -334,22 +354,37 @@ func _shard_exchange(ctx) -> void:
 	r = Commands.apply(away, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
 	ctx.check("gacha: shard exchange happens in camp only", not r.ok and r.error == "camp_only" and p.gacha == before)
 	# The last two items: buy them, then nothing is left (not affordable even with shards).
-	p.gacha.shards["summoner"] = 40
+	p.gacha.shards["summoner"] = 50
 	var a: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}, F.rng(5))
 	var b: Dictionary = Commands.apply(f, {"type": "gacha_shard_exchange", "box": "summoner", "id": "ranger"}, F.rng(5))
 	offer = Gacha.shard_offer(p, "summoner")
-	ctx.check("gacha: a complete box has nothing to buy (shards 0, not affordable)", a.ok and b.ok and offer.available.is_empty() and not offer.affordable and offer.shards == 0)
+	ctx.check("gacha: legendary 40 + common 10 spend 50; a complete box has nothing to buy (shards 0, not affordable)",
+		a.ok and a.cost == 40 and b.ok and b.cost == 10 and offer.available.is_empty() and not offer.affordable and offer.shards == 0)
 	# Ownership survives a save.
 	var again = Profile.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())), f.rules, f.camp)
 	ctx.check("gacha: exchanged ownership and the shard balance survive a JSON save", again != null and again.gacha == p.gacha
 		and Gacha.owned(again, "summoner") == ["royal", "alchemist", "ranger"])
 	# A per-box cost overrides the top-level one.
 	var c: Dictionary = Gacha.config().duplicate(true)
-	c.boxes.summoner["shard_exchange_cost"] = 7
+	c.boxes.summoner["shard_exchange_cost_by_rarity"] = {"legendary": 7}
+	ctx.check("gacha: a box override replaces only the rarities it names", Gacha.shard_costs("summoner", c) == {"common": 10, "rare": 20, "legendary": 7})
 	var holder := Holder.new()
 	holder.gacha.shards["summoner"] = 7
 	var cheap: Dictionary = Gacha.shard_exchange(holder, "summoner", "alchemist", c)
-	ctx.check("gacha: a box's own shard_exchange_cost overrides the default", cheap.ok and cheap.cost == 7 and Gacha.shards(holder, "summoner") == 0)
+	ctx.check("gacha: a box's own shard_exchange_cost_by_rarity overrides the default", cheap.ok and cheap.cost == 7 and Gacha.shards(holder, "summoner") == 0)
+	# Data check: every price must be at least 1.
+	var bad: Dictionary = Gacha.config().duplicate(true)
+	bad.shard_exchange_cost_by_rarity["legendary"] = 0
+	ctx.check("gacha: problems() flags a top-level price below 1", Gacha.problems(bad).has("shard_exchange_cost_by_rarity.legendary < 1"))
+	bad = Gacha.config().duplicate(true)
+	bad.shard_exchange_cost_by_rarity.erase("rare")
+	ctx.check("gacha: problems() flags a missing rarity price", Gacha.problems(bad).has("shard_exchange_cost_by_rarity.rare < 1"))
+	bad = Gacha.config().duplicate(true)
+	bad.boxes.summoner["shard_exchange_cost_by_rarity"] = {"common": 0, "mythic": 5}
+	var found: Array = Gacha.problems(bad)
+	ctx.check("gacha: problems() flags a box price below 1 and an unknown rarity %s" % [found],
+		found.has("summoner: shard_exchange_cost_by_rarity.common < 1") and found.has("summoner: shard_exchange_cost_by_rarity has unknown rarity mythic"))
+	ctx.check("gacha: the old flat shard_exchange_cost is gone from the data", not Gacha.config().has("shard_exchange_cost"))
 
 
 func _shard_server(ctx) -> void:
@@ -357,7 +392,7 @@ func _shard_server(ctx) -> void:
 	ctx.check("gacha: the authority allows gacha_shard_exchange", Runner.ALLOWED.has("gacha_shard_exchange"))
 	var made: Dictionary = runner.execute({"v": 1, "state": null, "seed": "00000000000004e", "name": "Hero", "command": null})
 	var stored: Dictionary = JSON.parse_string(JSON.stringify(made.profile))
-	stored.gacha.shards = {"summoner": 20}
+	stored.gacha.shards = {"summoner": 40}
 	stored.gacha.coins = 3
 	var state := {"profile": stored, "rng_state": made.rng_state}
 	var forged := [
@@ -378,7 +413,7 @@ func _shard_server(ctx) -> void:
 		refused = refused and not r.ok
 	ctx.check("gacha: the authority refuses forged shard exchanges (extra fields, missing fields, wrong types, default outfit)", refused)
 	var bought: Dictionary = runner.execute({"v": 1, "state": state, "seed": "00000000000004e", "name": "Hero", "command": {"type": "gacha_shard_exchange", "box": "summoner", "id": "alchemist"}})
-	ctx.check("gacha: the authority exchanges 20 shards for the chosen legendary (coins kept)", bought.ok and bought.result.id == "alchemist"
+	ctx.check("gacha: the authority exchanges 40 shards for the chosen legendary (coins kept)", bought.ok and bought.result.id == "alchemist"
 		and int(bought.profile.gacha.shards.summoner) == 0 and bought.profile.gacha.owned.summoner == ["alchemist"] and int(bought.profile.gacha.coins) == 3)
 	var twice: Dictionary = runner.execute({"v": 1, "state": {"profile": bought.profile, "rng_state": bought.rng_state}, "seed": "00000000000004e", "name": "Hero", "command": {"type": "gacha_shard_exchange", "box": "summoner", "id": "royal"}})
 	ctx.check("gacha: the authority refuses the next exchange at 0 shards", not twice.ok and twice.error == "not_enough_shards")
