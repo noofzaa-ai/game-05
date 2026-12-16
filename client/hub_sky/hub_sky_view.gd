@@ -17,23 +17,47 @@ var pending_goal := Vector3.INF
 var departure := 0.0
 var held := Vector2.ZERO
 var heading := Vector3.ZERO
-var arm := 1.0
+var arm := 1.0  ## share of the arm length left after the camera collision pulled it in (1 = full)
 var lift := 0.0  ## radians the follow arm is swung up over a house (camera collision)
 const LIFT_STEP_DEGREES := 6.0
-const LIFT_MAX_DEGREES := 78.0
+## Camera collision never goes near top-down (Boss 2026-12-16: "I only see the head"): the arm swings up to this pitch
+## at most; past that it swings round the Summoner (dodge) and only pulls in when every arm is blocked.
+const LIFT_MAX_DEGREES := 55.0
 const LIFT_UP_RATE := 9.0
 const LIFT_DOWN_RATE := 2.5
-const LIFT_SLIDE := 2.6  ## metres toward the plaza at full lift
-## Follow arm (north-up, after the first step): metres back and up from the Summoner's waist, and how far the aim
-## leads them (keeps them in the lower third). Vars so review tools can sweep them.
-## 5.6 / 8.0 / 1.6 = 48 degrees down on the aim, a 9.8 m arm (was 6.9 / 8.6 / 2.6: 42 degrees, 11 m).
-var camera_back := 5.6
-var camera_up := 8.0
-var camera_lead := 1.6
+var dodge := 0.0  ## radians the arm is swung round the Summoner, off the player's yaw, away from a wall (collision)
+const DODGE_STEP_DEGREES := 20.0
+const DODGE_MAX_DEGREES := 120.0
+const DODGE_COST := 0.3  ## degrees of lift one degree of swing is worth (lift 6 = swing 20): swinging round keeps the face in view, lifting shows hair
+const DODGE_RATE := 4.0
+const DODGE_BACK_RATE := 1.2
+const ARM_MIN := 1.1  ## metres: the shortest arm the collision may pull in to
+const ARM_MARGIN := 0.2  ## metres kept (beyond the probe radius) between the camera and the wall that blocked it
+const PROBE_RADIUS := 0.55  ## metres: the sphere swept along the arm (keeps the camera out of roof eaves / ink hulls)
+const PROBE_START := 0.9  ## metres out from the Summoner's waist where the sphere starts (a ray before it)
+var _probe: PhysicsShapeQueryParameters3D
+## Player camera (Boss 2026-12-16): zoom (wheel / pinch) and yaw (drag) around the Summoner; pitch follows zoom, closer
+## = flatter. zoom 0 = the close shot (full body about a third of the screen at 720p, face visible), 1 = about the old
+## follow distance. Arm length and pitch are measured from the Summoner's waist; the aim leads them a little.
+const ZOOM_NEAR := {"arm": 4.2, "pitch": 20.0, "lead": 0.3}
+const ZOOM_FAR := {"arm": 10.5, "pitch": 42.0, "lead": 1.4}
+const ZOOM_DEFAULT := 0.4
+const ZOOM_WHEEL_STEP := 0.08
+const DRAG_THRESHOLD_PX := 10.0  ## a press that moves less than this is a tap (walks); more rotates
+const YAW_PER_PX := 0.008  ## radians per pixel of horizontal drag (scaled to a 720 px tall screen)
+const YAW_KEY_RATE := 2.2  ## radians per second for the arrow keys
+var zoom := ZOOM_DEFAULT
+var _held_yaw := 0.0
+var yaw := 0.0  ## radians the arm is turned around the Summoner (0 = camera south of them, looking north)
 var camera_fov := 52.0
+## Called with the pixel of a tap before it walks; returns true when it handled the tap (hub_home picks buildings).
+var tap_hook := Callable()
+var _pointers := {}  ## index -> {"start": Vector2, "at": Vector2, "dragged": bool}
+var _pinch := 0.0  ## finger distance at the last pinch step (0 = no pinch)
 ## Opening arm at the dock (looking south over the plaza to the far side of the town): a low 6.4 m arm, 27 degrees
 ## down on the aim, Summoner in the lower third at 2.2x the old size (56 -> 121 px tall at 720p) (tech-artist 2026-12-15; the two townhouses
-## that walled in the old shot are out of data/maps/hub_sky.json). Blended into the follow arm on the first step.
+## that walled in the old shot are out of data/maps/hub_sky.json). Blended into the player arm on the first step (or
+## the first camera drag / zoom).
 var open_back := 4.8
 var open_up := 4.2
 var open_lead := 3.4
@@ -108,14 +132,114 @@ func _exit_tree() -> void:
 	Light.leave()
 
 
+## Camera + walk input on the island. Only presses that reach here start a gesture, so a press on a button (the GUI
+## takes it first) never rotates or walks, and while a panel is open the island is disabled (hub_home) and gets none.
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
-		_tap(event.position)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_tap(event.position)
+	if event is InputEventMouseButton:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return  # a touch, already handled as InputEventScreenTouch
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					var f: float = event.factor if event.factor > 0.0 else 1.0
+					zoom_by((-1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0) * ZOOM_WHEEL_STEP * f)
+					get_viewport().set_input_as_handled()
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+				# mouse buttons are pointers 100+ (touch fingers keep their own indexes)
+				if _pointer(100 + event.button_index, event.position, event.pressed, event.button_index == MOUSE_BUTTON_LEFT):
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		for id in [101, 102, 103]:
+			if _pointers.has(id):
+				_drag(id, event.position)
+	elif event is InputEventScreenTouch:
+		if _pointer(event.index, event.position, event.pressed, true):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		if _pointers.has(event.index):
+			_drag(event.index, event.position)
+	elif event is InputEventMagnifyGesture:
+		zoom_by((1.0 - event.factor) * 1.5)
+	elif event is InputEventPanGesture:
+		zoom_by(event.delta.y * 0.05)
+
+
+func zoom_by(amount: float) -> void:
+	zoom = clampf(zoom + amount, 0.0, 1.0)
+	_hand_over()
+
+
+func rotate_by(radians: float) -> void:
+	yaw = wrapf(yaw + radians, -PI, PI)
+	_hand_over()
+
+
+## The first camera input during the opening dock shot starts the swing into the player arm.
+func _hand_over() -> void:
+	if departure == 0.0:
+		departure = 0.001
+
+
+## A press / release of one pointer. Returns true when a release was a tap that walked or picked something.
+func _pointer(id: int, at: Vector2, pressed: bool, walks: bool) -> bool:
+	if pressed:
+		_pointers[id] = {"start": at, "at": at, "dragged": false, "walks": walks}
+		_pinch = 0.0
+		return false
+	if not _pointers.has(id):
+		return false  # its press landed on a button (or before a panel closed)
+	var p: Dictionary = _pointers[id]
+	_pointers.erase(id)
+	_pinch = 0.0
+	if p.dragged or not p.walks or not _pointers.is_empty():
+		return false
+	# a lone finger of a two-finger pinch that lifts last is not a tap either
+	if p.get("pinched", false):
+		return false
+	_tap(at)
+	return true
+
+
+func _drag(id: int, at: Vector2) -> void:
+	var p: Dictionary = _pointers[id]
+	var touches := []
+	for k in _pointers:
+		if k < 100:
+			touches.append(k)
+	if touches.size() >= 2 and id < 100:
+		# pinch: the change of distance between the first two fingers zooms
+		p.at = at
+		for k in touches:
+			_pointers[k].pinched = true
+			_pointers[k].dragged = true
+		var d: float = (_pointers[touches[0]].at as Vector2).distance_to(_pointers[touches[1]].at)
+		if _pinch > 0.0 and d > 0.0:
+			zoom_by((_pinch / d - 1.0) * 1.0)
+		_pinch = d
+		return
+	if not p.dragged and at.distance_to(p.start) < DRAG_THRESHOLD_PX * _ui_scale():
+		p.at = at
+		return
+	p.dragged = true
+	var dx: float = at.x - (p.at as Vector2).x
+	p.at = at
+	rotate_by(-dx * YAW_PER_PX / _ui_scale())
+
+
+func _ui_scale() -> float:
+	var vp := get_viewport()
+	return maxf(0.5, vp.get_visible_rect().size.y / 720.0) if vp != null else 1.0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED:
+		_pointers.clear()  # a panel opened mid-gesture: its release never comes here
+		_pinch = 0.0
 
 
 func _tap(pixel: Vector2) -> void:
+	if tap_hook.is_valid() and tap_hook.call(pixel):
+		return
 	var origin := camera.project_ray_origin(pixel)
 	var point = Plane(Vector3.UP, 0).intersects_ray(origin, camera.project_ray_normal(pixel))
 	if point != null:
@@ -147,11 +271,15 @@ func _physics_process(delta: float) -> void:
 			pending_goal = Vector3.INF
 	var axis := Vector2(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),
 		int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
-	# Keep the initial key's world direction until release during the opening orbit.
-	if axis != held:
+	var turn := int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT))
+	if turn != 0:
+		rotate_by(-turn * YAW_KEY_RATE * delta)
+	# WASD follows the camera's yaw; during the opening orbit the first key keeps its world direction until release.
+	# (a collision dodge alone does not turn held keys, so walking along a wall does not curve)
+	if axis != held or (departure >= 1.0 and yaw != _held_yaw):
 		held = axis
-		heading = camera.basis.x * axis.x + Vector3.UP.cross(camera.basis.x) * -axis.y
-		heading = heading.normalized()
+		_held_yaw = yaw
+		heading = heading_for(axis, view_yaw() + dodge)
 	var speed := Movement.SPEED
 	if axis != Vector2.ZERO:
 		path.clear()
@@ -204,52 +332,124 @@ func _pose(delta: float, speed: float) -> void:
 	model.apply_pose(delta)
 
 
+## The camera's yaw as the player sees it: the player yaw, plus the half turn of the opening dock shot (it faces south).
+func view_yaw() -> float:
+	return yaw + PI * (1.0 - smoothstep(0.0, 1.0, departure))
+
+
+## The world direction of a WASD axis (x right, y down = S) for a camera turned `view` radians.
+static func heading_for(axis: Vector2, view: float) -> Vector3:
+	if axis == Vector2.ZERO:
+		return Vector3.ZERO
+	var right := Vector3.RIGHT.rotated(Vector3.UP, view)
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, view)
+	return (right * axis.x - forward * axis.y).normalized()
+
+
+## Arm length (m), pitch (degrees down) and aim lead (m) of the player arm at a zoom (0 close .. 1 far).
+static func arm_at(z: float) -> Dictionary:
+	var t := clampf(z, 0.0, 1.0)
+	return {"arm": lerpf(ZOOM_NEAR.arm, ZOOM_FAR.arm, t), "pitch": lerpf(ZOOM_NEAR.pitch, ZOOM_FAR.pitch, t),
+		"lead": lerpf(ZOOM_NEAR.lead, ZOOM_FAR.lead, t)}
+
+
+## Pitch (radians) after the collision lift: never steeper than LIFT_MAX_DEGREES (or the arm's own pitch, if steeper).
+static func lifted_pitch(pitch: float, lift_rad: float) -> float:
+	return minf(pitch + maxf(0.0, lift_rad), maxf(pitch, deg_to_rad(LIFT_MAX_DEGREES)))
+
+
 func _follow(delta: float) -> void:
-	# The dock establishing shot faces south; settle north-up for navigation.
+	# The dock establishing shot faces south; it swings into the player arm on the first step (or camera input).
 	if departure > 0:
 		departure = minf(1.0, departure+delta/2.6)
-	# The opening arm (low, looking south from the pier mouth over the plaza) swings round and blends into the
-	# follow arm; the aim leads the Summoner so they sit in the lower third. (Codex's opening arm was 31 m up, with
-	# the airship across the frame.)
-	# Camera collision (anywhere on the island, not only the dock): when a house is between the Summoner and the camera
-	# the arm swings UP over the roof at the same length (top-down stays readable) instead of pulling in close; it
-	# eases back down once clear. Only if even the steepest arm is blocked does it shorten (the old behaviour).
+	# Camera collision (anywhere on the island): when a house is between the Summoner and the camera the arm first
+	# swings up over the roof (never past LIFT_MAX_DEGREES, so the Summoner's face and body stay in view); if it is
+	# still blocked there (a wall right behind the Summoner, e.g. at a door) it swings round the Summoner (dodge, up to
+	# DODGE_MAX_DEGREES either way, the player's own yaw is untouched); only if every arm is blocked does it pull in,
+	# on the flattest arm that reaches nearly as far as the best one. All of it eases back once clear.
 	var t := smoothstep(0.0,1.0,departure)
-	var back := Vector3.BACK.rotated(Vector3.UP, PI*(1.0-t))
 	var focus := player.position + Vector3.UP*0.65
-	var flat := lerpf(open_back, camera_back, t)
-	var rise := lerpf(open_up, camera_up, t)
-	var length := Vector2(flat, rise).length()
-	var pitch := atan2(rise, flat)
-	var lead := lerpf(open_lead, camera_lead, t)
+	var want_arm := arm_at(zoom)
+	var open_length := Vector2(open_back, open_up).length()
+	var length := lerpf(open_length, want_arm.arm, t)
+	var pitch := lerpf(atan2(open_up, open_back), deg_to_rad(want_arm.pitch), t)
+	var lead := lerpf(open_lead, want_arm.lead, t)
 	var want := 0.0
+	var want_dodge := 0.0
 	var free := 1.0
 	if is_inside_tree():
-		var space := get_world_3d().direct_space_state
+		var pick := _clear_arm(focus, view_yaw(), pitch, length)
+		want = pick[1] - pitch
+		want_dodge = pick[0]
+		free = clampf(pick[2]/length, minf(1.0, ARM_MIN/length), 1.0)
+	# up fast (never stay blocked), down slowly (no bobbing at the edge of a roof); in fast, out slowly
+	lift = want if delta <= 0.0 else lerpf(lift, want, 1.0 - exp(-(LIFT_UP_RATE if want > lift else LIFT_DOWN_RATE)*delta))
+	var away := absf(want_dodge) > absf(dodge)
+	dodge = want_dodge if delta <= 0.0 else lerpf(dodge, want_dodge, 1.0 - exp(-(DODGE_RATE if away else DODGE_BACK_RATE)*delta))
+	arm = free if delta <= 0.0 else minf(free,arm+delta*1.8)
+	var back := Vector3.BACK.rotated(Vector3.UP, view_yaw() + dodge)
+	var p := lifted_pitch(pitch, lift)
+	var offset := (back*cos(p) + Vector3.UP*sin(p))*length*arm
+	camera.position = focus + offset
+	camera.fov = camera_fov
+	# the aim leads the Summoner (they sit a little below the middle); a pulled-in arm leads less
+	camera.look_at(focus - back*lead*arm)
+
+
+## The arm the collision settles on: [dodge radians, pitch radians, free length m]. The full arm at the wanted pitch
+## when clear; else the cheapest clear mix of lift (to the cap) and swing round (dodge; DODGE_COST degrees of lift per
+## degree of swing, the current side first); if all are blocked, the longest reach (cheapest among the near-best).
+func _clear_arm(focus: Vector3, view: float, pitch: float, length: float) -> Array:
+	var space := get_world_3d().direct_space_state
+	var side := -1.0 if dodge < 0.0 else 1.0
+	var cap := lifted_pitch(pitch, PI)
+	var candidates := []  ## [cost, dodge, pitch]
+	var o := 0.0
+	while o <= DODGE_MAX_DEGREES + 0.01:
 		var steps := 0
 		while true:
-			var q := minf(pitch + deg_to_rad(LIFT_STEP_DEGREES)*steps, deg_to_rad(LIFT_MAX_DEGREES))
-			var arm_at := (back*cos(q) + Vector3.UP*sin(q))*length
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(focus, focus+arm_at, 2))
-			if hit.is_empty():
-				want = q - pitch
-				break
-			if q >= deg_to_rad(LIFT_MAX_DEGREES):
-				want = q - pitch
-				free = maxf(0.015, (focus.distance_to(hit.position)-0.65)/length)
+			var q := lifted_pitch(pitch, deg_to_rad(LIFT_STEP_DEGREES)*steps)
+			for sign in ([1.0] if o == 0.0 else [side, -side]):
+				# the far side costs a little more, so the swing does not flip between sides
+				candidates.append([steps*LIFT_STEP_DEGREES + o*DODGE_COST + (0.5 if sign != side else 0.0), deg_to_rad(o)*sign, q])
+			if q >= cap - 0.0001:
 				break
 			steps += 1
-	# up fast (never stay blocked), down slowly (no bobbing at the edge of a roof)
-	lift = want if delta <= 0.0 else lerpf(lift, want, 1.0 - exp(-(LIFT_UP_RATE if want > lift else LIFT_DOWN_RATE)*delta))
-	arm = free if delta <= 0.0 else minf(free,arm+delta*1.8)
-	var p := pitch + lift
-	var offset := (back*cos(p) + Vector3.UP*sin(p))*length
-	# While lifted, the frame also slides toward the plaza (away from the house that blocked it), so the roof leaves
-	# the frame instead of filling half of it. The Summoner stays in view (at most LIFT_SLIDE m off the aim).
-	var inward := Vector3(-player.position.x, 0, -player.position.z)
-	var slide := Vector3.ZERO
-	if inward.length() > 0.5:
-		slide = inward.normalized()*LIFT_SLIDE*clampf(lift/deg_to_rad(24.0), 0.0, 1.0)
-	camera.position = focus + slide + offset*arm + Vector3.UP*offset.y*0.9*(1.0-arm)
-	camera.fov = camera_fov
-	camera.look_at(focus + slide*0.45 - back*lead*cos(p)/cos(pitch))
+		o += DODGE_STEP_DEGREES
+	candidates.sort_custom(func(a, b) -> bool: return a[0] < b[0])
+	var reach := []  ## [dodge, pitch, free length] of every blocked arm, cheapest first
+	var best := 0.0
+	# a sphere swept along the arm (not a thin ray), so the camera and its near view keep off walls, eaves and posts.
+	# It starts PROBE_START m out (a thin ray covers that first stretch), so a wall the Summoner touches is not "inside" it.
+	if _probe == null:
+		_probe = PhysicsShapeQueryParameters3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = PROBE_RADIUS
+		_probe.shape = ball
+		_probe.collision_mask = 2
+	for c in candidates:
+		var back := Vector3.BACK.rotated(Vector3.UP, view + c[1])
+		var dir: Vector3 = back*cos(c[2]) + Vector3.UP*sin(c[2])
+		var f := _reach(space, focus, dir, length + ARM_MARGIN) - ARM_MARGIN
+		if f >= length:
+			return [c[1], c[2], length]
+		reach.append([c[1], c[2], f])
+		best = maxf(best, f)
+	for c in reach:
+		if c[2] >= best*0.85:
+			return c
+	return [0.0, pitch, ARM_MIN]
+
+
+## How far (m) the camera can go from `focus` along `dir`, up to `most`.
+func _reach(space: PhysicsDirectSpaceState3D, focus: Vector3, dir: Vector3, most: float) -> float:
+	var start := minf(PROBE_START, most)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(focus, focus + dir*start, 2))
+	if not hit.is_empty():
+		return focus.distance_to(hit.position)
+	_probe.transform = Transform3D(Basis.IDENTITY, focus + dir*start)
+	_probe.motion = dir*(most - start)
+	var safe := space.cast_motion(_probe)
+	if safe.is_empty():
+		return most
+	return start + safe[0]*(most - start)

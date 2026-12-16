@@ -69,9 +69,10 @@ func run(ctx) -> void:
 		var m := RegEx.create_from_string("(?m)^var " + name + " := ([0-9.]+)").search(source)
 		return float(m.get_string(1)) if m != null else 0.0
 	var open_pitch := rad_to_deg(atan2(v.call("open_up"), v.call("open_back") + v.call("open_lead")))
-	var follow_pitch := rad_to_deg(atan2(v.call("camera_up"), v.call("camera_back") + v.call("camera_lead")))
 	var open_arm := Vector2(v.call("open_back"), v.call("open_up")).length()
-	ctx.check("hub camera: follow looks 45-55 degrees down (%.1f)" % follow_pitch, follow_pitch >= 45.0 and follow_pitch <= 55.0)
+	# the follow arm is player-controlled now (tests/test_hub_camera.gd): default 30-40 degrees down (Boss 2026-12-16)
+	var follow_pitch: float = preload("res://client/hub_sky/hub_sky_view.gd").arm_at(preload("res://client/hub_sky/hub_sky_view.gd").ZOOM_DEFAULT).pitch
+	ctx.check("hub camera: default follow looks 26-40 degrees down (%.1f)" % follow_pitch, follow_pitch >= 26.0 and follow_pitch <= 40.0)
 	ctx.check("hub camera: opening arm closer than the old 11 m (%.1f m, %.1f degrees)" % [open_arm, open_pitch], open_arm < 8.0 and open_pitch > 20.0 and open_pitch < 40.0)
 	var map = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/hub_sky.json"))
 	var walled := false

@@ -153,31 +153,30 @@ class DockButton extends Button:
 		_medal.scale = _icon.scale
 
 
-## Runs before the island's own tap-to-walk (later in the tree = earlier for unhandled input): a tap on a building
-## selects it and walks there; a tap on the ground clears the selection and lets the island walk.
+## E / Enter presses the Enter plate. Taps on the island come through the island's own gesture (hub_sky_view.gd: a
+## short press walks, a drag turns the camera) and reach pick_tap first: a tap on a building selects it and walks there;
+## a tap on the ground clears the selection and lets the island walk.
 class Picker extends Node:
 	var home
 
 	func _unhandled_input(event: InputEvent) -> void:
 		if home.view != "island" or home.cards.visible:
 			return
-		var at := Vector2.INF
-		if event is InputEventScreenTouch and event.pressed:
-			at = event.position
-		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			at = event.position
-		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
 			if home.press_prompt():
 				get_viewport().set_input_as_handled()
-			return
-		if at == Vector2.INF:
-			return
-		var id: String = home.building_at(at)
-		if id.is_empty():
-			home.target = ""
-			return
-		home.select_building(id)
-		get_viewport().set_input_as_handled()
+
+
+## The island's tap hook: true when the tap picked a building (the island then does not walk to the tapped ground).
+func pick_tap(at: Vector2) -> bool:
+	if view != "island" or cards.visible:
+		return true
+	var id: String = building_at(at)
+	if id.is_empty():
+		target = ""
+		return false
+	select_building(id)
+	return true
 
 
 func _ready() -> void:
@@ -204,6 +203,7 @@ func _ready() -> void:
 	picker.name = "Picker"
 	picker.home = self
 	add_child(picker)
+	world.tap_hook = pick_tap
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	_restore_spot()
@@ -212,7 +212,7 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------------ where the Summoner stands (session only)
-## Remembers the Summoner's spot (position + facing) in GameState for this run, every frame they stand on the
+## Remembers the Summoner's spot (position, facing, camera zoom + yaw) in GameState for this run, every frame they stand on the
 ## island (a scene change frees the island before this node could read it): leaving for a fight or an online room
 ## and coming home puts them back there. Only a spot on the walkable island is kept.
 func save_spot() -> void:
@@ -220,11 +220,11 @@ func save_spot() -> void:
 		return
 	var at: Vector3 = world.player.position
 	var spot: Dictionary = GameState.hub_spot
-	if spot.get("position") == at and spot.get("facing") == world.facing:
+	if spot.get("position") == at and spot.get("facing") == world.facing and spot.get("zoom") == world.zoom and spot.get("yaw") == world.yaw:
 		return
 	if not on_navmesh(at):
 		return
-	GameState.hub_spot = {"position": at, "facing": world.facing}
+	GameState.hub_spot = {"position": at, "facing": world.facing, "zoom": world.zoom, "yaw": world.yaw}
 
 
 func on_navmesh(at: Vector3, tolerance: float = CardTokens.HUB_HOME_SPOT_SNAP) -> bool:
@@ -241,6 +241,10 @@ func _restore_spot() -> void:
 	world.player.position = Vector3(at.x, 0.0, at.z)
 	if spot.get("facing") is Vector2 and (spot.facing as Vector2).length() > 0.01:
 		world.facing = (spot.facing as Vector2).normalized()
+	if spot.get("zoom") is float:
+		world.zoom = clampf(spot.zoom, 0.0, 1.0)
+	if spot.get("yaw") is float:
+		world.yaw = spot.yaw
 	if "departure" in world:
 		world.departure = 1.0  # a returning player gets the settled camera, not the dock establishing shot
 	world._pose(0.0, 0.0)
