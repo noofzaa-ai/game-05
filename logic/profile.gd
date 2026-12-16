@@ -65,6 +65,12 @@ var beta_kit_version := 0
 ## the field (from_dict reads 0) is reset.
 const DIAMOND_RESET_VERSION := 1
 var diamond_reset_version := DIAMOND_RESET_VERSION
+## Gacha (Boss 2026-12-15, logic/gacha.gd): {"coins", "owned": {box: [id]}, "pity": {box: n}, "shards": {box: n}}. Coins come
+## only from boss kills on the authority (Journey.pay_card_xp); pulls only through the server's gacha_pull command.
+## gacha_version 1 = the block exists (a save without it, from_dict reads 0, starts empty once). Cosmetic only, no stats.
+const GACHA_VERSION := 1
+var gacha_version := GACHA_VERSION
+var gacha: Dictionary = preload("res://logic/gacha.gd").empty_state()
 ## 2 = the old per-run skill tree was turned into card levels (migrate_old_builds below, skill-tree.md 5).
 var tree_migration_version := 0
 ## One-time migration flags {id: true} and their compact removal logs (logic/gear_purge.gd). A missing key = not run yet.
@@ -491,7 +497,7 @@ func to_dict() -> Dictionary:
 		"v": 1, "stash": stash.to_dict(), "vault": vault.to_dict(), "loadout": loadout.to_dict(),
 		"diamonds": diamonds, "mall_owned": mall_owned.duplicate(), "farm": farm.duplicate(true), "camp_level": camp_level, "facility_levels": facility_levels.duplicate(),
 		"appearance": saved_appearance, "name": name, "created": created,
-		"armor_migration_version": armor_migration_version, "legacy_item_version": legacy_item_version, "starter_armor_kit_version": starter_armor_kit_version, "starter_weapon_kit_version": starter_weapon_kit_version, "starter_shield_kit_version": starter_shield_kit_version, "starter_kit_version": starter_kit_version, "beta_kit_version": beta_kit_version, "diamond_reset_version": diamond_reset_version, "tree_migration_version": tree_migration_version, "bonus_stash_slots": bonus_stash_slots, "migrations": migrations.duplicate(true), "migrations_log": migrations_log.duplicate(true),
+		"armor_migration_version": armor_migration_version, "legacy_item_version": legacy_item_version, "starter_armor_kit_version": starter_armor_kit_version, "starter_weapon_kit_version": starter_weapon_kit_version, "starter_shield_kit_version": starter_shield_kit_version, "starter_kit_version": starter_kit_version, "beta_kit_version": beta_kit_version, "diamond_reset_version": diamond_reset_version, "gacha_version": gacha_version, "gacha": gacha.duplicate(true), "tree_migration_version": tree_migration_version, "bonus_stash_slots": bonus_stash_slots, "migrations": migrations.duplicate(true), "migrations_log": migrations_log.duplicate(true),
 		"card_deck": card_deck.duplicate(true), "tutorial": tutorial.duplicate(true), "unlocks": unlocks.duplicate(true)}
 	if not daily.is_empty():  # (daily quests: only once a run or claim wrote it, so older saves round-trip unchanged)
 		out["daily"] = daily.duplicate(true)
@@ -565,6 +571,11 @@ static func from_dict(d: Dictionary, item_rules: ItemRules, camp: CampData):
 	if p.diamond_reset_version < DIAMOND_RESET_VERSION:
 		p.diamonds = 0
 		p.diamond_reset_version = DIAMOND_RESET_VERSION
+	# Boss 2026-12-15 gacha: a save before the block starts empty (no coins for past kills); a later save is sanitized.
+	p.gacha_version = maxi(0, int(d.get("gacha_version", 0)))
+	p.gacha = preload("res://logic/gacha.gd").sanitized(d.get("gacha"))
+	if p.gacha_version < GACHA_VERSION:
+		p.gacha_version = GACHA_VERSION
 	for part in LEGACY_FASHION_PARTS:
 		p.appearance.erase(part)
 	# Relics were removed (Boss 2026-11-14): an older save may still hold a "relics" field; it is ignored (and dropped on the next save).

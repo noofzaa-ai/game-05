@@ -140,7 +140,7 @@ func layout_body(area: Vector2) -> void:
 	var button_h := CardTokens.tap(CardTokens.CHAR_ACTION_H, phone) * s
 	var detail_h := area.y * CardTokens.SVC_DETAIL_H
 	_details.position = Vector2(rx, 0.0)
-	_details.layout_box(rw, detail_h, 0.0, s, false)
+	_details.layout_box(rw, detail_h, 0.0, s, false, phone)
 	var buttons_h := maxf(button_h, _refine.get_combined_minimum_size().y) * 2.0 + gap * 0.75
 	_buttons.position = Vector2(rx, area.y - buttons_h)
 	_buttons.size = Vector2(rw, buttons_h)
@@ -148,7 +148,7 @@ func layout_body(area: Vector2) -> void:
 	for b in [_refine, _tier_up, _repair, _repair_all]:
 		b.custom_minimum_size = Vector2(0.0, button_h)
 		CarvedLook.plate_button(b, s)
-	HubItemDetails.fit_buttons(_buttons, s, 2)
+	HubItemDetails.fit_buttons(_buttons, s, 2, phone)
 	var odds_x := rx
 	var odds_y := detail_h + gap * 0.5
 	var odds_area_w := rw
@@ -166,7 +166,7 @@ func layout_body(area: Vector2) -> void:
 	_odds.size = Vector2(odds_w, 0.0)
 	_tier_icon.position = Vector2(odds_x + odds_area_w - icon_side, odds_y)
 	_tier_icon.size = Vector2(icon_side, icon_side)
-	CardTokens.hub_text(_odds, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_text(_odds, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", phone)
 
 
 func _items(p) -> Array:

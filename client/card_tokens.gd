@@ -230,6 +230,7 @@ const FIGHT_LOAD_CONNECT_SECONDS := 20.0  ## online: give up waiting for the roo
 # ------------------------------------------------------------------ hub (docs/ui/hub_layout_spec.md, Boss 2026-11-11)
 ## Leather / parchment palette of the approved v10 art.
 const HUB_INK := Color("3A2414")  ## dark brown text on parchment
+const HUB_SILHOUETTE := Color("24180F")  ## an unowned gacha portrait, crushed to a dark shape
 const HUB_CREAM := Color("F0E2C4")  ## light text over the night scene
 const HUB_MUTED := Color("D9C8A6")  ## secondary light text
 const HUB_SLOT_TEXT := Color("8C7458")  ## empty slot names on dark leather
@@ -436,6 +437,12 @@ const FONT_CHAR_LINE := 22
 const FONT_CHAR_SLOT := 16
 const FONT_CHAR_STAT := 18
 const FONT_CHAR_BUTTON := 26
+## Phone panels (Boss 2026-12-15). At 844x390 the canvas is about 1558x720, so scale_for is 2/3, and the
+## window draws that canvas at 390/720. A design size of 34 lands near 12 real px; 44 lands near 16.
+## Desktop tokens above stay as they are. panel_font() picks these only when the screen is a phone.
+const FONT_PANEL_BODY_PHONE := 34
+const FONT_PANEL_TITLE_PHONE := 44
+const PHONE_TEXT_FLOOR := 23  ## logical px; about 12 real px once the phone stretch is applied
 const OUTLINE_HUB := 3
 
 # Layout at the 1920x1080 reference
@@ -543,6 +550,46 @@ const HUB_BUTTON := Vector2(240.0, 80.0)
 const HUB_RADIUS := 28.0
 const HUB_LINE := 4.0
 const HUB_TAP_MIN_PHONE := 96.0  ## every tap target on a phone (Boss 2026-11-11)
+
+# Sky Island hub home (Boss 2026-12-15, client/hub_home.gd), at the 1920x1080 reference like the rest of the hub.
+## Building on the island -> what it opens: a service of the card hub, "cards" (My Cards) or "fight" (FIGHT / world map).
+const HUB_HOME_BUILDINGS := {
+	"smith": "blacksmith", "shop": "shop", "tailor": "tailor", "vault": "storage", "quests": "quests",
+	"gacha": "gacha", "cards": "cards", "gate": "fight",
+}
+## The bottom dock (every building reachable without walking), left to right; icon = CARVED_ICON_PREFIX + icon.
+const HUB_HOME_DOCK: Array[Dictionary] = [
+	{"id": "blacksmith", "icon": "blacksmith"}, {"id": "shop", "icon": "shop"}, {"id": "tailor", "icon": "tailor"},
+	{"id": "storage", "icon": "storage"}, {"id": "quests", "icon": "quest"}, {"id": "gacha", "icon": "gacha"},
+]
+const HUB_GACHA_ICON := "relics"  ## the gacha-coin mark (the press itself is icon_gacha)
+const HUB_HOME_DOCK_MEDAL := 112.0  ## dock medallion (desktop)
+const HUB_HOME_DOCK_MEDAL_PHONE := 136.0  ## phones: about 48 real px at 844x390
+const HUB_HOME_DOCK_STEP := 30.0  ## gap between dock buttons
+const HUB_HOME_DOCK_LABEL := 34.0  ## the name pill under each medallion
+const HUB_HOME_EDGE := Vector2(43.0, 30.0)  ## dock / FIGHT distance from the side and bottom edges
+const HUB_HOME_CARDS_SCALE := 1.15  ## the floating My Cards medallion, of the dock medallion (Boss 2026-12-15: balance the dock)
+const HUB_HOME_CARDS_BOB := 6.0  ## px of its idle float (0 with reduced motion)
+const HUB_HOME_FIGHT_H := 1.0  ## FIGHT plaque height, of a dock button with its name pill (its width follows the art)
+const HUB_HOME_STAGE_W := 1.12  ## the zone strip over FIGHT, of the plaque width (room for "Goblin Base · 9 Waves")
+const HUB_HOME_STAGE_SCALE := 0.8  ## the zone strip height, of the card hub's strip
+const FONT_HUB_HOME_STAGE := 19
+const FONT_HUB_HOME_STAGE_PHONE := 36  ## phones: about 13 real px at 844x390 (26 drew near 9)
+const HUB_HOME_PROMPT := Vector2(330.0, 84.0)  ## the "Enter <building>" plate over a building
+const HUB_HOME_PROMPT_LIFT := 3.2  ## metres above the building's door marker
+const HUB_HOME_NEAR := 3.2  ## metres from a door marker: the Enter prompt shows
+const HUB_HOME_ARRIVE := 1.4  ## metres: a tapped building's walk ends at its door (its Enter plate shows; never opens itself)
+const HUB_HOME_SPOT_SNAP := 0.3  ## metres: a saved Summoner spot must be this close to the walkable navmesh, else the dock spawn
+const HUB_HOME_PULSE_SPEED := 3.2  ## new player: My Cards glow pulse (radians per second)
+const HUB_HOME_PULSE_ALPHA := Vector2(0.35, 1.0)  ## glow alpha low / high
+const HUB_HOME_PULSE_GROW := 0.18  ## glow grows up to this share of the medallion
+const HUB_HOME_PULSE_SPREAD := 26.0
+const HUB_HOME_HINT_W := 460.0  ## the "Tap My Cards to begin" ribbon
+const HUB_HOME_TOAST_SECONDS := 2.4
+const FONT_HUB_HOME_DOCK := 21
+const FONT_HUB_HOME_DOCK_PHONE := 30  ## phones: about 11 real px at 844x390 (21 would draw at the 14 px floor, ~7 real px)
+const FONT_HUB_HOME_PROMPT := 28
+const FONT_HUB_HOME_PROMPT_PHONE := 40
 
 # Character screen (spec §4)
 const CHAR_PANEL_Y := 140.0
@@ -922,6 +969,43 @@ const STRINGS := {
 	"svc_locked_line": ["ทำเควสต์ 3 เพื่อปลดล็อก", "Quest 3 to unlock"],
 	"soon_body": ["ส่วนนี้ยังไม่เปิด", "This service is not open yet."],
 	"close": ["ปิด", "Close"],
+	# Sky Island hub home (Boss 2026-12-15, client/hub_home.gd)
+	"hub_island": ["กลับเกาะ", "Back to the island"],
+	"hub_cards": ["การ์ดของฉัน", "My Cards"],
+	"hub_enter": ["เข้า%s", "Enter %s"],
+	"hub_board": ["ขึ้นเรือเหาะ", "Board the airship"],
+	"hub_start_cards": ["แตะ การ์ดของฉัน เพื่อเริ่ม", "Tap My Cards to begin"],
+	"svc_gacha": ["แท่นพิมพ์", "Banner Press"],
+	"svc_cards": ["การ์ดของฉัน", "My Cards"],
+	"gacha_coins": ["เหรียญกาชา", "Gacha coins"],
+	"gacha_coins_soon": ["เหรียญกาชา (เร็วๆ นี้)", "Gacha coins (coming soon)"],
+	"gacha_tab_summoner": ["ซัมมอนเนอร์", "Summoner"],
+	"gacha_tab_card": ["การ์ด", "Card"],
+	"gacha_pull_1": ["สุ่ม ×1", "Pull ×1"],
+	"gacha_pull_10": ["สุ่ม ×10", "Pull ×10"],
+	"gacha_rates": ["อัตรา", "Rates"],
+	"gacha_pity": ["การการันตี %d / %d", "Pity %d / %d"],
+	"gacha_pity_note": ["ครั้งที่ 60 ได้ตำนานแน่นอน", "A legendary is guaranteed by pull 60."],
+	"gacha_rate_line": ["%s %d%%", "%s %d%%"],
+	"gacha_shards": ["เศษ %d", "Shards %d"],
+	"gacha_shard_open": ["แลก %d เศษ", "Exchange %d shards"],
+	"gacha_have_outfit": ["มีชุดนี้แล้ว", "You already own this outfit."],
+	"gacha_exchanged": ["แลกได้ %s", "Exchanged for %s"],
+	"gacha_shard_ask": ["แลก %d เศษเป็น %s?", "Exchange %d shards for %s?"],
+	"gacha_shard_yes": ["ยืนยันการแลก", "Confirm exchange"],
+	"gacha_shard_back": ["กลับ", "Back"],
+	"err_not_enough_shards": ["เศษไม่พอ", "Not enough shards"],
+	"err_not_in_pool": ["ไม่มีในกล่องนี้", "That is not in this box"],
+	"gacha_empty": ["แท่นนี้ยังไม่มีแผ่นให้พิมพ์", "This press has no sheets yet."],
+	"gacha_new": ["ใหม่", "NEW"],
+	"gacha_dup": ["+%d เศษ", "+%d shards"],
+	"gacha_summary": ["สรุป %d ครั้ง", "Summary of %d pulls"],
+	"gacha_owned": ["มีแล้ว", "Owned"],
+	"rarity_common": ["ธรรมดา", "Common"],
+	"rarity_rare": ["หายาก", "Rare"],
+	"rarity_legendary": ["ตำนาน", "Legendary"],
+	"banner_line": ["ชุดซัมมอนเนอร์ชุดใหม่อยู่ที่แท่นพิมพ์", "New Summoner outfits are on the press."],
+	"banner_go": ["ไปที่แท่นพิมพ์", "Go to Banner Press"],
 	"account": ["บัญชี", "Account"],
 	# card character screen
 	"tab_equipment": ["อุปกรณ์", "Equipment"],
@@ -1007,6 +1091,9 @@ const STRINGS := {
 	"err_not_eligible": ["ชิ้นนี้เลื่อนขั้นไม่ได้", "This piece can't be tiered up"],
 	"err_no_card": ["เลือกการ์ดที่จะใช้ชิ้นนี้ก่อน", "Pick the card this piece is for"],
 	"err_not_enough_gold": ["ทองไม่พอ", "Not enough gold"],
+	"err_not_enough_coins": ["เหรียญไม่พอ", "Not enough coins"],
+	"err_box_empty": ["กล่องนี้ยังว่าง", "This box is empty."],
+	"err_unknown_box": ["ไม่พบกล่องนี้", "Unknown box"],
 	"err_already_level": ["เลเวล 15 แล้ว", "Already level 15"],
 	"err_deprecated": ["ฟีเจอร์นี้ถูกแทนที่แล้ว", "That feature was replaced"],
 	# hub service panels (Blacksmith, Storage)
@@ -1055,6 +1142,16 @@ const STRINGS := {
 	"iris_style_6": ["06 · Lavender Orbit", "Lavender Orbit"], "iris_style_7": ["07 · Sunburst", "Sunburst"], "iris_style_9": ["09 · Pastel Halo", "Pastel Halo"],
 	"iris_style_10": ["10 · Astral Sigil", "Astral Sigil"],
 	"tailor_skin": ["สีผิว", "Skin"],
+	"tailor_summoner": ["ซัมมอนเนอร์", "Summoner"],
+	"summoner_create_title": ["สร้างซัมมอนเนอร์", "Create your Summoner"],
+	"summoner_confirm": ["ยืนยัน", "Confirm"],
+	"summoner_hair": ["ผม", "Hair"],
+	"summoner_eyes": ["ตา", "Eyes"],
+	"summoner_skin": ["ผิว", "Skin"],
+	"summoner_outfit": ["ชุด", "Outfit"],
+	"iris_style_11": ["หมึกปากกา", "Quill Ink"],
+	"iris_style_12": ["แสงเทียน", "Candle Glow"],
+	"iris_style_13": ["แก้วทะเล", "Sea Glass"],
 	"tailor_makeup": ["แต่งตา", "Makeup"],
 	"tailor_base_outfit": ["ชุดพื้นฐาน", "Base outfit"],
 	"tailor_look_line": ["ตอนนี้: %s · แตะเพื่อเปลี่ยน (ฟรี)", "Now: %s  ·  tap a choice to change it (free)"],
@@ -1344,6 +1441,19 @@ static func is_phone(screen: Vector2) -> bool:
 	return screen.x / maxf(screen.y, 1.0) >= PHONE_ASPECT
 
 
+## Design size for panel text. Desktop returns `token`. A phone raises body copy to FONT_PANEL_BODY_PHONE
+## and titles (tokens at FONT_CHAR_TAB and up) to FONT_PANEL_TITLE_PHONE. A token that is already a phone
+## size is left alone, so a caller can pass FONT_HUB_HOME_STAGE_PHONE through twice.
+static func panel_font(token: int, on_phone: bool) -> int:
+	if not on_phone:
+		return token
+	if token == FONT_PANEL_BODY_PHONE or token == FONT_PANEL_TITLE_PHONE or token == FONT_HUB_HOME_STAGE_PHONE or token == FONT_HUB_HOME_DOCK_PHONE or token == FONT_HUB_HOME_PROMPT_PHONE:
+		return token
+	if token >= FONT_CHAR_TAB:
+		return maxi(token, FONT_PANEL_TITLE_PHONE)
+	return maxi(token, FONT_PANEL_BODY_PHONE)
+
+
 # ------------------------------------------------------------------ fonts and text
 static func _font(path: String, fallback: Font) -> Font:
 	if ResourceLoader.exists(path):
@@ -1394,8 +1504,8 @@ static func label(text: String, size: int, color: Color, s: float, outline: int 
 
 # ------------------------------------------------------------------ hub helpers
 ## Hub text: dark ink on parchment (outline 0) or cream with a dark outline over the scene.
-static func hub_text(control: Control, size: int, color: Color, s: float, outline: int = 0, face: String = "display") -> void:
-	style_text(control, size, color, s, outline, face, HUB_OUTLINE)
+static func hub_text(control: Control, size: int, color: Color, s: float, outline: int = 0, face: String = "display", on_phone: bool = false) -> void:
+	style_text(control, panel_font(size, on_phone), color, s, outline, face, HUB_OUTLINE)
 
 
 static func hub_label(text: String, size: int, color: Color, s: float, outline: int = 0, face: String = "display") -> Label:
@@ -1406,18 +1516,20 @@ static func hub_label(text: String, size: int, color: Color, s: float, outline: 
 
 
 ## Styles `control` at the largest size <= `size` whose `text` fits `width` screen px (never under FONT_MIN).
-static func hub_fit(control: Control, text: String, size: int, width: float, color: Color, s: float, outline: int = 0, face: String = "display") -> void:
+static func hub_fit(control: Control, text: String, size: int, width: float, color: Color, s: float, outline: int = 0, face: String = "display", on_phone: bool = false) -> void:
+	var design := panel_font(size, on_phone)
+	var floor := PHONE_TEXT_FLOOR if on_phone else FONT_MIN
 	var font: Font = display_font() if face == "display" else (medium_font() if face == "medium" else body_font())
-	var px := maxi(int(round(size * s)), FONT_MIN)
-	while px > FONT_MIN and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+	var px := maxi(int(round(design * s)), floor)
+	while px > floor and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 		px -= 1
-	# Still too wide at FONT_MIN in the serif display face: use the narrower medium face instead of an ellipsis.
+	# Still too wide at the floor in the serif display face: use the narrower medium face instead of an ellipsis.
 	if face == "display" and font != null and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 		var narrow := medium_font()
 		if narrow != null and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x < font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x:
 			face = "medium"
-			px = maxi(int(round(size * s)), FONT_MIN)
-			while px > FONT_MIN and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			px = maxi(int(round(design * s)), floor)
+			while px > floor and narrow.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 				px -= 1
 	style_text(control, 1, color, 1.0, 0, face, HUB_OUTLINE)
 	control.add_theme_font_size_override("font_size", px)

@@ -49,6 +49,9 @@ const JourneyData := preload("res://logic/journey_data.gd")
 const MapLoader := preload("res://logic/map_loader.gd")
 
 const CARD_DECK_SCENE := "res://scenes/card_deck_screen.tscn"
+## The home screen since Boss 2026-12-15: the walkable Sky Island hub (client/hub_home.gd), which embeds the card deck
+## screen as "My Cards" and opens its panels from the buildings. Every way home (boot, back from a fight) lands here.
+const HOME_SCENE := "res://scenes/hub_home.tscn"
 const STAGE_SCENE := "res://scenes/stage.tscn"
 const JOURNEY_SCENE := "res://scenes/journey.tscn"
 const DEFAULT_JOURNEY := "ink_road"
@@ -69,6 +72,11 @@ var last_trip := {}  ## what the last trip brought back to camp (for the camp sc
 ## {"items": [{"item_id", "tier", "slot"}], "gold": int, "materials": {id: count}, "wave": wave reached}.
 var run_loot := {}
 var journey  ## the PvE journey being played (logic/journey.gd), null when none
+## Where the Summoner stood on the Sky Island hub when the player left it (client/hub_home.gd, Boss 2026-12-15):
+## {"position": Vector3, "facing": Vector2}; {} = the dock spawn. Client session only (not saved, not sent).
+var hub_spot := {}
+## Shot tools set this so the once-per-session Banner Press note never covers a frame. Players leave it false.
+var skip_banner_press := false
 
 
 ## The mode's name as written in map files ("pve" / "pvp").
@@ -110,7 +118,7 @@ func start_stage(new_mode: Mode, map_id: String) -> void:
 	get_tree().change_scene_to_file(STAGE_SCENE)
 
 
-## The home screen since the auto-battler (Boss 2026-11-11): the Class Card screen.
+## Home (Boss 2026-12-15: the Sky Island hub; before, the Class Card screen of 2026-11-11). The name stays for its callers.
 func go_card_deck() -> void:
 	if remote_session != null and remote_session.admission.get("diagnostic",false):
 		if not _exiting_diagnostic: _exit_diagnostic.call_deferred()
@@ -120,7 +128,7 @@ func go_card_deck() -> void:
 		stop_online_room()
 	if session != null:
 		session.enter_camp()
-	get_tree().change_scene_to_file(CARD_DECK_SCENE)
+	get_tree().change_scene_to_file(HOME_SCENE)
 
 
 ## Starts a 12-stage journey (data/journeys/<id>.json) with a fresh run bag and opens the path screen.
@@ -335,7 +343,7 @@ func stop_online_room() -> void:
 
 func _online_party_left() -> void:
 	stop_online_room()
-	get_tree().call_deferred("change_scene_to_file", CARD_DECK_SCENE)
+	get_tree().call_deferred("change_scene_to_file", HOME_SCENE)
 
 
 ## Title entry loads the sole account profile. No local inventory is uploaded.
@@ -456,7 +464,7 @@ func _exit_diagnostic() -> void:
 		online_error="ปิดห้องทดลองไม่สำเร็จ ลองกดออกอีกครั้ง"
 		return
 	stop_online_room()
-	get_tree().change_scene_to_file(CARD_DECK_SCENE)
+	get_tree().change_scene_to_file(HOME_SCENE)
 
 
 func _solo_current(generation: int,result: Dictionary,account) -> bool:

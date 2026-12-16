@@ -15,9 +15,9 @@ extends Control
 
 const PackLayout := preload("res://client/pack_layout.gd")
 const PackFetcher := preload("res://client/pack_fetcher.gd")
-## Where loading ends: the card hub ("MY CARDS"). Boss 2026-11-13: never the title screen, not even when the
-## online sign-in fails (the old title scene is unreferenced now; docs/po_defaults.md).
-const NEXT_SCENE := "res://scenes/card_deck_screen.tscn"
+## Where loading ends: the Sky Island hub (Boss 2026-12-15; My Cards opens from it). Boss 2026-11-13: never the title
+## screen, not even when the online sign-in fails (the old title scene is unreferenced now; docs/po_defaults.md).
+const NEXT_SCENE := "res://scenes/hub_home.tscn"
 
 var _label: Label
 var _bar: ProgressBar

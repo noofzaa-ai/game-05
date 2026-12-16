@@ -213,3 +213,9 @@ Format: date | topic | choice | why | how to change.
 - 2026-12-09 | Bleach rune | element pen -> element damage 15/20/25, T3 +25 vs hexed | element pen removed | `data/build/runes_full.json`
 - 2026-12-09 | Item B lines | necklace implicit damage_bonus -> flat_damage; damage_bonus subs -> flat_damage / status_chance | Boss: no B on gear | `data/build/item_stats.json`
 - 2026-12-09 | Hybrid detour | -0.10 -> -0.055 | hybrid must still win the Pyramid pair | `data/build/item_stats.json` budget
+
+## 2026-12-15 Hub / gacha (PO defaults, Boss can override)
+- Gacha drop rates (provisional): common 80% / rare 17% / legendary 3%; pity guarantees a legendary within 60 pulls. A duplicate converts to shards.
+- Two boxes: the Summoner box (the 4 summoner outfits are the first content) and the Card box (card looks, content to come). Cosmetic only, no stats.
+- One pull costs 1 gacha coin. A boss kill gives 1 coin (Boss rule). There is no paid top-up yet.
+- The building art paint-over gets 3 tuning changes before it is applied to every building: brightness locked to the original, more roof-tile detail kept, and slightly brighter colours as in the concept.

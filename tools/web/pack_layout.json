@@ -1,5 +1,5 @@
 {
-  "_comment": "Content packs for the split web build (pipeline/build_web.py, tools/web/build_web.ps1). Order = mount order. Paths not listed, and every script/scene/data file anywhere, stay in the core pack (fetched by play.html with the engine). Audio stays in core: the Audio autoload preloads its cues before any pack can load. GPU textures are split further into one pack per format (name.s3tc / name.etc2). stage (Boss 2026-11-13, two-stage loading): 'boot' packs load before the card screen opens (class characters, looks, items and icons for the character screen); 'battle' packs (maps, monsters, skill VFX, battle props, monster clips) download in the background; the weapon families' own player clip sets (art/animations/player_clips_*, data/motions) are boot: the card portraits play their idle (Boss 2026-12-11 frozen card) while the player is on the card screen, and FIGHT waits for them (client/pack_fetcher.gd). A pack without a stage is 'boot'.",
+  "_comment": "Content packs for the split web build (pipeline/build_web.py, tools/web/build_web.ps1). Order = mount order. Paths not listed, and every script/scene/data file anywhere, stay in the core pack (fetched by play.html with the engine). Audio stays in core: the Audio autoload preloads its cues before any pack can load. GPU textures are split further into one pack per format (name.s3tc / name.etc2). stage (Boss 2026-11-13, two-stage loading): 'boot' packs load before the card screen opens (class characters, looks, items and icons for the character screen); 'battle' packs (maps, monsters, skill VFX, battle props, monster clips) download in the background; the weapon families' own player clip sets (art/animations/player_clips_*, data/motions) are boot: the card portraits play their idle (Boss 2026-12-11 frozen card) while the player is on the card screen, and FIGHT waits for them (client/pack_fetcher.gd). A pack without a stage is 'boot'. hub (tech-artist 2026-12-15): the Sky Island hub is the home screen (Boss 2026-12-15), so its map art (res://art/maps/hub_sky/: landmark bank, ink hulls, card hall, paint textures) is boot; the longer prefix wins over the battle 'stages' pack's res://art/maps/. Its scripts and shaders are already core; the Summoner's body, outfits, hair and book are under res://art/characters/ (boot); the home screen's carved UI art (res://art/ui/hub_carved/) is unlisted, so core.",
   "packs": [
     {
       "name": "characters",
@@ -32,6 +32,13 @@
       "include": [
         "res://art/ui/skill_tree/",
         "res://art/ui/class_cards/"
+      ]
+    },
+    {
+      "name": "hub",
+      "stage": "boot",
+      "include": [
+        "res://art/maps/hub_sky/"
       ]
     },
     {

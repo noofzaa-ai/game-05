@@ -19,7 +19,7 @@ func _frames(ctx, count: int) -> void:
 func run(ctx) -> void:
 	_check_versions(ctx)
 	_check_credits(ctx)
-	ctx.check("the boot scene opens the card hub, never the title screen", PackLoader.NEXT_SCENE == "res://scenes/card_deck_screen.tscn" and ResourceLoader.exists(PackLoader.NEXT_SCENE))
+	ctx.check("the boot scene opens the Sky Island hub (Boss 2026-12-15), never the title screen", PackLoader.NEXT_SCENE == "res://scenes/hub_home.tscn" and ResourceLoader.exists(PackLoader.NEXT_SCENE))
 	_check_no_title_paths(ctx)
 	_check_reconnect(ctx)
 	ctx.check("the game still starts at the boot scene", str(ProjectSettings.get_setting("application/run/main_scene")) == "res://scenes/boot.tscn")
@@ -29,7 +29,7 @@ func run(ctx) -> void:
 ## No game script sends the player to the title scene any more (boot, hub back button, character creator, online).
 func _check_no_title_paths(ctx) -> void:
 	var found: Array = []
-	for path in ["res://client/pack_loader.gd", "res://client/card_deck_screen.gd", "res://client/character_creator.gd",
+	for path in ["res://client/pack_loader.gd", "res://client/card_deck_screen.gd", "res://client/hub_home.gd", "res://client/character_creator.gd",
 			"res://client/game_state.gd", "res://client/online/online_account.gd"]:
 		if "scenes/title.tscn" in FileAccess.get_file_as_string(path):
 			found.append(path)

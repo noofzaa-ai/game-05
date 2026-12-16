@@ -115,7 +115,7 @@ var nameClaim: nkruntime.RpcFunction = function(ctx, _logger, nk, payload): stri
 
 function protectNameCollections(objects: {collection?: string}[]): void {
     for (var i = 0; i < objects.length; i++) {
-        if (objects[i].collection === GUEST_BUDGET || objects[i].collection === SECURITY_EVENTS || objects[i].collection === ADMIN_METRICS || objects[i].collection === "zorx_plaza_v1" || objects[i].collection === FEEDBACK_COLLECTION || objects[i].collection === FEEDBACK_QUOTA || objects[i].collection === PRESENCE_COLLECTION || objects[i].collection === ADMIN_AUDIT || objects[i].collection === NAME_REGISTRY || objects[i].collection === CHARACTER_COLLECTION || objects[i].collection === PROFILE_COLLECTION || objects[i].collection === RPC_BUDGET_COLLECTION || objects[i].collection === ROOM_COLLECTION || objects[i].collection === TICKET_COLLECTION) {
+        if (objects[i].collection === GUEST_BUDGET || objects[i].collection === SECURITY_EVENTS || objects[i].collection === ADMIN_METRICS || objects[i].collection === "zorx_plaza_v1" || objects[i].collection === "zorx_hub_v1" || objects[i].collection === FEEDBACK_COLLECTION || objects[i].collection === FEEDBACK_QUOTA || objects[i].collection === PRESENCE_COLLECTION || objects[i].collection === ADMIN_AUDIT || objects[i].collection === NAME_REGISTRY || objects[i].collection === CHARACTER_COLLECTION || objects[i].collection === PROFILE_COLLECTION || objects[i].collection === RPC_BUDGET_COLLECTION || objects[i].collection === ROOM_COLLECTION || objects[i].collection === TICKET_COLLECTION) {
             throw {code: 7, message: "Authoritative name storage is server-only"};
         }
     }
@@ -164,6 +164,8 @@ var InitModule: nkruntime.InitModule = function(ctx, logger, nk, initializer): v
     initializer.registerRpc("zorx_admin_v1", adminGateway);
     initializer.registerRpc("zorx_feedback_v1", feedbackGateway);
     initializer.registerRpc("zorx_diagnostics_v1", diagnosticsGateway);
+    initializer.registerRpc("zorx_hub_v1", hubDiscoverGateway);
+    initializer.registerMatch("zorx_hub",{matchInit:hubInit,matchJoinAttempt:hubJoinAttempt,matchJoin:hubJoin,matchLeave:hubLeave,matchLoop:hubLoop,matchTerminate:hubTerminate,matchSignal:hubSignal});
     initializer.registerMatch("zorx_admin_metrics",{matchInit:metricsInit,matchJoinAttempt:metricsJoinAttempt,matchJoin:metricsJoin,matchLeave:metricsLeave,matchLoop:metricsLoop,matchTerminate:metricsTerminate,matchSignal:metricsSignal});
     nk.matchCreate("zorx_admin_metrics",{});
     initializer.registerMatch("zorx_security_events",{matchInit:securityInit,matchJoinAttempt:securityJoinAttempt,matchJoin:securityJoin,matchLeave:securityLeave,matchLoop:securityLoop,matchTerminate:securityTerminate,matchSignal:securitySignal});

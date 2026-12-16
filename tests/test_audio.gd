@@ -247,6 +247,24 @@ func _test_ui(ctx, audio: Node) -> void:
 
 
 func _test_music(ctx, audio: Node) -> void:
+	var data: Dictionary = audio.data
+	var home: Dictionary = data["scenes"]["res://scenes/hub_home.tscn"]
+	ctx.check("the sky island uses the existing hub waltz and the wind loop", home.get("music") == "hub" and home.get("ambience") == "hub_wind" and str(data["music"]["hub"]["file"]) == "res://audio/music/hub_ember_waltz.ogg")
+	for action in ["gacha_stamp", "gacha_slide", "gacha_rare", "gacha_legendary"]:
+		var cue := str(data["ui"][action])
+		ctx.check("gacha ui %s is a real cue" % action, data["cues"].has(cue) and not data["cues"][cue]["files"].is_empty())
+	var fall: Dictionary = data["cues"]["hub_waterfall"]
+	ctx.check("the waterfall cue is quiet and on the Ambience bus", fall.get("bus") == "Ambience" and float(fall.get("volume_db", 0.0)) < 0.0)
+	var host := Node3D.new()
+	ctx.root.add_child(host)
+	audio.update_points("hub_waterfall", [Vector3(0, 0, 8), Vector3(40, 0, 0), Vector3(-40, 0, 0)], Vector3.ZERO, host)
+	ctx.check("two waterfall voices, not one per fall", host.get_child_count() == 2)
+	var near := host.get_node("HubPoint0") as AudioStreamPlayer3D
+	ctx.check("the nearer fall is the first voice", near != null and near.global_position.distance_to(Vector3(0, 0, 8)) < 0.2)
+	ctx.check("a waterfall voice is on the Ambience bus and looping", near != null and near.bus == &"Ambience" and near.playing and near.stream != null and near.stream.get("loop") == true)
+	audio.clear_points()
+	ctx.check("clearing the falls removes the voices", host.get_child_count() == 0)
+	host.queue_free()
 	audio.play_music("stage", 0.05)
 	ctx.check("music switches", audio.current_music() == "stage")
 	var playing := 0

@@ -369,15 +369,19 @@ func _fill_row(row: Button, lines: Dictionary, w: float, pad: float) -> float:
 
 ## A button's label at the panel's line size (with the on-screen floor), shrunk only to fit the button's width.
 func _fit_px(b: Button, color: Color, face: String) -> void:
-	var px := _px(CardTokens.FONT_HUB_QUEST_ROW_TITLE if face == "display" else CardTokens.FONT_CHAR_LINE)
+	var token := CardTokens.FONT_HUB_QUEST_ROW_TITLE if face == "display" else CardTokens.FONT_CHAR_LINE
 	var w := b.size.x if b.size.x > 0.0 else b.custom_minimum_size.x
-	CardTokens.hub_fit(b, b.text, px, maxf(w - 16.0 * s, 1.0), color, 1.0, 0, face)
+	# Pass the desktop token and the layout scale. _px() is already a logical size; feeding it back through
+	# panel_font would raise it a second time.
+	CardTokens.hub_fit(b, b.text, token, maxf(w - 16.0 * s, 1.0), color, s, 0, face, phone)
 
 
-## A font size in canvas px: the token at this scale, never under FONT_MIN nor HUB_QUEST_SCREEN_MIN window px (the
-## canvas_items stretch shrinks the whole hub on a phone, 844x390 -> ~0.54).
+## A font size in canvas px: the phone token at this scale, never under the phone floor (or FONT_MIN on a desktop)
+## nor HUB_QUEST_SCREEN_MIN window px. Callers pass this size to hub_text with s = 1 and on_phone left false.
 func _px(token: int) -> int:
-	var want := maxi(int(round(token * s)), CardTokens.FONT_MIN)
+	var design := CardTokens.panel_font(token, phone)
+	var floor := CardTokens.PHONE_TEXT_FLOOR if phone else CardTokens.FONT_MIN
+	var want := maxi(int(round(float(design) * s)), floor)
 	return maxi(want, int(ceilf(CardTokens.HUB_QUEST_SCREEN_MIN / _screen_k())))
 
 

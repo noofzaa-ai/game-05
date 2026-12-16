@@ -49,6 +49,15 @@ Apart from the ElevenLabs-generated sounds listed in this file, no external or d
 
 Still NOT ElevenLabs: `audio/music/stage_ink_trail.ogg`, `hub_ember_waltz.ogg` (VSCO 2 CC0 render, `make_music.py`) and `boss_war_drums.ogg` (synthesized, `make_boss.py`): the proxy's `/v1/music` returns 402 paid_plan_required.
 
+## Sky Island placeholders (2026-12-15)
+
+These are quiet noise stand-ins so the game and the audio tests have a file to load. They are not the finished sounds. Replace each ogg with the ElevenLabs render of the same name (jobs in `C:\Users\wanwi\tmp\hub_audio_jobs.txt`). Hub music is the existing waltz `audio/music/hub_ember_waltz.ogg` (no new music file).
+
+| File | How it was made | Source | Licence | Author |
+|---|---|---|---|---|
+| `audio/ambience/hub_wind_birds.ogg` (stereo), `audio/ambience/hub_waterfall.ogg` (mono, 3D point) (20.2 s loops, 2026-12-16) | ElevenLabs sound generations (22 s takes from the team ElevenLabs bot), rebuilt as seamless crossfade loops (1.8 s equal-power, zero-crossing cut), -26 LUFS, Vorbis q2/q3 (`tools/audio/hub_elevenlabs_import.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
+| `audio/sfx/gacha_stamp.ogg`, `gacha_slide.ogg`, `gacha_rare.ogg`, `gacha_legendary.ogg` (2026-12-16) | ElevenLabs sound generations; lead-in trimmed, mp3 noise-floor tail cut + faded, loudness-matched to the UI cues (-23..-17.6 LUFS), peak <= -1.5 dBFS, Vorbis q5 (`tools/audio/hub_elevenlabs_import.py`) | generated | ElevenLabs generated (plan/commercial terms per team proxy owner — unverified) | zorx team |
+
 ## Cinematic melee round 2 (2026-11-30)
 
 | File | How it was made | Source | Licence | Author |

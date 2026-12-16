@@ -122,13 +122,13 @@ func layout_body(area: Vector2) -> void:
 	_tile_w = floorf((list.size.x - CardTokens.CHAR_STORE_GAP * s) * 0.5 - 2.0)
 	_empty.position = list.position + Vector2(0.0, list.size.y * 0.3)
 	_empty.size = Vector2(list.size.x, list.size.y * 0.3)
-	CardTokens.hub_text(_empty, CardTokens.FONT_HUB_BODY, CardTokens.HUB_INK, s, 0, "medium")
+	CardTokens.hub_text(_empty, CardTokens.FONT_HUB_BODY, CardTokens.HUB_INK, s, 0, "medium", phone)
 	var rx := left_w + gap * 2.0
 	var rw := area.x - rx
 	var button_h := CardTokens.tap(CardTokens.CHAR_ACTION_H, phone) * s
 	var detail_h := area.y * CardTokens.SHOP_DETAIL_H
 	_details.position = Vector2(rx, 0.0)
-	_details.layout_box(rw, detail_h, button_h, s, false)
+	_details.layout_box(rw, detail_h, button_h, s, false, phone)
 	_bulk_row.position = Vector2(rx, detail_h + gap * 0.5)
 	_bulk_row.size = Vector2(rw, row_h)
 	CardTokens.gap(_bulk_row, 6.0, s)
@@ -136,11 +136,11 @@ func layout_body(area: Vector2) -> void:
 		(_bulk_buttons[key] as Button).custom_minimum_size = Vector2(0.0, row_h)
 		(_bulk_buttons[key] as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bulk_hint.position = Vector2(rx, _bulk_row.position.y + row_h)
-	_bulk_hint.size = Vector2(rw, CardTokens.FONT_CHAR_SLOT * 1.5 * s)
-	CardTokens.hub_text(_bulk_hint, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_SUBTEXT, s, 0, "medium")
+	_bulk_hint.size = Vector2(rw, CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, phone) * 1.5 * s)
+	CardTokens.hub_text(_bulk_hint, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_SUBTEXT, s, 0, "medium", phone)
 	_mats_title.position = Vector2(rx, _bulk_hint.position.y + _bulk_hint.size.y)
-	_mats_title.size = Vector2(rw, CardTokens.FONT_CHAR_LINE * 1.6 * s)
-	CardTokens.hub_text(_mats_title, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s)
+	_mats_title.size = Vector2(rw, CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone) * 1.6 * s)
+	CardTokens.hub_text(_mats_title, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "display", phone)
 	_mats.position = Vector2(rx, _mats_title.position.y + _mats_title.size.y)
 	_mats.size = Vector2(rw, area.y - _mats.position.y)
 	CardTokens.flow_gap(_mats, 8.0, s)
@@ -153,7 +153,7 @@ func refresh() -> void:
 		return
 	for id in _tabs:
 		style_plate(_tabs[id], id == tab)
-	CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")  # the buy tab paints a shortfall line red
+	CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", phone)  # the buy tab paints a shortfall line red
 	var selling := tab == "sell"
 	(_grid.get_parent() as Control).visible = selling
 	_stock_scroll.visible = not selling
@@ -188,7 +188,7 @@ func _refresh_buy(p) -> void:
 		_stock.add_child(_offer_tile(offer, p))
 	for currency in currencies:  # the coins the player has, beside the tabs
 		_coins.add_child(_icon_rect(_currency_icon(currency), CardTokens.FONT_CHAR_LINE * 1.5 * s))
-		var count := CardTokens.label(CardTokens.t("shop_coins") % _have(p, currency), CardTokens.FONT_CHAR_LINE, CardTokens.HUB_INK, s, 0, "medium")
+		var count := CardTokens.label(CardTokens.t("shop_coins") % _have(p, currency), CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone), CardTokens.HUB_INK, s, 0, "medium")
 		count.tooltip_text = _currency_name(currency)
 		count.mouse_filter = Control.MOUSE_FILTER_PASS
 		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -213,9 +213,9 @@ func _refresh_buy(p) -> void:
 		_details.cell.show_item(piece, GameState.item_rules, "")
 		_details.show_level(piece, GameState.item_rules)
 	if short:
-		CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_BAD, s, 0, "medium")
+		CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_BAD, s, 0, "medium", phone)
 	else:
-		CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")
+		CardTokens.hub_text(_details.subs, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", phone)
 	var buy := _details.add_action(CardTokens.t("shop_buy_coins" if boss else "shop_buy_for") % price, _buy.bind(str(chosen["sku"]), str(chosen["name"])))
 	buy.disabled = short
 	if short:
@@ -247,7 +247,7 @@ func _offer_tile(offer: Dictionary, p) -> Button:
 	title.position = Vector2(tx, pad * 0.5)
 	title.size = Vector2(tw, h * 0.5 - pad * 0.5)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	HubLook.fit(title, str(offer["name"]), CardTokens.FONT_CHAR_LINE, tw, CardTokens.HUB_INK, s, 1, "display" if on else "medium")
+	HubLook.fit(title, str(offer["name"]), CardTokens.FONT_CHAR_LINE, tw, CardTokens.HUB_INK, s, 1, "display" if on else "medium", 0, "", phone)
 	b.add_child(title)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -258,12 +258,14 @@ func _offer_tile(offer: Dictionary, p) -> Button:
 	var short := _have(p, currency) < price
 	if currency != "gold":
 		row.add_child(_icon_rect(_currency_icon(currency), row.size.y))
-	var tag := CardTokens.label(str(price) if currency != "gold" else CardTokens.t("cost_gold") % price, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_BAD if short else CardTokens.HUB_INK, s, 0, "medium")
+	var tag := CardTokens.label(str(price) if currency != "gold" else CardTokens.t("cost_gold") % price, CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone), CardTokens.HUB_BAD if short else CardTokens.HUB_INK, s, 0, "medium")
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tag)
-	if currency != "gold":  # a boss piece rolls its tier when bought (data/items/shop.json boss_item_tier "random")
-		var roll := CardTokens.label(CardTokens.t("shop_tier_random_short"), CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_BOSS_TEXT, s, 0, "medium")
+	# On a phone the price row is too narrow for "Random stats" beside the price and the level (it drew as "Ran").
+	# The tile tooltip and the detail pane still say the tier is random.
+	if currency != "gold" and not phone:
+		var roll := CardTokens.label(CardTokens.t("shop_tier_random_short"), CardTokens.panel_font(CardTokens.FONT_CHAR_SLOT, phone), CardTokens.HUB_BOSS_TEXT, s, 0, "medium")
 		roll.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		roll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -271,7 +273,7 @@ func _offer_tile(offer: Dictionary, p) -> Button:
 		roll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		row.add_child(roll)
 	if str(offer.get("kind", "")) == "item" and GameState.item_rules.catalog.req_level(str(offer.get("id", ""))) > 1:  # level chip (Boss 2026-11-16)
-		var level := CardTokens.label(CardTokens.t("req_lv_short") % GameState.item_rules.catalog.req_level(str(offer["id"])), CardTokens.FONT_CHAR_LINE, CardTokens.HUB_SUBTEXT, s, 0, "medium")
+		var level := CardTokens.label(CardTokens.t("req_lv_short") % GameState.item_rules.catalog.req_level(str(offer["id"])), CardTokens.panel_font(CardTokens.FONT_CHAR_LINE, phone), CardTokens.HUB_SUBTEXT, s, 0, "medium")
 		level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		level.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(level)
@@ -360,7 +362,7 @@ func _refresh_bulk(p) -> void:
 		CarvedLook.chip_button(b, s, armed, not armed)
 		var w := maxf((_bulk_row.size.x - 12.0 * s) / float(BULK.size()), 40.0)  # a third of the row, minus the plate's caps
 		var ink: Color = CardTokens.HUB_BAD if armed else CardTokens.HUB_INK
-		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_SLOT, maxf(w - 30.0 * s, 1.0), ink, s, 0, "medium")
+		CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_SLOT, maxf(w - 30.0 * s, 1.0), ink, s, 0, "medium", phone)
 
 
 ## What `key` would sell (logic/shop.gd batch_sellable): {"entries", "count", "total", "ids"}.
@@ -405,7 +407,7 @@ func _fill_materials(p) -> void:
 		b.custom_minimum_size = Vector2(CardTokens.TAILOR_CHIP.x * s * 1.3, CardTokens.tap(CardTokens.SVC_ROW_H, phone) * s)
 		b.disabled = price < 1
 		CarvedLook.chip_button(b, s)
-		CardTokens.hub_text(b, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium")
+		CardTokens.hub_text(b, CardTokens.FONT_CHAR_SLOT, CardTokens.HUB_INK, s, 0, "medium", phone)
 		_mats.add_child(b)
 
 

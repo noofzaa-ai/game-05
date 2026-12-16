@@ -145,8 +145,8 @@ func reconnect() -> void:
 	_shown = ""
 	changed.emit()
 	var scene := get_tree().current_scene
-	if scene != null and scene.scene_file_path == game_state.CARD_DECK_SCENE:
-		get_tree().change_scene_to_file(game_state.CARD_DECK_SCENE)  # rebuild the hub on the account profile
+	if scene != null and scene.scene_file_path in [game_state.CARD_DECK_SCENE, game_state.HOME_SCENE]:
+		get_tree().change_scene_to_file(game_state.HOME_SCENE)  # rebuild the hub on the account profile
 
 
 func begin() -> void:

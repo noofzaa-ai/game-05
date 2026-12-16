@@ -117,7 +117,7 @@ func _layout() -> void:
 	_icon.position = Vector2(pad, pad * 0.5)
 	_title.position = Vector2(pad * 1.5 + head, pad * 0.5)
 	_title.size = Vector2(_paper.size.x * 0.4, head)
-	CardTokens.hub_text(_title, CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_INK, s)
+	CardTokens.hub_text(_title, CardTokens.FONT_HUB_PANEL_TITLE, CardTokens.HUB_INK, s, 0, "display", phone)
 	var close_w := head
 	_close.size = Vector2(close_w, head)
 	_close.position = Vector2(_paper.size.x - pad * 0.5 - close_w, pad * 0.5)
@@ -128,14 +128,14 @@ func _layout() -> void:
 	_gold.position = Vector2(_close.position.x - pad - _gold.size.x, pad * 0.5 + (head - pill_h) * 0.5)
 	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	CarvedLook.dark_pill(_gold, s)
-	CardTokens.hub_text(_gold, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_CREAM, s, 0, "medium")
+	CardTokens.hub_text(_gold, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_CREAM, s, 0, "medium", phone)
 	# the outcome line sits in the header, between the title and the gold (always in view, never under buttons)
 	var title_w := CardTokens.display_font().get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(round(CardTokens.FONT_HUB_PANEL_TITLE * s)), CardTokens.FONT_MIN)).x
 	var status_x := _title.position.x + title_w + pad
 	_status.position = Vector2(status_x, pad * 0.5)
 	_status.size = Vector2(maxf(_gold.position.x - status_x - pad * 0.5, 0.0), head)
 	_gold.visible = not _gold.text.is_empty()
-	CardTokens.hub_text(_status, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_GOOD, s, 0, "medium")
+	CardTokens.hub_text(_status, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_GOOD, s, 0, "medium", phone)
 	body.position = Vector2(pad, pad + head + pad * 0.4)
 	body.size = Vector2(_paper.size.x - pad * 2.0, _paper.size.y - body.position.y - pad * 0.8)
 	layout_body(body.size)
@@ -169,7 +169,7 @@ func _fit_gold() -> void:
 
 func say(text: String, good: bool = true) -> void:
 	_status.text = text
-	CardTokens.hub_text(_status, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_GOOD if good else CardTokens.HUB_BAD, s, 0, "medium")
+	CardTokens.hub_text(_status, CardTokens.FONT_CHAR_LINE, CardTokens.HUB_GOOD if good else CardTokens.HUB_BAD, s, 0, "medium", phone)
 
 
 ## Sends one command; a refusal shows its reason in the status line. Returns the result.
@@ -200,7 +200,7 @@ func plate(text: String, callback: Callable) -> Button:
 func style_plate(b: Button, on: bool) -> void:
 	CarvedLook.chip_button(b, s, on, not on)
 	var w := b.size.x if b.size.x > 0.0 else b.custom_minimum_size.x
-	CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_LINE, maxf(w - 16.0 * s, 1.0), CardTokens.HUB_INK if on else CardTokens.HUB_TAB_IDLE, s, 0, "display" if on else "medium")
+	CardTokens.hub_fit(b, b.text, CardTokens.FONT_CHAR_LINE, maxf(w - 16.0 * s, 1.0), CardTokens.HUB_INK if on else CardTokens.HUB_TAB_IDLE, s, 0, "display" if on else "medium", phone)
 
 
 ## A grid of item cells inside a scroll box; returns the GridContainer.

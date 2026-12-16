@@ -29,6 +29,7 @@ const StageProps := preload("res://client/stage_props.gd")
 const VfxLibrary := preload("res://client/vfx/vfx_library.gd")
 const AudioRules := preload("res://client/audio/audio_rules.gd")
 const CardTokens := preload("res://client/card_tokens.gd")
+const SummonIntro := preload("res://client/summon_intro.gd")
 
 var _local_player_id := 1
 const FIRST_ENEMY_ID := 100
@@ -171,6 +172,7 @@ func _ready() -> void:
 	if _camp_mode:
 		if not (_session.has_method("is_lobby") and _session.is_lobby()): _spawn_portals()
 		_hud.show_skill_banner("Rest camp")
+	_start_summon_intro()
 	var loading_layer := CanvasLayer.new()
 	loading_layer.layer = 30
 	add_child(loading_layer)
@@ -194,7 +196,59 @@ func _confirm_scene_presented() -> void:
 		if not is_inside_tree(): return
 	if remote != null: remote.lag_scene_present_us=Time.get_ticks_usec()-_scene_build_started_us
 	_scene_presented = true
-	if remote != null and remote == GameState.remote_session: remote.scene_presented(scene_epoch)
+	if _summon_intro != null and is_instance_valid(_summon_intro): _summon_intro.begin()
+	if remote != null and remote == GameState.remote_session:
+		if _summon_intro_holds(): _intro_ack = [remote, scene_epoch]  # (the room's scene gate stays shut until the heroes are out: _summon_gate)
+		else: remote.scene_presented(scene_epoch)
+
+
+## The Summoner's cast at the fight start (Boss 2026-12-16, client/summon_intro.gd): the heroes stay hidden until their
+## cards land. Local fights: the sim does not step meanwhile (_summon_gate). Online rooms: the room's existing scene
+## gate (server/rooms/room.gd scene_loading) stays shut until then, the server clock waits, nothing desyncs.
+var _summon_intro  ## client/summon_intro.gd while it holds the start (null after)
+var _intro_ack: Array = []  ## [remote session, scene epoch] whose "scene presented" waits for the intro
+
+
+func _start_summon_intro() -> void:
+	var lobby: bool = _session.has_method("is_lobby") and _session.is_lobby()
+	var key := "%d:%d" % [_session.get_instance_id(), _built_scene_epoch] if _session.has_method("is_remote") else ""
+	if not SummonIntro.wanted(_journey, _camp_mode, lobby, key):
+		return
+	var build_started := Time.get_ticks_usec()
+	var heroes := {}
+	var enemies: Array = []
+	for id in _views:
+		if not _session.fighters.has(id) or not _session.bodies.has(id) or not _session.fighters[id].is_alive():
+			continue
+		if _session.fighters[id].team == "player":
+			heroes[id] = _views[id]
+		else:
+			enemies.append(_session.bodies[id].position)
+	var spot_of := func(id) -> Vector3: return _session.presentation_position(id) if _session.has_method("presentation_position") else _session.bodies[id].position
+	var limits := Rect2(-_map.half_width + 1.5, -_map.half_depth + 1.5, _map.half_width * 2.0 - 3.0, _map.half_depth * 2.0 - 3.0) if _map != null else Rect2()
+	_summon_intro = SummonIntro.start(self, heroes, spot_of, enemies, _effects, GameState.profile, key, limits)
+	_work_mark("summon_intro_build", build_started)  # (built inside the stage load, under the loading overlay)
+
+
+func _summon_intro_holds() -> bool:
+	return _summon_intro != null and is_instance_valid(_summon_intro) and _summon_intro.holding()
+
+
+## True while a LOCAL fight must wait for the summon intro. Online the frame goes on (the room is paused by its scene
+## gate); when the intro lets go the delayed "scene presented" is sent.
+func _summon_gate() -> bool:
+	if _summon_intro_holds():
+		if _rig != null and _rig.arena:  # the normal auto framing, with the Summoner and the hero spots in it
+			var points := _action_points()
+			points.append_array(_summon_intro.framing_points())
+			_rig.action_points = points
+		return not _session.has_method("is_remote")
+	_summon_intro = null
+	if not _intro_ack.is_empty():
+		var remote = _intro_ack[0]
+		if remote != null and remote == GameState.remote_session: remote.scene_presented(int(_intro_ack[1]))
+		_intro_ack = []
+	return false
 
 
 func _process(_delta:float)->void:
@@ -219,10 +273,13 @@ func _physics_frame(_delta: float) -> void:
 	if _session!=null and _session.has_method("physics_begin"):_session.physics_begin()
 	if not _scene_presented or _session == null:
 		return  # (no stage yet, or paused at a rest point)
+	var holding := _summon_gate()
 	if _scene_loading_label != null:
-		var loading: bool = _session.has_method("is_remote") and _session.server_state.get("meta", {}).get("scene_loading", false)
+		var loading: bool = _session.has_method("is_remote") and _session.server_state.get("meta", {}).get("scene_loading", false) and _summon_intro == null
 		_scene_loading_label.visible = loading
 		_scene_loading_label.text = "รอผู้เล่นโหลดฉากพร้อม…"
+	if holding:
+		return  # (a local fight waits while the Summoner's cards bring the heroes out: client/summon_intro.gd)
 	var auto_fight: bool = _is_auto_fight()
 	if auto_fight and _session.is_coop():
 		for other_id in _session.fighters:  # every other fighter of our squad is also brain-driven

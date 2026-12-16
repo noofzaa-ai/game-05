@@ -26,6 +26,7 @@ const HubStoragePanel := preload("res://client/hub_storage_panel.gd")
 const HubTailorPanel := preload("res://client/hub_tailor_panel.gd")
 const HubShopPanel := preload("res://client/hub_shop_panel.gd")
 const HubQuestsPanel := preload("res://client/hub_quests_panel.gd")  ## the side menu's Quests (Boss 2026-11-18)
+const HubGachaPanel := preload("res://client/hub_gacha_panel.gd")  ## Banner Press (Boss 2026-12-15)
 const ItemAssets := preload("res://client/item_assets.gd")
 const CampScreen := preload("res://client/camp_screen.gd")
 const GraphicsPanel := preload("res://client/graphics_panel.gd")
@@ -50,6 +51,7 @@ signal service_pressed(service: String)  ## a side-menu entry (blacksmith, shop,
 signal settings_pressed()
 signal back_pressed()
 signal tutorial_event(event: Dictionary)  ## design/gdd/tutorial.md done_on events (client/tutorial_driver.gd listens)
+signal home_pressed()  ## the Island button / Back: the Sky Island hub (client/hub_home.gd) embeds this screen as My Cards
 
 ## true: the screen sends the commands itself (the game). Tests and shot scripts can set false.
 var auto_wire := true
@@ -61,6 +63,12 @@ var reduced_motion := false
 var locked_services: Array = []
 var locked_classes: Array = []
 var service_badges := {}  ## service id -> "2" / "!"
+## Sky Island hub (Boss 2026-12-15, client/hub_home.gd): set before add_child to show the Island button at the top left.
+var home_button := false
+## Sky Island hub: set before add_child to attach the tutorial only when My Cards is opened (start_tutorial()).
+var defer_tutorial := false
+var _home_button: Button
+var _panel_mode := false  ## true: the island shows instead of the deck; only the panels opened over it draw
 
 var _deck := {}
 var _cosmetics
@@ -1246,6 +1254,10 @@ func _build_deck_layer() -> void:
 	_deck_layer.add_child(_gold_icon)
 	_gold_label = CardTokens.hub_label("0", CardTokens.FONT_HUB_GOLD, CardTokens.HUB_CREAM, 1.0, 0, "medium")
 	_gold_pill.add_child(_gold_label)
+	_home_button = _sys_button("back", func() -> void: home_pressed.emit())
+	_home_button.name = "IslandButton"
+	_home_button.tooltip_text = CardTokens.t("hub_island")
+	_home_button.visible = home_button
 	_settings_button = _sys_button("settings", func() -> void: settings_pressed.emit())
 	_settings_button.name = "SettingsButton"  # tutorial target (design/gdd/tutorial.md 4)
 	_account_button = _sys_button("account", func() -> void: service_pressed.emit("account"))
@@ -1460,13 +1472,19 @@ func _layout() -> void:
 	# the device's own safe area (notch) still pushes everything in.
 	var side := maxf(_device_safe_x(), CardTokens.HUB_DECK_PHONE_SAFE_X * s)
 	# top bar: MY CARDS ribbon left; Play online, gold, settings and account right
-	_title_art.position = Vector2(side + CardTokens.CARVED_TITLE_X * s, CardTokens.CARVED_TITLE_Y * s)
+	var sys := maxf(CardTokens.CARVED_SYS_SIZE, CardTokens.tap(0.0, _phone)) * s
+	var title_x := side + CardTokens.CARVED_TITLE_X * s
+	if _home_button.visible:  # the Island button first, the MY CARDS ribbon after it
+		_home_button.position = Vector2(title_x, CardTokens.CARVED_SYS_Y * s)
+		_home_button.size = Vector2(sys, sys)
+		CardTokens.bare_button(_home_button, s, CardTokens.CARVED_SYS_SIZE * 0.5)
+		title_x += sys + CardTokens.CARVED_SYS_GAP * s
+	_title_art.position = Vector2(title_x, CardTokens.CARVED_TITLE_Y * s)
 	_title_art.size = CardTokens.CARVED_TITLE_SIZE * s
 	var tr := CardTokens.CARVED_TITLE_TEXT
 	_top_title.position = _title_art.position + Vector2(tr.position.x, tr.position.y) * _title_art.size
 	_top_title.size = Vector2(tr.size.x, tr.size.y) * _title_art.size
 	CardTokens.hub_fit(_top_title, _top_title.text, CardTokens.FONT_HUB_TITLE, _top_title.size.x, CardTokens.HUB_INK, s)
-	var sys := maxf(CardTokens.CARVED_SYS_SIZE, CardTokens.tap(0.0, _phone)) * s
 	var x := size.x - side - CardTokens.CARVED_SYS_X * s
 	for b in [_account_button, _settings_button]:
 		x -= sys
@@ -1831,7 +1849,7 @@ func _on_menu(entry: MenuEntry) -> void:
 func open_service(service: String) -> void:
 	tutorial_event.emit({"event": "panel_open", "panel": service})
 	match service:
-		"blacksmith", "storage", "shop":
+		"blacksmith", "storage", "shop", "gacha":
 			_service_panel(service).open()
 		"tailor":
 			var squad := _squad()
@@ -1916,6 +1934,7 @@ func _service_panel(service: String) -> Control:
 			"blacksmith": panel = HubBlacksmithPanel.new()
 			"tailor": panel = HubTailorPanel.new()
 			"shop": panel = HubShopPanel.new()
+			"gacha": panel = HubGachaPanel.new()
 			"quests":
 				panel = HubQuestsPanel.new()
 				panel.zone_requested.connect(func(zone: String) -> void:
@@ -1992,7 +2011,7 @@ func _layout_service() -> void:
 	box.add_child(paper)
 	var service := _service_open
 	var icon_name := service
-	for entry in CardTokens.HUB_SERVICES:
+	for entry in CardTokens.HUB_SERVICES + CardTokens.HUB_HOME_DOCK:  # the island dock adds the gacha stub
 		if str(entry["id"]) == service:
 			icon_name = str(entry["icon"])
 	var icon := TextureRect.new()
@@ -2604,7 +2623,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _mode == "editor":
 		_close_editor()
 	elif _mode == "deck":
+		if _panel_mode:
+			return  # the island under it handles nothing here; an open panel closes itself
 		back_pressed.emit()
+		if home_button and _home_button.visible:
+			home_pressed.emit()
 	get_viewport().set_input_as_handled()
 
 
@@ -2621,7 +2644,7 @@ func _wire_game() -> void:
 		show_deck(GameState.profile.card_deck, ItemAssets.cosmetics())
 		set_gold(GameState.profile.stash.gold)
 		_intro()
-		if "tutorial" in GameState.profile:
+		if "tutorial" in GameState.profile and not defer_tutorial:
 			tutorial = preload("res://client/tutorial_driver.gd").attach_hub(self)
 
 
@@ -2840,3 +2863,73 @@ func tutorial_hide_hint(hidden: bool) -> void:
 		_hint.visible = not hidden
 		_hint_strip.visible = not hidden
 
+
+# ================================================================== Sky Island hub (Boss 2026-12-15, client/hub_home.gd)
+## Panel mode: the deck, its background and top bar hide (the island shows through); the service panels, the world
+## map, settings and the toast still open over it. Off: the full My Cards screen.
+func set_panel_mode(on: bool) -> void:
+	_panel_mode = on
+	_bg.visible = not on
+	_bg_shade.visible = not on
+	_deck_layer.visible = not on and _mode != "character" and _mode != "editor"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_PASS
+
+
+func panel_mode() -> bool:
+	return _panel_mode
+
+
+## Shows or hides the Island button (the tutorial hides it until the tour is done).
+func set_home_button(on: bool) -> void:
+	home_button = on
+	if _home_button != null and _home_button.visible != on:
+		_home_button.visible = on
+		_layout()
+
+
+## True while something of this screen sits over the island: a service panel, the world map, the coming-soon panel,
+## settings, the online room dialog, the bag, the character screen or the look editor.
+func overlay_open() -> bool:
+	for panel in _panels.values():
+		if panel.visible:
+			return true
+	if _service_layer.visible or _mode != "deck" or is_instance_valid(_camp):
+		return true
+	for child in get_children():
+		if child is GraphicsPanel or child.get_script() == preload("res://client/online/room_panel.gd"):
+			return true
+	return false
+
+
+## FIGHT from outside the deck (the island's FIGHT and its airship dock): the same path as the deck's FIGHT button
+## (world map, or straight into the tutorial fight). Returns false when the squad cannot fight (the caller says why).
+func press_fight() -> bool:
+	if _fight.disabled:
+		return false
+	_on_fight_button()
+	return true
+
+
+## The deferred tutorial (defer_tutorial): attaches its driver the first time My Cards opens. Idempotent.
+func start_tutorial() -> void:
+	if tutorial != null or not auto_wire or GameState.profile == null or not "tutorial" in GameState.profile:
+		return
+	tutorial = preload("res://client/tutorial_driver.gd").attach_hub(self)
+
+
+## True once the profile's tutorial is past step `id` (or has none).
+func tutorial_past(id: String) -> bool:
+	var p = GameState.profile
+	return p == null or not "tutorial" in p or not (p.tutorial is Dictionary) or Tutorial.past(p, id)
+
+
+func fight_disabled() -> bool:
+	return _fight.disabled
+
+
+## A side-menu service from outside the deck: refuses a locked one with its line (returns false), else opens it.
+func press_service(service: String) -> bool:
+	if locked_services.has(service):
+		return false
+	service_pressed.emit(service)
+	return true

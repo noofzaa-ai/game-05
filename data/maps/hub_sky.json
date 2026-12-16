@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "hub_sky",
+  "kind": "hub",
+  "camera_style": "hub_follow",
+  "atmosphere": "ink",
+  "radius": 25,
+  "plaza_radius": 13,
+  "ring_width": 4,
+  "spawn": [0, 0, -19],
+  "pier_width": 6,
+  "pier_end": 34,
+  "monument_clear_radius": 8,
+  "monument_obstacle_radius": 0,
+  "cottages": [68, 246, 295],
+  "falls_degrees": [33, 79, 106, 138, 163, 203, 235, 283, 329],
+  "sites": [
+    {"id": "smith", "bearing": 44, "distance": 20.6, "size": [9, 8, 6], "roof": "ac4730"},
+    {"id": "tailor", "bearing": 92, "distance": 20.6, "size": [8, 7, 6], "roof": "476383"},
+    {"id": "shop", "bearing": 122, "distance": 20.6, "size": [9, 6.5, 6], "roof": "c05937"},
+    {"id": "vault", "bearing": 149, "distance": 20.6, "size": [6, 6, 6]},
+    {"id": "gacha", "bearing": 180, "distance": 20.6, "size": [9, 5, 5], "roof": "324866"},
+    {"id": "quests", "bearing": 202, "distance": 18, "size": [3, 2.4, 0.6]},
+    {"id": "campfire", "bearing": 225, "distance": 18.6, "size": [2, 1.3, 2]},
+    {"id": "cards", "bearing": 270, "distance": 19.55, "size": [9, 8.7, 9]},
+    {"id": "tower", "bearing": 319, "distance": 20.5, "size": [6, 9, 6]}
+  ]
+}

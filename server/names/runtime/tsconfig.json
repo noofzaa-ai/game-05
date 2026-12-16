@@ -23,6 +23,7 @@
     "src/feedback.ts",
     "src/diagnostics.ts",
     "src/admin_metrics.ts",
-    "src/security_events.ts"
+    "src/security_events.ts",
+    "src/hub.ts"
   ]
 }

@@ -70,6 +70,8 @@ for (const method of ['Device','Custom','Email','Apple','Facebook','FacebookInst
  initializer['registerBeforeAuthenticate'+method] = hook => {authHooks[method]=hook;};
 }
 initializer.registerBeforeUnlinkGoogle = hook => {authHooks.UnlinkGoogle=hook;};
+initializer.registerMatch = () => {};
+nk.matchCreate = () => "test-match";
 context.InitModule({env},{info:()=>{}},nk,initializer);
 for (const hook of Object.values(authHooks)) {
  assert.throws(()=>hook({env:{ZORX_REQUIRE_GOOGLE:'1'}},{},nk,{}),e=>e.code===7);
@@ -86,7 +88,7 @@ nk.accountGetId=()=>({disableTime:123,user:{googleId:'verified-google-sub'}});
 assert.equal(context.googleAccountAllowed(googleCtx,nk),false);
 nk.accountGetId=()=>({user:{googleId:'verified-google-sub'}});
 console.log('PASS Google-only auth hooks, banned account and legacy unlinked-session RPC rejection');
-assert.deepEqual(rpcs,['zorx_name_get_v1','zorx_name_claim_v1','zorx_profile_get_v1','zorx_profile_command_v1','zorx_room_create_v1','zorx_room_join_v1','zorx_room_backend_v1','zorx_room_cancel_v1','zorx_room_resume_v1','zorx_social_v1','zorx_online_status_v1','zorx_maintenance_admin_v1','zorx_admin_v1','zorx_feedback_v1']);
+assert.deepEqual(rpcs,['zorx_name_get_v1','zorx_name_claim_v1','zorx_profile_get_v1','zorx_profile_command_v1','zorx_room_create_v1','zorx_companion_v1','zorx_room_join_v1','zorx_room_backend_v1','zorx_room_cancel_v1','zorx_room_resume_v1','zorx_social_v1','zorx_online_status_v1','zorx_maintenance_admin_v1','zorx_admin_v1','zorx_feedback_v1','zorx_diagnostics_v1','zorx_hub_v1']);
 assert.throws(()=>context.InitModule({env:{}},{},nk,{}));
 console.log('PASS runtime auth, no spoofed IDs, case-insensitive duplicates, idempotence, private storage, atomic rename/release, collision rollback, safe failures, initialization');
 
@@ -101,13 +103,14 @@ let privateCalls=0, failProfile=false, collideProfile=false;
 nk.uuidv4=()=>crypto.randomUUID();
 const nameHttp=nk.httpRequest;
 nk.httpRequest=(url,method,headers,body,timeout,insecure)=>{
+ if(url.endsWith('/equipment-config')) return {code:200,body:JSON.stringify({ok:true,v:1,refine:{cuts:1},upgrade:{steps:1}})};
  if(!url.endsWith('/profile')) return nameHttp(url,method,headers,body,timeout,insecure);
  privateCalls++;
  if(failProfile) throw Error('offline-private-secret');
  const p=JSON.parse(body);
  assert.deepEqual(Object.keys(p).sort(),['command','name','seed','state','v']);
  if(p.command?.type==='invalid') return {code:200,body:JSON.stringify({ok:false,error:'invalid_command'})};
- return {code:200,body:JSON.stringify({v:1,ok:true,profile:{name:p.name,created:!!p.name,marker:(p.state?.profile.marker||0)+(p.command?1:0)},rng_state:'123',result:{ok:true}})};
+ return {code:200,body:JSON.stringify({v:1,ok:true,profile:{name:p.name,created:!!p.name,marker:(p.state?.profile.marker||0)+(p.command?1:0),diamonds:0,mall_owned:[],diamond_reset_version:1,starter_weapon_kit_version:1,starter_armor_kit_version:1,armor_migration_version:2},rng_state:'123',result:{ok:true}})};
 };
 const getProfile=id=>JSON.parse(context.profileGet(ctx(id),{},nk,'{"v":1}'));
 const callProfile=(id,p)=>JSON.parse(context.profileCommand(ctx(id),{},nk,JSON.stringify(p)));
@@ -328,7 +331,7 @@ assert.equal(sendFeedback({...feedbackInput,request_id:'4'.repeat(32),message:'i
   const p=JSON.parse(body);
   if(url.endsWith('/profile') && p.state?.profile.beta_kit_version===1){
    privateCalls++;
-   return {code:200,body:JSON.stringify({v:1,ok:true,profile:{...p.state.profile,beta_kit_version:2},rng_state:p.state.rng_state,result:{ok:true}})};
+   return {code:200,body:JSON.stringify({v:1,ok:true,profile:{...p.state.profile,beta_kit_version:2,diamonds:0,mall_owned:[],diamond_reset_version:1,starter_weapon_kit_version:1,starter_armor_kit_version:1,armor_migration_version:2},rng_state:p.state.rng_state,result:{ok:true}})};
   }
   return oldHttp(url,method,headers,body,...rest);
  };

@@ -8,6 +8,7 @@ const Repair := preload("res://logic/repair.gd")
 const Unlocks := preload("res://logic/unlocks.gd")
 const Tutorial := preload("res://logic/tutorial.gd")
 const BossLoot := preload("res://logic/boss_loot.gd")
+const SummonerLook := preload("res://logic/summoner_look.gd")
 
 
 static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGenerator) -> Dictionary:
@@ -38,6 +39,12 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		"tutorial_step": {"step": TYPE_STRING}, "tutorial_replay": {},
 		# Daily quests (Boss 2026-11-21, logic/daily_quests.gd): claim a done quest's gold once per server day.
 		"daily_claim": {"quest": TYPE_STRING},
+		# Gacha (Boss 2026-12-15, logic/gacha.gd): pull from a cosmetic box ("count" optional, 1 = default); the result is rolled
+		# here with the authority's generator, so a request can only name the box. gacha_exchange (diamonds -> coins) is refused
+		# while data/cosmetics/gacha.json exchange.enabled is false. No command adds coins: boss kills do (Journey.pay_card_xp).
+		"gacha_pull": {"box": TYPE_STRING, "count": TYPE_INT}, "gacha_exchange": {"coins": TYPE_INT},
+		# Shard exchange (Boss 2026-12-16): spend the chosen item's rarity price (shard_exchange_cost_by_rarity) in box shards on one chosen, not-yet-owned pool id.
+		"gacha_shard_exchange": {"box": TYPE_STRING, "id": TYPE_STRING},
 		# (card_race and the old skill tree's tree_learn / tree_save / tree_reset_* were removed with races and the per-card
 		# tree, Boss 2026-12-06: they are unknown commands now.)
 		"farm_seed": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_plant": {"plot":TYPE_INT,"crop":TYPE_STRING}, "farm_harvest": {"plot":TYPE_INT},
@@ -78,7 +85,7 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		elif typeof(value) != schema[key]:
 			return _error("invalid_command")
 	for key in schema:
-		if not command.has(key) and not key in ["index", "protect", "card"] and not (kind == "boss_card_unsocket" and key == "boss_card"):
+		if not command.has(key) and not key in ["index", "protect", "card"] and not (kind == "gacha_pull" and key == "count") and not (kind == "boss_card_unsocket" and key == "boss_card"):
 			return _error("invalid_command")
 	var p: Profile = state["profile"]
 	var card: String = command.get("card", "")
@@ -95,6 +102,14 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 		return _error("trip_over")
 	if kind.begins_with("journey_") or kind in ["bank_bag", "return_to_camp"]:
 		return _journey_command(state, command)
+	if kind.begins_with("gacha_"):
+		if location != "camp": return _error("camp_only")
+		var Gacha := preload("res://logic/gacha.gd")
+		if kind == "gacha_exchange":
+			return Gacha.exchange(p, int(command["coins"]))
+		if kind == "gacha_shard_exchange":
+			return Gacha.shard_exchange(p, str(command["box"]), str(command["id"]))
+		return Gacha.pull(p, str(command["box"]), int(command.get("count", 1)), _rng)
 	if kind.begins_with("farm_"):
 		if location != "camp": return _error("camp_only")
 		return preload("res://logic/farm.gd").apply(p,command,int(state.get("now",0)))
@@ -223,10 +238,15 @@ static func apply(state: Dictionary, command: Dictionary, _rng: RandomNumberGene
 				randomized["blink_mode"]="auto"
 				p.appearance = randomized
 			else:
-				var cosmetics = state.get("cosmetics")
-				if command.part=="blink_mode" and command.choice!="auto":return _error("invalid_appearance")
-				if cosmetics == null or not cosmetics.choose(p.appearance, command["part"], command["choice"]):
-					return _error("invalid_appearance")
+				# Summoner look (hair, colour, eyes, skin, outfit). An outfit the account does not own is refused.
+				if str(command.part).begins_with("summoner_"):
+					if not SummonerLook.choose(p, str(command.part), str(command.choice)):
+						return _error("invalid_appearance")
+				else:
+					var cosmetics = state.get("cosmetics")
+					if command.part=="blink_mode" and command.choice!="auto":return _error("invalid_appearance")
+					if cosmetics == null or not cosmetics.choose(p.appearance, command["part"], command["choice"]):
+						return _error("invalid_appearance")
 		_:
 			if location != "camp":
 				return _error("not_available_here")

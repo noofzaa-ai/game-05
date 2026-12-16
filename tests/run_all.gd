@@ -5,9 +5,18 @@ extends SceneTree
 ## then add the file to TEST_FILES.
 
 const TEST_FILES := [
+	"res://tests/test_hub_sky.gd",
+	"res://tests/test_hub_home.gd",
+	"res://tests/test_hub_gacha.gd",
+	"res://tests/test_hub_card_orbit.gd",
+	"res://tests/test_summon_intro.gd",
+	"res://tests/test_hub_presence.gd",
+	"res://tests/test_hub_remote_lod.gd",
 	"res://tests/test_boss_cards.gd",
 	"res://tests/test_beta_cleanup.gd",
 	"res://tests/test_diamond_reset.gd",
+	"res://tests/test_gacha.gd",
+	"res://tests/test_summoner_look.gd",
 	"res://tests/test_asset_size.gd",
 	"res://tests/test_snapshot_cache.gd",
 	"res://tests/test_battle_card_looks.gd",
