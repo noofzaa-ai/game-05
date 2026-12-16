@@ -239,3 +239,5 @@ func _leave_fight(ctx, game_state: Node) -> void:
 	game_state.go_card_deck()
 	for i in 3:
 		await ctx.process_frame
+	ctx.unload_current_scene()  # (the hub home would keep polling GameState.profile while later files swap it)
+	await ctx.process_frame
