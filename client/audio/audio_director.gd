@@ -27,6 +27,8 @@ signal cue_played(cue: String)  ## for tests and debugging
 var data: Dictionary = {}
 var errors: Array = []
 var muted_until_input := false  ## true on the web until the player first touches the page
+var unlocked_by := ""  ## the input class that unlocked sound (diagnostics)
+var _status_clock := 0.0
 
 var _streams: Dictionary = {}  ## file path -> AudioStream
 var _pools: Dictionary = {}  ## bus -> Array[AudioStreamPlayer]
@@ -99,7 +101,11 @@ func _notification(what: int) -> void:
 		release_all()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_status_clock += delta
+	if _status_clock >= 2.0:
+		_status_clock = 0.0
+		_publish_status()
 	var scene := get_tree().current_scene
 	if scene != _scene:
 		_scene = scene
@@ -113,15 +119,54 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if muted_until_input and (event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventKey) and event.is_pressed():
-		muted_until_input = false
-		var music := _music_id
-		var ambience := _ambience_id
-		_music_id = ""
-		_ambience_id = ""
-		if not music.is_empty():
-			play_music(music)
-		if not ambience.is_empty():
-			play_ambience(ambience)
+		unlock(event.get_class())
+
+
+## The first touch / click / key on the web: sound may start. Restarts the music and ambience the
+## scene asked for while it was locked. (Tests call it directly.)
+func unlock(by: String = "") -> void:
+	if not muted_until_input:
+		return
+	muted_until_input = false
+	unlocked_by = by
+	var music := _music_id
+	var ambience := _ambience_id
+	_music_id = ""
+	_ambience_id = ""
+	if not music.is_empty():
+		play_music(music)
+	if not ambience.is_empty():
+		play_ambience(ambience)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("console.info('[zorx audio] unlocked by %s music=%s ambience=%s')" % [by.validate_filename(), music.validate_filename(), ambience.validate_filename()], true)
+		_publish_status()
+
+
+## What is sounding now, for tests and for remote checks (web: window.zorxAudio, refreshed every
+## 2 s, so a player's console shows whether the game thinks it is playing; Boss 2026-12-17 "sound
+## disappeared" could not be reproduced on Chromium).
+func status() -> Dictionary:
+	var buses := {}
+	for i in AudioServer.bus_count:
+		buses[str(AudioServer.get_bus_name(i))] = {"db": snappedf(AudioServer.get_bus_volume_db(i), 0.1), "mute": AudioServer.is_bus_mute(i)}
+	var music_on := false
+	for player in _music_players:
+		music_on = music_on or player.playing
+	var ambience_on := false
+	for player in _ambience_players:
+		ambience_on = ambience_on or player.playing
+	var points := 0
+	for player in _point_players:
+		if is_instance_valid(player) and player.playing:
+			points += 1
+	return {"locked": muted_until_input, "unlocked_by": unlocked_by, "music": _music_id, "music_playing": music_on,
+		"ambience": _ambience_id, "ambience_playing": ambience_on, "points": points, "voices": active_voices(),
+		"scene": _scene.scene_file_path if is_instance_valid(_scene) else "", "buses": buses}
+
+
+func _publish_status() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.zorxAudio = %s;" % JSON.stringify(status()), true)
 
 
 # ================================================================== game events

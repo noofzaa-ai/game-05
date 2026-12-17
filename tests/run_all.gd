@@ -160,6 +160,7 @@ const TEST_FILES := [
 	"res://tests/test_enemy_bars.gd",
 	"res://tests/test_title.gd",
 	"res://tests/test_audio.gd",
+	"res://tests/test_audio_web_unlock.gd",
 	"res://tests/test_journey.gd",
 	"res://tests/test_exit_portals.gd",
 	"res://tests/test_pack_loader.gd",
