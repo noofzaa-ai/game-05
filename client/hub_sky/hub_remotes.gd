@@ -15,7 +15,20 @@ const Style := preload("res://client/draw_style/draw_style.gd")
 
 const FULL := 8
 const SHOW_M := 12.0
-const CATCH := 12.0
+## Remotes are drawn this far behind the 10 Hz snapshots, so there is nearly always a next place to
+## glide toward (one interval plus a little jitter) instead of arriving in 0.1 s and then waiting.
+const RENDER_DELAY := 0.12
+const SNAPSHOT_SEC := 0.1
+## Past the newest snapshot a remote keeps its last velocity this long, then holds.
+const EXTRAPOLATE_SEC := 0.1
+const SNAP_M := 6.0
+## Rank-8 hysteresis: a stand-in takes a full rig's place only when it is this much closer,
+## and the rig has been full at least HOLD_SEC (unless the gap is past CLEAR_M, e.g. someone walked off).
+const SWAP_MARGIN_M := 1.0
+const HOLD_SEC := 1.5
+const CLEAR_M := 3.0
+## Building a full rig is the expensive part: at most this many per frame.
+const BUILDS_PER_FRAME := 1
 const OUTFIT_COLOR := {
 	"academy": Color("314e7a"),
 	"ranger": Color("5e6a38"),
@@ -24,6 +37,7 @@ const OUTFIT_COLOR := {
 }
 
 var _actors := {}
+var _clock := 0.0
 var _focus := Vector3.ZERO
 var _body: MultiMeshInstance3D
 var _head: MultiMeshInstance3D
@@ -43,6 +57,7 @@ func apply_rows(rows: Array, self_id: String) -> void:
 		var actor: Dictionary = _actors[id]
 		actor.row = row
 		actor.target = Vector3(float(row.get("x", 0.0)), 0.0, float(row.get("z", 0.0)))
+		_record(actor, actor.target)
 		actor.facing = Vector2(float(row.get("fx", 0.0)), float(row.get("fz", 1.0)))
 		actor.moving = bool(row.get("moving", false)) or int(row.get("moving", 0)) != 0
 		actor.running = bool(row.get("running", false)) or int(row.get("running", 0)) != 0
@@ -105,42 +120,109 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += maxf(delta, 0.0)
 	var host = get_parent()
 	if host != null and host.get("player") is Node3D:
 		_focus = (host.player as Node3D).global_position
-	# Snap or step first, then rank. A teleport must free its full rig the same frame,
-	# or the person who just arrived nearby stays a stand-in for one update.
+	# Place first, then rank, so the rank uses where everyone is drawn this frame.
+	var dist := {}
 	for id in _actors:
 		var actor: Dictionary = _actors[id]
 		var root: Node3D = actor.root
 		if not is_instance_valid(root):
 			continue
-		var target: Vector3 = actor.target
-		if root.position.distance_to(target) > 6.0:
-			root.position = target
-		else:
-			root.position = root.position.lerp(target, 1.0 - exp(-CATCH * delta))
-	var order: Array = _actors.keys()
-	order.sort_custom(func(a, b):
-		var da := (_actors[a].root as Node3D).global_position.distance_squared_to(_focus)
-		var db := (_actors[b].root as Node3D).global_position.distance_squared_to(_focus)
-		return da < db)
+		root.position = _render_place(actor)
+		dist[id] = root.global_position.distance_to(_focus)
+	var want := _pick_full(dist)
+	var builds := 0
 	var cheap: Array = []
-	var rank := 0
+	var order: Array = dist.keys()
+	order.sort_custom(func(a, b): return float(dist[a]) < float(dist[b]))
 	for id in order:
 		var actor: Dictionary = _actors[id]
-		var root: Node3D = actor.root
-		if not is_instance_valid(root):
-			continue
-		var near: bool = rank < FULL
-		rank += 1
-		var close := root.global_position.distance_to(_focus) <= SHOW_M
-		_tier(actor, near, close)
+		var near: bool = want.has(id)
+		if near and not is_instance_valid(actor.model):
+			# One new rig per frame. The rest stay stand-ins and get theirs on the next frames.
+			if builds >= BUILDS_PER_FRAME:
+				near = false
+			else:
+				builds += 1
+		_tier(actor, near, float(dist[id]) <= SHOW_M)
 		if not near:
 			cheap.append(actor)
 			continue
 		_pose(actor, delta)
 	_fill_crowd(cheap)
+
+
+## Who should be a full rig: the nearest FULL, with hysteresis at the edge. Whoever is full now keeps
+## the rig unless a stand-in is SWAP_MARGIN_M closer and the rig has been held HOLD_SEC (or the gap is
+## past CLEAR_M), so a remote hovering at rank 8 does not flip full / cheap every frame.
+func _pick_full(dist: Dictionary) -> Dictionary:
+	var order: Array = dist.keys()
+	order.sort_custom(func(a, b): return float(dist[a]) < float(dist[b]))
+	var keep: Array = []
+	for id in order:
+		if bool(_actors[id].near):
+			keep.append(id)
+	while keep.size() > FULL:
+		keep.pop_back()
+	for id in order:
+		if keep.has(id):
+			continue
+		if keep.size() < FULL:
+			keep.append(id)
+			continue
+		var worst := ""
+		for held in keep:
+			if worst.is_empty() or float(dist[held]) > float(dist[worst]):
+				worst = held
+		var gap := float(dist[worst]) - float(dist[id])
+		var held_for := _clock - float(_actors[worst].get("tier_at", -INF))
+		if gap > SWAP_MARGIN_M and (held_for >= HOLD_SEC or gap > CLEAR_M):
+			keep.erase(worst)
+			keep.append(id)
+	var out := {}
+	for id in keep:
+		out[id] = true
+	return out
+
+
+## A snapshot arrived. Timestamps follow the server's 10 Hz beat (re-anchored when the arrival drifts),
+## so two packets landing in one frame still sit one interval apart. A jump past SNAP_M restarts the track.
+func _record(actor: Dictionary, place: Vector3) -> void:
+	var track: Array = actor.track
+	if not track.is_empty() and (track[-1][1] as Vector3).distance_to(place) > SNAP_M:
+		track.clear()
+	var stamp := _clock
+	if not track.is_empty():
+		var beat := float(track[-1][0]) + SNAPSHOT_SEC
+		stamp = beat if absf(_clock - beat) < SNAPSHOT_SEC * 1.5 else maxf(_clock, float(track[-1][0]) + 0.01)
+	track.append([stamp, place])
+	while track.size() > 8:
+		track.pop_front()
+
+
+## Where a remote is drawn now: RENDER_DELAY behind, between the two snapshots around that moment.
+func _render_place(actor: Dictionary) -> Vector3:
+	var track: Array = actor.track
+	if track.is_empty():
+		return actor.target
+	var at := _clock - RENDER_DELAY
+	if at <= float(track[0][0]):
+		return track[0][1]
+	for i in range(track.size() - 1):
+		var t0 := float(track[i][0])
+		var t1 := float(track[i + 1][0])
+		if at <= t1:
+			return (track[i][1] as Vector3).lerp(track[i + 1][1], clampf((at - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0))
+	var last: Vector3 = track[-1][1]
+	if track.size() < 2:
+		return last
+	var t_last := float(track[-1][0])
+	var t_prev := float(track[-2][0])
+	var velocity: Vector3 = (last - (track[-2][1] as Vector3)) / maxf(t_last - t_prev, 0.001)
+	return last + velocity * minf(at - t_last, EXTRAPOLATE_SEC)
 
 
 func _ensure(id: String, row: Dictionary) -> void:
@@ -170,7 +252,7 @@ func _ensure(id: String, row: Dictionary) -> void:
 		"root": root, "model": null, "label": label, "orbit": null,
 		"target": root.position, "facing": Vector2.DOWN,
 		"moving": false, "running": false, "placed": false,
-		"look": "", "loaded": "", "near": false, "row": row,
+		"look": "", "loaded": "", "near": false, "row": row, "track": [], "tier_at": -INF,
 		"hair_color": Color("2a1c12"), "skin_color": Color("ddbfae"),
 		"cloth_color": OUTFIT_COLOR["academy"],
 	}
@@ -196,6 +278,8 @@ func _paint(actor: Dictionary, row: Dictionary) -> void:
 
 func _tier(actor: Dictionary, near: bool, close: bool) -> void:
 	if bool(actor.near) != near or (near and not is_instance_valid(actor.model)):
+		if bool(actor.near) != near:
+			actor.tier_at = _clock
 		actor.near = near
 		if near:
 			_ensure_full(actor)

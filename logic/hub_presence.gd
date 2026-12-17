@@ -18,6 +18,8 @@ const CAPACITY := 40
 const ISLAND_RADIUS := 26.0
 const SPEED_SLACK := 1.25
 const MAX_SAMPLE_SEC := 0.45
+## A refusal this recent proves the sender kept talking (hub.ts HUB_LIVE = 3 ticks).
+const LIVE_TICKS := 3
 const TELEPORT_METRES := 8.0
 const NAME_CAP := 24
 
@@ -28,7 +30,23 @@ static func run_speed() -> float:
 
 ## Furthest a legal sample may travel. Elapsed time is capped so a long pause cannot buy a teleport.
 static func step_limit(dt: float) -> float:
-	return run_speed() * clampf(dt, 0.0, MAX_SAMPLE_SEC) * SPEED_SLACK + 0.05
+	return reach_metres(clampf(dt, 0.0, MAX_SAMPLE_SEC))
+
+
+static func reach_metres(seconds: float) -> float:
+	return run_speed() * maxf(seconds, 0.0) * SPEED_SLACK + 0.05
+
+
+## Seconds of running the next sample may spend (same rule as hub.ts hubReach).
+## actor.t is the last ACCEPTED time, so a refusal never shrinks the next window. Unspent time is
+## banked in actor.spare (capped at MAX_SAMPLE_SEC), so a 30 fps sender or two packets in one tick pass.
+## A silent gap is capped at MAX_SAMPLE_SEC. A refusal within LIVE_TICKS proves the sender kept talking,
+## so the next sample may cover all the time since the last accepted place (TELEPORT_METRES still holds).
+static func reach_seconds(actor: Dictionary, now_sec: float) -> float:
+	var reach := maxf(float(actor.get("spare", MAX_SAMPLE_SEC)), 0.0) + maxf(now_sec - float(actor.t), 0.0)
+	var refused := float(actor.get("refused", -1000.0))
+	var live := refused >= float(actor.t) and now_sec - refused <= float(LIVE_TICKS) / float(TICK_HZ) + 0.001
+	return reach if live else minf(reach, MAX_SAMPLE_SEC)
 
 
 static func make() -> Dictionary:
@@ -60,6 +78,7 @@ static func join(town: Dictionary, user_id: String, profile, display_name: Strin
 		"name": _name(display_name),
 		"x": 0.0, "z": 0.0, "fx": 0.0, "fz": 1.0,
 		"moving": false, "running": false, "spawned": false, "t": 0.0,
+		"spare": MAX_SAMPLE_SEC, "refused": -1000.0,
 		"look": _look(profile),
 	}
 	town.who[user_id] = int(home.id)
@@ -69,7 +88,7 @@ static func join(town: Dictionary, user_id: String, profile, display_name: Strin
 ## One movement sample. Extra keys (look, outfit, hair, name) are ignored.
 ## "spawn" accepts any point on the island. After that, a step past the run cap is "speed",
 ## a jump past TELEPORT_METRES is "teleport", and a point off the island is "bounds".
-## A refusal leaves the last accepted place where it was.
+## A refusal leaves the last accepted place (and its time) where it was.
 static func intent(town: Dictionary, user_id: String, sample: Dictionary, now_sec: float) -> Dictionary:
 	var actor: Dictionary = _actor(town, user_id)
 	if actor.is_empty():
@@ -78,19 +97,22 @@ static func intent(town: Dictionary, user_id: String, sample: Dictionary, now_se
 	var z := float(sample.get("z", 0.0))
 	var instance := int(town.who[user_id])
 	if not _on_island(x, z):
-		actor.t = now_sec
+		actor.refused = now_sec
 		return {"ok": false, "error": "bounds", "instance": instance}
 	if not bool(actor.spawned):
+		actor.spare = MAX_SAMPLE_SEC
 		_place(actor, sample, x, z, now_sec)
 		actor.spawned = true
 		return {"ok": true, "error": "", "instance": instance}
 	var dist := Vector2(x - float(actor.x), z - float(actor.z)).length()
 	if dist > TELEPORT_METRES:
-		actor.t = now_sec
+		actor.refused = now_sec
 		return {"ok": false, "error": "teleport", "instance": instance}
-	if dist > step_limit(now_sec - float(actor.t)):
-		actor.t = now_sec
+	var reach := reach_seconds(actor, now_sec)
+	if dist > reach_metres(reach):
+		actor.refused = now_sec
 		return {"ok": false, "error": "speed", "instance": instance}
+	actor.spare = minf(MAX_SAMPLE_SEC, maxf(0.0, reach - dist / (run_speed() * SPEED_SLACK)))
 	_place(actor, sample, x, z, now_sec)
 	return {"ok": true, "error": "", "instance": instance}
 
@@ -164,6 +186,19 @@ static func send(link: Dictionary, user_id: String, sample: Dictionary, now_sec:
 	if result.get("ok", false):
 		_publish(link, int(result.instance))
 	return result
+
+
+## One server tick (hub.ts hubLoop): packets arrive in order as {"id", "sample"}. When one sender has
+## several in the tick, only the NEWEST place is judged. Returns {id: result}.
+static func send_tick(link: Dictionary, packets: Array, now_sec: float) -> Dictionary:
+	var newest := {}
+	for packet in packets:
+		if packet is Dictionary and packet.get("sample") is Dictionary:
+			newest[str(packet.get("id", ""))] = packet.sample
+	var out := {}
+	for user_id in newest:
+		out[user_id] = send(link, user_id, newest[user_id], now_sec)
+	return out
 
 
 static func refresh(link: Dictionary, user_id: String, profile) -> Dictionary:

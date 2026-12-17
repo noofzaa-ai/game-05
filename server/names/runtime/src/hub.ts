@@ -10,13 +10,9 @@ var HUB_TICK = 10;
 var HUB_RUN = 3.8 * 1.75;
 var HUB_SLACK = 1.25;
 var HUB_MAX_DT = 0.45;
+var HUB_LIVE = 3;
 var HUB_TELEPORT = 8;
 var HUB_RADIUS = 26;
-
-function hubLimit(dt: number): number {
-    var elapsed = Math.min(Math.max(dt, 0), HUB_MAX_DT);
-    return HUB_RUN * elapsed * HUB_SLACK + 0.05;
-}
 
 function hubText(value: any): string {
     return typeof value === "string" ? value.slice(0, 32) : "";
@@ -33,13 +29,25 @@ function hubLookOf(profile: any): {hair: string; hair_color: string; iris: strin
     };
 }
 
+// Seconds of running a sample may spend. actor.tick is the last ACCEPTED tick, so a refusal never
+// shrinks the next window. Unspent time is banked (actor.spare, capped at HUB_MAX_DT) so a 30 fps
+// sender (one packet per 0.133 s) or two packets that land in one tick still pass.
+// A long silence is capped at HUB_MAX_DT. A refusal within HUB_LIVE ticks proves the sender kept
+// talking, so the next sample may cover the whole time since the last accepted place (still under
+// HUB_TELEPORT): a runner after a network stall catches up instead of freezing for everyone.
+function hubReach(actor: any, tick: number): number {
+    var reach = Math.max(0, actor.spare) + Math.max(0, tick - actor.tick) / HUB_TICK;
+    var live = actor.refused >= actor.tick && tick - actor.refused <= HUB_LIVE;
+    return live ? reach : Math.min(reach, HUB_MAX_DT);
+}
+
 // "" accepts. "bounds" / "speed" / "teleport" leave the last place unchanged.
 function hubJudge(actor: any, x: number, z: number, tick: number): string {
     if (x * x + z * z > HUB_RADIUS * HUB_RADIUS) { return "bounds"; }
     if (!actor.spawned) { return ""; }
     var dist = Math.sqrt(Math.pow(x - actor.x, 2) + Math.pow(z - actor.z, 2));
     if (dist > HUB_TELEPORT) { return "teleport"; }
-    if (dist > hubLimit((tick - actor.tick) / HUB_TICK)) { return "speed"; }
+    if (dist > HUB_RUN * hubReach(actor, tick) * HUB_SLACK + 0.05) { return "speed"; }
     return "";
 }
 
@@ -96,7 +104,7 @@ var hubJoin: nkruntime.MatchJoinFunction<any> = function(_ctx, _logger, nk, disp
         if (!player) { return; }
         state.players[p.userId] = {
             presence: p, id: p.userId, name: player.name, look: hubLookOf(player.state.profile),
-            x: 0, z: 0, fx: 0, fz: 1, moving: 0, running: 0, tick: tick, lookTick: -1000, spawned: false,
+            x: 0, z: 0, fx: 0, fz: 1, moving: 0, running: 0, tick: tick, spare: HUB_MAX_DT, refused: -1000, lookTick: -1000, spawned: false,
         };
     });
     return {state: state};
@@ -112,8 +120,14 @@ var hubLeave: nkruntime.MatchLeaveFunction<any> = function(_c, _l, _n, _d, _t, s
 
 function hubApply(actor: any, sample: any, tick: number): boolean {
     var reason = hubJudge(actor, sample.x, sample.z, tick);
+    if (reason) { actor.refused = tick; return false; }
+    if (actor.spawned) {
+        var used = Math.sqrt(Math.pow(sample.x - actor.x, 2) + Math.pow(sample.z - actor.z, 2)) / (HUB_RUN * HUB_SLACK);
+        actor.spare = Math.min(HUB_MAX_DT, Math.max(0, hubReach(actor, tick) - used));
+    } else {
+        actor.spare = HUB_MAX_DT;
+    }
     actor.tick = tick;
-    if (reason) { return false; }
     actor.x = sample.x; actor.z = sample.z;
     actor.fx = Math.max(-1, Math.min(1, sample.fx));
     actor.fz = Math.max(-1, Math.min(1, sample.fz));
@@ -124,16 +138,20 @@ function hubApply(actor: any, sample: any, tick: number): boolean {
 }
 
 var hubLoop: nkruntime.MatchLoopFunction<any> = function(_ctx, _logger, nk, dispatcher, tick, state, messages) {
-    var handled: {[id: string]: boolean} = {};
+    // Several packets from one sender can land in one tick (jitter, a 30 fps sender). Only the
+    // NEWEST place counts: messages arrive in order, so a later valid sample replaces an earlier one.
+    var newest: {[id: string]: any} = {};
+    var looked: {[id: string]: boolean} = {};
     messages.forEach(function(m) {
         var actor = state.players[m.sender.userId];
-        if (!actor || actor.presence.sessionId !== m.sender.sessionId || handled[actor.id]) { return; }
+        if (!actor || actor.presence.sessionId !== m.sender.sessionId) { return; }
         if (!m.data || m.data.byteLength > 256) { return; }
-        handled[actor.id] = true;
+        if (m.opCode === 4 && looked[actor.id]) { return; }
         try {
             var body = JSON.parse(nk.binaryToString(m.data));
             if (!body || Array.isArray(body)) { return; }
             if (m.opCode === 4) {
+                looked[actor.id] = true;
                 if (Object.keys(body).length !== 1 || body.v !== 1 || tick - actor.lookTick < HUB_TICK) { return; }
                 var fresh = roomProfile(nk, actor.id);
                 if (!fresh) { return; }
@@ -147,8 +165,12 @@ var hubLoop: nkruntime.MatchLoopFunction<any> = function(_ctx, _logger, nk, disp
             for (var i = 0; i < keys.length; i++) {
                 if (typeof body[keys[i]] !== "number" || !isFinite(body[keys[i]])) { return; }
             }
-            hubApply(actor, body, tick);
+            newest[actor.id] = body;
         } catch (_) { /* a bad packet changes nothing */ }
+    });
+    Object.keys(newest).forEach(function(id) {
+        var actor = state.players[id];
+        if (actor) { hubApply(actor, newest[id], tick); }
     });
     var ids = Object.keys(state.players);
     if (!ids.length) {

@@ -12,6 +12,7 @@ const Account := preload("res://client/online/account_status.gd")
 
 const SEND_SEC := 0.1
 const REFRESH_SEC := 5.0
+const HITCH_SEC := 0.3
 
 var world: Node3D
 var remotes: Node
@@ -25,6 +26,8 @@ var _refresh_in := REFRESH_SEC
 var _retry := 0.0
 var _last := Vector3.INF
 var _sent := Vector3.INF
+var _sent_usec := 0
+var _was_running := false
 
 
 func _init() -> void:
@@ -119,9 +122,15 @@ func _send_place() -> void:
 	if _last.is_finite():
 		step = Vector2(at.x - _last.x, at.z - _last.z)
 	_last = at
+	var now_usec := Time.get_ticks_usec()
+	# Real time since the last send: at 30 fps a send lands every ~0.133 s, so dividing by SEND_SEC
+	# called a walk a run.
+	var elapsed := float(now_usec - _sent_usec) / 1000000.0 if _sent_usec > 0 else SEND_SEC
+	_sent_usec = now_usec
 	var facing: Vector2 = world.facing if world.get("facing") is Vector2 else Vector2.DOWN
 	var moving := step.length() > 0.02
-	var running := moving and step.length() / SEND_SEC > Movement.SPEED + 0.15
+	var running := run_flag(step.length(), elapsed, _was_running)
+	_was_running = running
 	_sending = true
 	var token := _generation
 	_sent = at
@@ -131,6 +140,16 @@ func _send_place() -> void:
 	}))
 	if token == _generation:
 		_sending = false
+
+
+## Run flag from the distance covered and the REAL time it took since the last send.
+## Across a hitch (> HITCH_SEC) physics moved less than wall time, so the last flag is kept while moving.
+static func run_flag(distance: float, elapsed_sec: float, was_running: bool) -> bool:
+	if distance <= 0.02:
+		return false
+	if elapsed_sec > HITCH_SEC:
+		return was_running
+	return distance / maxf(elapsed_sec, 0.05) > Movement.SPEED + 0.15
 
 
 func _send_refresh() -> void:
@@ -164,6 +183,8 @@ func _drop() -> void:
 	_sending = false
 	match_id = ""
 	_sent = Vector3.INF
+	_sent_usec = 0
+	_was_running = false
 	_last = Vector3.INF
 	if socket != null:
 		socket.close()

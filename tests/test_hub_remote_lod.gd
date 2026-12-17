@@ -25,6 +25,9 @@ func run(ctx) -> void:
 	remotes.apply_rows(rows, "me")
 	ctx.check("the player's own row is not a remote", remotes.remote_count() == 11)
 	remotes._process(0.1)
+	ctx.check("only one full rig is built per frame", _full_count(remotes, 11) == 1 and remotes.visual_kind("p0") == "full")
+	for i in 8:
+		remotes._process(0.1)
 	_check_split(ctx, remotes, {
 		"p0": "full", "p1": "full", "p2": "full", "p3": "full",
 		"p4": "full", "p5": "full", "p6": "full", "p7": "full",
@@ -44,7 +47,70 @@ func run(ctx) -> void:
 	ctx.check("the swapped far summoner drops the name past 12 m", not remotes.name_visible("p0") and not remotes.orbit_visible("p0"))
 	ctx.check("the new eighth keeps cards inside 12 m", remotes.orbit_visible("p8") and remotes.name_visible("p8"))
 	ctx.check("a cheap summoner still has no full-rig pieces", _visible_meshes(remotes.get_node("Remote_p0")) == 0)
+	_check_hysteresis(ctx, remotes, rows)
+	_check_glide(ctx, remotes, rows)
 	host.free()
+
+
+func _full_count(remotes, n: int) -> int:
+	var count := 0
+	for i in n:
+		if remotes.visual_kind("p%d" % i) == "full":
+			count += 1
+	return count
+
+
+## p7 (full, 7 m) and p9 (cheap, 9 m... moved to the edge) hover around rank 8: no flip-flop.
+func _check_hysteresis(ctx, remotes, rows: Array) -> void:
+	# Now the full set is p1..p8; p8 sits at 9 m (the 8th) and p9 at 10 m.
+	# p9 steps 0.4 m closer than p8 and back, every snapshot: inside the margin, nobody swaps.
+	var flips := 0
+	var kind_before: String = remotes.visual_kind("p8")
+	for i in 30:
+		rows[9]["x"] = 8.6 if i % 2 == 0 else 9.4
+		remotes.apply_rows(rows, "me")
+		remotes._process(0.1)
+		var kind: String = remotes.visual_kind("p8")
+		if kind != kind_before:
+			flips += 1
+		kind_before = kind
+	ctx.check("a remote hovering at rank 8 does not flip full/cheap", flips == 0 and remotes.visual_kind("p8") == "full" and remotes.visual_kind("p9") == "cheap")
+	# A clear swap (p9 walks well inside) still happens.
+	rows[9]["x"] = 7.5
+	rows[8]["x"] = 11.5
+	for i in 20:
+		remotes.apply_rows(rows, "me")
+		remotes._process(0.1)
+	ctx.check("a stand-in that is clearly closer gets the full rig", remotes.visual_kind("p9") == "full" and remotes.visual_kind("p8") == "cheap")
+
+
+## A walker snapshotted at 10 Hz glides: drawn speed stays steady between snapshots, no move-then-wait.
+func _check_glide(ctx, remotes, rows: Array) -> void:
+	var walker: Dictionary = rows[1]
+	var x := float(walker.x)
+	var frame := 1.0 / 60.0
+	var since := 0.0
+	var steps: Array = []
+	var last := (remotes.get_node("Remote_p1") as Node3D).position.x
+	for f in 120:
+		since += frame
+		if since >= 0.1:
+			since -= 0.1
+			x += 0.665
+			walker["x"] = x
+			remotes.apply_rows(rows, "me")
+		remotes._process(frame)
+		var now := (remotes.get_node("Remote_p1") as Node3D).position.x
+		if f >= 40:
+			steps.append(now - last)
+		last = now
+	var low := INF
+	var high := -INF
+	for step in steps:
+		low = minf(low, step)
+		high = maxf(high, step)
+	var even: float = 0.665 / 6.0
+	ctx.check("a 10 Hz runner glides with no pause between snapshots (%.3f..%.3f m/frame)" % [low, high], low > even * 0.5 and high < even * 1.6)
 
 
 func _check_split(ctx, remotes, kinds: Dictionary) -> void:
