@@ -12,7 +12,6 @@ const Account := preload("res://client/online/account_status.gd")
 
 const SEND_SEC := 0.1
 const REFRESH_SEC := 5.0
-const SNAP_METRES := 0.75
 
 var world: Node3D
 var remotes: Node
@@ -152,15 +151,9 @@ func _snapshot(message) -> void:
 		return
 	var online = get_node_or_null("/root/Online")
 	var self_id := str(online.session.user_id) if online != null and online.session != null else ""
-	var body: Node3D = world.get("player") as Node3D
-	for row in payload.actors:
-		if not row is Dictionary or str(row.get("id", "")) != self_id or body == null:
-			continue
-		var echoed := Vector3(float(row.get("x", 0.0)), 0.0, float(row.get("z", 0.0)))
-		if _sent.is_finite() and echoed.distance_to(Vector3(_sent.x, 0.0, _sent.z)) > SNAP_METRES:
-			body.position = echoed
-			if "path" in world:
-				world.path = PackedVector3Array()
+	# Never pull the local Summoner back to the server's echo (Boss 2026-12-17 "ดึงขา"): the echo is a round trip old, so
+	# while walking it always trails the latest sent place by more than the old 0.75 m snap and yanked the player back.
+	# The hub is cosmetic; the server only limits what OTHER players see (it keeps the last good place).
 	if remotes != null and remotes.has_method("apply_rows"):
 		remotes.apply_rows(payload.actors, self_id)
 

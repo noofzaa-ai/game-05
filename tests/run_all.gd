@@ -12,6 +12,7 @@ const TEST_FILES := [
 	"res://tests/test_hub_camera.gd",
 	"res://tests/test_summon_intro.gd",
 	"res://tests/test_hub_presence.gd",
+	"res://tests/test_hub_town_self.gd",
 	"res://tests/test_hub_remote_lod.gd",
 	"res://tests/test_boss_cards.gd",
 	"res://tests/test_beta_cleanup.gd",
