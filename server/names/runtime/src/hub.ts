@@ -11,6 +11,7 @@ var HUB_RUN = 3.8 * 1.75;
 var HUB_SLACK = 1.25;
 var HUB_MAX_DT = 0.45;
 var HUB_LIVE = 3;
+var HUB_RESYNC = 15;
 var HUB_TELEPORT = 8;
 var HUB_RADIUS = 26;
 
@@ -104,7 +105,7 @@ var hubJoin: nkruntime.MatchJoinFunction<any> = function(_ctx, _logger, nk, disp
         if (!player) { return; }
         state.players[p.userId] = {
             presence: p, id: p.userId, name: player.name, look: hubLookOf(player.state.profile),
-            x: 0, z: 0, fx: 0, fz: 1, moving: 0, running: 0, tick: tick, spare: HUB_MAX_DT, refused: -1000, lookTick: -1000, spawned: false,
+            x: 0, z: 0, fx: 0, fz: 1, moving: 0, running: 0, tick: tick, spare: HUB_MAX_DT, refused: -1000, streak: -1000, lookTick: -1000, spawned: false,
         };
     });
     return {state: state};
@@ -118,8 +119,22 @@ var hubLeave: nkruntime.MatchLeaveFunction<any> = function(_c, _l, _n, _d, _t, s
     return {state: state};
 };
 
+// The hub is cosmetic: nobody may stay frozen for others. A sender refused without a break
+// (each refusal within HUB_LIVE ticks of the last) for HUB_RESYNC ticks is accepted once as a resync
+// at its newest on-island place; others see one snap. Teleports inside that window stay refused.
+function hubResync(actor: any, reason: string, tick: number): boolean {
+    if (reason === "" || reason === "bounds" || !actor.spawned) { return false; }
+    var streaking = actor.refused >= actor.tick && tick - actor.refused <= HUB_LIVE;
+    if (!streaking) { actor.streak = tick; }
+    return tick - actor.streak >= HUB_RESYNC;
+}
+
 function hubApply(actor: any, sample: any, tick: number): boolean {
     var reason = hubJudge(actor, sample.x, sample.z, tick);
+    if (hubResync(actor, reason, tick)) {
+        reason = "";
+        actor.spawned = false;
+    }
     if (reason) { actor.refused = tick; return false; }
     if (actor.spawned) {
         var used = Math.sqrt(Math.pow(sample.x - actor.x, 2) + Math.pow(sample.z - actor.z, 2)) / (HUB_RUN * HUB_SLACK);

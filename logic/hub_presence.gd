@@ -20,6 +20,9 @@ const SPEED_SLACK := 1.25
 const MAX_SAMPLE_SEC := 0.45
 ## A refusal this recent proves the sender kept talking (hub.ts HUB_LIVE = 3 ticks).
 const LIVE_TICKS := 3
+## The hub is cosmetic: after this many ticks of unbroken refusals the newest on-island sample is
+## accepted once as a resync (hub.ts HUB_RESYNC). Teleports inside that window stay refused.
+const RESYNC_TICKS := 15
 const TELEPORT_METRES := 8.0
 const NAME_CAP := 24
 
@@ -78,7 +81,7 @@ static func join(town: Dictionary, user_id: String, profile, display_name: Strin
 		"name": _name(display_name),
 		"x": 0.0, "z": 0.0, "fx": 0.0, "fz": 1.0,
 		"moving": false, "running": false, "spawned": false, "t": 0.0,
-		"spare": MAX_SAMPLE_SEC, "refused": -1000.0,
+		"spare": MAX_SAMPLE_SEC, "refused": -1000.0, "streak": -1000.0,
 		"look": _look(profile),
 	}
 	town.who[user_id] = int(home.id)
@@ -105,13 +108,19 @@ static func intent(town: Dictionary, user_id: String, sample: Dictionary, now_se
 		actor.spawned = true
 		return {"ok": true, "error": "", "instance": instance}
 	var dist := Vector2(x - float(actor.x), z - float(actor.z)).length()
-	if dist > TELEPORT_METRES:
-		actor.refused = now_sec
-		return {"ok": false, "error": "teleport", "instance": instance}
 	var reach := reach_seconds(actor, now_sec)
-	if dist > reach_metres(reach):
+	var error := ""
+	if dist > TELEPORT_METRES:
+		error = "teleport"
+	elif dist > reach_metres(reach):
+		error = "speed"
+	if not error.is_empty():
+		if _resync(actor, now_sec):
+			actor.spare = MAX_SAMPLE_SEC
+			_place(actor, sample, x, z, now_sec)
+			return {"ok": true, "error": "", "instance": instance, "resync": true}
 		actor.refused = now_sec
-		return {"ok": false, "error": "speed", "instance": instance}
+		return {"ok": false, "error": error, "instance": instance}
 	actor.spare = minf(MAX_SAMPLE_SEC, maxf(0.0, reach - dist / (run_speed() * SPEED_SLACK)))
 	_place(actor, sample, x, z, now_sec)
 	return {"ok": true, "error": "", "instance": instance}
@@ -251,6 +260,15 @@ static func _place(actor: Dictionary, sample: Dictionary, x: float, z: float, no
 	actor.moving = int(sample.get("moving", 0)) != 0
 	actor.running = int(sample.get("running", 0)) != 0
 	actor.t = now_sec
+
+
+## True when this refusal ends an unbroken refused streak of RESYNC_TICKS (same rule as hub.ts hubResync).
+static func _resync(actor: Dictionary, now_sec: float) -> bool:
+	var live := float(LIVE_TICKS) / float(TICK_HZ) + 0.001
+	var refused := float(actor.get("refused", -1000.0))
+	if not (refused >= float(actor.t) and now_sec - refused <= live):
+		actor.streak = now_sec
+	return now_sec - float(actor.get("streak", now_sec)) >= float(RESYNC_TICKS) / float(TICK_HZ) - 0.001
 
 
 static func _on_island(x: float, z: float) -> bool:

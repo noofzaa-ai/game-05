@@ -108,3 +108,27 @@ const sample = (x, z = 0) => ({x, z, fx: 1, fz: 0, moving: 1, running: 1});
   assert.equal(C.hubJudge(a, 30, 0, 1), 'bounds');
 }
 console.log('hub judge tests passed');
+
+// 7. Resync: a 1.3 s stall (past the 8 m cap) recovers within ~1.5 s; teleport spam is refused for
+//    HUB_RESYNC ticks of unbroken refusals, then accepted once.
+{
+  assert.equal(C.HUB_RESYNC, 15);
+  const a = actorAt(0);
+  C.hubApply(a, sample(-12), 0);
+  let x = -12 + RUN * 1.3, tick = 13, back = -1;
+  for (; tick < 40; tick++, x += RUN * 0.1) {
+    if (C.hubApply(a, sample(x), tick)) { back = tick; break; }
+  }
+  assert.ok(back > 13 && back - 13 <= 16, `stall recovered at tick ${back}`);
+  assert.equal(a.x, x);
+  const b = actorAt(0);
+  C.hubApply(b, sample(0), 100);
+  const oks = [];
+  for (let i = 0; i < 20; i++) {
+    const target = b.x + (b.x < 0 ? 9 : -9);
+    oks.push(C.hubApply(b, sample(target), 101 + i));
+  }
+  assert.equal(oks.indexOf(true), C.HUB_RESYNC, 'first accept after a 15-tick refused streak');
+  assert.equal(oks.filter(Boolean).length, 1, 'exactly one resync in 20 ticks of spam');
+}
+console.log('hub resync tests passed');

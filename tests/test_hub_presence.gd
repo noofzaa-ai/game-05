@@ -18,7 +18,7 @@ func run(ctx) -> void:
 	var rules := FileAccess.get_file_as_string("res://server/names/runtime/src/hub.ts")
 	ctx.check("the hub match is registered", "zorx_hub_v1" in FileAccess.get_file_as_string("res://server/names/runtime/src/main.ts"))
 	ctx.check("the hub match uses the same cap, tick, teleport and island", "HUB_CAP = 40" in rules and "HUB_TICK = 10" in rules and "HUB_TELEPORT = 8" in rules and "HUB_RADIUS = 26" in rules and "HUB_RUN = 3.8 * 1.75" in rules)
-	ctx.check("the hub match uses the same slack, sample cap and live window", ("HUB_SLACK = %s" % Presence.SPEED_SLACK) in rules and ("HUB_MAX_DT = %s" % Presence.MAX_SAMPLE_SEC) in rules and ("HUB_LIVE = %d" % Presence.LIVE_TICKS) in rules)
+	ctx.check("the hub match uses the same slack, sample cap and live window", ("HUB_SLACK = %s" % Presence.SPEED_SLACK) in rules and ("HUB_MAX_DT = %s" % Presence.MAX_SAMPLE_SEC) in rules and ("HUB_LIVE = %d" % Presence.LIVE_TICKS) in rules and ("HUB_RESYNC = %d" % Presence.RESYNC_TICKS) in rules)
 	ctx.check("the hub match judges from the last accepted tick and keeps the newest packet", "if (reason) { actor.refused = tick; return false; }" in rules and "newest[actor.id] = body;" in rules)
 	ctx.check("a hub step cannot outrun the island run", is_equal_approx(Presence.run_speed(), 3.8 * 1.75) and Presence.step_limit(0.1) < 1.0 and Presence.step_limit(0.1) > 0.5)
 	var offline := _Link.new()
@@ -192,3 +192,41 @@ func _check_timing(ctx, profile) -> void:
 	var gained := float(last.x) - start
 	var elapsed := clock - (now + 0.2)
 	ctx.check("a 2x speed hack is held to the run cap (%.1f m in %.1f s, %d refused)" % [gained, elapsed, hack_refused], hack_refused > 0 and gained <= Presence.reach_metres(elapsed + Presence.MAX_SAMPLE_SEC))
+	_check_resync(ctx, profile)
+
+
+## The hub is cosmetic: nobody stays frozen. An unbroken 1.5 s refused streak ends in one resync.
+func _check_resync(ctx, profile) -> void:
+	var link := Presence.bus()
+	Presence.connect_player(link, "r", profile, "R")
+	var speed := Presence.run_speed()
+	var at := 0.0
+	Presence.send(link, "r", {"x": -12.0, "z": 0.0, "fx": 1.0, "fz": 0.0, "moving": 1, "running": 1}, 0.0)
+	# A 1.3 s stall mid-run (8.6 m, past the teleport cap), then the runner keeps sending at 10 Hz.
+	var x := -12.0 + speed * 1.3
+	var clock := 1.3
+	var recovered_at := -1.0
+	var refusals := 0
+	while clock < 4.0:
+		var out: Dictionary = Presence.send(link, "r", {"x": x, "z": 0.0, "fx": 1.0, "fz": 0.0, "moving": 1, "running": 1}, clock)
+		if out.ok:
+			recovered_at = clock
+			break
+		refusals += 1
+		clock += 0.1
+		x += speed * 0.1
+	var row: Dictionary = _row(Presence.snapshot(link.town, 1), "r")
+	ctx.check("a 1.3 s stall recovers via resync within ~1.5 s (%d refused, back at %.1f s)" % [refusals, recovered_at], recovered_at > 1.3 and recovered_at - 1.3 <= 1.6 and is_equal_approx(float(row.x), x))
+	# Teleport spam: every 9 m jump refused until a 1.5 s refused streak, then one resync, then refused again.
+	clock += 1.0
+	at = float(row.x)
+	Presence.send(link, "r", {"x": at, "z": 0.0, "fx": 1.0, "fz": 0.0, "moving": 0, "running": 0}, clock)
+	var results: Array = []
+	for i in 20:
+		clock += 0.1
+		var here := float(_row(Presence.snapshot(link.town, 1), "r").x)
+		var target := here + (9.0 if here < 0.0 else -9.0)
+		results.append(Presence.send(link, "r", {"x": target, "z": 0.0, "fx": 1.0, "fz": 0.0, "moving": 1, "running": 1}, clock).ok)
+	var first_ok := results.find(true)
+	var oks := results.count(true)
+	ctx.check("teleport spam is refused for 1.5 s, then one resync (first accept at #%d, %d accepts)" % [first_ok, oks], first_ok == Presence.RESYNC_TICKS and oks == 1)
